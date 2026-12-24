@@ -85,6 +85,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.ui.text.TextStyle
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.ui.component.base.DisplayText
+import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.RYSwitch
 
 /** Lede: Learn a language. The chosen language and level, and the saved words. */
 object LearnPrefs {
@@ -331,7 +342,7 @@ private fun sentenceWith(text: String, word: String): String =
 private fun TappableText(
     text: String,
     saved: Set<String>,
-    style: androidx.compose.ui.text.TextStyle,
+    style: TextStyle,
     onWord: (String) -> Unit,
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -363,8 +374,8 @@ private fun TappableText(
     )
 }
 
-@dagger.hilt.EntryPoint
-@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+@EntryPoint
+@InstallIn(SingletonComponent::class)
 internal interface LearnDependencies {
     fun summarizer(): GemmaSummarizer
 }
@@ -459,14 +470,14 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_english_under_each_paragraph), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    me.ash.reader.ui.component.base.RYSwitch(activated = showEnglish, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_english_under_each_paragraph), onClick = { showEnglish = !showEnglish; LearnPrefs.setShowEnglish(context, showEnglish) })
+                    RYSwitch(activated = showEnglish, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_english_under_each_paragraph), onClick = { showEnglish = !showEnglish; LearnPrefs.setShowEnglish(context, showEnglish) })
                 }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_slower_voice), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    me.ash.reader.ui.component.base.RYSwitch(activated = slow, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_slower_voice), onClick = { slow = !slow })
+                    RYSwitch(activated = slow, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_slower_voice), onClick = { slow = !slow })
                 }
                 Spacer(Modifier.height(8.dp))
 
@@ -511,7 +522,7 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                     }
                 }
                 if (session.status == LearnSession.Status.Running) {
-                    me.ash.reader.brief.ui.BriefLinearProgress(
+                    BriefLinearProgress(
                         progress = { (learntCount.toFloat() / session.paragraphs.size.coerceAtLeast(1)).coerceAtLeast(0.04f) },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     )
@@ -580,7 +591,7 @@ private fun ParagraphCard(
 ) {
     Column(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+            .clip(RoundedCornerShape(Corner.Card))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(16.dp)
     ) {
@@ -641,7 +652,7 @@ private fun WordSheet(
             ).collect { meaning = it }
         }.onFailure { if (it is CancellationException) throw it; meaning = "Couldn't get the meaning: ${it.message}" }
     }
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -745,9 +756,9 @@ fun SavedWordsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     val speaker = remember { LearnSpeaker(context) }
     DisposableEffect(Unit) { onDispose { speaker.shutdown() } }
-    me.ash.reader.ui.component.base.RYScaffold(
+    RYScaffold(
         navigationIcon = {
-            me.ash.reader.ui.component.base.FeedbackIconButton(
+            FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                 contentDescription = "Back",
                 tint = MaterialTheme.colorScheme.onSurface,
@@ -756,7 +767,7 @@ fun SavedWordsPage(onBack: () -> Unit) {
         },
         content = {
             Column {
-                me.ash.reader.ui.component.base.DisplayText(text = "Saved words", desc = "")
+                DisplayText(text = "Saved words", desc = "")
                 SavedWordsList(speaker = speaker, modifier = Modifier.weight(1f))
             }
         },

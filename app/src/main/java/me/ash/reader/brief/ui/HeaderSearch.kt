@@ -60,6 +60,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.ui.style.LedeMotion
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from SettingsHeader.kt, which had grown to 1120 lines.
 
@@ -92,7 +105,7 @@ internal fun DrawScope.einkHalftone(w: Float, h: Float, band: Float) {
 
 /** The search box under the banner: a pill (Expressive), a 12 dp box (Classic), outlined ink (E-ink), frosted (Glass). */
 @Composable
-internal fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, kind: BannerKind, fill: Color? = null, frost: Boolean = false, ring: androidx.compose.foundation.BorderStroke? = null) {
+internal fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: HeaderLook, kind: BannerKind, fill: Color? = null, frost: Boolean = false, ring: BorderStroke? = null) {
     val scheme = MaterialTheme.colorScheme
     val light = scheme.surface.luminance() > 0.5f
     val glass = look == HeaderLook.Glass || frost // frost: Classic with glass, white text on a frosted box
@@ -111,10 +124,10 @@ internal fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: 
     }
     val outline = when {
         ring != null -> ring
-        frost -> androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (light) 0.55f else 0.25f))
-        glass -> androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.5f))
-        eink -> androidx.compose.foundation.BorderStroke(1.5.dp, scheme.onSurface)
-        classic -> androidx.compose.foundation.BorderStroke(1.dp, if (light) scheme.outlineVariant else scheme.outline)
+        frost -> BorderStroke(1.dp, Color.White.copy(alpha = if (light) 0.55f else 0.25f))
+        glass -> BorderStroke(1.dp, Color.White.copy(alpha = 0.5f))
+        eink -> BorderStroke(1.5.dp, scheme.onSurface)
+        classic -> BorderStroke(1.dp, if (light) scheme.outlineVariant else scheme.outline)
         else -> null
     }
     TextField(
@@ -169,8 +182,8 @@ internal fun PlainSettingsHeader(title: String, onBack: () -> Unit, query: Strin
             PlainRule(kind, full = false)
         } else {
             Box(Modifier.padding(start = 8.dp, top = 4.dp)) { PlainBack(kind, onBack) }
-            androidx.compose.foundation.layout.Row(
-                verticalAlignment = androidx.compose.ui.Alignment.Bottom,
+            Row(
+                verticalAlignment = Alignment.Bottom,
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
             ) {
                 Text(
@@ -186,7 +199,7 @@ internal fun PlainSettingsHeader(title: String, onBack: () -> Unit, query: Strin
                 PlainMark(kind, 48.dp)
             }
             PlainTitleLine(kind)
-            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
             PlainSearch(kind, query, onQueryChange)
         }
     }
@@ -195,8 +208,8 @@ internal fun PlainSettingsHeader(title: String, onBack: () -> Unit, query: Strin
 /** Back, title and the small mark in one row: the Compact header, and the pinned bar of both plain headers. */
 @Composable
 private fun PlainTitleRow(kind: BannerKind, title: String, onBack: () -> Unit) {
-    androidx.compose.foundation.layout.Row(
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 2.dp),
     ) {
         PlainBack(kind, onBack)
@@ -236,16 +249,16 @@ private fun PlainBack(kind: BannerKind, onBack: () -> Unit) {
     val ring = if (kind == BannerKind.Glass) (if (light) Color.White.copy(alpha = 0.9f) else scheme.outlineVariant.copy(alpha = 0.5f)) else null
     val tint = if (kind == BannerKind.Expressive) scheme.onSecondaryContainer else plainTitleColour(kind)
     Box(
-        Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(fill)
-            .then(if (ring != null) Modifier.border(1.dp, ring, androidx.compose.foundation.shape.CircleShape) else Modifier)
+        Modifier.size(44.dp).clip(CircleShape).background(fill)
+            .then(if (ring != null) Modifier.border(1.dp, ring, CircleShape) else Modifier)
             .clickable(onClick = onBack),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+        contentAlignment = Alignment.Center,
     ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = tint) }
 }
 
 /** The banner's motif in small: sun by day, full moon at night. Nothing on E-ink. */
 @Composable
-private fun PlainMark(kind: BannerKind, size: androidx.compose.ui.unit.Dp) {
+private fun PlainMark(kind: BannerKind, size: Dp) {
     if (kind == BannerKind.Eink) return
     val scheme = MaterialTheme.colorScheme
     val night = scheme.surface.luminance() < 0.5f
@@ -283,7 +296,7 @@ private fun PlainTitleLine(kind: BannerKind) {
             val brush = if (kind == BannerKind.Glass) {
                 if (lede) Brush.horizontalGradient(listOf(Color(0xFFBFD5FF), Color(0xFFFFB07A), Color(0xFFFF9A50)))
                 else Brush.horizontalGradient(listOf(scheme.primary.copy(alpha = 0.45f), scheme.tertiary))
-            } else androidx.compose.ui.graphics.SolidColor(if (lede) Color(0xFFFF9A2E) else scheme.tertiary)
+            } else SolidColor(if (lede) Color(0xFFFF9A2E) else scheme.tertiary)
             Canvas(Modifier.padding(start = 24.dp).size(150.dp, 14.dp)) {
                 val w = size.width; val m = size.height / 2; val a = 5.dp.toPx()
                 val path = Path().apply {
@@ -305,12 +318,12 @@ private fun PlainRule(kind: BannerKind, full: Boolean) {
     when (kind) {
         BannerKind.Classic -> Column(Modifier.fillMaxWidth().padding(horizontal = if (full) 0.dp else 16.dp)) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.onSurface.copy(alpha = 0.55f)))
-            androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(2.dp))
             Box((if (full) Modifier.fillMaxWidth() else Modifier.size(64.dp, 3.dp)).height(3.dp).background(if (isLedeColour()) LedeOrange else scheme.tertiary))
         }
         BannerKind.Eink -> Column(Modifier.fillMaxWidth().padding(horizontal = if (full) 0.dp else 16.dp)) {
             Box(Modifier.fillMaxWidth().height(1.5.dp).background(scheme.onSurface))
-            androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(2.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.onSurface))
         }
         else -> Unit
@@ -331,14 +344,14 @@ private fun PlainSearch(kind: BannerKind, query: String, onQueryChange: (String)
     if (kind == BannerKind.Glass) HeaderSearch(
         query, onQueryChange, look, BannerKind.Expressive,
         fill = if (light) Color.White.copy(alpha = 0.55f) else scheme.surface.copy(alpha = 0.5f),
-        ring = androidx.compose.foundation.BorderStroke(1.dp, if (light) Color.White.copy(alpha = 0.95f) else scheme.outlineVariant.copy(alpha = 0.5f)),
+        ring = BorderStroke(1.dp, if (light) Color.White.copy(alpha = 0.95f) else scheme.outlineVariant.copy(alpha = 0.5f)),
     ) else if (onBar && kind == BannerKind.Expressive) HeaderSearch(
         // Lede (owner, 24 Dec: "in expressive when glass is off the settings box almost disappears ... on scrolling"): the
         // pinned bar is filled with the cards' colour, which is the box's own colour, so the box melted into it (seen
         // on the phone). On the bar the box is white by day, as the banner's scrolled bar has it, with a hairline round it.
         query, onQueryChange, look, kind,
         fill = if (light) Color.White.copy(alpha = 0.94f) else null,
-        ring = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
+        ring = BorderStroke(1.dp, scheme.outlineVariant),
     ) else HeaderSearch(query, onQueryChange, look, kind)
 }
 
@@ -348,11 +361,11 @@ private fun PlainSearch(kind: BannerKind, query: String, onQueryChange: (String)
  * a hairline (Glass), the page with the full-width rule (Classic) or the double ink rule (E-ink).
  */
 @Composable
-internal fun PlainPinnedBar(listState: androidx.compose.foundation.lazy.LazyListState, query: String, onBack: () -> Unit, onQueryChange: (String) -> Unit) {
+internal fun PlainPinnedBar(listState: LazyListState, query: String, onBack: () -> Unit, onQueryChange: (String) -> Unit) {
     val kind = bannerKind()
     val scheme = MaterialTheme.colorScheme
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val statusTop = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density)
+    val density = LocalDensity.current
+    val statusTop = WindowInsets.statusBars.getTop(density)
     val barPx = statusTop + with(density) { (50.dp + 80.dp).toPx() } // the title row and the search box with its padding
     val pinned by androidx.compose.runtime.remember(listState, barPx) {
         androidx.compose.runtime.derivedStateOf {
@@ -367,11 +380,11 @@ internal fun PlainPinnedBar(listState: androidx.compose.foundation.lazy.LazyList
         BannerKind.Glass -> (softTint ?: scheme.surface).copy(alpha = 0.92f)
         else -> softTint ?: scheme.surface
     }
-    val still = BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
+    val still = BriefStyle.paper || LedeMotion.factor == 0f
     androidx.compose.animation.AnimatedVisibility(
         visible = pinned,
-        enter = if (still) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.fadeIn(),
-        exit = if (still) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.fadeOut(),
+        enter = if (still) EnterTransition.None else androidx.compose.animation.fadeIn(),
+        exit = if (still) ExitTransition.None else androidx.compose.animation.fadeOut(),
     ) {
         Column(
             Modifier.fillMaxWidth()
@@ -383,7 +396,7 @@ internal fun PlainPinnedBar(listState: androidx.compose.foundation.lazy.LazyList
             PlainSearch(kind, query, onQueryChange, onBar = true)
             when (kind) {
                 BannerKind.Classic, BannerKind.Eink -> PlainRule(kind, full = true)
-                BannerKind.Glass -> Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant.copy(alpha = me.ash.reader.brief.ui.LedeAlpha.Hairline)))
+                BannerKind.Glass -> Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.outlineVariant.copy(alpha = LedeAlpha.Hairline)))
                 else -> Unit
             }
         }

@@ -66,6 +66,11 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import androidx.compose.ui.graphics.SolidColor
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import me.ash.reader.brief.ui.LedeText
 
 /** What the stage is playing: the first-run opening that glides into the tour, or a later start's opening. */
 internal enum class StageMode { Intro, Startup }
@@ -183,9 +188,9 @@ internal fun LookStage(
         when (look) {
             StartupLook.FrontPage -> {
                 val ink = if (paper) inkOnPaper else Ink
-                val dateStyle = sans.copy(fontSize = me.ash.reader.brief.ui.LedeText.Floor, letterSpacing = .08.em, color = ink)
+                val dateStyle = sans.copy(fontSize = LedeText.Floor, letterSpacing = .08.em, color = ink)
                 put("no", "NO. 1", dateStyle)
-                put("date", java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.getDefault()).format(java.util.Date()).uppercase(), dateStyle)
+                put("date", SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date()).uppercase(), dateStyle)
                 put("edition", "YOUR EDITION", dateStyle)
                 put("tag", "News, understood.", TextStyle(fontFamily = NewsreaderFontFamily, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = if (paper) inkOnPaper else Color(0xFF333333)))
                 val folio = TextStyle(fontFamily = NewsreaderFontFamily, fontStyle = FontStyle.Italic, fontSize = 12.sp, color = if (paper) inkOnPaper else Color(0xFF555555))
@@ -483,9 +488,9 @@ private fun DrawScope.night(kit: Kit, t: Float, p: Float, intro: Boolean, grow: 
         val right = maxOf(up.maxOf { it.x }, lo.maxOf { it.x }) + r3 + 2f * d
         withTransform({ scale(grow, grow, Offset(wx + ww / 2f, wy + ww * MARK_H / MARK_W / 2f)) }) {
             clipRect(left = left, top = 0f, right = left + (right - left) * rib, bottom = h) {
-                val logo = if (paper) androidx.compose.ui.graphics.SolidColor(inkOnPaper)
+                val logo = if (paper) SolidColor(inkOnPaper)
                     else Brush.horizontalGradient(0f to Color(0x002D7FF9), .35f to Color(0xFF2D7FF9), 1f to Color(0x330A4EC4), startX = mark(110f, 0f).x, endX = mark(470f, 0f).x)
-                val bar = if (paper) androidx.compose.ui.graphics.SolidColor(inkOnPaper)
+                val bar = if (paper) SolidColor(inkOnPaper)
                     else Brush.horizontalGradient(listOf(Color(0xFF5B9BFF), BrandBlue), startX = segStart(0), endX = w - 24f * d)
                 if (!paper && hh > 0f) drawPath(spine, BrandBlue.copy(alpha = .35f), alpha = hh, style = Stroke(mixf(12f * ks, 9f, hh) * d, cap = StrokeCap.Round))
                 for ((brush, a) in listOf(logo to 1f - hh, bar to hh)) {

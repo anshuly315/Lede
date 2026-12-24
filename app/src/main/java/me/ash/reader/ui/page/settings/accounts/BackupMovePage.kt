@@ -60,6 +60,14 @@ import me.ash.reader.ui.ext.currentAccountId
 import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.toString
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.backup.AutoBackupSettingItems
+import me.ash.reader.brief.backup.BackupHealthLine
+import me.ash.reader.brief.backup.BackupSettingItems
+import me.ash.reader.brief.backup.OnlineCopyItems
+import me.ash.reader.brief.backup.StarredExportItem
+import me.ash.reader.brief.settings.SettingsBackupItems
+import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 
 /**
  * Lede (owner, 12 Dec): Backup & move, the half of the old Feeds & sync page that moves things in
@@ -72,7 +80,7 @@ fun BackupMovePage(
     viewModel: AccountViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val accountId = context.currentAccountId
     LaunchedEffect(accountId) { viewModel.initData(accountId) }
     val uiState = viewModel.accountUiState.collectAsStateValue()
@@ -93,7 +101,7 @@ fun BackupMovePage(
             }
         }
     // Lede: import beside export (it was only in Add feeds)
-    val subscribe: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel = hiltViewModel()
+    val subscribe: SubscribeViewModel = hiltViewModel()
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
             context.contentResolver.openInputStream(it)?.let { input ->
@@ -121,7 +129,7 @@ fun BackupMovePage(
                 item {
                     DisplayText(text = "Backup & move", desc = "")
                     Spacer(modifier = Modifier.height(16.dp))
-                    me.ash.reader.brief.backup.BackupHealthLine() // Lede (owner, 20 Dec, Safety net): covered or not
+                    BackupHealthLine() // Lede (owner, 20 Dec, Safety net): covered or not
                 }
                 // Lede (owner, 12 Dec): the card look (LedeActionCard), one section per kind of file.
                 item {
@@ -143,17 +151,17 @@ fun BackupMovePage(
                     selectedAccount?.id?.let { id ->
                         LedeCardSection("Everything", "Feeds, starred articles, settings and AI setup in one file")
                         LedeCardColumn {
-                            me.ash.reader.brief.backup.BackupSettingItems(id)
-                            me.ash.reader.brief.backup.AutoBackupSettingItems(id)
+                            BackupSettingItems(id)
+                            AutoBackupSettingItems(id)
                         }
                     }
                     LedeCardSection("Settings only")
-                    LedeCardColumn { me.ash.reader.brief.settings.SettingsBackupItems() }
+                    LedeCardColumn { SettingsBackupItems() }
                     selectedAccount?.id?.let { id ->
                         LedeCardSection("Starred articles")
-                        LedeCardColumn { me.ash.reader.brief.backup.StarredExportItem(id) }
+                        LedeCardColumn { StarredExportItem(id) }
                         LedeCardSection("Online copy", "A copy that survives a lost or reset phone")
-                        LedeCardColumn { me.ash.reader.brief.backup.OnlineCopyItems(id) }
+                        LedeCardColumn { OnlineCopyItems(id) }
                     }
                 }
                 item {

@@ -12,6 +12,9 @@ import me.ash.reader.R
 import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.page.settings.SettingItem
+import androidx.compose.material.icons.Icons
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeValuePill
 
 private fun OfflineCopies.Mode.label(): Int =
     when (this) {
@@ -31,12 +34,12 @@ fun OfflineSettingsItem() {
     var mode by remember { mutableStateOf(OfflineCopies.mode(context)) }
     var dialog by remember { mutableStateOf(false) }
     // Lede (owner, 12 Dec): a card of Refresh & accounts → Articles on the phone; the pill shows the choice.
-    me.ash.reader.brief.ui.LedeActionCard(
-        icon = androidx.compose.material.icons.Icons.Outlined.DownloadForOffline,
+    LedeActionCard(
+        icon = Icons.Outlined.DownloadForOffline,
         title = stringResource(R.string.offline_copies_title),
         desc = "Starred articles, to read without a connection",
         onClick = { dialog = true },
-    ) { me.ash.reader.brief.ui.LedeValuePill(stringResource(mode.label())) { dialog = true } }
+    ) { LedeValuePill(stringResource(mode.label())) { dialog = true } }
     RadioDialog(
         visible = dialog,
         title = stringResource(R.string.offline_copies_title),

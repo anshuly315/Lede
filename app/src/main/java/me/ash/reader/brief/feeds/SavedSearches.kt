@@ -79,6 +79,11 @@ import me.ash.reader.brief.foryou.TopicFolders
 import me.ash.reader.brief.ui.ledeButtonShape
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.material3.IconButton
+import me.ash.reader.brief.discover.RedditKey
+import me.ash.reader.brief.discover.ResearchFeed
+import me.ash.reader.brief.discover.YouTubeSearch
+import me.ash.reader.domain.service.RssService
 
 /**
  * Lede (owner, 19 Dec, step 4, saved-searches-mockup, "use your picks, build pause too"): one editor for
@@ -204,8 +209,8 @@ object SavedSearches {
                 val sub = Regex("reddit\\.com/(r/[^/]+)/").find(url)?.groupValues?.get(1)
                 Spec(Kind.Reddit, any, none, where = sub ?: "All of Reddit")
             }
-            me.ash.reader.brief.discover.ResearchFeed.handles(url) -> {
-                val w = me.ash.reader.brief.discover.ResearchFeed.wordsOf(url) ?: return null
+            ResearchFeed.handles(url) -> {
+                val w = ResearchFeed.wordsOf(url) ?: return null
                 Spec(Kind.Research, w.any, w.none, where = researchWhere(w.preprints), preprints = w.preprints)
             }
             TelegramFeed.handles(url) -> {
@@ -227,9 +232,9 @@ object SavedSearches {
             else params(old).filter { it.first != "q" }.joinToString("&") { it.first + "=" + it.second }
             GN + "q=" + enc(q) + "&" + tail
         }
-        Kind.YouTube -> me.ash.reader.brief.discover.YouTubeSearch.SavedSearch.addressOf(
+        Kind.YouTube -> YouTubeSearch.SavedSearch.addressOf(
             (s.any.map { quote(it) } + s.none.map { "-" + quote(it) }).joinToString(" "), s.days.toLong(),
-            me.ash.reader.brief.discover.YouTubeSearch.SavedSearch.shortsOf(old), me.ash.reader.brief.discover.YouTubeSearch.SavedSearch.languageOf(old), // Lede (step 7): kept on edit
+            YouTubeSearch.SavedSearch.shortsOf(old), YouTubeSearch.SavedSearch.languageOf(old), // Lede (step 7): kept on edit
         )
         Kind.Reddit -> {
             val base = old.substringBefore('?')
@@ -237,7 +242,7 @@ object SavedSearches {
             "$base?q=" + enc(join(s.any, s.none)) + rest
         }
         Kind.Telegram -> TelegramFeed.addressOf(s.channels, TelegramFeed.Words(s.any.map { it.lowercase() }, s.none.map { it.lowercase() }), TelegramFeed.Keep.of(old))
-        Kind.Research -> me.ash.reader.brief.discover.ResearchFeed.addressOf(me.ash.reader.brief.discover.ResearchFeed.Words(s.any, s.none, s.preprints))
+        Kind.Research -> ResearchFeed.addressOf(ResearchFeed.Words(s.any, s.none, s.preprints))
     }
 
     fun researchWhere(preprints: Boolean) = if (preprints) "Journals and preprints" else "Journals only"
@@ -263,7 +268,7 @@ object SavedSearches {
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     internal interface Deps {
-        fun rssService(): me.ash.reader.domain.service.RssService
+        fun rssService(): RssService
     }
 
     internal fun service(c: Context) = EntryPointAccessors.fromApplication(c.applicationContext, Deps::class.java).rssService().get()
@@ -571,7 +576,7 @@ private fun SavedSearchesList(list: List<Triple<Feed, SavedSearches.Spec, String
         Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
+                    IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_saved_searches), style = MaterialTheme.typography.headlineSmall)
                 }
                 Text(
@@ -581,7 +586,7 @@ private fun SavedSearchesList(list: List<Triple<Feed, SavedSearches.Spec, String
                 )
                 list.forEach { (f, s, folder) ->
                     val paused = Paused.isPaused(f.id)
-                    val needsKey = s.kind == SavedSearches.Kind.Reddit && me.ash.reader.brief.discover.RedditKey.needsKey
+                    val needsKey = s.kind == SavedSearches.Kind.Reddit && RedditKey.needsKey
                     Row(
                         Modifier.fillMaxWidth()
                             .combinedClickable(onClick = { editing = f to s }, onLongClick = { Paused.set(f.id, !paused) })

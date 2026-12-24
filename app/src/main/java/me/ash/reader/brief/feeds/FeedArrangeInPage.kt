@@ -71,6 +71,8 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.ext.collectAsStateValue
+import me.ash.reader.brief.motion.GestureHaptics
+import me.ash.reader.brief.ui.InWindowAlertDialog
 
 /**
  * Lede (owner, 8 Dec 23:09): arranging by hand happens on the Feeds page itself, not in a pop-up. While
@@ -131,7 +133,7 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
     }
 
     askFeed?.let { feed ->
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { askFeed = null },
             title = { Text("Unfollow ${feed.name}?") },
             text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_its_articles_are_removed_from_this)) },
@@ -142,7 +144,7 @@ fun FeedArrangeSection(groups: List<GroupWithFeed>, viewModel: FeedSortViewModel
     askFolder?.let { g ->
         val n = g.feeds.size
         val keepIn = groups.firstOrNull { it.group.id == defaultId && it.group.id != g.group.id }?.group ?: viewModel.defaultGroup()
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { askFolder = null },
             title = { Text("Delete ${g.group.name}?") },
             text = {
@@ -235,7 +237,7 @@ private fun ArrangeRows(rows: List<ArrangeRow>, deleteLabel: String, onOrder: (L
                                 ) { change, amount ->
                                     change.consume()
                                     dragY += amount.y
-                                    me.ash.reader.brief.motion.GestureHaptics.hum(kotlin.math.abs(amount.y) / 40f) // Lede (#38): a hum while it moves
+                                    GestureHaptics.hum(kotlin.math.abs(amount.y) / 40f) // Lede (#38): a hum while it moves
                                     val i = latest.indexOfFirst { it.id == row.id }
                                     if (i < 0) return@detectDragGestures
                                     val to = when {

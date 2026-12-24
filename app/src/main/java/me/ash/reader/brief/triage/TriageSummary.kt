@@ -61,6 +61,12 @@ import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.brief.ai.GemmaSummarizer
 import me.ash.reader.domain.model.article.ArticleWithFeed
+import android.os.SystemClock
+import androidx.compose.material.icons.Icons
+import kotlinx.coroutines.CancellationException
+import me.ash.reader.brief.ai.ArticleText
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /*
  * Long-press a Triage card for a short AI summary on the card itself: the on-device model writes
@@ -96,7 +102,7 @@ private const val TEXT_EVERY_MS = 120L
 @Stable
 class CardSummaries internal constructor(
     private val summarizer: GemmaSummarizer,
-    private val articleText: me.ash.reader.brief.ai.ArticleText,
+    private val articleText: ArticleText,
 ) {
     private val summaries = mutableStateMapOf<String, CardSummary>()
     /** Cards switched back to their own description with a tap (the summary is kept). */
@@ -142,7 +148,7 @@ class CardSummaries internal constructor(
                         .summarizeForCard(article.article.title, body)
                         .collect { text ->
                             latest = text
-                            val now = android.os.SystemClock.uptimeMillis()
+                            val now = SystemClock.uptimeMillis()
                             if (now - shownAt >= TEXT_EVERY_MS) {
                                 summaries[id] = CardSummary(text = text)
                                 shownAt = now
@@ -150,7 +156,7 @@ class CardSummaries internal constructor(
                         }
                     latest?.let { summaries[id] = CardSummary(text = it) }
                     summaries[id] = (summaries[id] ?: CardSummary()).copy(done = true)
-                } catch (e: kotlinx.coroutines.CancellationException) {
+                } catch (e: CancellationException) {
                     // Swiped away (or another card asked): forget the half-written summary.
                     if (summaries[id]?.done != true) summaries.remove(id)
                     throw e
@@ -171,7 +177,7 @@ class CardSummaries internal constructor(
 internal interface TriageSummaryDependencies {
     fun summarizer(): GemmaSummarizer
 
-    fun articleText(): me.ash.reader.brief.ai.ArticleText
+    fun articleText(): ArticleText
 }
 
 @Composable
@@ -215,7 +221,7 @@ fun Modifier.aiGlow(
             summary.working -> 1f
             else -> 0.3f
         }
-    val strength by animateFloatAsState(target, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized), label = "glow")
+    val strength by animateFloatAsState(target, tween(LedeDuration.Emphasized), label = "glow")
     // The colours turn only while the long press charges and while the summary is being written.
     // Once it's done the faint glow stays still where it stopped: a glow turning for as long as
     // the summary is shown redrew the whole card every frame, which made going back lag.
@@ -238,7 +244,7 @@ fun Modifier.aiGlow(
         val cx = size.width / 2f
         val cy = size.height / 2f
         val shader =
-            SweepGradient(cx, cy, if (me.ash.reader.brief.ui.style.BriefStyle.paper) InkGlowColors else GlowColors, null).apply {
+            SweepGradient(cx, cy, if (BriefStyle.paper) InkGlowColors else GlowColors, null).apply {
                 setLocalMatrix(Matrix().apply { setRotate(angle.value, cx, cy) })
             }
         val r = corner.toPx() - width / 2f
@@ -262,7 +268,7 @@ fun CardSummaryContent(summary: CardSummary, onOpenAiSettings: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Rounded.AutoAwesome,
+                imageVector = Icons.Rounded.AutoAwesome,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
@@ -306,7 +312,7 @@ fun CardSummaryContent(summary: CardSummary, onOpenAiSettings: () -> Unit) {
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(
                                         Brush.linearGradient(
-                                            (if (me.ash.reader.brief.ui.style.BriefStyle.paper) listOf(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurface) else listOf(Color(0xFF4285F4), Color(0xFFD96570)))
+                                            (if (BriefStyle.paper) listOf(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurface) else listOf(Color(0xFF4285F4), Color(0xFFD96570)))
                                         )
                                     )
                         )
@@ -367,7 +373,7 @@ private fun ShimmerLines() {
 fun SummaryHint() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            imageVector = androidx.compose.material.icons.Icons.Rounded.AutoAwesome,
+            imageVector = Icons.Rounded.AutoAwesome,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(16.dp),

@@ -121,6 +121,20 @@ import me.ash.reader.brief.readaloud.TextToSpeechManager
 import me.ash.reader.brief.readaloud.readProgress
 import me.ash.reader.brief.ui.rememberPressFeel
 import me.ash.reader.ui.component.base.RYAsyncImage
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import me.ash.reader.brief.media.WebUrl
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.BriefLoading
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.ui.component.FeedIcon
 
 /** The open article's episode, video and comments link (provided by the reading page). */
 val LocalArticleExtras = compositionLocalOf<ArticleExtras?> { null }
@@ -192,7 +206,7 @@ fun ArticleMediaCard(title: String, feedName: String, artwork: String?, modifier
                 .padding(horizontal = 16.dp)
                 .onGloballyPositioned { onScreen = it.boundsInWindow().height > 0f },
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+        shape = RoundedCornerShape(Corner.Tile),
     ) {
         Column(modifier = Modifier.padding(if (now.isVideo) 8.dp else 14.dp)) {
             if (now.isVideo) {
@@ -205,7 +219,7 @@ fun ArticleMediaCard(title: String, feedName: String, artwork: String?, modifier
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(now.artwork, Modifier.size(44.dp), RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(14.dp)), now.feedName, now.feedIcon) // Lede (17 Dec): the style's corner
+                    Artwork(now.artwork, Modifier.size(44.dp), RoundedCornerShape(Corner.row(14.dp)), now.feedName, now.feedIcon) // Lede (17 Dec): the style's corner
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = feedName,
@@ -265,7 +279,7 @@ internal fun SeekRow(position: Long, duration: Long, playing: Boolean, enabled: 
     // show), so the progress bar doesn't change length as they tick.
     val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     val widest = "−" + formatTime(maxOf(duration, position)).replace(Regex("[0-9]"), "0")
     val timeWidth = remember(widest, style) { with(density) { measurer.measure(widest, style).size.width.toDp() } }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -315,11 +329,11 @@ internal fun PlayError(video: Boolean, url: String, onRetry: () -> Unit) {
             }
             OutlinedButton(
                 onClick = {
-                    val web = me.ash.reader.brief.media.WebUrl.of(url) ?: return@OutlinedButton
+                    val web = WebUrl.of(url) ?: return@OutlinedButton
                     runCatching {
                         context.startActivity(
-                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(web))
-                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            Intent(Intent.ACTION_VIEW, Uri.parse(web))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                     }
                 },
@@ -377,7 +391,7 @@ private fun androidx.compose.foundation.layout.RowScope.Extra(visible: Boolean, 
             visible = visible,
             enter =
                 fadeIn(spring(stiffness = Spring.StiffnessLow)) +
-                    scaleIn(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow), initialScale = 0.4f),
+                    scaleIn(spring(dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow), initialScale = 0.4f),
             exit = fadeOut(spring(stiffness = Spring.StiffnessMedium)) + scaleOut(spring(stiffness = Spring.StiffnessMedium), targetScale = 0.4f),
         ) {
             content()
@@ -398,12 +412,12 @@ internal fun Artwork(
     feedIcon: String? = null,
     video: Boolean = false,
 ) {
-    androidx.compose.foundation.layout.BoxWithConstraints(
+    BoxWithConstraints(
         modifier = modifier.clip(shape).background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         if (feedIcon != null) {
-            me.ash.reader.ui.component.FeedIcon(feedName = feedName, iconUrl = feedIcon, size = minOf(minOf(maxWidth, maxHeight) * 0.6f, 96.dp))
+            FeedIcon(feedName = feedName, iconUrl = feedIcon, size = minOf(minOf(maxWidth, maxHeight) * 0.6f, 96.dp))
         } else {
             Icon(
                 if (video) Icons.Outlined.Movie else Icons.Outlined.Mic,
@@ -449,12 +463,12 @@ internal fun PlayButton(
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
     val press = rememberPressFeel(rest = 0.dp, held = 0.dp, squeezeTo = 0.9f)
-    val flat = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper
+    val flat = BriefStyle.design == DesignStyle.Classic || BriefStyle.paper
     val transition = updateTransition(playing, label = "play button")
     val shapeProgress by transition.animateFloat({ spring(stiffness = Spring.StiffnessMediumLow) }, label = "shape") { if (it) 1f else 0f }
     val shown by
         transition.animateDp(
-            { spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessMedium) },
+            { spring(dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessMedium) },
             label = "size",
         ) { if (it || flat) size else size * 0.86f }
     val container by transition.animateColor(label = "colour") { if (it) scheme.primaryContainer else scheme.primary }
@@ -469,11 +483,11 @@ internal fun PlayButton(
         if (!playing || !moving) return@LaunchedEffect
         val until = spinFor?.let { System.currentTimeMillis() + it }
         while (until == null || System.currentTimeMillis() < until) {
-            turn.animateTo(turn.value + 40f, tween(durationMillis = me.ash.reader.brief.ui.LedeDuration.Long, easing = LinearEasing))
+            turn.animateTo(turn.value + 40f, tween(durationMillis = LedeDuration.Long, easing = LinearEasing))
             turn.snapTo(turn.value % 360f)
         }
         // Settles on one of the cookie's nine turns (it looks the same there), with a bounce.
-        turn.animateTo(turn.value + 40f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow))
+        turn.animateTo(turn.value + 40f, spring(dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow))
         turn.snapTo(turn.value % 360f)
     }
     val description = stringResource(if (playing) R.string.player_pause else R.string.player_play)
@@ -496,17 +510,17 @@ internal fun PlayButton(
                         scaleY = press.scale
                         rotationZ = turn.value
                     }
-                    .clip(if (flat) RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.brief.ui.Corner.Inner else me.ash.reader.brief.ui.Corner.Card) else MorphShape(morph, shapeProgress.coerceIn(0f, 1f)))
+                    .clip(if (flat) RoundedCornerShape(if (BriefStyle.paper) Corner.Inner else Corner.Card) else MorphShape(morph, shapeProgress.coerceIn(0f, 1f)))
                     .background(container)
         )
         if (buffering) {
-            me.ash.reader.brief.ui.BriefLoading(modifier = Modifier.size(size * 0.6f), color = content)
+            BriefLoading(modifier = Modifier.size(size * 0.6f), color = content)
         } else {
             AnimatedContent(
                 targetState = playing,
                 transitionSpec = {
                     (fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
-                        scaleIn(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessMedium), initialScale = 0.5f)) togetherWith
+                        scaleIn(spring(dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessMedium), initialScale = 0.5f)) togetherWith
                         (fadeOut(spring(stiffness = Spring.StiffnessMedium)) + scaleOut(targetScale = 0.5f))
                 },
                 label = "play icon",
@@ -535,7 +549,7 @@ private fun SkipButton(forward: Boolean, enabled: Boolean) {
             BriefPlayer.seekBy(if (forward) PlayerService.SKIP_MS else -PlayerService.SKIP_MS)
             scope.launch {
                 swing.animateTo(if (forward) 40f else -40f, spring(stiffness = Spring.StiffnessHigh))
-                swing.animateTo(0f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow))
+                swing.animateTo(0f, spring(dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow))
             }
         },
         enabled = enabled,
@@ -578,7 +592,7 @@ internal fun SpeedPill(speed: Float, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SpeedText(speed: Float, style: androidx.compose.ui.text.TextStyle, color: Color = Color.Unspecified) {
+private fun SpeedText(speed: Float, style: TextStyle, color: Color = Color.Unspecified) {
     AnimatedContent(
         targetState = speed,
         transitionSpec = {
@@ -696,7 +710,7 @@ internal fun SeekBar(
             )
         }
         if (!me.ash.reader.brief.ui.expressiveProgress()) {
-            me.ash.reader.brief.ui.BriefLinearProgress(progress = { shown }, modifier = Modifier.fillMaxWidth()) // Lede: in the current look
+            BriefLinearProgress(progress = { shown }, modifier = Modifier.fillMaxWidth()) // Lede: in the current look
         } else if (playing && moving && drag == null) {
             LinearWavyProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
         } else {

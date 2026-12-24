@@ -24,6 +24,11 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import me.ash.reader.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import me.ash.reader.brief.media.ArticleMedia
+import me.ash.reader.brief.media.PlaybackPosition
 
 /**
  * Plays podcast episodes and videos in the background, with their own media notification (lock
@@ -36,7 +41,7 @@ import me.ash.reader.R
 class PlayerService : MediaSessionService() {
     private var session: MediaSession? = null
     private val main = Handler(Looper.getMainLooper())
-    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     /**
      * Keeps the place itself when it pauses or stops (also when the app isn't open: Android's
@@ -46,14 +51,14 @@ class PlayerService : MediaSessionService() {
         val id = player.currentMediaItem?.mediaId ?: return
         if (player.playbackState == Player.STATE_ENDED) return
         val position =
-            me.ash.reader.brief.media.PlaybackPosition(
+            PlaybackPosition(
                 id,
                 player.currentPosition.coerceAtLeast(0),
                 player.duration.coerceAtLeast(0),
                 System.currentTimeMillis(),
             )
-        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { me.ash.reader.brief.media.ArticleMedia.dao?.putPosition(position) }
+        scope.launch(Dispatchers.IO) {
+            runCatching { ArticleMedia.dao?.putPosition(position) }
         }
     }
 
@@ -126,7 +131,7 @@ class PlayerService : MediaSessionService() {
             }
 
             /** Android's "resume" (lock screen, Quick Settings, after a restart): the last thing played. */
-            @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+            @OptIn(UnstableApi::class)
             override fun onPlaybackResumption(
                 mediaSession: MediaSession,
                 controller: MediaSession.ControllerInfo,

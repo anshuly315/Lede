@@ -45,6 +45,9 @@ import me.ash.reader.domain.model.general.Version
 import me.ash.reader.infrastructure.preference.LocalNewVersionNumber
 import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.isGitHub
+import me.ash.reader.brief.brand.LedeOrange
+import me.ash.reader.brief.tour.WhatsNew
+import me.ash.reader.brief.update.UpdateTray
 
 /**
  * Lede (owner, 21 Dec, footer board: V2 + V3 + V4 + V7): the Settings home ends with Lede's own card instead of a
@@ -98,7 +101,7 @@ fun SettingsFooter(onHelp: () -> Unit, modifier: Modifier = Modifier) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val dot = when {
                         paper -> scheme.onSurface
-                        ready -> me.ash.reader.brief.brand.LedeOrange
+                        ready -> LedeOrange
                         else -> Color(0xFF2E9E4F)
                     }
                     Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
@@ -106,7 +109,7 @@ fun SettingsFooter(onHelp: () -> Unit, modifier: Modifier = Modifier) {
                     Text(
                         if (ready) "$newVersion is ready" else "Up to date",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (paper) scheme.onSurface else if (ready) me.ash.reader.brief.brand.LedeOrange else scheme.onSurfaceVariant,
+                        color = if (paper) scheme.onSurface else if (ready) LedeOrange else scheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
@@ -114,7 +117,7 @@ fun SettingsFooter(onHelp: () -> Unit, modifier: Modifier = Modifier) {
             val mainLabel = if (ready) "Update" else "Help"
             val main: () -> Unit = if (ready) ({ LedeHaptics.tap(); tray = true }) else help
             // V4: What's new as a quiet text button (V7: not while an update is waiting; its notes are in Update).
-            if (!ready) TextButton(onClick = { LedeHaptics.tap(); me.ash.reader.brief.tour.WhatsNew.open() }, shape = ledeButtonShape()) {
+            if (!ready) TextButton(onClick = { LedeHaptics.tap(); WhatsNew.open() }, shape = ledeButtonShape()) {
                 Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_what_s_new), maxLines = 1)
             }
             when {
@@ -131,5 +134,5 @@ fun SettingsFooter(onHelp: () -> Unit, modifier: Modifier = Modifier) {
             } else Spacer(Modifier.width(6.dp))
         }
     }
-    if (tray) me.ash.reader.brief.update.UpdateTray(newVersion.toString()) { tray = false }
+    if (tray) UpdateTray(newVersion.toString()) { tray = false }
 }

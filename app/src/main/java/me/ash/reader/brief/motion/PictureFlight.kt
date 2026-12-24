@@ -31,6 +31,15 @@ import androidx.compose.foundation.layout.statusBars
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.geometry.Offset
+import coil3.compose.AsyncImage
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.adaptive.LedeWidth
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /**
  * Lede (8 Dec motion batch): the story's picture grows into the article, after Ramotion's
@@ -119,7 +128,7 @@ object PictureFlight {
     internal fun note(id: String, coordinates: LayoutCoordinates, data: Any?) { sources[id] = Source(coordinates, data) }
 
     /** Round 10: flights only with motion (not with Motion off, and not in E-ink, which is always still). */
-    private val on: Boolean get() = me.ash.reader.brief.ui.style.LedeMotion.factor > 0f && !me.ash.reader.brief.ui.style.BriefStyle.paper
+    private val on: Boolean get() = LedeMotion.factor > 0f && !BriefStyle.paper
 
     /** Round 10: the flying copy of a Back flight has its picture: the page's own copy can hide now. */
     internal fun backReady(id: Long) { if (flight?.id == id && flight?.back == true) landed = false }
@@ -161,16 +170,16 @@ fun PictureFlightHost() {
     val f = PictureFlight.flight ?: return
     // Lede (adaptive UI): two panes start at 840 dp (Expanded), not 600; between them the article
     // still opens over the list, with its picture in the centred reading column.
-    val window = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current
+    val window = LocalLedeWindow.current
     if (window.isExpanded) { // two panes: the article doesn't grow from the row
         // Tablet test, 21 Dec: the flight was started by the row's tap but never ran here, so the article's own picture
         // stayed hidden (an empty space above the title). Drop the flight so the picture shows.
-        androidx.compose.runtime.SideEffect { if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true } }
+        SideEffect { if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true } }
         return
     }
     val density = LocalDensity.current
     val windowW = with(density) { window.widthDp.toPx() }
-    val columnW = with(density) { minOf(window.widthDp, me.ash.reader.brief.ui.adaptive.LedeWidth.Reading).toPx() }
+    val columnW = with(density) { minOf(window.widthDp, LedeWidth.Reading).toPx() }
     val left0 = (windowW - columnW) / 2f
     // Until the reading page's picture is placed: where it will be (under the status bar and the
     // 64 dp top bar, 12 dp in, 16:10 up to 280 dp tall), so the flight doesn't jump when it is.
@@ -201,11 +210,11 @@ fun PictureFlightHost() {
         // none, it fades where it is instead of flying.
         if (!f.back && kotlinx.coroutines.withTimeoutOrNull(180) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } } == null) {
             if (PictureFlight.flight?.id == f.id) PictureFlight.landed = true
-            fade.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Quick, easing = LinearEasing))
+            fade.animateTo(0f, tween(LedeDuration.Quick, easing = LinearEasing))
             if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true }
             return@LaunchedEffect
         }
-        val flying = launch { progress.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Emphasized)) }
+        val flying = launch { progress.animateTo(1f, tween(LedeDuration.Emphasized, easing = Emphasized)) }
         // Lede (12 Dec): melt only once it has landed on the article's own picture (or, for a story
         // whose page shows none, after a short wait), so the picture never vanishes in mid-air.
         flying.join() // Lede (round 8): until it has reached its place
@@ -214,7 +223,7 @@ fun PictureFlightHost() {
         val hasLanding = f.back || kotlinx.coroutines.withTimeoutOrNull(150) { androidx.compose.runtime.snapshotFlow { PictureFlight.landing }.first { it != null } } != null
         if (PictureFlight.flight?.id == f.id) PictureFlight.landed = true // the article's own picture shows under it
         if (hasLanding) kotlinx.coroutines.delay(120)
-        fade.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = LinearEasing))
+        fade.animateTo(0f, tween(LedeDuration.Standard, easing = LinearEasing))
         if (PictureFlight.flight?.id == f.id) { PictureFlight.flight = null; PictureFlight.landing = null; PictureFlight.landed = true }
     }
     Box(Modifier.fillMaxSize()) {
@@ -226,13 +235,13 @@ fun PictureFlightHost() {
         // sits level with the row and under the article's picture, so it swings across, then up.
         val c = 1f - p
         // Back (round 8): the mirror of it: down first, under the article's picture, then across into the row.
-        val ctrl = if (f.back) androidx.compose.ui.geometry.Offset(f.from.center.x, to.center.y) else androidx.compose.ui.geometry.Offset(to.center.x, f.from.center.y)
+        val ctrl = if (f.back) Offset(f.from.center.x, to.center.y) else Offset(to.center.x, f.from.center.y)
         val cx = c * c * f.from.center.x + 2 * c * p * ctrl.x + p * p * to.center.x
         val cy = c * c * f.from.center.y + 2 * c * p * ctrl.y + p * p * to.center.y
         val left = cx - w / 2f
         val top = cy - h / 2f
         val corner = startCorner * (1f - p) + endCorner * p
-        coil3.compose.AsyncImage(
+        AsyncImage(
             model = f.data,
             contentDescription = null,
             contentScale = ContentScale.Crop,
@@ -245,7 +254,7 @@ fun PictureFlightHost() {
                 .graphicsLayer {
                     alpha = if (shown) fade.value else 0f
                     clip = true
-                    shape = if (corner < 0.5f) RectangleShape else androidx.compose.foundation.shape.RoundedCornerShape(corner)
+                    shape = if (corner < 0.5f) RectangleShape else RoundedCornerShape(corner)
                 },
         )
     }

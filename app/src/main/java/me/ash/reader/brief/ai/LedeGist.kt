@@ -127,6 +127,17 @@ import me.ash.reader.brief.readaloud.TextToSpeechManager // Brief You
 import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
 import me.ash.reader.ui.component.scrollbar.drawVerticalScrollIndicator
 import me.ash.reader.ui.ext.collectAsStateValue
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontFamily
+import me.ash.reader.brief.ui.BriefLoading
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.LedeFilterChip
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.ui.component.FeedIcon
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from SummarySheet.kt, which had grown to 1293 lines.
 
@@ -169,7 +180,7 @@ internal fun ledeGistSpoken(text: String): String =
 @Composable
 internal fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<GistItem>, source: AiSource, onOpenArticle: ((String) -> Unit)?, listen: LedeListen? = null, markRead: LedeMarkRead? = null) {
     val scheme = MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     var openStory by remember { mutableStateOf<LedeStory?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val where = when (source) {
@@ -190,10 +201,10 @@ internal fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<Gist
         }
         if (parts.opening.isNotBlank()) Text(
             parts.opening + if (streaming && parts.stories.isEmpty()) " ▍" else "",
-            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold),
             color = scheme.onSurface,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
             parts.stories.forEachIndexed { i, story ->
                 val arts = story.articles.mapNotNull { items.getOrNull(it - 1) }
                 val (fill, border) = me.ash.reader.brief.ui.lookCardFill(scheme.surfaceContainer)
@@ -204,7 +215,7 @@ internal fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<Gist
                     modifier = Modifier.fillMaxWidth().then(if (arts.isNotEmpty()) Modifier.clickable { openStory = story } else Modifier),
                 ) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), color = if (paper) scheme.onSurface else scheme.tertiary)
+                        Text("${i + 1}", style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif), color = if (paper) scheme.onSurface else scheme.tertiary)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             AiMarkdown(story.text + if (streaming && i == parts.stories.lastIndex) " ▍" else "", style = MaterialTheme.typography.bodyLarge)
                             if (arts.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -213,7 +224,7 @@ internal fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<Gist
                                     feeds.forEachIndexed { f, it ->
                                         Box(
                                             Modifier.padding(start = (12 * f).dp).size(20.dp).clip(CircleShape).background(scheme.surface).padding(1.dp)
-                                        ) { me.ash.reader.ui.component.FeedIcon(feedName = it.feedName, iconUrl = it.feedIcon, size = 18.dp) }
+                                        ) { FeedIcon(feedName = it.feedName, iconUrl = it.feedIcon, size = 18.dp) }
                                     }
                                 }
                                 Spacer(Modifier.width(8.dp))
@@ -231,7 +242,7 @@ internal fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<Gist
         // Lede (12 Dec fixes): Mark read as a quiet text button after the last story, not pinned above the thumb.
         if (markRead != null && !streaming && (markRead.count ?: 0) > 0) {
             val n = markRead.count ?: 0
-            androidx.compose.material3.TextButton(
+            TextButton(
                 onClick = markRead.onMark,
                 enabled = markRead.marked == null,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -256,7 +267,7 @@ internal fun LedeGist(parts: LedeGistParts, streaming: Boolean, items: List<Gist
 @Composable
 private fun LedeStoryArticles(items: List<GistItem>, onOpenArticle: ((String) -> Unit)?, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
             Text(if (items.size == 1) "1 article" else "${items.size} articles", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
             items.forEachIndexed { i, it ->
                 Surface(
@@ -265,7 +276,7 @@ private fun LedeStoryArticles(items: List<GistItem>, onOpenArticle: ((String) ->
                     modifier = Modifier.fillMaxWidth().then(if (onOpenArticle != null) Modifier.clickable { onDismiss(); onOpenArticle(it.articleId) } else Modifier),
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        me.ash.reader.ui.component.FeedIcon(feedName = it.feedName, iconUrl = it.feedIcon, size = 22.dp)
+                        FeedIcon(feedName = it.feedName, iconUrl = it.feedIcon, size = 22.dp)
                         Column(Modifier.weight(1f)) {
                             Text(it.feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(it.title, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -434,7 +445,7 @@ private fun WhyCard(text: String) {
         // Tertiary, so it stands apart from the key points.
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+        shape = RoundedCornerShape(Corner.Tile),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(modifier = Modifier.padding(16.dp)) {
@@ -501,7 +512,7 @@ internal fun AskConversation(asks: List<AskTurn>) {
                                 color = MaterialTheme.colorScheme.error,
                             )
                         turn.answer.isEmpty() && !turn.done ->
-                            me.ash.reader.brief.ui.BriefLoading(modifier = Modifier.size(28.dp))
+                            BriefLoading(modifier = Modifier.size(28.dp))
                         else ->
                             AiMarkdown(
                                 turn.answer,
@@ -572,14 +583,14 @@ internal fun SheetSegment(
 @Composable
 internal fun SegmentLabel(text: String) {
     // Lede: shrinks a step rather than cutting the word ("Regener…" on narrow phones).
-    val ink = androidx.compose.material3.LocalContentColor.current
-    androidx.compose.foundation.text.BasicText(
+    val ink = LocalContentColor.current
+    BasicText(
         text,
         style = MaterialTheme.typography.labelLarge,
         color = { ink },
         maxLines = 1,
         softWrap = false,
-        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp),
+        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp),
     )
 }
 
@@ -592,10 +603,10 @@ internal fun AiActionButtons(viewModel: SummaryViewModel) {
     val result by viewModel.action.collectAsState()
     if (actions.isEmpty()) return
     Spacer(Modifier.height(16.dp))
-    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(actions.size) { i ->
             val a = actions[i]
-            me.ash.reader.brief.ui.LedeFilterChip(
+            LedeFilterChip(
                 selected = result?.first == a.name,
                 onClick = { viewModel.runAction(a) },
                 label = { Text(a.name) },
@@ -605,10 +616,10 @@ internal fun AiActionButtons(viewModel: SummaryViewModel) {
     }
     result?.let { (name, text, done) ->
         Spacer(Modifier.height(8.dp))
-        Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(Corner.Card), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, style = MaterialTheme.typography.labelLarge)
-                if (text.isEmpty() && !done) me.ash.reader.brief.ui.BriefLoading()
+                if (text.isEmpty() && !done) BriefLoading()
                 else AiMarkdown(text.trim(), streaming = !done, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
@@ -620,10 +631,10 @@ internal fun AiActionButtons(viewModel: SummaryViewModel) {
 internal fun SummaryStyleChips(viewModel: SummaryViewModel) {
     val context = LocalContext.current
     val style by viewModel.style.collectAsState()
-    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
         items(SummaryStyle.entries.size) { i ->
             val st = SummaryStyle.entries[i]
-            me.ash.reader.brief.ui.LedeFilterChip(
+            LedeFilterChip(
                 selected = style == st,
                 onClick = { viewModel.setStyle(st, SummaryStyle.promptOf(context, st)) },
                 label = { Text(st.label) },

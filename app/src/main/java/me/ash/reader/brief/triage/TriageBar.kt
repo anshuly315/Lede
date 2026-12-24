@@ -1,6 +1,6 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
 )
 
 package me.ash.reader.brief.triage
@@ -197,6 +197,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import me.ash.reader.brief.ui.rowTitle
+import android.net.Uri
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.text.font.FontFamily
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.BriefYouMark
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.style.BriefStyle
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from TriageScreen.kt, which had grown to 3387 lines.
 
@@ -254,7 +262,7 @@ internal fun TriageBar(
         ((hereBefore + groupProgress().coerceIn(0f, 1f) * (hereSize - hereBefore)) / hereSize).coerceIn(0f, 1f)
     }
     if (morph.value == 0f || runPlaces.size < 2) {
-        if (!me.ash.reader.brief.ui.expressiveProgress()) me.ash.reader.brief.ui.BriefLinearProgress(progress = barProgress, modifier = modifier.padding(vertical = 12.dp)) // Lede: in the current look
+        if (!me.ash.reader.brief.ui.expressiveProgress()) BriefLinearProgress(progress = barProgress, modifier = modifier.padding(vertical = 12.dp)) // Lede: in the current look
         else LinearWavyProgressIndicator(
             progress = barProgress,
             modifier = modifier.padding(vertical = 12.dp),
@@ -335,7 +343,7 @@ internal fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modif
     val feed = article.feed
     val item = article.article
     val scheme = MaterialTheme.colorScheme
-    val site = remember(item.link) { runCatching { android.net.Uri.parse(item.link).host?.removePrefix("www.") }.getOrNull() }
+    val site = remember(item.link) { runCatching { Uri.parse(item.link).host?.removePrefix("www.") }.getOrNull() }
     Box(
         modifier =
             modifier
@@ -347,7 +355,7 @@ internal fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modif
                 .padding(22.dp)
     ) {
         Surface(
-            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+            shape = RoundedCornerShape(Corner.Tile),
             color = scheme.surfaceContainerHigh,
             tonalElevation = 2.dp,
         ) {
@@ -369,7 +377,7 @@ internal fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modif
                 if (summary == null && FeedContent.listImage(item.img, item.link) != null) {
                     Spacer(Modifier.height(14.dp))
                     RYAsyncImage(
-                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
+                        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(Corner.Card)),
                         data = FeedContent.listImage(item.img, item.link),
                         scale = Scale.FILL,
                         precision = Precision.INEXACT,
@@ -406,7 +414,7 @@ internal fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modif
                                     Modifier.padding(top = 9.dp)
                                         .size(7.dp)
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(Brush.linearGradient(if (me.ash.reader.brief.ui.style.BriefStyle.paper) listOf(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurface) else listOf(Color(0xFF4285F4), Color(0xFFD96570))))
+                                        .background(Brush.linearGradient(if (BriefStyle.paper) listOf(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.onSurface) else listOf(Color(0xFF4285F4), Color(0xFFD96570))))
                             )
                             Text(
                                 text = point,
@@ -427,7 +435,7 @@ internal fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modif
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                androidx.compose.material3.HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
+                HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -438,7 +446,7 @@ internal fun SharePicture(article: ArticleWithFeed, summary: CardSummary?, modif
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    me.ash.reader.brief.ui.BriefYouMark(scheme.onSurfaceVariant)
+                    BriefYouMark(scheme.onSurfaceVariant)
                 }
             }
         }
@@ -461,7 +469,7 @@ internal fun TriageSegments(
     visited: Set<String>,
     hereId: String?,
 ) {
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val fill = if (paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val pieces = runPlaces.ifEmpty { listOf(TriageNext(hereId ?: "", "", 0)) }
@@ -505,11 +513,11 @@ internal fun TriageHeadlines(
     onUndo: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     Column(modifier.padding(top = 8.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap),
+            verticalArrangement = Arrangement.spacedBy(Group.Gap),
         ) {
             page.forEachIndexed { i, a ->
                 val id = a.article.id
@@ -542,7 +550,7 @@ internal fun TriageHeadlines(
                             }
                             Text(
                                 a.article.title,
-                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif),
+                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif),
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,

@@ -4,6 +4,10 @@ import java.math.BigDecimal
 import kotlin.math.ln
 import me.ash.reader.brief.intel.StoryClusters
 import org.jsoup.Jsoup
+import java.net.URLDecoder
+import java.text.SimpleDateFormat
+import java.util.Locale
+import org.jsoup.parser.Parser
 
 /** Lede (owner, 23 Dec): what a question is after, read from its words. */
 enum class AskIntent { Article, Compare, Background }
@@ -299,16 +303,16 @@ object AskTools {
     // -------------------------------------------------------------------------------------------------- outside
     // What the outside searches answer, read here (as XML, with the parser the app already has) so it is tested.
 
-    private fun xml(text: String) = Jsoup.parse(text, "", org.jsoup.parser.Parser.xmlParser())
+    private fun xml(text: String) = Jsoup.parse(text, "", Parser.xmlParser())
 
     /** A Bing News search feed's stories. The link is the publisher's own (Bing wraps it); [Row.desc] is Bing's excerpt. */
     fun parseBing(feed: String): List<Row> {
-        val format = java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", java.util.Locale.US)
+        val format = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US)
         return xml(feed).select("item").mapNotNull { item ->
             fun child(name: String) = item.children().firstOrNull { it.tagName().equals(name, ignoreCase = true) }?.text()?.trim().orEmpty()
             val raw = child("link")
             val link = Regex("[?&]url=([^&]+)").find(raw)?.groupValues?.get(1)
-                ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() } ?: raw
+                ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrNull() } ?: raw
             val date = runCatching { format.parse(child("pubDate"))?.time }.getOrNull() ?: 0L
             val title = child("title")
             val source = child("News:Source")

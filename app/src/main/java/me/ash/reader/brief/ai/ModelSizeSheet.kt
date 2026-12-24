@@ -52,6 +52,8 @@ import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.OutlinedButton
 import me.ash.reader.brief.ui.SelectedLook
 import me.ash.reader.brief.ui.SheetTitle
+import androidx.compose.foundation.BorderStroke
+import me.ash.reader.brief.motion.SheetDepth
 
 /**
  * Lede (owner, 12 Dec): the size sheet that Download opens on Settings → AI model, in place of the
@@ -85,7 +87,7 @@ fun ModelSizeSheet(
     val size = ModelSize.byId(picked) ?: ModelSize.Standard
     val check = checks.getValue(size)
     val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
-    me.ash.reader.brief.motion.SheetDepth.Track()
+    SheetDepth.Track()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
         Column(modifier = Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 12.dp)) {
             AnimatedContent(targetState = comparing, label = "sizeSheet", modifier = Modifier.weight(1f, fill = false)) { cmp ->
@@ -267,7 +269,7 @@ private fun SizeCard(
         shape = shape,
         color = if (chosen) SelectedLook.fill(true) else scheme.surfaceContainerHigh,
         contentColor = scheme.onSurface,
-        border = if (chosen) androidx.compose.foundation.BorderStroke(SelectedLook.Ring, SelectedLook.ring(true)) else null,
+        border = if (chosen) BorderStroke(SelectedLook.Ring, SelectedLook.ring(true)) else null,
         modifier = Modifier.fillMaxWidth().clip(shape).then(if (pickable) Modifier.clickable(onClick = onPick) else Modifier),
     ) {
         Column(Modifier.padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {

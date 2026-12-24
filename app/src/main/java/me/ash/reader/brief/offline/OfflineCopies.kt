@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import org.jsoup.Jsoup
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.media.MediaFiles
 
 /**
  * Offline copies of starred articles (Read later and Triage saves are starred too): the full text,
@@ -122,7 +123,7 @@ object OfflineCopies {
         }
         val html = (fullText ?: "") + article.rawDescription
         val urls =
-            (listOfNotNull(article.img?.takeIf { !me.ash.reader.brief.media.MediaFiles.isMedia(it) }) + // pictures only, not a podcast's audio
+            (listOfNotNull(article.img?.takeIf { !MediaFiles.isMedia(it) }) + // pictures only, not a podcast's audio
                     Jsoup.parse(html, article.link).select("img").flatMap { img ->
                         listOf(img.absUrl("src"), img.absUrl("data-src")) +
                             img.attr("srcset").split(',').mapNotNull { part ->

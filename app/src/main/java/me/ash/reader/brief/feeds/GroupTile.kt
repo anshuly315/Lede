@@ -23,6 +23,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.remember
 import me.ash.reader.ui.component.FeedIcon
+import androidx.compose.animation.Crossfade
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import me.ash.reader.brief.motion.RollingNumber
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /**
  * A group's icon on the feeds page: the icon chosen for it (an emoji or an image, from the group's
@@ -44,7 +52,7 @@ fun GroupIconTile(
     // Lede (owner, 13 Dec): the folder's colour (null for Auto, and always in E-ink): the folder or symbol takes it, and
     // the tile a soft wash of it (Classic keeps its plain tile, only the icon takes the colour).
     val colour = GroupColours.colourOf(groupId)
-    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classic = BriefStyle.design == DesignStyle.Classic
     val ink = colour ?: tileInk()
     Box(
         modifier =
@@ -68,11 +76,11 @@ fun GroupIconTile(
         } else {
             // Lede (owner, 13 Dec): the default folder is drawn in the big button's family: open while the folder is
             // unfolded, closed while folded (or where there is no open state). Chosen icons above stay as chosen.
-            val still = me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
+            val still = LedeMotion.factor == 0f
             if (open == null || still) {
                 Icon(if (open == true) FolderOpenIconSmall else FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(size * 0.55f))
             } else {
-                androidx.compose.animation.Crossfade(targetState = open, label = "folderTile") { isOpen ->
+                Crossfade(targetState = open, label = "folderTile") { isOpen ->
                     Icon(if (isOpen) FolderOpenIconSmall else FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(size * 0.55f))
                 }
             }
@@ -91,7 +99,7 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
     // style), the number centred, so the pills line up in one even column down the Feeds tree.
     // Only a count of 1000 or more makes its pill wider.
     val style = MaterialTheme.typography.labelMedium.merge(
-        fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+        fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold,
     )
     val pills = FeedsLayoutPrefs.countPills
     // Lede (owner, 21 Dec, round 1): the pill's figures reach 4.5:1 on its fill in every colour look. The Lede look's
@@ -99,31 +107,31 @@ fun CountPill(count: Int, modifier: Modifier = Modifier) {
     val pillInk = if (amoledBlack()) Color.Black else MaterialTheme.colorScheme.onTertiaryContainer
     val pillFill = readableFill(if (amoledBlack()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer, pillInk)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     val minWidth = remember(style, measurer, density) { with(density) { measurer.measure("888", style).size.width.toDp() } + 20.dp }
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier
             .widthIn(min = minWidth)
             // Lede (design round 2, 20 Dec, approved mock-up): no pill behind the count. The figure itself carries
             // the accent, right-aligned in the same fixed width, so the counts still line up down the page.
             // Lede (owner, 21 Dec): Settings > Feeds page > Count pills brings the pill back.
             .then(
-                if (pills) Modifier.clip(me.ash.reader.brief.ui.Corner.Pill)
+                if (pills) Modifier.clip(Corner.Pill)
                     .background(pillFill)
                     .padding(horizontal = 10.dp, vertical = 3.dp)
                 else Modifier.padding(start = 10.dp, end = 6.dp, top = 3.dp, bottom = 3.dp)
             ),
-        contentAlignment = if (pills) androidx.compose.ui.Alignment.Center else androidx.compose.ui.Alignment.CenterEnd,
+        contentAlignment = if (pills) Alignment.Center else Alignment.CenterEnd,
     ) {
-        me.ash.reader.brief.motion.RollingNumber(
+        RollingNumber(
             value = count,
             style = MaterialTheme.typography.labelMedium,
             color = if (pills) pillInk
-                else if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else ledeCountInk(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.surface),
+                else if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else ledeCountInk(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.surface),
             // Lede (12 Dec): SemiBold in every style (was only on AMOLED; Classic/E-ink/Glass got
             // Medium, which looked thin and soft in the tonal pill). RollingNumber makes the figures
             // tabular and evenly spaced.
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -167,5 +175,5 @@ fun amoledBlack(): Boolean = MaterialTheme.colorScheme.surface == Color.Black
  */
 @Composable
 private fun tileInk(): Color =
-    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) MaterialTheme.colorScheme.primary
+    if (BriefStyle.design == DesignStyle.Classic) MaterialTheme.colorScheme.primary
     else MaterialTheme.colorScheme.onSecondaryContainer

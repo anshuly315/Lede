@@ -30,6 +30,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import me.ash.reader.ui.page.settings.LocalInteractionSources
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.ui.page.settings.LocalSwitchLabel
 
 @Composable
 fun RYSwitch(
@@ -41,14 +48,14 @@ fun RYSwitch(
     onClick: (() -> Unit)? = null,
 ) {
     // Lede: drawn in the current look, so every switch in the app matches it.
-    val style = me.ash.reader.brief.ui.style.BriefStyle
-    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val style = BriefStyle
+    val scheme = MaterialTheme.colorScheme
     val paper = style.paper
     // Lede (round 1, 21 Dec): named after its row for a screen reader.
-    val spoken = label ?: me.ash.reader.ui.page.settings.LocalSwitchLabel.current
+    val spoken = label ?: LocalSwitchLabel.current
     val named = if (spoken.isNullOrBlank()) modifier else modifier.semantics { contentDescription = spoken }
     val glass = !paper && me.ash.reader.brief.ui.glass.glassActive()
-    val classic = !paper && style.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classic = !paper && style.design == DesignStyle.Classic
     val dark = scheme.surface.luminance() < 0.5f
     // Lede (owner, 10 Dec): E-ink draws its own square switch (Material's is always a round pill).
     if (paper) {
@@ -91,13 +98,13 @@ private fun EinkSwitch(
     enable: Boolean,
     onClick: (() -> Unit)?,
 ) {
-    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val scheme = MaterialTheme.colorScheme
     val ink = if (enable) scheme.onSurface else scheme.onSurface.copy(alpha = 0.38f)
     val paperColor = scheme.surface
-    val corner = me.ash.reader.brief.ui.Corner.Inner
+    val corner = Corner.Inner
     val shared = LocalInteractionSources.current
-    val interaction = shared ?: androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    androidx.compose.foundation.layout.Box(
+    val interaction = shared ?: androidx.compose.runtime.remember { MutableInteractionSource() }
+    Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .toggleable(
@@ -111,7 +118,7 @@ private fun EinkSwitch(
         contentAlignment = Alignment.Center,
     ) {
         // Material's switch size (52 x 32 dp), so rows don't shift between looks.
-        androidx.compose.foundation.layout.Box(
+        Box(
             modifier = Modifier
                 .size(width = 52.dp, height = 32.dp)
                 .background(if (activated) ink else paperColor, RoundedCornerShape(corner))
@@ -119,7 +126,7 @@ private fun EinkSwitch(
                 .padding(4.dp),
             contentAlignment = if (activated) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            androidx.compose.foundation.layout.Box(
+            Box(
                 modifier = Modifier
                     .size(24.dp)
                     .background(if (activated) paperColor else ink, RoundedCornerShape(corner)),

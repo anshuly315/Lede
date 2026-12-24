@@ -9,6 +9,12 @@ import android.graphics.Color
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import me.ash.reader.infrastructure.preference.ReadingFontsPreference
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.webkit.WebSettings
+import me.ash.reader.brief.perf.PerfLog
 
 object WebViewLayout {
 
@@ -26,7 +32,7 @@ object WebViewLayout {
             // Lede (21 Dec): on the Android emulator a screen change that fades a page holding this view crashes the
             // system's renderer (a null surface in its GL functor; seen on the tablet emulator, never on a phone).
             // There only, the view draws in software.
-            if (android.os.Build.HARDWARE == "ranchu" || android.os.Build.HARDWARE == "goldfish") setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null)
+            if (Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             this.webViewClient = webViewClient
             scrollBarSize = 0
             isHorizontalScrollBarEnabled = false
@@ -39,7 +45,7 @@ object WebViewLayout {
             // is asked for again so the rest of the text is reached through the page's scroll.
             setOnScrollChangeListener { view, _, y, _, _ ->
                 if (y != 0) {
-                    me.ash.reader.brief.perf.PerfLog.note("web view: scrolled inside by $y px, put back") // Nightly stutter log
+                    PerfLog.note("web view: scrolled inside by $y px, put back") // Nightly stutter log
                     view.scrollTo(view.scrollX, 0)
                     view.requestLayout()
                 }
@@ -82,23 +88,23 @@ object WebViewLayout {
                     object {
                         @JavascriptInterface
                         fun ready() {
-                            android.os.Handler(android.os.Looper.getMainLooper()).post(onPageReady)
+                            Handler(Looper.getMainLooper()).post(onPageReady)
                         }
                     },
                     "BriefPage",
                 )
                 // Nightly stutter log: the page reports when its fonts load and when it first draws.
-                if (me.ash.reader.brief.perf.PerfLog.enabled) {
+                if (PerfLog.enabled) {
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface
-                            fun note(message: String) = me.ash.reader.brief.perf.PerfLog.note(message)
+                            fun note(message: String) = PerfLog.note(message)
                         },
                         "BriefPerf",
                     )
                 }
                 setSupportZoom(false)
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     isAlgorithmicDarkeningAllowed = true
                 }
             }
@@ -122,5 +128,5 @@ const val PAGE_READY_SCRIPT = """
 /** The web view's own user agent without its "; wv" mark (read once). */
 private fun browserUserAgent(context: Context): String? =
     browserAgent ?: runCatching {
-        android.webkit.WebSettings.getDefaultUserAgent(context).replace("; wv)", ")")
+        WebSettings.getDefaultUserAgent(context).replace("; wv)", ")")
     }.getOrNull()?.also { browserAgent = it }

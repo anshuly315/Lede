@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.ui
 
@@ -33,6 +33,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ash.reader.domain.model.general.Filter
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import dagger.hilt.android.EntryPointAccessors
+import me.ash.reader.brief.app.LedeOverlay
+import me.ash.reader.brief.player.BriefPlayer
+import me.ash.reader.brief.player.NowPlayingPill
+import me.ash.reader.brief.readaloud.TextToSpeechManager
+import me.ash.reader.brief.ui.style.BriefLook
 
 /*
  * The Unread / Starred / All bar of Feeds and the article list, drawn once for the whole app.
@@ -96,7 +108,7 @@ fun FilterBarSpace(style: Int) {
     )
     Column(modifier = Modifier.fillMaxWidth()) {
         Spacer(modifier = Modifier.height(pill))
-        Spacer(modifier = Modifier.height(filterBarContainerHeight(style) + FILTER_BAR_TOP_PADDING + me.ash.reader.brief.ui.style.BriefLook.barBottom.dp))
+        Spacer(modifier = Modifier.height(filterBarContainerHeight(style) + FILTER_BAR_TOP_PADDING + BriefLook.barBottom.dp))
         Spacer(modifier = Modifier.windowInsetsBottomHeight(NavigationBarDefaults.windowInsets))
     }
 }
@@ -120,19 +132,19 @@ fun SharedFilterBar(
     if (spec != null) last[0] = spec
     val shown = spec ?: last[0]
     val visible = hasBar(top) && shown != null && (spec?.enabled ?: true) &&
-        me.ash.reader.brief.app.LedeOverlay.page == null // Lede: no bottom bar over Discover or the Front page
+        LedeOverlay.page == null // Lede: no bottom bar over Discover or the Front page
 
-    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
         // Brief You: no fading while glass is on (glass flickers when its layer fades).
-        enter = slideInVertically(spatial) { it } + (if (me.ash.reader.brief.ui.glass.glassActive()) androidx.compose.animation.EnterTransition.None else fadeIn(effects)),
-        exit = slideOutVertically(spatial) { it } + (if (me.ash.reader.brief.ui.glass.glassActive()) androidx.compose.animation.ExitTransition.None else fadeOut(effects)),
+        enter = slideInVertically(spatial) { it } + (if (me.ash.reader.brief.ui.glass.glassActive()) EnterTransition.None else fadeIn(effects)),
+        exit = slideOutVertically(spatial) { it } + (if (me.ash.reader.brief.ui.glass.glassActive()) ExitTransition.None else fadeOut(effects)),
     ) {
         val s = shown ?: return@AnimatedVisibility
-        Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             // Slides up from behind the bar, and back down behind it when closed. The gap under it
             // matches the one above it (to the AI gist / Triage button): the bar's own top padding
             // makes up the rest.
@@ -141,7 +153,7 @@ fun SharedFilterBar(
                 enter = slideInVertically(spatial) { it } + fadeIn(effects),
                 exit = slideOutVertically(spatial) { it } + fadeOut(effects),
             ) {
-                me.ash.reader.brief.player.NowPlayingPill(
+                NowPlayingPill(
                     modifier = Modifier.padding(bottom = FloatingBarGap - FILTER_BAR_TOP_PADDING).height(NOW_PLAYING_PILL_HEIGHT)
                 )
             }
@@ -164,27 +176,27 @@ internal val NOW_PLAYING_PILL_HEIGHT = 68.dp
 /** Whether the pill shows: an episode or video is loaded, or read aloud is reading or paused. */
 @Composable
 internal fun rememberNowPlayingShown(): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     // Only whether something is loaded: the player's state changes twice a second while it
     // plays, and read aloud's with every word, and the bar shouldn't redraw for those.
     val loaded by
         remember {
-                me.ash.reader.brief.player.BriefPlayer.state
+                BriefPlayer.state
                     .map { it.now != null }
                     .distinctUntilChanged()
             }
-            .collectAsState(initial = remember { me.ash.reader.brief.player.BriefPlayer.state.value.now != null })
+            .collectAsState(initial = remember { BriefPlayer.state.value.now != null })
     val tts = remember {
         runCatching {
-            dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, me.ash.reader.brief.player.BriefPlayer.Deps::class.java).tts()
+            EntryPointAccessors.fromApplication(context.applicationContext, BriefPlayer.Deps::class.java).tts()
         }.getOrNull()
     }
     val reading by
         remember(tts) {
                 (tts?.stateFlow ?: kotlinx.coroutines.flow.flowOf(null))
                     .map {
-                        it is me.ash.reader.brief.readaloud.TextToSpeechManager.State.Reading ||
-                            it is me.ash.reader.brief.readaloud.TextToSpeechManager.State.Paused
+                        it is TextToSpeechManager.State.Reading ||
+                            it is TextToSpeechManager.State.Paused
                     }
                     .distinctUntilChanged()
             }

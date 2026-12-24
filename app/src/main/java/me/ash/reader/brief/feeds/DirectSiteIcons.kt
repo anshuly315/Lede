@@ -12,6 +12,7 @@ import me.ash.reader.infrastructure.di.UserAgentInterceptor
 import me.ash.reader.infrastructure.di.cachingHttpClient
 import okhttp3.OkHttpClient
 import me.ash.reader.brief.backup.ledePrefs
+import android.net.Uri
 
 /**
  * Lede (owner, 9 Dec): a site's icon taken from the site itself (its home-screen icon, web app icon or
@@ -44,7 +45,7 @@ object DirectSiteIcons {
     fun hostOf(url: String?): String? {
         if (url.isNullOrBlank()) return null
         return runCatching {
-            android.net.Uri.parse(if ("://" in url) url else "https://$url").host.orEmpty().lowercase().removePrefix("www.")
+            Uri.parse(if ("://" in url) url else "https://$url").host.orEmpty().lowercase().removePrefix("www.")
         }.getOrNull()?.takeIf { it.isNotEmpty() }
     }
 

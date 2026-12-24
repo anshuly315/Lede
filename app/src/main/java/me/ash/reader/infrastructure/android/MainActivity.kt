@@ -50,6 +50,16 @@ import me.ash.reader.ui.page.nav3.AppEntry
 import me.ash.reader.ui.page.nav3.key.Route
 import me.ash.reader.ui.page.nav3.key.Route.*
 import me.ash.reader.ui.theme.AppTheme
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.app.LocalNetwork
+import me.ash.reader.brief.looks.NotificationAsk
+import me.ash.reader.brief.motion.ThemeReveal
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.player.PlayerIntents
+import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
+import me.ash.reader.infrastructure.preference.LocalThemeIndex
+import me.ash.reader.ui.widget.WidgetColourSync
 
 /** The Single-Activity Architecture. */
 @AndroidEntryPoint
@@ -71,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         val playSplash = BriefActivity.onCreate(this, savedInstanceState) // Brief You
-        me.ash.reader.brief.perf.PerfLog.attach(this) // Brief You: the stutter log, Nightly only
+        PerfLog.attach(this) // Brief You: the stutter log, Nightly only
 
         // Set the language
         if (Build.VERSION.SDK_INT < 33) {
@@ -104,17 +114,17 @@ class MainActivity : AppCompatActivity() {
                 requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        me.ash.reader.brief.looks.NotificationAsk.later = askNotifications // asked from the page below, once it knows whether this is a first start
+        NotificationAsk.later = askNotifications // asked from the page below, once it knows whether this is a first start
 
         // Brief You: Android 17: reaching a server or feed on the home network needs the user's say-so.
         // Brief You: asked once, and only when an account or feed is on a local address.
         val localNetworkLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {} // Brief You
         val askedPrefs = getSharedPreferences("brief_migration", MODE_PRIVATE) // Brief You
-        if (me.ash.reader.brief.app.LocalNetwork.isAsked && !me.ash.reader.brief.app.LocalNetwork.isGranted(this) && !askedPrefs.getBoolean("local_network_asked", false)) { // Brief You
+        if (LocalNetwork.isAsked && !LocalNetwork.isGranted(this) && !askedPrefs.getBoolean("local_network_asked", false)) { // Brief You
             lifecycleScope.launch { // Brief You
                 if (accountService.usesLocalNetwork()) { // Brief You
                     askedPrefs.edit().putBoolean("local_network_asked", true).apply() // Brief You
-                    localNetworkLauncher.launch(me.ash.reader.brief.app.LocalNetwork.PERMISSION) // Brief You
+                    localNetworkLauncher.launch(LocalNetwork.PERMISSION) // Brief You
                 } // Brief You
             } // Brief You
         } // Brief You
@@ -125,24 +135,24 @@ class MainActivity : AppCompatActivity() {
                     val subscribeViewModel: SubscribeViewModel = hiltViewModel()
 
                     ProvideCompositionLocals {
-                        me.ash.reader.brief.motion.ThemeReveal( // Brief You (Lede, 9 Dec): the new look spreads from your tap
+                        ThemeReveal( // Brief You (Lede, 9 Dec): the new look spreads from your tap
                             dark = LocalDarkTheme.current.isDarkTheme(),
-                            key = me.ash.reader.infrastructure.preference.LocalThemeIndex.current to me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value, // Brief You
+                            key = LocalThemeIndex.current to LocalAmoledDarkTheme.current.value, // Brief You
                         ) { revealDark -> // Brief You
                         AppTheme(useDarkTheme = revealDark) { // Brief You (Lede): see ThemeReveal
-                            me.ash.reader.ui.widget.WidgetColourSync() // Lede (12 Dec fixes): widgets set to the app colour follow it (colour looks too)
+                            WidgetColourSync() // Lede (12 Dec fixes): widgets set to the app colour follow it (colour looks too)
                             // Lede (14 Dec): the first start is only for a phone with no feeds yet. If the
                             // "first start done" mark is missing but an account already has feeds (a server
                             // account, or more than the starter feed), go straight to them and set the mark.
                             // Nothing is created or changed in the accounts here.
                             val isFirstLaunch = remember {
                                 isFirstLaunch && !runCatching {
-                                    kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                                    kotlinx.coroutines.runBlocking(Dispatchers.IO) {
                                         accountService.adoptSetUpAccount()
                                     }
                                 }.getOrDefault(false)
                             }
-                            androidx.compose.runtime.LaunchedEffect(Unit) { if (!isFirstLaunch) { kotlinx.coroutines.delay(6000L); me.ash.reader.brief.looks.NotificationAsk.ask() } } // after the opening has played
+                            LaunchedEffect(Unit) { if (!isFirstLaunch) { kotlinx.coroutines.delay(6000L); NotificationAsk.ask() } } // after the opening has played
                             val initialPage = remember { initialPage }
                             val launchAction = intent.getLaunchAction()
 
@@ -197,7 +207,7 @@ class MainActivity : AppCompatActivity() {
         DisposableEffect(backStack) {
             val listener =
                 Consumer<Intent> { intent ->
-                    val fromPlayer = me.ash.reader.brief.player.PlayerIntents.fromPlayer(intent) // Brief You
+                    val fromPlayer = PlayerIntents.fromPlayer(intent) // Brief You
                     intent.getLaunchAction()?.let { action ->
                         when (action) {
                             is LaunchAction.OpenArticle -> {

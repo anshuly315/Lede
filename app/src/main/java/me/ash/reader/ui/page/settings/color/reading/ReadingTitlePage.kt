@@ -20,6 +20,10 @@ import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.foundation.layout.Column
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.SettingGroup
 
 @Composable
 fun ReadingTitlePage(
@@ -49,19 +53,19 @@ fun ReadingTitlePage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.title), desc = "")
                 }
 
                 // Brief You (Lede, owner, 7 Dec): the preview pinned at the top while the settings scroll
                 stickyHeader {
-                    androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
+                    Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                            .clip(RoundedCornerShape(Corner.Card))
                             .background(
                                 MaterialTheme.colorScheme.inverseOnSurface
                                         onLight MaterialTheme.colorScheme.surface.copy(0.7f)
@@ -82,7 +86,7 @@ fun ReadingTitlePage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.title)
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.bold),
                         onClick = {
@@ -122,7 +126,7 @@ fun ReadingTitlePage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.subhead)
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.bold),
                         onClick = {

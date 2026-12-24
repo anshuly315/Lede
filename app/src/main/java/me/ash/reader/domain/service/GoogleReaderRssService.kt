@@ -59,6 +59,8 @@ import me.ash.reader.ui.ext.dollarLast
 import me.ash.reader.ui.ext.isFuture
 import me.ash.reader.ui.ext.spacerDollar
 import timber.log.Timber
+import me.ash.reader.brief.media.ArticleMedia
+import me.ash.reader.brief.media.FeedMedia
 
 private const val TAG = "GoogleReaderRssService"
 
@@ -733,8 +735,8 @@ constructor(
                                         ?: it.crawlTimeMsec?.let { Date(it.toLong()) }
                                         ?: currentDate,
                             ).also { article -> // Brief You: its episode or video
-                                me.ash.reader.brief.media.FeedMedia.fromEnclosures(article.id, it.enclosure.orEmpty().map { e -> e.href to e.type }, article.link) // Brief You
-                                    ?.let { extras -> me.ash.reader.brief.media.ArticleMedia.found(listOf(extras)) } // Brief You
+                                FeedMedia.fromEnclosures(article.id, it.enclosure.orEmpty().map { e -> e.href to e.type }, article.link) // Brief You
+                                    ?.let { extras -> ArticleMedia.found(listOf(extras)) } // Brief You
                             } // Brief You
                         },
                     )

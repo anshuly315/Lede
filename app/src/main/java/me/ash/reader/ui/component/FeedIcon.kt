@@ -22,6 +22,11 @@ import androidx.compose.ui.unit.sp
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.Base64Image
 import me.ash.reader.ui.component.base.RYAsyncImage
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.platform.LocalDensity
+import coil3.size.Size
+import me.ash.reader.brief.feeds.SymbolIcons
+import me.ash.reader.brief.ui.LedeText
 
 /** Feed icons stored as "emoji:😀" are custom emoji icons (Brief You). */
 const val EMOJI_PREFIX = "emoji:"
@@ -37,14 +42,14 @@ fun FeedIcon(
     size: Dp = 20.dp,
     placeholderIcon: ImageVector? = null,
 ) {
-    val symbol = me.ash.reader.brief.feeds.SymbolIcons.of(iconUrl) // Brief You: a chosen Material icon
+    val symbol = SymbolIcons.of(iconUrl) // Brief You: a chosen Material icon
     if (iconUrl == SAVED_ARTICLES_ICON || symbol != null) { // Brief You: Saved Articles, or a chosen Material icon
         Box(
             modifier = modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primary), // Brief You
             contentAlignment = Alignment.Center, // Brief You
         ) { // Brief You
             Icon( // Brief You
-                imageVector = if (iconUrl == SAVED_ARTICLES_ICON) androidx.compose.material.icons.Icons.Rounded.Bookmark else symbol ?: androidx.compose.material.icons.Icons.Rounded.Bookmark, // Brief You: Saved Articles keeps its filled bookmark
+                imageVector = if (iconUrl == SAVED_ARTICLES_ICON) Icons.Rounded.Bookmark else symbol ?: Icons.Rounded.Bookmark, // Brief You: Saved Articles keeps its filled bookmark
                 contentDescription = feedName, // Brief You
                 tint = MaterialTheme.colorScheme.onPrimary, // Brief You
                 modifier = Modifier.size(size * 0.6f), // Brief You
@@ -77,14 +82,14 @@ fun FeedIcon(
         )
     } else {
         // Brief You: decoded at the size it's shown (icons are often 512 px or more)
-        val px = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }.coerceAtLeast(1)
+        val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(1)
         RYAsyncImage(
             modifier = modifier
                 .size(size)
                 .clip(CircleShape),
             contentDescription = feedName ?: "",
             data = iconUrl,
-            size = coil3.size.Size(px, px), // Brief You
+            size = Size(px, px), // Brief You
             placeholder = null,
         )
     }
@@ -112,7 +117,7 @@ private fun FontIcon(modifier: Modifier, size: Dp, feedName: String) {
             text = feedName.ifEmpty { " " }.first().toString(),
             style = MaterialTheme.typography.bodyMedium.merge(
                 color = MaterialTheme.colorScheme.onPrimary,
-                fontSize = me.ash.reader.brief.ui.LedeText.Floor,
+                fontSize = LedeText.Floor,
                 fontWeight = FontWeight.Bold,
             )
         )

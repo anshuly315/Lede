@@ -22,6 +22,12 @@ import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.general.Filter
 import me.ash.reader.domain.model.group.Group
 import java.text.NumberFormat
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import me.ash.reader.brief.feeds.MediaFolders
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (owner, 14 Dec, from Brief You): under a story list's big title, "1,442 unread in 15 feeds": the number large
@@ -40,7 +46,7 @@ fun rememberUnreadLine(group: Group?, feed: Feed?): Pair<Int, Int>? {
             feed != null -> groups.asSequence().flatMap { it.feeds }.filter { it.id == feed.id }.toList()
             group != null -> groups.firstOrNull { it.group.id == group.id }?.feeds.orEmpty()
             // Lede (owner, 21 Dec): like the Feeds page's top card, All and Unread leave out Watch & listen.
-            else -> groups.filter { me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null }.flatMap { it.feeds }
+            else -> groups.filter { MediaFolders.kindOf(it.group) == null }.flatMap { it.feeds }
         }.filter { it.important > 0 }
         val unread = feeds.sumOf { it.important }
         if (unread > 0) unread to feeds.size else null
@@ -54,13 +60,13 @@ fun UnreadLine(count: Pair<Int, Int>, showFeeds: Boolean, modifier: Modifier = M
     val number = remember(unread) { NumberFormat.getIntegerInstance().format(unread) }
     // Lede (owner, 21 Dec, board 2 B): a small grey note with Lede's unread dot, so it no longer competes with the
     // title (it was a 26 sp bold number). E-ink: ink, no dot.
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        if (!paper) androidx.compose.foundation.layout.Box(
-            androidx.compose.ui.Modifier
+    val paper = BriefStyle.paper
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (!paper) Box(
+            Modifier
                 .padding(end = 8.dp)
                 .size(7.dp)
-                .background(scheme.primary, androidx.compose.foundation.shape.CircleShape),
+                .background(scheme.primary, CircleShape),
         )
         Text(
             number + " unread" + if (showFeeds) (if (feeds == 1) " in 1 feed" else " in $feeds feeds") else "",

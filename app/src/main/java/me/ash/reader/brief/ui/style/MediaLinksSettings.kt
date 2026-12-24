@@ -25,6 +25,10 @@ import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.ext.getBrowserAppList
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.list.ListVideo
+import me.ash.reader.brief.player.PlayerSettings
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.webview.LedeYouTube
 
 /**
  * Lede: YouTube, audio and video, external links and sharing. Moved from Gestures (they aren't
@@ -43,44 +47,44 @@ fun MediaAndLinksSettings() {
     var sharedContentDialogVisible by remember { mutableStateOf(false) }
 
         // Lede: YouTube feeds
-        var ytPlayer by remember { mutableStateOf(me.ash.reader.brief.webview.LedeYouTube.player(context)) }
-        var ytCards by remember { mutableStateOf(me.ash.reader.brief.webview.LedeYouTube.cards(context)) }
+        var ytPlayer by remember { mutableStateOf(LedeYouTube.player(context)) }
+        var ytCards by remember { mutableStateOf(LedeYouTube.cards(context)) }
         Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "YouTube")
-        me.ash.reader.brief.ui.SettingGroup {
+        SettingGroup {
             SettingItem(
                 title = "Play YouTube in Lede",
                 desc = "Play videos inside the article",
-                onClick = { ytPlayer = !ytPlayer; me.ash.reader.brief.webview.LedeYouTube.setPlayer(context, ytPlayer) },
+                onClick = { ytPlayer = !ytPlayer; LedeYouTube.setPlayer(context, ytPlayer) },
             ) {
-                RYSwitch(activated = ytPlayer) { ytPlayer = !ytPlayer; me.ash.reader.brief.webview.LedeYouTube.setPlayer(context, ytPlayer) }
+                RYSwitch(activated = ytPlayer) { ytPlayer = !ytPlayer; LedeYouTube.setPlayer(context, ytPlayer) }
             }
             SettingItem(
                 title = "Videos as cards",
                 desc = "Big pictures in the article list",
-                onClick = { ytCards = !ytCards; me.ash.reader.brief.webview.LedeYouTube.setCards(context, ytCards) },
+                onClick = { ytCards = !ytCards; LedeYouTube.setCards(context, ytCards) },
             ) {
-                RYSwitch(activated = ytCards) { ytCards = !ytCards; me.ash.reader.brief.webview.LedeYouTube.setCards(context, ytCards) }
+                RYSwitch(activated = ytCards) { ytCards = !ytCards; LedeYouTube.setCards(context, ytCards) }
             }
             // Lede (12 Dec): videos in lists start by themselves (option B; off by default)
-            me.ash.reader.brief.list.ListVideo.init(context)
-            val autoplay = me.ash.reader.brief.list.ListVideo.autoplay
+            ListVideo.init(context)
+            val autoplay = ListVideo.autoplay
             SettingItem(
                 title = "Autoplay videos in lists",
                 desc = "The video in the middle of the screen plays muted once you stop scrolling, on Wi-Fi only. Tap it for sound",
                 enabled = ytPlayer,
-                onClick = { if (ytPlayer) me.ash.reader.brief.list.ListVideo.setAutoplay(context, !autoplay) },
+                onClick = { if (ytPlayer) ListVideo.setAutoplay(context, !autoplay) },
             ) {
-                RYSwitch(activated = autoplay && ytPlayer, enable = ytPlayer) { me.ash.reader.brief.list.ListVideo.setAutoplay(context, !autoplay) }
+                RYSwitch(activated = autoplay && ytPlayer, enable = ytPlayer) { ListVideo.setAutoplay(context, !autoplay) }
             }
         }
         Spacer(modifier = Modifier.height(24.dp))
-        me.ash.reader.brief.player.PlayerSettings() // Brief You: Audio and video (podcasts, read aloud)
+        PlayerSettings() // Brief You: Audio and video (podcasts, read aloud)
 
         Subtitle(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = stringResource(R.string.external_links),
         )
-        me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+        SettingGroup { // Brief You: the section as one joined card
         SettingItem(
             title = stringResource(R.string.initial_open_app),
             desc = openLink.toDesc(context),
@@ -106,7 +110,7 @@ fun MediaAndLinksSettings() {
             modifier = Modifier.padding(horizontal = 24.dp),
             text = stringResource(R.string.share),
         )
-        me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+        SettingGroup { // Brief You: the section as one joined card
         SettingItem(
             title = stringResource(R.string.shared_content),
             desc = sharedContent.toDesc(context),

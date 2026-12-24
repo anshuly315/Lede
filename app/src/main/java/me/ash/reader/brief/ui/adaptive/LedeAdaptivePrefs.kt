@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.motion.ListMotion
 
 /**
  * Lede (adaptive UI, phase 3): the wide-screen switches in Advanced settings → Lists and Feeds page.
@@ -33,7 +34,7 @@ object LedeAdaptivePrefs {
 
     fun setTwoColumns(context: Context, value: Boolean) {
         init(context)
-        if (value != twoColumns) me.ash.reader.brief.motion.ListMotion.layoutChanged()
+        if (value != twoColumns) ListMotion.layoutChanged()
         twoColumns = value
         prefs(context).edit { putBoolean("two_columns", value) }
     }

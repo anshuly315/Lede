@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
+import me.ash.reader.brief.ui.Corner
 
 /**
  * Lede: a live sample for the Images and Videos pages: a bit of an article with a picture (or a
@@ -38,7 +39,7 @@ fun MediaPreview(corners: Int, padding: Int, maximize: Boolean, video: Boolean, 
     val textPad = 20.dp
     Column(
         modifier.fillMaxWidth().padding(horizontal = 24.dp)
-            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+            .clip(RoundedCornerShape(Corner.Card))
             .background(scheme.surfaceContainerLow)
             .padding(vertical = 18.dp)
     ) {

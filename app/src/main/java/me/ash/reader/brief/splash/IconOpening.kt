@@ -47,6 +47,15 @@ import me.ash.reader.brief.brand.MARK_Y
 import me.ash.reader.brief.brand.ledeLettersVector
 import me.ash.reader.brief.brand.ledeSwishVector
 import me.ash.reader.brief.looks.fadeTo
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.Build
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextAlign
 
 private const val ICON_MS = 2350f
 private const val ICON_SIGNAL_MS = 2900f
@@ -91,7 +100,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     // its own page. Other makers show Lede's own launch colour, where this would add a dark flash, so they are left alone.
     val fromDarkLaunch = remember {
         fromLaunch && LaunchIcon.makerPaintsDarkLaunch() &&
-            (android.content.res.Resources.getSystem().configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
     val lead = if (paper && fromLaunch) EINK_LEAD_MS else 0f
     val total = if (paper) lead + EINK_ICON_MS else if (signal) ICON_SIGNAL_MS else ICON_MS
@@ -226,7 +235,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                     val k = size.width / MARK_W
                     val o = Offset((475.57f - MARK_X) * k, (130f - MARK_Y) * k)
                     val st = Stroke(16f * k, cap = StrokeCap.Round)
-                    val orange: Brush = if (paper) androidx.compose.ui.graphics.SolidColor(ink) else Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
+                    val orange: Brush = if (paper) SolidColor(ink) else Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
                     if (curves > 0f) {
                         drawArc(orange, -90f, 90f * curves, false, topLeft = o - Offset(40f * k, 40f * k), size = Size(80f * k, 80f * k), style = st)
                         drawArc(orange, -90f, 90f * curves, false, topLeft = o - Offset(72f * k, 72f * k), size = Size(144f * k, 144f * k), style = st)
@@ -234,11 +243,11 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                 }
             }
             if (words > 0f) {
-                androidx.compose.material3.Text(
+                Text(
                     "News, understood.",
                     color = ink.copy(alpha = 0.75f * words),
                     style = MaterialTheme.typography.bodyMedium,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.offset { IntOffset(0, (restC.y + lockS * 0.62f).toInt()) }.then(Modifier.size(maxWidth, 28.dp)),
                 )
             }
@@ -258,7 +267,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                     val k = size.width / MARK_W
                     val o = Offset((475.57f - MARK_X) * k, (130f - MARK_Y) * k)
                     val st = Stroke(16f * k, cap = StrokeCap.Round)
-                    val orange: Brush = if (paper) androidx.compose.ui.graphics.SolidColor(ink) else Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
+                    val orange: Brush = if (paper) SolidColor(ink) else Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
                     drawArc(orange, -90f, 90f, false, topLeft = o - Offset(40f * k, 40f * k), size = Size(80f * k, 80f * k), style = st)
                     drawArc(orange, -90f, 90f, false, topLeft = o - Offset(72f * k, 72f * k), size = Size(144f * k, 144f * k), style = st)
                 }
@@ -304,7 +313,7 @@ object LaunchIcon {
 
     /** The phone itself is in night mode (the launch page follows this on vivo, whatever Lede's look is). */
     fun phoneInNightMode(): Boolean =
-        (android.content.res.Resources.getSystem().configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     /**
      * Lede (review, 24 Dec): the colour the launch page had, for the E-ink openings' first step; one rule for both
@@ -315,7 +324,7 @@ object LaunchIcon {
     fun pageColour(lookIsDark: Boolean, makerPaintedDark: Boolean = makerPaintsDarkLaunch() && phoneInNightMode()): Color =
         if (lookIsDark) Color(0xFF0A1A3A) else if (makerPaintedDark) MAKER_DARK else Color(0xFFF3F6FB)
 
-    fun makerPaintsDarkLaunch(): Boolean = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).lowercase().let { "vivo" in it || "iqoo" in it }
+    fun makerPaintsDarkLaunch(): Boolean = (Build.MANUFACTURER + " " + Build.BRAND).lowercase().let { "vivo" in it || "iqoo" in it }
     @Volatile var onScreen = false
         private set
     /** The launch screen has faded away (or was taken off at once). */
@@ -351,8 +360,8 @@ internal fun DrawScope.drawEinkOpeningIcon(centre: Offset, side: Float, dark: Bo
         when (stage) {
             0 -> clipPath(launchSquircle) { drawIcon(dark, 0f, 0f, 0f, 0f, 0f, 0f, 0f) }
             1 -> drawIntoCanvas { c ->
-                val grey = androidx.compose.ui.graphics.Paint().apply {
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+                val grey = Paint().apply {
+                    colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
                 }
                 c.saveLayer(Rect(0f, 0f, 108f, 108f), grey)
                 clipPath(launchSquircle) { drawIcon(dark, 0f, 0f, 0f, 0f, 0f, 0f, 0f) }

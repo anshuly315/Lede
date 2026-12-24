@@ -18,6 +18,7 @@ import me.ash.reader.brief.foryou.GoogleNews
 import me.ash.reader.brief.intel.StoryClusters
 import me.ash.reader.infrastructure.rss.RssHelper
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.net.LedeHttp
 
 /** Lede (owner, 23 Dec): what a question about an article may be answered from. Kept on the phone. */
 enum class AskReach(val label: String, val about: String) {
@@ -168,7 +169,7 @@ constructor(
     private fun get(address: String): String {
         val conn = (URL(address).openConnection() as HttpURLConnection).apply {
             connectTimeout = 6_000; readTimeout = 8_000
-            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
+            setRequestProperty("User-Agent", LedeHttp.APP)
         }
         return try { conn.inputStream.bufferedReader().readText() } finally { conn.disconnect() }
     }

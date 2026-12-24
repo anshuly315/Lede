@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
 
 /*
  * Lede (adaptive UI, phase 3): two columns of stories in one pane on Medium windows (600–839 dp),
@@ -35,7 +36,7 @@ fun FilledColumns(tiles: List<@Composable (Modifier) -> Unit>, gap: Dp = 0.dp, m
         val w = constraints.maxWidth
         val g = gap.roundToPx()
         val half = (w - g) / 2
-        val cell = constraints.copy(minWidth = half, maxWidth = half, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)
+        val cell = constraints.copy(minWidth = half, maxWidth = half, minHeight = 0, maxHeight = Constraints.Infinity)
         val placeables = measurables.map { it.measure(cell) }
         // The split of the stories between the columns that ends most evenly (each column keeps the list's order), so
         // no hole is left above the next group; among equally even splits, the one nearest to filling the shorter

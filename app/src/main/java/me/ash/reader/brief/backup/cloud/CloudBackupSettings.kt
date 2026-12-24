@@ -30,6 +30,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.ash.reader.ui.ext.showToastLong
 import me.ash.reader.ui.page.settings.SettingItem
+import androidx.compose.material3.Icon
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeCardButton
 
 private fun CloudTarget.icon(): ImageVector = Icons.Outlined.Dns
 
@@ -65,17 +69,17 @@ fun CloudBackupRows() {
             }
         // Lede (owner, 12 Dec): one card per service; + connects, the tick opens who is signed in.
         val tap = { if (on) details = t else connect(t) }
-        me.ash.reader.brief.ui.LedeActionCard(title = t.title, desc = desc, icon = t.icon(), onClick = tap) {
-            me.ash.reader.brief.ui.LedeCardButton(if (on) Icons.Outlined.CloudDone else Icons.Rounded.Add, if (on) "Connected" else "Connect", tap)
+        LedeActionCard(title = t.title, desc = desc, icon = t.icon(), onClick = tap) {
+            LedeCardButton(if (on) Icons.Outlined.CloudDone else Icons.Rounded.Add, if (on) "Connected" else "Connect", tap)
         }
     }
 
     details?.let { t ->
         val failure = CloudBackup.lastFailure(context, t)
         val last = CloudBackup.lastOk(context, t)
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { details = null },
-            icon = { androidx.compose.material3.Icon(t.icon(), contentDescription = null) },
+            icon = { Icon(t.icon(), contentDescription = null) },
             title = { Text(t.title) },
             text = {
                 Column {
@@ -116,9 +120,9 @@ fun CloudBackupRows() {
         var password by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { if (!busy) davDialog = false },
-            icon = { androidx.compose.material3.Icon(Icons.Outlined.Dns, contentDescription = null) },
+            icon = { Icon(Icons.Outlined.Dns, contentDescription = null) },
             title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nextcloud_or_webdav)) },
             text = {
                 Column {

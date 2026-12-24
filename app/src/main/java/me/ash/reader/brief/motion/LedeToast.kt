@@ -33,6 +33,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
+import android.content.Context
+import android.os.Looper
+import android.widget.Toast
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.LedeDuration
 
 /**
  * Lede (8 Dec motion batch): short messages ("Copied", "Already followed"…) drop in from the top as
@@ -50,14 +56,14 @@ object LedeToast {
     /** Shows [text] in the app; false when the app isn't on screen (use a toast then). */
     fun show(text: String?, long: Boolean): Boolean {
         if (!active || text.isNullOrBlank()) return false
-        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return false
+        if (Looper.myLooper() != Looper.getMainLooper()) return false
         current = Message(text, long, ++next)
         return true
     }
 
     /** Lede (round 8): [text] with a button (such as Undo), shown a little longer; false when the app isn't on screen. */
     fun showWithAction(text: String, action: String, onAction: () -> Unit): Boolean {
-        if (!active || android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return false
+        if (!active || Looper.myLooper() != Looper.getMainLooper()) return false
         current = Message(text, true, ++next, action, onAction)
         return true
     }
@@ -89,7 +95,7 @@ fun LedeToastHost() {
             drop.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = 420f))
             kotlinx.coroutines.delay(if (m.action != null) 5000 else if (m.long) 3500 else 2000)
         }
-        drop.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Quick, easing = FastOutLinearInEasing))
+        drop.animateTo(0f, tween(LedeDuration.Quick, easing = FastOutLinearInEasing))
         if (LedeToast.current?.id == m.id) LedeToast.current = null
     }
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
@@ -114,9 +120,9 @@ fun LedeToastHost() {
             if (m.action == null) {
                 Text(m.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp))
             } else {
-                androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(m.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 18.dp, top = 14.dp, bottom = 14.dp))
-                    androidx.compose.material3.TextButton(
+                    TextButton(
                         onClick = { m.onAction?.invoke(); leaving = true },
                         modifier = Modifier.padding(end = 6.dp),
                     ) { Text(m.action, color = if (glass) colours.primary else colours.inversePrimary) }
@@ -130,10 +136,10 @@ fun LedeToastHost() {
  * Lede (polish 6, 19 Dec): a short message in Lede's own card while Lede is on screen, Android's toast
  * otherwise. Use this instead of Toast.makeText(…).show().
  */
-fun ledeToast(context: android.content.Context, text: CharSequence?, long: Boolean = false) {
+fun ledeToast(context: Context, text: CharSequence?, long: Boolean = false) {
     val s = text?.toString()
     if (LedeToast.show(s, long)) return
-    android.widget.Toast.makeText(context, s, if (long) android.widget.Toast.LENGTH_LONG else android.widget.Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, s, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
 }
 
-fun ledeToast(context: android.content.Context, text: Int, long: Boolean = false) = ledeToast(context, context.getString(text), long)
+fun ledeToast(context: Context, text: Int, long: Boolean = false) = ledeToast(context, context.getString(text), long)

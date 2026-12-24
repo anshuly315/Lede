@@ -48,6 +48,15 @@ import kotlinx.coroutines.flow.collectLatest
 import me.ash.reader.brief.webview.LedeYouTube
 import me.ash.reader.brief.webview.YouTubeCards
 import me.ash.reader.brief.backup.ledePrefs
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.webkit.JavascriptInterface
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.Role
+import me.ash.reader.brief.ui.BriefLoading
+import me.ash.reader.brief.webview.LocalHidePlayMark
 
 /*
  * Lede (owner, 12 Dec, option B): YouTube videos play right in the article list, without opening
@@ -109,9 +118,9 @@ object ListVideo {
     }
 
     fun onWifi(context: Context): Boolean = runCatching {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return@runCatching false
-        !cm.isActiveNetworkMetered && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        !cm.isActiveNetworkMetered && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }.getOrDefault(false)
 
     private fun prefs(context: Context) = context.applicationContext.ledePrefs(PREFS)
@@ -142,7 +151,7 @@ fun ListVideoAutoplay(listState: LazyListState) {
  * YouTube's player in the same place. A tap on the picture plays it here.
  */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, picture: @Composable BoxScope.() -> Unit) {
     val context = LocalContext.current
     val id = if (articleId == null) null else LedeYouTube.videoId(link)
@@ -161,7 +170,7 @@ fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modif
     ) {
         if (playingHere && id != null) InlineYouTube(id, ListVideo.muted, picture) { ListVideo.play(articleId!!) }
         else {
-            androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.webview.LocalHidePlayMark provides (id != null && inApp)) { picture() }
+            CompositionLocalProvider(LocalHidePlayMark provides (id != null && inApp)) { picture() }
             // Lede (owner, 13 Dec): a clear play button on every video picture in lists; a tap on it
             // (or anywhere on the picture) plays the video in the card.
             if (id != null && inApp) ListPlayButton(onLongClick) { ListVideo.play(articleId!!) } // Round 12: a hold on the button opens the menu too
@@ -171,18 +180,18 @@ fun ListVideoFrame(articleId: String?, link: String?, modifier: Modifier = Modif
 
 /** The play button over a list video's picture: the accent colour, ringed in white, so it reads on any picture. */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 private fun ListPlayButton(onLongClick: (() -> Unit)?, onClick: () -> Unit) {
     Box(
         Modifier.size(58.dp)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
-            .background(androidx.compose.material3.MaterialTheme.colorScheme.primary)
+            .background(MaterialTheme.colorScheme.primary)
             .border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape)
-            .combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Play the video", onLongClick = onLongClick, onClick = onClick),
+            .combinedClickable(role = Role.Button, onClickLabel = "Play the video", onLongClick = onLongClick, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Outlined.PlayArrow, contentDescription = "Play the video", tint = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(36.dp))
+        Icon(Icons.Outlined.PlayArrow, contentDescription = "Play the video", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(36.dp))
     }
 }
 
@@ -205,7 +214,7 @@ private fun BoxScope.InlineYouTube(id: String, muted: Boolean, poster: @Composab
     if (!started) {
         poster()
         Box(Modifier.size(52.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-            me.ash.reader.brief.ui.BriefLoading(color = Color.White, modifier = Modifier.size(30.dp)) // Lede (polish 8): the current look's spinner
+            BriefLoading(color = Color.White, modifier = Modifier.size(30.dp)) // Lede (polish 8): the current look's spinner
         }
     }
     DisposableEffect(id) {
@@ -217,7 +226,7 @@ private fun BoxScope.InlineYouTube(id: String, muted: Boolean, poster: @Composab
             WebView(c).apply {
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 addJavascriptInterface(object {
-                    @android.webkit.JavascriptInterface fun playing() { post { started = true } }
+                    @JavascriptInterface fun playing() { post { started = true } }
                 }, "LedeYT")
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 settings.javaScriptEnabled = true

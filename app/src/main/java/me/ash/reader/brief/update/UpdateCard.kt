@@ -60,6 +60,13 @@ import me.ash.reader.ui.ext.installLatestApk
 import me.ash.reader.ui.ext.isGitHub
 import me.ash.reader.brief.ui.openOrSay
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.SheetTitle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /** Lede: which offered version the card was closed for (prefs `lede_update_card`). */
 private object UpdateCardPrefs {
@@ -95,8 +102,8 @@ fun UpdateCard(newVersion: Version, current: Version, skip: Version) {
     var tray by remember { mutableStateOf(false) }
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.7f), stiffness = 400f)) { -it } + fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick)), // Lede (polish 10): no bounce in Classic and E-ink
-        exit = slideOutVertically(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) { -it / 2 } + fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Quick)),
+        enter = slideInVertically(spring(dampingRatio = LedeMotion.bounce(0.7f), stiffness = 400f)) { -it } + fadeIn(tween(LedeDuration.Quick)), // Lede (polish 10): no bounce in Classic and E-ink
+        exit = slideOutVertically(tween(LedeDuration.Quick)) { -it / 2 } + fadeOut(tween(LedeDuration.Quick)),
     ) {
         val shape = RoundedCornerShape(24.dp)
         Row(
@@ -160,18 +167,18 @@ private fun noteBlocks(markdown: String): List<NoteBlock> {
 @Composable
 internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val notes = LocalNewVersionLog.current
     val size = LocalNewVersionSize.current
     val url = LocalNewVersionDownloadUrl.current
     val state by remember(context) { UpdateDownload.state(context) }.collectAsState(initial = UpdateDownload.State.Idle)
     val blocks = remember(notes) { noteBlocks(notes) }
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    val uri = LocalUriHandler.current
     val releasePage = "${localResources.getString(me.ash.reader.R.string.releases_link)}/releases/latest"
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            me.ash.reader.brief.ui.SheetTitle("Lede $version", listOf(size.takeIf { it.isNotBlank() }, "you have ${context.getCurrentVersion()}").filterNotNull().joinToString(" · "))
+            SheetTitle("Lede $version", listOf(size.takeIf { it.isNotBlank() }, "you have ${context.getCurrentVersion()}").filterNotNull().joinToString(" · "))
             Column(
                 Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -200,7 +207,7 @@ internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                me.ash.reader.brief.ui.BriefLinearProgress(
+                BriefLinearProgress(
                     progress = { (downloading.percent ?: 0) / 100f },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 )

@@ -22,6 +22,11 @@ import me.ash.reader.ui.ext.formatAsString
 import me.ash.reader.ui.ext.requiresBidi
 import me.ash.reader.brief.ui.applyTextDirection // Brief You
 import java.util.Date
+import androidx.compose.foundation.layout.Spacer
+import me.ash.reader.brief.reading.EditionKicker
+import me.ash.reader.brief.reading.EditionRuleAndByline
+import me.ash.reader.brief.reading.LedeDateLine
+import me.ash.reader.brief.reading.LedeSourceLine
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -54,8 +59,8 @@ fun Metadata(
         // the headline, then the headline, then one line with the date and time · reading time.
         // Lede (owner, 21 Dec, design round 3): Classic and E-ink open with the edition header; Expressive keeps its chips.
         val edition = me.ash.reader.brief.reading.editionLook()
-        if (edition) me.ash.reader.brief.reading.EditionKicker(feedName, readingMinutes, titleAlign)
-        else me.ash.reader.brief.reading.LedeSourceLine(feedName, author, titleAlign)
+        if (edition) EditionKicker(feedName, readingMinutes, titleAlign)
+        else LedeSourceLine(feedName, author, titleAlign)
         Text(
             modifier = Modifier.fillMaxWidth(),
             text = if (titleUpperCase.value) titleUpperCaseString else title,
@@ -69,10 +74,10 @@ fun Metadata(
                     .applyTextDirection(requiresBidi = title.requiresBidi()),
             textAlign = titleAlign,
         )
-        if (edition) me.ash.reader.brief.reading.EditionRuleAndByline(feedName, author, publishedDate, titleAlign)
+        if (edition) EditionRuleAndByline(feedName, author, publishedDate, titleAlign)
         else {
-            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
-            me.ash.reader.brief.reading.LedeDateLine(dateString, readingMinutes, titleAlign)
+            Spacer(Modifier.padding(top = 10.dp))
+            LedeDateLine(dateString, readingMinutes, titleAlign)
         }
     }
 }

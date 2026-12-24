@@ -34,6 +34,14 @@ import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.foundation.layout.Column
+import me.ash.reader.brief.triage.TriageSettingsRow
+import me.ash.reader.brief.ui.HoldOptions
+import me.ash.reader.brief.ui.LedeGestures
+import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.StartPage
+import me.ash.reader.brief.ui.style.AddFeedsHoldOptions
 
 /**
  * Lede (owner, 7 Dec): what the app opens on, the Feeds page and Triage, which used to sit on the
@@ -42,7 +50,7 @@ import me.ash.reader.ui.theme.palette.onLight
 @Composable
 fun StartFeedsTriageSections(onOpenTriage: () -> Unit = {}) {
     val context = LocalContext.current
-    me.ash.reader.brief.ui.LedeGestures.init(context)
+    LedeGestures.init(context)
     val initialPage = LocalInitialPage.current
     val initialFilter = LocalInitialFilter.current
     val hideEmptyGroups = LocalHideEmptyGroups.current
@@ -51,16 +59,16 @@ fun StartFeedsTriageSections(onOpenTriage: () -> Unit = {}) {
     var ledeStartPageDialog by remember { mutableStateOf(false) }
     var initialFilterDialogVisible by remember { mutableStateOf(false) }
 
-    androidx.compose.foundation.layout.Column {
+    Column {
                     val feedsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Add feeds: order of More topics", "Add feeds: show suggested sites"))
                     // Lede (owner, 9 Dec): hold the words "On start" for the Feeds page, Front page, Discover and Add feeds options
-                    me.ash.reader.brief.ui.RevealSubtitle(stringResource(R.string.on_start), open = feedsOpen.value, onToggle = { feedsOpen.value = !feedsOpen.value })
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    RevealSubtitle(stringResource(R.string.on_start), open = feedsOpen.value, onToggle = { feedsOpen.value = !feedsOpen.value })
+                    SettingGroup { // Brief You: the section as one joined card
                     // Lede (owner, 24 Dec, pick 12): these two were "Startup page" and "Start page", one under the other.
                     // The first to be decided comes first: which page Lede opens on, then how Feeds itself opens.
                     SettingItem( // Brief You (Lede): Discover or the Front page as the start page
                         title = stringResource(R.string.open_lede_on),
-                        desc = me.ash.reader.brief.ui.LedeGestures.startPage.label,
+                        desc = LedeGestures.startPage.label,
                         onClick = { ledeStartPageDialog = true },
                     ) {}
                     SettingItem(
@@ -79,21 +87,21 @@ fun StartFeedsTriageSections(onOpenTriage: () -> Unit = {}) {
                     ) {}
                     } // Brief You
                     // Lede (owner, 19 Dec, settings board): the Feeds page's hidden options moved to Settings → Feeds page.
-                    me.ash.reader.brief.ui.HoldOptions(feedsOpen.value, "Add feeds") {
-                        me.ash.reader.brief.ui.style.AddFeedsHoldOptions()
+                    HoldOptions(feedsOpen.value, "Add feeds") {
+                        AddFeedsHoldOptions()
                     }
                     Spacer(modifier = Modifier.height(24.dp))
 
                     // Lede (owner, 19 Dec, settings board): the Feeds page title and Hide empty folders moved to Settings → Feeds page.
-                    me.ash.reader.brief.triage.TriageSettingsRow(onOpenTriage) // Lede (owner, 24 Dec, pick 13): its three settings have their own page
+                    TriageSettingsRow(onOpenTriage) // Lede (owner, 24 Dec, pick 13): its three settings have their own page
     }
 
     RadioDialog( // Brief You (Lede)
         visible = ledeStartPageDialog,
         title = stringResource(R.string.open_lede_on),
-        options = me.ash.reader.brief.ui.StartPage.entries.map { p ->
-            RadioDialogOption(text = p.label, selected = p == me.ash.reader.brief.ui.LedeGestures.startPage) {
-                me.ash.reader.brief.ui.LedeGestures.setStartPage(context, p)
+        options = StartPage.entries.map { p ->
+            RadioDialogOption(text = p.label, selected = p == LedeGestures.startPage) {
+                LedeGestures.setStartPage(context, p)
             }
         },
     ) { ledeStartPageDialog = false } // Brief You

@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.ui
 
@@ -40,6 +40,20 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import me.ash.reader.brief.reading.LocalOverPicture
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /*
  * Top bar buttons in Material 3 Expressive style: a barely-there tonal shape instead of bare icons, and connected into one pill when several sit together. A single
@@ -66,7 +80,7 @@ private val CircleSize = 40.dp
 private val TouchSize = 48.dp // Lede (polish 3): the touch area around a 40 dp circle
 private val SquircleCorner = 12.dp
 // Brief You: Classic Material 3 has squarer buttons.
-private val OuterCorner get() = if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 8.dp else 20.dp
+private val OuterCorner get() = if (BriefStyle.design == DesignStyle.Classic) 8.dp else 20.dp
 private val InnerCorner get() = Corner.Inner // Lede (design system): 2 dp Classic, 6 dp Expressive, 2 dp E-ink
 private val GroupGap = 2.dp
 
@@ -102,21 +116,21 @@ fun TonalCircleButton(
         // circle counts too, and shows the same press (the interaction is shared); spacing stays as before.
         // Lede (owner, 21 Dec): over the article's picture (Classic) the button sits on a small squared patch of the
         // page colour, so it reads on any photo without a fade over the picture.
-        val overPicture = me.ash.reader.brief.reading.LocalOverPicture.current
+        val overPicture = LocalOverPicture.current
         val patch = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
         Box(
             Modifier.size(TouchSize).then(if (overPicture) Modifier.drawBehind {
                 val side = CircleSize.toPx(); val r = 4.dp.toPx()
-                drawRoundRect(patch, topLeft = androidx.compose.ui.geometry.Offset((size.width - side) / 2f, (size.height - side) / 2f),
-                    size = androidx.compose.ui.geometry.Size(side, side), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r))
+                drawRoundRect(patch, topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
+                    size = Size(side, side), cornerRadius = CornerRadius(r, r))
             } else Modifier).combinedClickable(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClickLabel = description,
-                onLongClick = onLongClick?.let { long -> { me.ash.reader.brief.ui.LedeHaptics.hold(); long() } },
+                onLongClick = onLongClick?.let { long -> { LedeHaptics.hold(); long() } },
             ) {
-                me.ash.reader.brief.ui.LedeHaptics.tap()
+                LedeHaptics.tap()
                 view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
             },
@@ -166,7 +180,7 @@ fun TopBarButtonGroup(
     val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
     // Lede (owner, 15 Dec): the squeeze (pressed button widens, the others give way) is Expressive's; Classic
     // and E-ink keep their buttons still.
-    val squeeze = me.ash.reader.brief.ui.style.LedeMotion.bouncy
+    val squeeze = LedeMotion.bouncy
     Row(
         modifier = modifier.padding(end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(GroupGap),
@@ -205,17 +219,17 @@ private fun Segment(
 ) {
     val view = LocalView.current
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
-    val softLook = me.ash.reader.brief.ui.LocalSoftBar.current?.look
+    val softLook = LocalSoftBar.current?.look
     val softBar = softLook != null
     val softRing = if (softLook != null && !action.selected) me.ash.reader.brief.ui.softButtonRing(softLook) else null
     // Lede (owner, 15 Dec): E-ink doesn't move, so a tapped button answers with a brief ink outline instead.
-    val inkPressed = me.ash.reader.brief.ui.style.BriefStyle.paper && interaction.collectIsPressedAsState().value
+    val inkPressed = BriefStyle.paper && interaction.collectIsPressedAsState().value
     val container by
         animateColorAsState(
             // A barely-there tone, so the buttons don't pull the eye; an action that is on
             // (searching, marking as read) gets the soft accent tone.
             if (action.selected) MaterialTheme.colorScheme.secondaryContainer
-            else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) Color.Transparent // Brief You: Classic has plain icons, no button backgrounds
+            else if (BriefStyle.design == DesignStyle.Classic) Color.Transparent // Brief You: Classic has plain icons, no button backgrounds
             else if (softLook != null) me.ash.reader.brief.ui.softButtonFill(softLook) // Lede (owner, 10 Dec): tonal (Expressive) or frosted (Glass) on the soft background
             else MaterialTheme.colorScheme.surfaceContainer,
             effects,
@@ -240,8 +254,8 @@ private fun Segment(
             ),
         color = container,
         contentColor = content,
-        border = if (inkPressed) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface)
-            else softRing?.let { androidx.compose.foundation.BorderStroke(1.dp, it) },
+        border = if (inkPressed) BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface)
+            else softRing?.let { BorderStroke(1.dp, it) },
         modifier = Modifier.size(width = width, height = height),
     ) {
         Box(
@@ -255,12 +269,12 @@ private fun Segment(
                     onLongClick =
                         action.onLongClick?.let { long ->
                             {
-                                me.ash.reader.brief.ui.LedeHaptics.hold()
+                                LedeHaptics.hold()
                                 long()
                             }
                         },
                 ) {
-                    me.ash.reader.brief.ui.LedeHaptics.tap()
+                    LedeHaptics.tap()
                     view.playSoundEffect(SoundEffectConstants.CLICK)
                     action.onClick()
                 },
@@ -268,28 +282,28 @@ private fun Segment(
         ) {
             // Lede (owner, 15 Dec): when a button's icon changes (the spark turning into ✕ and back), it moves the
             // style's way: Expressive spins and pops it in, Classic cross-fades, E-ink (or motion off) swaps at once.
-            androidx.compose.animation.AnimatedContent(
+            AnimatedContent(
                 targetState = action.icon,
                 transitionSpec = {
-                    val motion = me.ash.reader.brief.ui.style.LedeMotion
+                    val motion = LedeMotion
                     when {
-                        motion.factor <= 0f -> androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                        motion.factor <= 0f -> EnterTransition.None togetherWith ExitTransition.None
                         motion.bouncy ->
-                            (androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium), initialScale = 0.4f) +
-                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick))) togetherWith
-                                (androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick), targetScale = 0.4f) +
-                                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)))
-                        else -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)) togetherWith
-                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick))
+                            (androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), initialScale = 0.4f) +
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(LedeDuration.Quick))) togetherWith
+                                (androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(LedeDuration.Quick), targetScale = 0.4f) +
+                                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(LedeDuration.Quick)))
+                        else -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(LedeDuration.Quick)) togetherWith
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(LedeDuration.Quick))
                     }
                 },
                 label = "topBarIcon",
             ) { icon ->
-                val spin = me.ash.reader.brief.ui.style.LedeMotion.bouncy
+                val spin = LedeMotion.bouncy
                 val turn by transition.animateFloat(
-                    transitionSpec = { androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow) },
+                    transitionSpec = { androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow) },
                     label = "iconTurn",
-                ) { if (it == androidx.compose.animation.EnterExitState.Visible || !spin) 0f else -90f }
+                ) { if (it == EnterExitState.Visible || !spin) 0f else -90f }
                 Icon(
                     imageVector = icon,
                     contentDescription = action.description,

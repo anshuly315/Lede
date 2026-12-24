@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.ash.reader.brief.ui.LedeDuration
 
 private val Unlit = Color(0xFFF25200).copy(alpha = 0.18f)
 private val Failed = Color(0xFF9E9E9E)
@@ -62,7 +63,7 @@ fun RssSignal(
     LaunchedEffect(syncing) {
         if (wasSyncing && !syncing && !failed) {
             glow.snapTo(1f)
-            glow.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Long))
+            glow.animateTo(0f, tween(LedeDuration.Long))
         }
         wasSyncing = syncing
     }

@@ -27,6 +27,7 @@ import me.ash.reader.domain.data.FilterStateUseCase
 import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.android.MainActivity
 import me.ash.reader.ui.page.nav3.key.Route
+import android.os.SystemClock
 
 /**
  * App shortcuts (long-press the app icon): Triage, AI gist and the Unread list of everything, and
@@ -128,7 +129,7 @@ object BriefShortcuts {
                         }
                         backStack.add(Route.Reading(articleId = null))
                         pending = action.takeIf { it == Action.Triage || it == Action.Gist }
-                        if (action == Action.Gist) gistCardAskedAt = android.os.SystemClock.uptimeMillis() // Lede: the new list keeps the card open
+                        if (action == Action.Gist) gistCardAskedAt = SystemClock.uptimeMillis() // Lede: the new list keeps the card open
                     }
                 }
             }

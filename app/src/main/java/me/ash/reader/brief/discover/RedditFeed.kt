@@ -12,6 +12,7 @@ import okhttp3.Request
 import okhttp3.coroutines.executeAsync
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Lede (19 Dec, owner's pick "Try Reddit direct, add Lemmy"): Reddit switched its RSS feeds off on
@@ -59,7 +60,7 @@ object RedditFeed : VirtualFeeds.Source {
         // Lede (owner, 19 Dec): through Reddit's API with the owner's app key, or directly without one
         // (RedditKey notes when Reddit refuses, so the feed and the Reddit tab can say why).
         val (path0, query) = listingOf(url)
-        val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { RedditKey.get(path0, query) }
+        val body = kotlinx.coroutines.withContext(Dispatchers.IO) { RedditKey.get(path0, query) }
         val children = mutableListOf<JSONObject>()
         fun listing(o: JSONObject?) {
             val kids = o?.optJSONObject("data")?.optJSONArray("children") ?: return

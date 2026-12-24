@@ -22,6 +22,11 @@ import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.glass.glassActive
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.MaterialTheme
 
 /**
  * Brief You: the app's buttons. They look like Material's, but follow the chosen design: in
@@ -298,24 +303,24 @@ fun BriefDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val classic = classicButtons()
     val glass = glassActive()
-    val base = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer
-    androidx.compose.material3.DropdownMenu(
+    val base = MaterialTheme.colorScheme.surfaceContainer
+    DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         shape = RoundedCornerShape(if (BriefStyle.paper) 2.dp else if (classic) 4.dp else 20.dp), // Lede (8 Dec): E-ink: square, an ink outline, no shadow
-        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh, // Lede (owner, 6 Dec): solid, always readable (glass made it see-through)
-        border = if (BriefStyle.paper) BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.onSurface) else if (classic || glass) BorderStroke(0.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant) else null,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh, // Lede (owner, 6 Dec): solid, always readable (glass made it see-through)
+        border = if (BriefStyle.paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else if (classic || glass) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         shadowElevation = if (classic || BriefStyle.paper) 0.dp else 6.dp,
     ) {
         // Lede (owner, 6 Dec): the hold menu's jelly on every dropdown menu; narrow (owner, 6 Dec evening:
         // the menus were too wide), Material's own item text.
-        androidx.compose.foundation.layout.Column(
-            Modifier.menuJelly(expanded).widthIn(min = 140.dp, max = 260.dp).width(androidx.compose.foundation.layout.IntrinsicSize.Max).padding(vertical = 4.dp),
+        Column(
+            Modifier.menuJelly(expanded).widthIn(min = 140.dp, max = 260.dp).width(IntrinsicSize.Max).padding(vertical = 4.dp),
             content = content,
         )
     }

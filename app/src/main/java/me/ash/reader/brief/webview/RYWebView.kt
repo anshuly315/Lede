@@ -47,6 +47,17 @@ import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
 import me.ash.reader.infrastructure.preference.ReadingFontsPreference
 import me.ash.reader.ui.ext.ExternalFonts
 import me.ash.reader.ui.ext.surfaceColorAtElevation
+import android.os.SystemClock
+import android.view.MotionEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import me.ash.reader.brief.ai.LocalTranslation
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.reading.LocalPageTurnNeighbour
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.LedeGestures
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.brief.ui.glass.GlassStill
 
 @Composable
 fun RYWebView(
@@ -189,7 +200,7 @@ fun RYWebView(
     val script =
         remember(boldCharacters.value) {
             WebViewScript.get(boldCharacters.value) + YouTubeCards.SCRIPT + ImagePlaceholders.SCRIPT + PAGE_READY_SCRIPT +
-                (if (me.ash.reader.brief.perf.PerfLog.enabled) PERF_SCRIPT else "")
+                (if (PerfLog.enabled) PERF_SCRIPT else "")
         }
 
     // Brief You: one web view per article (and reading font), freed when it leaves the screen.
@@ -204,13 +215,13 @@ fun RYWebView(
         val textAlpha by
             androidx.compose.animation.core.animateFloatAsState(
                 targetValue = if (drawn) 1f else 0f,
-                animationSpec = androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick),
+                animationSpec = androidx.compose.animation.core.tween(LedeDuration.Quick),
                 label = "article text",
             )
         // In case the page never reports it (an error): shown anyway.
         LaunchedEffect(Unit) {
             kotlinx.coroutines.delay(700)
-            if (!drawn) me.ash.reader.brief.perf.PerfLog.note("text shown after 0.7 s without the page saying it was drawn") // Nightly stutter log
+            if (!drawn) PerfLog.note("text shown after 0.7 s without the page saying it was drawn") // Nightly stutter log
             drawn = true
         }
         // What the web view currently shows: its content, styles and script (kept apart, so a
@@ -239,13 +250,13 @@ fun RYWebView(
             )
         }
         pageReady[0] = {
-            if (!drawn) me.ash.reader.brief.perf.PerfLog.note("text fades in (fonts loaded, text drawn)") // Nightly stutter log
+            if (!drawn) PerfLog.note("text fades in (fonts loaded, text drawn)") // Nightly stutter log
             drawn = true
             pageIsReady[0] = true
             // Styles that changed while the page was loading (the picture's colour arriving late).
             val wanted = wantedCss[0]
             if (wanted != null && shown[1] != wanted) {
-                me.ash.reader.brief.perf.PerfLog.note("page styles swapped in once ready") // Nightly stutter log
+                PerfLog.note("page styles swapped in once ready") // Nightly stutter log
                 webView.evaluateJavascript("document.querySelector('style').textContent = ${JSONObject.quote(wanted)};", null)
                 shown[1] = wanted
             }
@@ -268,18 +279,18 @@ fun RYWebView(
         }
         // Lede: the reading page's glass bar frosts a still picture of the article; take one when the page
         // has stopped moving, and once shortly after the text is drawn.
-        val stillGlass = !me.ash.reader.brief.reading.LocalPageTurnNeighbour.current && // Lede: not for the pages beside it
-            me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass
+        val stillGlass = !LocalPageTurnNeighbour.current && // Lede: not for the pages beside it
+            me.ash.reader.brief.ui.glass.glassActive() && BriefGlass.readingGlass
         LaunchedEffect(webView, stillGlass) {
             if (!stillGlass) return@LaunchedEffect
             // Copies are cheap (pixels already on screen), so keep the bar close to live while
             // scrolling, and take a last one when the page settles.
             while (true) {
                 if (scrolling()) {
-                    me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+                    GlassStill.capture(webView)
                     kotlinx.coroutines.delay(90)
                 } else {
-                    me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+                    GlassStill.capture(webView)
                     androidx.compose.runtime.snapshotFlow { scrolling() }.first { it }
                 }
             }
@@ -287,9 +298,9 @@ fun RYWebView(
         LaunchedEffect(webView, stillGlass, drawn) {
             if (!stillGlass || !drawn) return@LaunchedEffect
             kotlinx.coroutines.delay(300)
-            me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+            GlassStill.capture(webView)
             kotlinx.coroutines.delay(700) // pictures finishing loading
-            me.ash.reader.brief.ui.glass.GlassStill.capture(webView)
+            GlassStill.capture(webView)
         }
         // Lede: swipe left or right for the next or previous article or an action (chosen in Gestures; by
         // default). Only a quick, clearly sideways flick that starts away from the screen edges counts,
@@ -300,9 +311,9 @@ fun RYWebView(
             var downX = 0f; var downY = 0f; var downT = 0L; var valid = false
             val innerScroll = booleanArrayOf(false)
             webView.setOnTouchListener { v, e ->
-                val g = me.ash.reader.brief.ui.LedeGestures
+                val g = LedeGestures
                 when (e.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN -> {
+                    MotionEvent.ACTION_DOWN -> {
                         downX = e.x; downY = e.y; downT = e.eventTime
                         val edge = 32 * density
                         valid = g.swipeOn && e.x > edge && e.x < v.width - edge
@@ -317,7 +328,7 @@ fun RYWebView(
                             webView.evaluateJavascript(js) { innerScroll[0] = it == "true"; if (it == "true") g.flickBlocked = true }
                         }
                     }
-                    android.view.MotionEvent.ACTION_POINTER_DOWN -> valid = false
+                    MotionEvent.ACTION_POINTER_DOWN -> valid = false
                 }
                 false
             }
@@ -325,10 +336,10 @@ fun RYWebView(
         // Have the next article's web view ready (made at a quiet moment, see WebViewPool).
         LaunchedEffect(webView) { WebViewPool.prepare(context) }
         // Translation: paragraphs are swapped into the page in place (no reload, so no flicker).
-        val translation = me.ash.reader.brief.ai.LocalTranslation.current
+        val translation = LocalTranslation.current
         val appliedPatches = remember { intArrayOf(0) }
         val patchCount = translation?.patches?.size ?: 0
-        androidx.compose.runtime.LaunchedEffect(webView, patchCount, content) {
+        LaunchedEffect(webView, patchCount, content) {
             if (translation == null) return@LaunchedEffect
             while (appliedPatches[0] < translation.patches.size) {
                 kotlinx.coroutines.delay(80) // also lets a page that was just loaded replace the old one
@@ -356,7 +367,7 @@ fun RYWebView(
         // web view: a see-through web view is drawn into an extra layer every frame, which on long
         // pages with pictures made 90-260 ms frames.
         val cover = MaterialTheme.colorScheme.surface
-        androidx.compose.foundation.layout.Box(modifier = modifier, propagateMinConstraints = true) {
+        Box(modifier = modifier, propagateMinConstraints = true) {
         AndroidView(
             // Lede (from Brief You 2b94e13): a page can report a height no layout can hold (one article
             // made 706,221 px and Compose crashed; its limit is about 262,000 px); it is cut at 200,000.
@@ -376,8 +387,8 @@ fun RYWebView(
                 // (it reloaded the whole page, which then started over).
                 if (pageChanged) {
                     pageIsReady[0] = false
-                    me.ash.reader.brief.perf.PerfLog.note("page load starts (${content.length / 1000} k characters${if (shown[0] != null) ", a reload" else ""})") // Nightly stutter log
-                    val handing = android.os.SystemClock.uptimeMillis()
+                    PerfLog.note("page load starts (${content.length / 1000} k characters${if (shown[0] != null) ", a reload" else ""})") // Nightly stutter log
+                    val handing = SystemClock.uptimeMillis()
                     it.loadDataWithBaseURL(
                         null,
                         BriefWebViewHtml.page(
@@ -395,14 +406,14 @@ fun RYWebView(
                         "UTF-8",
                         null,
                     )
-                    me.ash.reader.brief.perf.PerfLog.note("page handed to the web view in ${android.os.SystemClock.uptimeMillis() - handing} ms") // Nightly stutter log
+                    PerfLog.note("page handed to the web view in ${android.os.SystemClock.uptimeMillis() - handing} ms") // Nightly stutter log
                     shown[0] = content
                     shown[1] = css
                     shown[2] = script
                     // The page starts from what the translation had made when this content was set.
                     appliedPatches[0] = translation?.shownPatchCount ?: 0
                 } else if (shown[1] != css && pageIsReady[0]) {
-                    me.ash.reader.brief.perf.PerfLog.note("page styles swapped in place (colours or text settings changed)") // Nightly stutter log
+                    PerfLog.note("page styles swapped in place (colours or text settings changed)") // Nightly stutter log
                     it.evaluateJavascript(
                         "document.querySelector('style').textContent = ${JSONObject.quote(css)};",
                         null,
@@ -412,7 +423,7 @@ fun RYWebView(
             },
         )
         if (textAlpha < 1f) {
-            androidx.compose.foundation.layout.Spacer(
+            Spacer(
                 Modifier.matchParentSize().drawBehind { drawRect(cover, alpha = 1f - textAlpha) }
             )
         }

@@ -8,6 +8,8 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import me.ash.reader.domain.model.article.Article
 
 /**
  * Newsletters read as feeds (through an email-to-feed service like Kill the Newsletter): their
@@ -39,11 +41,11 @@ object EmailContent {
     @Volatile var tidyMore: Boolean = true
         private set
 
-    fun load(context: android.content.Context) {
+    fun load(context: Context) {
         tidyMore = context.ledePrefs(PREFS).getBoolean(KEY_TIDY_MORE, true)
     }
 
-    fun setTidyMore(context: android.content.Context, value: Boolean) {
+    fun setTidyMore(context: Context, value: Boolean) {
         context.ledePrefs(PREFS).edit().putBoolean(KEY_TIDY_MORE, value).apply()
         tidyMore = value
     }
@@ -168,7 +170,7 @@ object EmailContent {
      * no "delivery_…@bounce" author, and the issue's public web page as its address when it has
      * one. Other articles are returned as they are.
      */
-    fun adjust(article: me.ash.reader.domain.model.article.Article): me.ash.reader.domain.model.article.Article =
+    fun adjust(article: Article): Article =
         runCatching {
                 val html = article.rawDescription
                 if (!isEmail(html, article.link)) return article

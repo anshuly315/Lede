@@ -18,6 +18,10 @@ import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.put
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.core.content.pm.PackageInfoCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
 
 /** The colour-scheme styles Smart RSS offers; each is a Material Color Utilities variant. */
 enum class SchemeStyle(val style: PaletteStyle, val title: Int, val desc: Int) {
@@ -234,7 +238,7 @@ object BriefStyle {
     fun shouldPlayOpening(context: Context): Boolean {
         init(context)
         val code = try {
-            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0)) // Lede (audit, 24 Dec, Lint): longVersionCode itself does not exist on Android 8.0 and 8.1, where this crashed
+            PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0)) // Lede (audit, 24 Dec, Lint): longVersionCode itself does not exist on Android 8.0 and 8.1, where this crashed
         } catch (e: Exception) {
             0L
         }
@@ -258,7 +262,7 @@ object BriefStyle {
     private fun lookName(design: DesignStyle, paper: Boolean) = if (paper) "Eink" else design.name
 
     /** One switch at a time, so quick taps can't save one look's fonts under another. */
-    private val fontSwitch = kotlinx.coroutines.sync.Mutex()
+    private val fontSwitch = Mutex()
 
     /**
      * Lede (owner, 14 Dec): switches the look (Classic, Expressive, or E-ink when [design] is null) and
@@ -280,7 +284,7 @@ object BriefStyle {
         if (paper != toPaper) setPaper(context, toPaper)
         if (this.design != toDesign) setDesign(context, toDesign)
         val app = context.applicationContext
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO).launch {
             fontSwitch.withLock { switchFonts(app, from, to); switchLists(app, from, to) }
         }
     }
@@ -305,7 +309,7 @@ object BriefStyle {
         store.put(DataStoreKey.flowArticleListFeedIcon, set.icon)
         store.put(DataStoreKey.flowArticleListFeedName, set.name)
         store.put(DataStoreKey.flowArticleListTime, set.time)
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+        kotlinx.coroutines.withContext(Dispatchers.Main) {
             BriefLook.setDensity(context, set.density)
             BriefLook.setListFontPct(context, set.fontPct)
         }
@@ -349,7 +353,7 @@ object BriefStyle {
         }
         if (lookName(design, paper) != classic) return
         val app = context.applicationContext
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { fontSwitch.withLock { applyLists(app, listTable(classic)) } }
+        CoroutineScope(Dispatchers.IO).launch { fontSwitch.withLock { applyLists(app, listTable(classic)) } }
     }
 
     /** Once, on the update that brought the table: the look in use takes its row of it. */
@@ -359,7 +363,7 @@ object BriefStyle {
         p.edit { putBoolean("lists22Dec", true) }
         val app = context.applicationContext
         val look = lookName(design, paper)
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { fontSwitch.withLock { applyLists(app, listTable(look)) } }
+        CoroutineScope(Dispatchers.IO).launch { fontSwitch.withLock { applyLists(app, listTable(look)) } }
     }
 
     @Suppress("UNCHECKED_CAST")

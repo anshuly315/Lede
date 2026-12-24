@@ -37,6 +37,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeDuration
 
 /**
  * Lede (8 Dec motion batch): Add feeds' Follow button, after TKSubmitTransition by Takuya Okamoto
@@ -71,7 +74,7 @@ fun FollowMorphButton(
         )
         val colours = MaterialTheme.colorScheme
         Surface(
-            shape = me.ash.reader.brief.ui.Corner.Pill, // Lede (owner, 12 Dec): nearly square in E-ink
+            shape = Corner.Pill, // Lede (owner, 12 Dec): nearly square in E-ink
             color = if (followed) colours.surface else colours.primary,
             contentColor = if (followed) colours.onSurface else colours.onPrimary,
             border = if (followed) BorderStroke(1.dp, colours.outline) else null,
@@ -84,11 +87,11 @@ fun FollowMorphButton(
             Box(contentAlignment = Alignment.Center) {
                 AnimatedContent(
                     targetState = when { busy -> 1; followed -> 2; else -> 0 },
-                    transitionSpec = { (fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) + scaleIn(initialScale = 0.8f)) togetherWith fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) },
+                    transitionSpec = { (fadeIn(tween(LedeDuration.Quick)) + scaleIn(initialScale = 0.8f)) togetherWith fadeOut(tween(LedeDuration.Quick)) },
                     label = "followState",
                 ) { s ->
                     when (s) {
-                        1 -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(22.dp), color = colours.onPrimary, strokeWidth = 2.5.dp)
+                        1 -> BriefCircularProgress(modifier = Modifier.size(22.dp), color = colours.onPrimary, strokeWidth = 2.5.dp)
                         2 -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                             Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_following))
                         }

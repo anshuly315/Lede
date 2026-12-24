@@ -42,6 +42,12 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 import me.ash.reader.brief.backup.ledePrefs
+import android.graphics.PathMeasure
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.platform.LocalContext
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /** Lede (owner, 8 Dec): how Pocket AI's brain is coloured. E-ink always draws the outline. */
 enum class PocketAiLook(val label: String) { Glow("Glow"), LedeColours("Lede colours") }
@@ -90,12 +96,12 @@ fun PocketAiIcon(
     modifier: Modifier = Modifier,
     tappable: Boolean = true,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     PocketAiPrefs.init(context)
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.red + scheme.surface.green + scheme.surface.blue < 1.5f
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    val still = paper || me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
+    val paper = BriefStyle.paper
+    val still = paper || LedeMotion.factor == 0f
     val off = !ready
     val simple = size < 40.dp
     val paint = remember(PocketAiPrefs.look, dark, paper, off, scheme.primary) {
@@ -137,7 +143,7 @@ fun PocketAiIcon(
         if (plays > 0 && !still && ready) { burst.snapTo(0f); burst.animateTo(1f, tween(1300, easing = LinearEasing)) }
     }
     val tapMod = if (tappable) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-        me.ash.reader.brief.ui.LedeHaptics.tap()
+        LedeHaptics.tap()
         plays++
     } else Modifier
 
@@ -169,8 +175,8 @@ fun PocketAiIcon(
             drawRoundRect(paint.tile, Offset(3f, 3f), Size(94f, 94f), CornerRadius(22f))
             drawRoundRect(paint.tileEdge, Offset(3f, 3f), Size(94f, 94f), CornerRadius(22f), style = Stroke(1.5f))
             if (progress != null && !ready) {
-                val p = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(1.5f, 1.5f, 98.5f, 98.5f, CornerRadius(23.5f))) }
-                val m = android.graphics.PathMeasure(p.asAndroidPath(), false)
+                val p = Path().apply { addRoundRect(RoundRect(1.5f, 1.5f, 98.5f, 98.5f, CornerRadius(23.5f))) }
+                val m = PathMeasure(p.asAndroidPath(), false)
                 val seg = android.graphics.Path(); m.getSegment(0f, m.length * progress.coerceIn(0f, 1f), seg, true)
                 drawPath(seg.asComposePath(), if (paper) paint.ring else Color(0xFF38BDF8), style = Stroke(3f, cap = StrokeCap.Round))
             }

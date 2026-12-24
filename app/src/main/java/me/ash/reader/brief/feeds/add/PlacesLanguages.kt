@@ -69,6 +69,18 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 import me.ash.reader.brief.backup.ledePrefs
+import android.telephony.TelephonyManager
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import java.text.SimpleDateFormat
+import java.util.TimeZone
+import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.YouTubeSearch
+import me.ash.reader.brief.net.LedeHttp
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.LedeFilterChip
+import me.ash.reader.domain.service.RssService
+import me.ash.reader.infrastructure.rss.RssHelper
 
 /**
  * Lede (owner, 19 Dec): Add feeds → Places & languages, one tab in place of Countries.
@@ -181,8 +193,8 @@ object Places {
     }
 
     private fun phonePlace(c: Context): String {
-        val phone = runCatching { c.getSystemService(android.telephony.TelephonyManager::class.java) }.getOrNull()
-        val zone = java.util.TimeZone.getDefault().id
+        val phone = runCatching { c.getSystemService(TelephonyManager::class.java) }.getOrNull()
+        val zone = TimeZone.getDefault().id
         val code = phone?.simCountryIso?.takeIf { it.isNotBlank() }?.uppercase(Locale.ROOT)
             ?: phone?.networkCountryIso?.takeIf { it.isNotBlank() }?.uppercase(Locale.ROOT)
             ?: (if (zone == "Asia/Kolkata" || zone == "Asia/Calcutta") "IN" else null) ?: Locale.getDefault().country
@@ -193,8 +205,8 @@ object Places {
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     internal interface Deps {
-        fun rssService(): me.ash.reader.domain.service.RssService
-        fun rssHelper(): me.ash.reader.infrastructure.rss.RssHelper
+        fun rssService(): RssService
+        fun rssHelper(): RssHelper
     }
     private fun deps(c: Context) = EntryPointAccessors.fromApplication(c.applicationContext, Deps::class.java)
 
@@ -242,7 +254,7 @@ object Places {
     suspend fun stories(url: String): List<Story> = withContext(Dispatchers.IO) {
         val con = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 20_000
-            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
+            setRequestProperty("User-Agent", LedeHttp.PAGE)
         }
         val body = con.inputStream.bufferedReader().use { it.readText() }
         fun clean(s: String) = s.replace("<![CDATA[", "").replace("]]>", "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").trim()
@@ -252,7 +264,7 @@ object Places {
             val title = Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(it)?.groupValues?.get(1)?.let(::clean)
                 ?.removeSuffix(" - $source")?.takeIf { t -> t.isNotBlank() } ?: return@mapNotNull null
             val time = Regex("<pubDate>(.*?)</pubDate>").find(it)?.groupValues?.get(1)?.let { d ->
-                runCatching { java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.ENGLISH).parse(d)?.time }.getOrNull()
+                runCatching { SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.ENGLISH).parse(d)?.time }.getOrNull()
             } ?: 0L
             Story(title, source, time)
         }.toList()
@@ -325,7 +337,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 sections.forEach { s ->
-                    me.ash.reader.brief.ui.LedeFilterChip(selected = section == s, onClick = { section = s }, label = { Text(if (s == GoogleNews.Section.Nation) "National" else s.label) })
+                    LedeFilterChip(selected = section == s, onClick = { section = s }, label = { Text(if (s == GoogleNews.Section.Nation) "National" else s.label) })
                 }
             }
             fun nameOf(e: Places.Edition) = (if (section == GoogleNews.Section.Nation) "National" else section.label) + " · " + Places.name(e.place) + " · " + Places.label(e.lang)
@@ -350,7 +362,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
                 Column(Modifier.padding(top = 8.dp).fillMaxWidth().addTile(AddLook.r(12)).padding(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Spacer(Modifier.width(92.dp))
-                        langs.forEach { l -> Text(Places.label(l), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        langs.forEach { l -> Text(Places.label(l), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
                     }
                     places.forEach { p ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -406,7 +418,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
 
         // ---- languages Google News lacks here: the web, through the owner's SearXNG (step 2) ----
         val lacking = langs.filter { l -> places.none { p -> Places.edition(p, l) != null } }
-        if (lacking.isNotEmpty() && me.ash.reader.brief.discover.OwnServices.searchReady) {
+        if (lacking.isNotEmpty() && OwnServices.searchReady) {
             lacking.forEach { l -> WebSitesFor(l, places.toList(), a) }
         }
 
@@ -426,8 +438,8 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
             val p = places.first()
             Heading("Also for " + Places.name(p), "")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                me.ash.reader.brief.ui.LedeFilterChip(selected = false, onClick = { me.ash.reader.brief.discover.YouTubeSearch.setCountry(p); openTab(2) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_youtube_in) + Places.name(p)) })
-                me.ash.reader.brief.ui.LedeFilterChip(selected = false, onClick = { PodcastDirectory.countryOverride = p; openTab(4) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_podcasts_in) + Places.name(p)) })
+                LedeFilterChip(selected = false, onClick = { YouTubeSearch.setCountry(p); openTab(2) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_youtube_in) + Places.name(p)) })
+                LedeFilterChip(selected = false, onClick = { PodcastDirectory.countryOverride = p; openTab(4) }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_podcasts_in) + Places.name(p)) })
             }
         }
         Text(
@@ -449,7 +461,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
 
     folderFor?.let { (feeds, words) ->
         var name by remember(feeds) { mutableStateOf(words?.first?.joinToString(", ")?.take(40) ?: places.joinToString(" & ") { Places.name(it) } + " news") }
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { folderFor = null },
             title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_folder)) },
             text = {
@@ -610,7 +622,7 @@ private fun PickSheet(
             Row(Modifier.fillMaxWidth().clip(AddLook.r(12)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp)) {
                 listOf("Places", "Languages").forEachIndexed { i, t ->
                     Box(
-                        Modifier.weight(1f).clip(AddLook.r(10)).background(if (tab == i) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent)
+                        Modifier.weight(1f).clip(AddLook.r(10)).background(if (tab == i) MaterialTheme.colorScheme.primary else Color.Transparent)
                             .clickable { tab = i }.padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) { Text(t, style = MaterialTheme.typography.labelLarge, color = if (tab == i) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -631,7 +643,7 @@ private fun PickSheet(
                         item {
                             Label("Regions")
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Places.Region.entries.forEach { r -> me.ash.reader.brief.ui.LedeFilterChip(selected = region == r, onClick = { region = if (region == r) null else r }, label = { Text(r.label) }) }
+                                Places.Region.entries.forEach { r -> LedeFilterChip(selected = region == r, onClick = { region = if (region == r) null else r }, label = { Text(r.label) }) }
                             }
                         }
                     }
@@ -699,7 +711,7 @@ private fun SheetRow(mark: String, name: String, line: String, on: Boolean, onCl
 @Composable
 private fun ChipLine(labels: List<String>, on: List<Boolean>, onClick: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        labels.forEachIndexed { i, t -> me.ash.reader.brief.ui.LedeFilterChip(selected = on[i], onClick = { onClick(i) }, label = { Text(t) }) }
+        labels.forEachIndexed { i, t -> LedeFilterChip(selected = on[i], onClick = { onClick(i) }, label = { Text(t) }) }
     }
 }
 
@@ -779,7 +791,7 @@ private fun WebSitesFor(lang: String, places: List<String>, a: AddFeedsActions) 
         found = null; problem = null
         runCatching {
             val q = Places.english(lang) + " news " + places.joinToString(" ") { Places.name(it) }
-            feedsOnSites(context, me.ash.reader.brief.discover.OwnServices.search(q, language = lang))
+            feedsOnSites(context, OwnServices.search(q, language = lang))
         }.onSuccess { found = it }.onFailure { problem = it.message ?: "No answer"; found = emptyList() }
     }
     val list = found

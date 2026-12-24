@@ -39,6 +39,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import me.ash.reader.R
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import androidx.core.graphics.ColorUtils
+import java.io.ByteArrayOutputStream
+import me.ash.reader.brief.player.PlayerIntents
+import me.ash.reader.brief.player.SpeedIcons
 
 /**
  * Read aloud in the system's media notification and controls, like a music app: the title, a
@@ -194,7 +201,7 @@ class ReadAloudService : MediaSessionService() {
         }
         // The media controls (Quick Settings, lock screen) open the article being read too.
         session.setSessionActivity(
-            me.ash.reader.brief.player.PlayerIntents.open(this, me.ash.reader.brief.player.PlayerIntents.articleOf(tts.sourceKey), readAloud = true)
+            PlayerIntents.open(this, PlayerIntents.articleOf(tts.sourceKey), readAloud = true)
         )
         if (force) session.setMediaButtonPreferences(buttons())
         player.update()
@@ -209,14 +216,14 @@ class ReadAloudService : MediaSessionService() {
         get() = tts.color ?: ContextCompat.getColor(this, R.color.system_accent)
 
     private var artworkColor: Int? = null
-    private var artworkBitmap: android.graphics.Bitmap? = null
+    private var artworkBitmap: Bitmap? = null
 
     /**
      * The "album art": a square in that colour with the Brief You card stack in the middle, in a
      * shade of the same colour, so the whole player takes the colour. Made again only when the
      * colour changes.
      */
-    private val artwork: android.graphics.Bitmap?
+    private val artwork: Bitmap?
         get() {
             val color = accent
             artworkBitmap?.takeIf { artworkColor == color }?.let { return it }
@@ -224,21 +231,21 @@ class ReadAloudService : MediaSessionService() {
                 runCatching {
                         val size = 512
                         val bitmap =
-                            android.graphics.Bitmap.createBitmap(
+                            Bitmap.createBitmap(
                                 size,
                                 size,
-                                android.graphics.Bitmap.Config.ARGB_8888,
+                                Bitmap.Config.ARGB_8888,
                             )
-                        val canvas = android.graphics.Canvas(bitmap)
+                        val canvas = Canvas(bitmap)
                         canvas.drawColor(color)
                         // The card stack in a shade of the same colour (like a themed icon): light
                         // on a dark colour, dark on a light one; the lines and sparkle show the
                         // colour through.
                         val shade =
-                            if (androidx.core.graphics.ColorUtils.calculateLuminance(color) < 0.5)
-                                androidx.core.graphics.ColorUtils.blendARGB(color, android.graphics.Color.WHITE, 0.85f)
+                            if (ColorUtils.calculateLuminance(color) < 0.5)
+                                ColorUtils.blendARGB(color, Color.WHITE, 0.85f)
                             else
-                                androidx.core.graphics.ColorUtils.blendARGB(color, android.graphics.Color.BLACK, 0.7f)
+                                ColorUtils.blendARGB(color, Color.BLACK, 0.7f)
                         ContextCompat.getDrawable(this, R.drawable.ic_launcher_monochrome)?.mutate()?.let {
                             it.setTint(shade)
                             it.setBounds(0, 0, size, size)
@@ -252,7 +259,7 @@ class ReadAloudService : MediaSessionService() {
             return made
         }
 
-    private var artworkBytesFor: android.graphics.Bitmap? = null
+    private var artworkBytesFor: Bitmap? = null
     private var artworkBytes: ByteArray? = null
 
     /** The artwork as PNG bytes for the media session (made again only with the artwork). */
@@ -262,8 +269,8 @@ class ReadAloudService : MediaSessionService() {
             if (artworkBytesFor !== bitmap) {
                 artworkBytes =
                     runCatching {
-                            java.io.ByteArrayOutputStream().also {
-                                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                            ByteArrayOutputStream().also {
+                                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
                             }.toByteArray()
                         }
                         .getOrNull()
@@ -279,7 +286,7 @@ class ReadAloudService : MediaSessionService() {
     private fun buttons(): ImmutableList<CommandButton> =
         ImmutableList.of(
             CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-                .setCustomIconResId(me.ash.reader.brief.player.SpeedIcons.of(tts.speed.value))
+                .setCustomIconResId(SpeedIcons.of(tts.speed.value))
                 .setDisplayName(getString(R.string.read_aloud_speed, TextToSpeechManager.speedLabel(tts.speed.value)))
                 .setSessionCommand(SessionCommand(ACTION_SPEED, Bundle.EMPTY))
                 .setSlots(CommandButton.SLOT_BACK)

@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Badge
 
 /**
  * The watched word in an unread article's title, as a small tertiary chip with an eye (by the
@@ -65,7 +66,7 @@ fun WatchedChip(title: String, unread: Boolean, modifier: Modifier = Modifier) {
 @Composable
 fun WatchedCount(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
-    androidx.compose.material3.Badge(
+    Badge(
         modifier = modifier.padding(end = 6.dp),
         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,

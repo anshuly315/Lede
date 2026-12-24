@@ -22,6 +22,7 @@ import me.ash.reader.ui.ext.getDefaultGroupId
 import java.io.InputStream
 import java.util.*
 import javax.inject.Inject
+import me.ash.reader.brief.readlater.ReadLater
 
 /**
  * Supports import and export from OPML files.
@@ -111,7 +112,7 @@ class OpmlService @Inject constructor(
                                 put("isDefault", (it.group.id == defaultGroup?.id).toString())
                             }
                         },
-                        it.feeds.filterNot { me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it) }.map { feed -> // Brief You: not the saved pages
+                        it.feeds.filterNot { ReadLater.isSavedFeed(it) }.map { feed -> // Brief You: not the saved pages
                             Outline(
                                 mutableMapOf(
                                     "text" to feed.name,

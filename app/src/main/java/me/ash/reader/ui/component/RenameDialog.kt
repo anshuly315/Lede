@@ -10,6 +10,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.res.stringResource
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.TextFieldDialog
+import me.ash.reader.brief.feeds.ShorterNames
+import me.ash.reader.ui.component.base.TextFieldDialogExtra
 
 @Composable
 fun RenameDialog(
@@ -25,7 +27,7 @@ fun RenameDialog(
         LaunchedEffect(textFieldState) {
             snapshotFlow { textFieldState.text }.collect { onValueChange(it.toString()) }
         }
-        me.ash.reader.ui.component.base.TextFieldDialogExtra(
+        TextFieldDialogExtra(
             textFieldState = textFieldState,
             title = stringResource(R.string.rename),
             icon = Icons.Outlined.Edit,
@@ -33,7 +35,7 @@ fun RenameDialog(
             onDismissRequest = onDismissRequest,
             onConfirm = onConfirm,
             extra = if (suggestShorter && value.length > 22) {
-                { me.ash.reader.brief.feeds.ShorterNames(value) { textFieldState.setTextAndPlaceCursorAtEnd(it) } }
+                { ShorterNames(value) { textFieldState.setTextAndPlaceCursorAtEnd(it) } }
             } else null,
         )
     }

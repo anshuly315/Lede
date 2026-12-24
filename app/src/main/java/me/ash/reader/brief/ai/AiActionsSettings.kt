@@ -55,6 +55,16 @@ import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import me.ash.reader.brief.ui.groupShape
 import me.ash.reader.ui.component.base.Subtitle
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.graphics.Shape
+import me.ash.reader.brief.ui.BriefDropdownMenu
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.ui.component.base.DisplayText
+import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.component.base.RYScaffold
 
 /**
  * Lede: Settings → AI features → AI actions. Your own named actions, in your order: hold the handle
@@ -103,7 +113,7 @@ fun AiActionsSection() {
                     onDelete = { AiActions.delete(context, action) },
                     handle = Modifier.pointerInput(actions.size) {
                         detectDragGestures(
-                            onDragStart = { dragging = index; dragY = 0f; me.ash.reader.brief.ui.LedeHaptics.threshold() }, // Lede (9 Dec): a buzz as the row lifts
+                            onDragStart = { dragging = index; dragY = 0f; LedeHaptics.threshold() }, // Lede (9 Dec): a buzz as the row lifts
                             onDragEnd = { dragging = -1; dragY = 0f },
                             onDragCancel = { dragging = -1; dragY = 0f },
                         ) { change, amount ->
@@ -135,7 +145,7 @@ fun AiActionsSection() {
 }
 
 @Composable
-private fun ActionRow(action: AiAction, shape: androidx.compose.ui.graphics.Shape, onEdit: () -> Unit, onDelete: () -> Unit, handle: Modifier) {
+private fun ActionRow(action: AiAction, shape: Shape, onEdit: () -> Unit, onDelete: () -> Unit, handle: Modifier) {
     var menu by remember { mutableStateOf(false) }
     Surface(onClick = onEdit, shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -160,7 +170,7 @@ private fun ActionRow(action: AiAction, shape: androidx.compose.ui.graphics.Shap
             }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "More") }
-                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
+                BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
                     DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_edit)) }, onClick = { menu = false; onEdit() })
                     DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_delete)) }, onClick = { menu = false; onDelete() })
                 }
@@ -173,17 +183,17 @@ private fun ActionRow(action: AiAction, shape: androidx.compose.ui.graphics.Shap
 private fun ActionDialog(action: AiAction?, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
     var name by remember { mutableStateOf(action?.name ?: "") }
     var prompt by remember { mutableStateOf(action?.prompt ?: "") }
-    me.ash.reader.brief.ui.InWindowAlertDialog(
+    InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (action == null) "New AI action" else "Edit AI action") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_name)) }, singleLine = true, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_name)) }, singleLine = true, shape = RoundedCornerShape(Corner.Small), modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     prompt, { prompt = it },
                     label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_instruction)) },
                     supportingText = { Text("What the AI should do with the article, e.g. \"List three questions this article leaves open.\" You can write {title}, {content} and {language}; they are filled in for you.") },
-                    minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth(),
+                    minLines = 4, shape = RoundedCornerShape(Corner.Small), modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
@@ -196,10 +206,10 @@ private fun ActionDialog(action: AiAction?, onDismiss: () -> Unit, onSave: (Stri
 @Composable
 fun AiActionsPage(onBack: () -> Unit) {
     @Suppress("DEPRECATION")
-    me.ash.reader.ui.component.base.RYScaffold(
+    RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         navigationIcon = {
-            me.ash.reader.ui.component.base.FeedbackIconButton(
+            FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
@@ -207,8 +217,8 @@ fun AiActionsPage(onBack: () -> Unit) {
             )
         },
         content = {
-            androidx.compose.foundation.lazy.LazyColumn {
-                item { me.ash.reader.ui.component.base.DisplayText(text = "AI actions", desc = "") }
+            LazyColumn {
+                item { DisplayText(text = "AI actions", desc = "") }
                 item { AiActionsSection() }
                 item { AiExtrasSection() } // Lede: templates, Auto AI action, picks after refresh
                 item { AskSourcesSection() } // Lede (owner, 23 Dec): what Ask about it reads from
@@ -222,10 +232,10 @@ fun AiActionsPage(onBack: () -> Unit) {
 /** Lede: the words each summary style sends to the AI, editable (Reset brings back Lede's). */
 @Composable
 private fun SummaryStylesSection() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     var editing by remember { mutableStateOf<SummaryStyle?>(null) }
     var version by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Summary styles")
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Summary styles")
     Text(
         "The chips above an article's summary. Tap one to change what it asks the AI.",
         style = MaterialTheme.typography.bodySmall,
@@ -234,10 +244,10 @@ private fun SummaryStylesSection() {
     )
     Spacer(Modifier.height(8.dp))
     val styles = SummaryStyle.entries.filter { it != SummaryStyle.Normal }
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
         styles.forEachIndexed { i, st ->
             @Suppress("UNUSED_VARIABLE") val v = version
-            androidx.compose.material3.Surface(
+            Surface(
                 onClick = { editing = st },
                 shape = me.ash.reader.brief.ui.groupShape(i, styles.size),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -245,18 +255,18 @@ private fun SummaryStylesSection() {
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(st.label + if (SummaryStyle.edited(context, st)) "  ·  edited" else "", style = MaterialTheme.typography.titleSmall)
-                    Text(SummaryStyle.promptOf(context, st), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(SummaryStyle.promptOf(context, st), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
     }
     editing?.let { st ->
         var prompt by remember(st) { mutableStateOf(SummaryStyle.promptOf(context, st)) }
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(st.label) },
             text = {
-                OutlinedTextField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_instruction)) }, minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_instruction)) }, minLines = 4, shape = RoundedCornerShape(Corner.Small), modifier = Modifier.fillMaxWidth())
             },
             confirmButton = { TextButton(enabled = prompt.isNotBlank(), onClick = { SummaryStyle.setPrompt(context, st, prompt); version++; editing = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
             dismissButton = { TextButton(onClick = { SummaryStyle.setPrompt(context, st, null); version++; editing = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reset)) } },

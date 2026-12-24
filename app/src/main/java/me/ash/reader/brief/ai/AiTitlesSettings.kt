@@ -31,6 +31,10 @@ import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.selectedLookClip
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.SelectedLook
 
 /**
  * Lede (owner, 21 Dec, mock-up "ai-titles"): the AI titles card in Settings › AI. One row that opens in place: which
@@ -77,12 +81,12 @@ fun AiTitlesSettings() {
     }
     editing?.let { kind ->
         var prompt by remember(kind) { mutableStateOf(if (kind == AiTitles.Kind.Plain) at.plainPrompt else at.shortPrompt) }
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(if (kind == AiTitles.Kind.Plain) "Plain · the prompt" else "Shorter · the prompt") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_instruction)) }, minLines = 4, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(prompt, { prompt = it }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_instruction)) }, minLines = 4, shape = RoundedCornerShape(Corner.Small), modifier = Modifier.fillMaxWidth())
                     if (kind == AiTitles.Kind.Shorter) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_words_is_the_limit_set_on), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
@@ -107,16 +111,16 @@ fun AiTitlesScopeRow(key: String?, what: String) {
                 val on = chosen == i
                 Box(
                     Modifier.weight(if (i == 0) 1.6f else 1f).height(40.dp)
-                        .selectedLookClip(on, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
+                        .selectedLookClip(on, RoundedCornerShape(Corner.Small))
                         .clickable {
-                            me.ash.reader.brief.ui.LedeHaptics.tap()
+                            LedeHaptics.tap()
                             AiTitles.pickScope(context, key, when (i) { 1 -> true; 2 -> false; else -> null })
                         },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         name, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                        fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                        fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on),
                     )
                 }
             }

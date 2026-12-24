@@ -15,6 +15,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.style.BriefStyle
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.CompositionLocalProvider
 
 /**
  * Lede (owner, 9 Dec): the one look for "this is the chosen one", used by every picker (colour
@@ -79,7 +85,7 @@ fun Modifier.selectedLookClip(selected: Boolean, shape: Shape, hairline: Boolean
  * ring and a bold label when chosen; a hairline and regular weight when not. Files import it as
  * `FilterChip`, so every chip in the app looks the same.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LedeFilterChip(
     selected: Boolean,
@@ -91,12 +97,12 @@ fun LedeFilterChip(
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    androidx.compose.material3.FilterChip(
+    FilterChip(
         selected = selected,
         onClick = onClick,
         label = {
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontWeight = SelectedLook.weight(selected)),
+            CompositionLocalProvider(
+                LocalTextStyle provides LocalTextStyle.current.copy(fontWeight = SelectedLook.weight(selected)),
             ) { label() }
         },
         modifier = modifier,
@@ -104,8 +110,8 @@ fun LedeFilterChip(
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         // Lede (owner, 10 Dec): E-ink chips are nearly square, like its other controls.
-        shape = if (BriefStyle.paper) androidx.compose.foundation.shape.RoundedCornerShape(Corner.Inner) else androidx.compose.material3.FilterChipDefaults.shape,
-        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+        shape = if (BriefStyle.paper) RoundedCornerShape(Corner.Inner) else FilterChipDefaults.shape,
+        colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = SelectedLook.fill(true),
             selectedLabelColor = SelectedLook.content(true),
             selectedLeadingIconColor = SelectedLook.content(true),
@@ -113,7 +119,7 @@ fun LedeFilterChip(
             containerColor = Color.Transparent,
             labelColor = scheme.onSurface,
         ),
-        border = androidx.compose.material3.FilterChipDefaults.filterChipBorder(
+        border = FilterChipDefaults.filterChipBorder(
             enabled = enabled,
             selected = selected,
             borderColor = SelectedLook.ring(false),

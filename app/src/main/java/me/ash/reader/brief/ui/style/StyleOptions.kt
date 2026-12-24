@@ -44,6 +44,32 @@ import me.ash.reader.brief.ui.SettingGroup
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.ThemeColorSource
+import me.ash.reader.ui.component.base.RadioDialog
+import me.ash.reader.ui.component.base.RadioDialogOption
 
 /**
  * Brief You: the extra Color & Style sections, in the same joined-card design as the page's own:
@@ -83,7 +109,7 @@ fun SchemeStyleItem() {
     // Lede (9 Dec): previews come from the colour you picked, as the app builds it (they had used the
     // primary the current style had already made, so names and dots did not match what you got).
     val source = me.ash.reader.brief.ui.currentThemeColorSource()
-    me.ash.reader.brief.ui.SettingGroup {
+    SettingGroup {
         SettingItem(
             title = stringResource(R.string.color_scheme_style),
             desc = stringResource(BriefStyle.scheme.title),
@@ -92,11 +118,11 @@ fun SchemeStyleItem() {
         ) {}
     }
     val ledeColour = source.ignoresSchemeStyle()
-    me.ash.reader.ui.component.base.RadioDialog(
+    RadioDialog(
         visible = open,
         title = stringResource(R.string.color_scheme_style),
         options = SchemeStyle.entries.map {
-            me.ash.reader.ui.component.base.RadioDialogOption(
+            RadioDialogOption(
                 text = stringResource(it.title),
                 selected = BriefStyle.scheme == it,
                 desc = if (ledeColour && it == SchemeStyle.entries.first()) stringResource(R.string.scheme_style_lede_colour_note) else stringResource(it.desc),
@@ -121,52 +147,52 @@ fun ContrastSlider() {
         levels.map { me.ash.reader.brief.ui.previewColorScheme(context, source, dark, BriefStyle.scheme.style, it.value) }
     }
     val selected = BriefStyle.contrast
-    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp).searchHighlight(stringResource(R.string.contrast_level))) { // Lede (9 Dec): found by the settings search
-        androidx.compose.material3.Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+    Column(Modifier.padding(horizontal = 16.dp).searchHighlight(stringResource(R.string.contrast_level))) { // Lede (9 Dec): found by the settings search
+        Surface(
+            shape = RoundedCornerShape(Corner.Card),
             color = lookCardColor(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            androidx.compose.foundation.layout.Row(
+            Row(
                 Modifier.padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                androidx.compose.foundation.layout.Box(
-                    Modifier.size(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                Box(
+                    Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Outlined.Contrast, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp)) }
-                androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
-                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.contrast_level), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.contrast_level), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(selected.title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
-                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     levels.forEachIndexed { i, level ->
                         val on = level == selected
                         val sc = schemes[i]
                         val name = stringResource(level.title)
-                        androidx.compose.foundation.layout.Box(
+                        Box(
                             Modifier
                                 .width(64.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                                .border(if (on) me.ash.reader.brief.ui.SelectedLook.Ring else me.ash.reader.brief.ui.SelectedLook.Hairline, me.ash.reader.brief.ui.SelectedLook.ring(on), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) // Lede (owner, 9 Dec): the shared ring; the tile is itself a preview, so no fill
+                                .clip(RoundedCornerShape(10.dp))
+                                .border(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on), RoundedCornerShape(10.dp)) // Lede (owner, 9 Dec): the shared ring; the tile is itself a preview, so no fill
                                 .semantics { contentDescription = name; this.selected = on }
-                                .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { BriefStyle.setContrast(context, level) }
+                                .clickable(role = Role.RadioButton) { BriefStyle.setContrast(context, level) }
                                 .padding(4.dp)
                         ) {
                             // A tiny screen: a title line, two text lines and a button, in that level's colours.
-                            androidx.compose.foundation.layout.Column(
+                            Column(
                                 Modifier.fillMaxWidth().height(44.dp)
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(7.dp))
+                                    .clip(RoundedCornerShape(7.dp))
                                     .background(sc.surface).padding(horizontal = 6.dp, vertical = 5.dp)
                             ) {
-                                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.75f).height(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(sc.onSurface))
-                                androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-                                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.95f).height(3.dp).clip(androidx.compose.foundation.shape.CircleShape).background(sc.onSurfaceVariant))
-                                androidx.compose.foundation.layout.Spacer(Modifier.height(3.dp))
-                                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.65f).height(3.dp).clip(androidx.compose.foundation.shape.CircleShape).background(sc.onSurfaceVariant))
-                                androidx.compose.foundation.layout.Spacer(Modifier.height(5.dp))
-                                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(0.55f).height(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(sc.primary))
+                                Box(Modifier.fillMaxWidth(0.75f).height(5.dp).clip(CircleShape).background(sc.onSurface))
+                                Spacer(Modifier.height(4.dp))
+                                Box(Modifier.fillMaxWidth(0.95f).height(3.dp).clip(CircleShape).background(sc.onSurfaceVariant))
+                                Spacer(Modifier.height(3.dp))
+                                Box(Modifier.fillMaxWidth(0.65f).height(3.dp).clip(CircleShape).background(sc.onSurfaceVariant))
+                                Spacer(Modifier.height(5.dp))
+                                Box(Modifier.fillMaxWidth(0.55f).height(9.dp).clip(CircleShape).background(sc.primary))
                             }
                         }
                     }
@@ -176,7 +202,7 @@ fun ContrastSlider() {
     }
 }
 
-private fun androidx.compose.ui.graphics.Color.luminanceOf(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
+private fun Color.luminanceOf(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
 /**
  * Lede (owner, 13-14 Dec, Colour mood): a tile with the mood's two-tone drawing, in that mood's own colours (what it
@@ -184,7 +210,7 @@ private fun androidx.compose.ui.graphics.Color.luminanceOf(): Float = 0.2126f * 
  * 48 dp tiles; the Colour & style row a 40 dp one, like its neighbours.
  */
 @Composable
-private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.ThemeColorSource, tile: androidx.compose.ui.unit.Dp = 48.dp) {
+private fun SchemePreview(option: SchemeStyle, source: ThemeColorSource, tile: Dp = 48.dp) {
     val context = LocalContext.current
     val dark = MaterialTheme.colorScheme.background.luminanceOf() < 0.5f
     val contrast = BriefStyle.contrast
@@ -199,11 +225,11 @@ private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.Th
     }
     val page = MaterialTheme.colorScheme.surface
     val ink = MaterialTheme.colorScheme.onSurface
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(corner)
-    androidx.compose.foundation.layout.Box(
+    val shape = RoundedCornerShape(corner)
+    Box(
         Modifier.size(tile).clip(shape)
             .then(if (paper) Modifier.background(page).border(1.dp, ink, shape) else Modifier.background(scheme.primaryContainer)),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+        contentAlignment = Alignment.Center,
     ) {
         val colours = if (paper) MoodColours(ink, ink, ink.copy(alpha = 0.7f), page, ink, page, ink = true)
         else MoodColours(scheme.primary, scheme.tertiary, scheme.onSurfaceVariant, Color.White, if (dark) scheme.onSurface else Color(0xFF1B1B1B), if (dark) Color(0xFF1B1B1B) else Color.White)
@@ -211,9 +237,9 @@ private fun SchemePreview(option: SchemeStyle, source: me.ash.reader.brief.ui.Th
         // sits on a pale disc with a white rim, so the symbol reads clearly in every colour and at night.
         if (!paper) {
             val disc = if (dark) androidx.compose.ui.graphics.lerp(scheme.primaryContainer, Color.White, 0.82f) else Color.White.copy(alpha = 0.86f)
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(tile * 0.8f).clip(androidx.compose.foundation.shape.CircleShape).background(disc)
-                    .border(1.5.dp, Color.White, androidx.compose.foundation.shape.CircleShape),
+            Box(
+                Modifier.size(tile * 0.8f).clip(CircleShape).background(disc)
+                    .border(1.5.dp, Color.White, CircleShape),
             )
         }
         MoodIcon(option, if (paper || !dark) colours else MoodColours(scheme.inversePrimary, scheme.tertiaryContainer, Color(0xFF5A5A5A), Color.White, Color(0xFF1B1B1B), Color.White), Modifier.size(tile * (if (paper) 0.78f else 0.66f)))
@@ -225,8 +251,8 @@ private class MoodColours(
     val p: Color, val a: Color, val line: Color, val white: Color, val dark: Color, val light: Color, val ink: Boolean = false,
 )
 
-private fun moodPath(d: String): androidx.compose.ui.graphics.Path =
-    androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath()
+private fun moodPath(d: String): Path =
+    PathParser().parsePathString(d).toPath()
 
 private val MoodPaths by lazy {
     mapOf(
@@ -250,12 +276,12 @@ private val MoodPaths by lazy {
  */
 @Composable
 private fun MoodIcon(option: SchemeStyle, c: MoodColours, modifier: Modifier) {
-    androidx.compose.foundation.Canvas(modifier) {
+    Canvas(modifier) {
         val s = size.minDimension / 40f
         fun hue(v: Long) = if (c.ink) c.p else Color(v)
-        fun o(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x, y)
-        withTransform({ scale(s, s, pivot = androidx.compose.ui.geometry.Offset.Zero) }) {
-            val round = androidx.compose.ui.graphics.StrokeCap.Round
+        fun o(x: Float, y: Float) = Offset(x, y)
+        withTransform({ scale(s, s, pivot = Offset.Zero) }) {
+            val round = StrokeCap.Round
             when (option) {
                 SchemeStyle.TonalSpot -> {
                     drawCircle(c.p, 8f, o(15f, 20f))
@@ -283,16 +309,16 @@ private fun MoodIcon(option: SchemeStyle, c: MoodColours, modifier: Modifier) {
                     drawCircle(c.white, 4.5f, o(20f, 20f))
                 }
                 SchemeStyle.Content -> {
-                    drawRoundRect(c.p, o(7f, 8f), androidx.compose.ui.geometry.Size(20f, 8f), androidx.compose.ui.geometry.CornerRadius(3f))
-                    drawPath(MoodPaths.getValue("roller"), c.line, style = androidx.compose.ui.graphics.drawscope.Stroke(2f, cap = round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                    drawRoundRect(c.line, o(15.5f, 24f), androidx.compose.ui.geometry.Size(5f, 9f), androidx.compose.ui.geometry.CornerRadius(2f))
+                    drawRoundRect(c.p, o(7f, 8f), Size(20f, 8f), CornerRadius(3f))
+                    drawPath(MoodPaths.getValue("roller"), c.line, style = Stroke(2f, cap = round, join = StrokeJoin.Round))
+                    drawRoundRect(c.line, o(15.5f, 24f), Size(5f, 9f), CornerRadius(2f))
                 }
                 SchemeStyle.Rainbow -> {
-                    drawRoundRect(c.white, o(8f, 7f), androidx.compose.ui.geometry.Size(24f, 26f), androidx.compose.ui.geometry.CornerRadius(4f))
-                    drawRoundRect(c.line.copy(alpha = 0.35f), o(8f, 7f), androidx.compose.ui.geometry.Size(24f, 26f), androidx.compose.ui.geometry.CornerRadius(4f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.6f))
+                    drawRoundRect(c.white, o(8f, 7f), Size(24f, 26f), CornerRadius(4f))
+                    drawRoundRect(c.line.copy(alpha = 0.35f), o(8f, 7f), Size(24f, 26f), CornerRadius(4f), style = Stroke(1.6f))
                     drawLine(c.line.copy(alpha = 0.35f), o(12f, 13f), o(24f, 13f), 2f, round)
                     drawLine(c.line.copy(alpha = 0.35f), o(12f, 18f), o(21f, 18f), 2f, round)
-                    drawRoundRect(c.a, o(12f, 24f), androidx.compose.ui.geometry.Size(12f, 5f), androidx.compose.ui.geometry.CornerRadius(2.5f))
+                    drawRoundRect(c.a, o(12f, 24f), Size(12f, 5f), CornerRadius(2.5f))
                 }
                 SchemeStyle.FruitSalad -> {
                     drawPath(MoodPaths.getValue("q1"), hue(0xFF3D6FD9))
@@ -303,7 +329,7 @@ private fun MoodIcon(option: SchemeStyle, c: MoodColours, modifier: Modifier) {
                 SchemeStyle.Monochrome -> {
                     drawCircle(c.light, 16f, o(20f, 20f))
                     drawPath(MoodPaths.getValue("half"), c.dark)
-                    drawCircle(c.dark, 16f, o(20f, 20f), style = androidx.compose.ui.graphics.drawscope.Stroke(2f))
+                    drawCircle(c.dark, 16f, o(20f, 20f), style = Stroke(2f))
                 }
             }
         }

@@ -22,6 +22,13 @@ import androidx.core.content.edit
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import me.ash.reader.brief.ui.SettingGroup
 
 /**
  * Lede (owner, 21 Dec, note 9): which buttons the article page shows. Every button can be taken away, mainly the ones
@@ -240,17 +247,17 @@ object ArticleButtons {
 fun ArticleButtonSwitches() {
     val context = LocalContext.current
     ArticleButtons.init(context)
-    val step = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    val step = with(LocalDensity.current) { 56.dp.toPx() }
     @Composable
     fun rows(top: Boolean) {
         (if (top) ArticleButtons.Button.entries.filter { it.top } else ArticleButtons.barOrder.toList()).forEach { b ->
             androidx.compose.runtime.key(b) {
                 val on = ArticleButtons.on(b)
                 SettingItem(title = b.label, desc = b.line, onClick = { ArticleButtons.set(context, b, !on) }) {
-                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         // The handle: drag it up or down and the row steps past its neighbours.
-                        if (!top) androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Outlined.DragHandle,
+                        if (!top) Icon(
+                            Icons.Outlined.DragHandle,
                             contentDescription = "Drag to reorder ${b.label}",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(end = 12.dp).size(28.dp).pointerInput(b) {
@@ -270,23 +277,23 @@ fun ArticleButtonSwitches() {
         }
     }
     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_top_of_the_article), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 2.dp))
-    me.ash.reader.brief.ui.SettingGroup { rows(true) }
+    SettingGroup { rows(true) }
     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_article_s_bar), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
-    me.ash.reader.brief.ui.SettingGroup {
+    SettingGroup {
         ArticleButtons.BarStyle.entries.forEach { st ->
             SettingItem(
                 title = st.label, desc = st.line, onClick = { ArticleButtons.setBarStyle(context, st) },
                 icon = when (st) {
-                    ArticleButtons.BarStyle.Arrows -> androidx.compose.material.icons.Icons.Outlined.SwapVert
-                    ArticleButtons.BarStyle.SmartRss -> androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ShortText
-                    ArticleButtons.BarStyle.Sideways -> androidx.compose.material.icons.Icons.Outlined.SwapHoriz
+                    ArticleButtons.BarStyle.Arrows -> Icons.Outlined.SwapVert
+                    ArticleButtons.BarStyle.SmartRss -> Icons.AutoMirrored.Outlined.ShortText
+                    ArticleButtons.BarStyle.Sideways -> Icons.Outlined.SwapHoriz
                 },
             ) {
-                androidx.compose.material3.RadioButton(selected = ArticleButtons.barStyle == st, onClick = { ArticleButtons.setBarStyle(context, st) })
+                RadioButton(selected = ArticleButtons.barStyle == st, onClick = { ArticleButtons.setBarStyle(context, st) })
             }
         }
     }
-    me.ash.reader.brief.ui.SettingGroup {
+    SettingGroup {
         SettingItem(title = "Words under the buttons", desc = "Read, Star, AI… under each one", onClick = { ArticleButtons.setWords(context, !ArticleButtons.words) }) {
             RYSwitch(activated = ArticleButtons.words) { ArticleButtons.setWords(context, !ArticleButtons.words) }
         }

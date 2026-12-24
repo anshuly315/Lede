@@ -60,11 +60,26 @@ import me.ash.reader.ui.ext.roundClick
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.interaction.alphaIndicationClickable
 import me.ash.reader.ui.page.home.feeds.FeedOptionView
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import me.ash.reader.brief.ai.AiTitlesScopeRow
+import me.ash.reader.brief.discover.RedditFeedKeyNotice
+import me.ash.reader.brief.feeds.FeedOptions
+import me.ash.reader.brief.feeds.FeedPictures
+import me.ash.reader.brief.feeds.SavedSearchCard
+import me.ash.reader.brief.list.OwnLookRow
+import me.ash.reader.brief.reading.FeedOpenModeRow
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.OptionSheet
+import me.ash.reader.brief.ui.OptionSheetDialogs
+import me.ash.reader.brief.ui.SheetHeader
+import me.ash.reader.brief.ui.SheetSwitch
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) // Brief You
+@OptIn(ExperimentalFoundationApi::class) // Brief You
 @Composable
 fun FeedOptionDrawer(
-    drawerState: me.ash.reader.brief.ui.SheetSwitch = me.ash.reader.brief.ui.rememberSheetSwitch(), // Brief You: Material 3 sheet
+    drawerState: SheetSwitch = me.ash.reader.brief.ui.rememberSheetSwitch(), // Brief You: Material 3 sheet
     feedOptionViewModel: FeedOptionViewModel = hiltViewModel(),
     content: @Composable () -> Unit = {},
 ) {
@@ -86,8 +101,8 @@ fun FeedOptionDrawer(
                 feedOptionViewModel.setImageIcon(it) { msg -> iconContext.showToast(msg) }
             }
         }
-    val feedPicture = remember(feed?.url, showIconDialog) { me.ash.reader.brief.feeds.FeedPictures.get(iconContext, feed?.url) } // Brief You: the feed's own picture, once noted
-    if (showIconDialog) me.ash.reader.brief.ui.OptionSheetDialogs { // Brief You: above the sheet
+    val feedPicture = remember(feed?.url, showIconDialog) { FeedPictures.get(iconContext, feed?.url) } // Brief You: the feed's own picture, once noted
+    if (showIconDialog) OptionSheetDialogs { // Brief You: above the sheet
         FeedIconDialog(
             onSymbol = { feedOptionViewModel.setSymbolIcon(it) }, // Brief You: Material icons
             onEmoji = { feedOptionViewModel.setEmojiIcon(it) }, // Brief You: or any emoji
@@ -105,8 +120,8 @@ fun FeedOptionDrawer(
     } // Brief You
 
     // Brief You: the app's Material 3 sheet (was Read You's Material 2 one), in the app's sheet design.
-    me.ash.reader.brief.ui.OptionSheet(drawerState) { // Brief You
-        me.ash.reader.brief.ui.SheetHeader( // Brief You
+    OptionSheet(drawerState) { // Brief You
+        SheetHeader( // Brief You
             icon = { // Brief You: tap the icon to change it
                 FeedIcon(modifier = Modifier.clip(CircleShape).clickable { showIconDialog = true }, feedName = feed?.name, iconUrl = feed?.icon, size = 48.dp) // Brief You
             }, // Brief You
@@ -127,7 +142,7 @@ fun FeedOptionDrawer(
                         onClick = { context.openURL(feed?.url, openLink, openLinkSpecificBrowser) }, // Brief You
                         onLongClick = { // Brief You
                             if (feedOptionViewModel.rssService.get().updateSubscription) { // Brief You
-                                me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You
+                                LedeHaptics.tap() // Brief You
                                 feedOptionViewModel.showFeedUrlDialog() // Brief You
                             } // Brief You
                         }, // Brief You
@@ -139,11 +154,11 @@ fun FeedOptionDrawer(
                     overflow = TextOverflow.Ellipsis, // Brief You
                 ) // Brief You
                 if (feedOptionViewModel.rssService.get().updateSubscription) { // Brief You: change the feed's address
-                    androidx.compose.material3.IconButton( // Brief You
+                    IconButton( // Brief You
                         onClick = { feedOptionViewModel.showFeedUrlDialog() }, // Brief You
                         modifier = Modifier.size(32.dp), // Brief You
                     ) { // Brief You
-                        androidx.compose.material3.Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.change_url), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) // Brief You
+                        Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.change_url), modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) // Brief You
                     } // Brief You
                 } // Brief You
                 } // Brief You
@@ -151,15 +166,15 @@ fun FeedOptionDrawer(
         ) // Brief You
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
             // Lede (owner, 19 Dec, board 4): a Reddit feed that can't refresh for want of a key says so, with a way out.
-            if (feedOptionViewModel.rssService.get().updateSubscription) me.ash.reader.brief.feeds.SavedSearchCard(feed) // Lede (owner, 19 Dec, step 4): a saved search's words, Edit search, Pause
-            me.ash.reader.brief.discover.RedditFeedKeyNotice(feed?.url, feed?.name) { lemmyUrl ->
+            if (feedOptionViewModel.rssService.get().updateSubscription) SavedSearchCard(feed) // Lede (owner, 19 Dec, step 4): a saved search's words, Edit search, Pause
+            RedditFeedKeyNotice(feed?.url, feed?.name) { lemmyUrl ->
                 feedOptionViewModel.showFeedUrlDialog()
                 feedOptionViewModel.inputNewUrl(lemmyUrl)
             }
-            me.ash.reader.brief.list.OwnLookRow(feed?.id?.let { "feed:$it" }) // Brief You (Lede): "Own look · Reset"
-            me.ash.reader.brief.ai.AiTitlesScopeRow(feed?.id?.let { "feed:$it" }, "feed") // Lede (21 Dec): AI titles for this feed
-            me.ash.reader.brief.reading.FeedOpenModeRow(feed) { feedOptionViewModel.changeOpenInBrowserPreset() } // Lede (21 Dec): Reader, the page inside Lede, or the browser
-            me.ash.reader.brief.feeds.FeedOptions( // Brief You
+            OwnLookRow(feed?.id?.let { "feed:$it" }) // Brief You (Lede): "Own look · Reset"
+            AiTitlesScopeRow(feed?.id?.let { "feed:$it" }, "feed") // Lede (21 Dec): AI titles for this feed
+            FeedOpenModeRow(feed) { feedOptionViewModel.changeOpenInBrowserPreset() } // Lede (21 Dec): Reader, the page inside Lede, or the browser
+            FeedOptions( // Brief You
                 fullContent = feed?.isFullContent ?: false, // Brief You
                 browser = feed?.isBrowser ?: false, // Brief You
                 showBrowser = false, // Lede (21 Dec): "Stories from this feed open as" has Browser
@@ -180,7 +195,7 @@ fun FeedOptionDrawer(
     } // Brief You
     content() // Brief You
 
-    me.ash.reader.brief.ui.OptionSheetDialogs { // Brief You: above the sheet
+    OptionSheetDialogs { // Brief You: above the sheet
     DeleteFeedDialog(
         feedName = feed?.name ?: "",
         onConfirm = { scope.launch { drawerState.hide() } })

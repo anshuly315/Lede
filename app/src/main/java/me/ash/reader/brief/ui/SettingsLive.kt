@@ -32,6 +32,8 @@ import me.ash.reader.infrastructure.preference.LocalSyncInterval
 import me.ash.reader.infrastructure.preference.LocalSyncOnlyOnWiFi
 import me.ash.reader.infrastructure.preference.SyncIntervalPreference
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.ai.OnlineProvider
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (owner, 12 Dec, ideas board 7a): the live values shown under a few rows of the settings home, where
@@ -84,7 +86,7 @@ private suspend fun readLive(context: Context, interval: SyncIntervalPreference,
         model.isFile && model.length() > 0 ->
             listOfNotNull(ModelSize.ofFile(model.length())?.modelName, "on device", "ready", Formatter.formatShortFileSize(context, model.length())).joinToString(" · ")
         onlinePrefs.getBoolean("enabled", false) ->
-            "Online AI · " + (runCatching { me.ash.reader.brief.ai.OnlineProvider.valueOf(onlinePrefs.getString("provider", null) ?: "").label }.getOrNull() ?: "on")
+            "Online AI · " + (runCatching { OnlineProvider.valueOf(onlinePrefs.getString("provider", null) ?: "").label }.getOrNull() ?: "on")
         else -> "No model yet"
     }
 
@@ -111,7 +113,7 @@ fun SettingsLiveLine(text: String?, modifier: Modifier = Modifier) {
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
-        color = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+        color = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.padding(top = 2.dp),

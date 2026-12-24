@@ -37,6 +37,24 @@ import me.ash.reader.ui.ext.getLatestApk
 import me.ash.reader.ui.ext.isGitHub
 import okhttp3.OkHttpClient
 import timber.log.Timber
+import android.util.Log
+import java.io.File
+import kotlinx.coroutines.FlowPreview
+import me.ash.reader.brief.accounts.LoginVault
+import me.ash.reader.brief.backup.AutoBackup
+import me.ash.reader.brief.data.BriefArticleDao
+import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.RedditKey
+import me.ash.reader.brief.feeds.FeedAccent
+import me.ash.reader.brief.feeds.Paused
+import me.ash.reader.brief.feeds.add.AddFeedsRefresh
+import me.ash.reader.brief.media.ArticleMedia
+import me.ash.reader.brief.offline.OfflineCopies
+import me.ash.reader.brief.reading.EmailContent
+import me.ash.reader.brief.reading.ListReadingTime
+import me.ash.reader.brief.update.UpdateCheck
+import me.ash.reader.brief.update.UpdateDownload
+import me.ash.reader.domain.repository.AccountDao
 
 /** The Application class, where the Dagger components is generated. */
 @HiltAndroidApp
@@ -80,7 +98,7 @@ class AndroidApp : Application(), Configuration.Provider {
 
     @Inject @ApplicationScope lateinit var applicationScope: CoroutineScope
 
-    @Inject lateinit var accountDao: me.ash.reader.domain.repository.AccountDao // Lede (audit, 24 Dec, SEC-03)
+    @Inject lateinit var accountDao: AccountDao // Lede (audit, 24 Dec, SEC-03)
 
     @Inject @IODispatcher lateinit var ioDispatcher: CoroutineDispatcher
 
@@ -94,7 +112,7 @@ class AndroidApp : Application(), Configuration.Provider {
 
     @Inject lateinit var diffMapHolder: DiffMapHolder
 
-    @Inject lateinit var briefArticleDao: me.ash.reader.brief.data.BriefArticleDao // Brief You
+    @Inject lateinit var briefArticleDao: BriefArticleDao // Brief You
 
     /**
      * When the application startup.
@@ -106,13 +124,13 @@ class AndroidApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         CrashHandler(this)
-        me.ash.reader.brief.reading.EmailContent.load(this) // Brief You: the Tidy newsletters setting
-        me.ash.reader.brief.reading.ListReadingTime.start(this) { briefArticleDao.textOf(it) } // Brief You: the lists' reading times
-        me.ash.reader.brief.feeds.FeedAccent.start(this) // Brief You: the feeds' colours, ready for the first list
-        me.ash.reader.brief.discover.RedditKey.init(this) // Lede (19 Dec): the owner's Reddit app key, for refreshes in the background
-        me.ash.reader.brief.discover.OwnServices.init(this) // Lede (19 Dec, step 2): the owner's RSSHub, RSS-Bridge and SearXNG
-        me.ash.reader.brief.feeds.Paused.init(this) // Lede (19 Dec, step 4): feeds the owner paused
-        me.ash.reader.brief.media.ArticleMedia.start(this, briefArticleDao) // Brief You: articles' episodes, videos and comments links
+        EmailContent.load(this) // Brief You: the Tidy newsletters setting
+        ListReadingTime.start(this) { briefArticleDao.textOf(it) } // Brief You: the lists' reading times
+        FeedAccent.start(this) // Brief You: the feeds' colours, ready for the first list
+        RedditKey.init(this) // Lede (19 Dec): the owner's Reddit app key, for refreshes in the background
+        OwnServices.init(this) // Lede (19 Dec, step 2): the owner's RSSHub, RSS-Bridge and SearXNG
+        Paused.init(this) // Lede (19 Dec, step 4): feeds the owner paused
+        ArticleMedia.start(this, briefArticleDao) // Brief You: articles' episodes, videos and comments links
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
@@ -122,22 +140,22 @@ class AndroidApp : Application(), Configuration.Provider {
             checkUpdate()
         }
         // Lede (audit, 24 Dec, SEC-03): server logins saved under the old fixed cipher key are re-sealed once.
-        applicationScope.launch(ioDispatcher) { me.ash.reader.brief.accounts.LoginVault.migrate(accountDao) }
+        applicationScope.launch(ioDispatcher) { LoginVault.migrate(accountDao) }
         // Brief You: AI summaries are no longer saved; remove any an older version saved.
         applicationScope.launch(ioDispatcher) {
-            runCatching { java.io.File(filesDir, "ai_cache").deleteRecursively() }
+            runCatching { File(filesDir, "ai_cache").deleteRecursively() }
         }
         SingletonImageLoader.setUnsafe(imageLoader) // Brief You: Coil 3
         // Brief You: offline copies of starred articles follow the stars (from anywhere: a tap,
         // Read later, Triage, a sync); the first look also downloads stars from before.
         applicationScope.launch(ioDispatcher) { // Brief You
-            @OptIn(kotlinx.coroutines.FlowPreview::class) // Brief You
+            @OptIn(FlowPreview::class) // Brief You
             briefArticleDao.starredIdsFlow().map { it.toSet() }.distinctUntilChanged().debounce(2_000).collect { // Brief You
-                me.ash.reader.brief.offline.OfflineCopies.schedule(this@AndroidApp) // Brief You
+                OfflineCopies.schedule(this@AndroidApp) // Brief You
             } // Brief You
         } // Brief You
-        me.ash.reader.brief.backup.AutoBackup.schedule(this) // Brief You
-        me.ash.reader.brief.feeds.add.AddFeedsRefresh.schedule(this) // Brief You (Lede): Add feeds kept fresh on Wi-Fi while charging
+        AutoBackup.schedule(this) // Brief You
+        AddFeedsRefresh.schedule(this) // Brief You (Lede): Add feeds kept fresh on Wi-Fi while charging
     }
 
     /** Override the [Configuration.Builder] to provide the [HiltWorkerFactory]. */
@@ -146,7 +164,7 @@ class AndroidApp : Application(), Configuration.Provider {
             Configuration.Builder()
                 .setWorkerFactory(workerFactory)
                 .setWorkerCoroutineContext(Dispatchers.IO)
-                .setMinimumLoggingLevel(android.util.Log.DEBUG)
+                .setMinimumLoggingLevel(Log.DEBUG)
                 .build()
 
     private suspend fun accountInit() {
@@ -171,9 +189,9 @@ class AndroidApp : Application(), Configuration.Provider {
         // Brief You: a downloaded update waits for Install; only one that's no longer newer (or
         // isn't this app) is removed. Off in Tips & support: no check when the app starts.
         withContext(ioDispatcher) {
-            me.ash.reader.brief.update.UpdateDownload.readyApk(applicationContext) // Brief You
+            UpdateDownload.readyApk(applicationContext) // Brief You
         }
-        if (!me.ash.reader.brief.update.UpdateCheck.onStart(applicationContext)) return // Brief You
+        if (!UpdateCheck.onStart(applicationContext)) return // Brief You
         appService.checkUpdate(showToast = false)
     }
 }

@@ -21,6 +21,8 @@ import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.SettingGroup
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,12 +45,12 @@ fun DarkThemePage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.dark_theme), desc = "")
                 }
                 item {
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the choices as one joined card
+                    SettingGroup { // Brief You: the choices as one joined card
                     DarkThemePreference.values.map {
                         SettingItem(
                             title = it.toDesc(context),
@@ -66,7 +68,7 @@ fun DarkThemePage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.other),
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.amoled_dark_theme),
                         onClick = {

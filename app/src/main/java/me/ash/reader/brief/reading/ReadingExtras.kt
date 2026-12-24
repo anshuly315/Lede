@@ -1,7 +1,7 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.material3.ExperimentalMaterial3Api::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalMaterial3Api::class,
+    ExperimentalLayoutApi::class,
 )
 
 package me.ash.reader.brief.reading
@@ -77,6 +77,24 @@ import me.ash.reader.infrastructure.preference.ReadingTextHorizontalPaddingPrefe
 import me.ash.reader.infrastructure.preference.ReadingTextLineHeightPreference
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import me.ash.reader.brief.media.MediaFiles
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefSlider
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.JoinedChoices
+import me.ash.reader.brief.ui.JoinedLabel
+import me.ash.reader.brief.ui.SheetSection
+import me.ash.reader.brief.ui.SheetTitle
 
 /*
  * Reading page additions (an experiment, on its own branch): the quick text settings sheet and the
@@ -121,7 +139,7 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
         onClick = onNext,
         color = me.ash.reader.brief.ui.lookCardFill().first, // Lede: follows E-ink and glass
         border = me.ash.reader.brief.ui.lookCardFill().second,
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+        shape = RoundedCornerShape(Corner.Card),
         modifier = Modifier.fillMaxWidth().heightIn(min = EndCardHeight),
     ) {
         Row(
@@ -148,9 +166,9 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            next.article.img?.takeIf { !me.ash.reader.brief.media.MediaFiles.isMedia(it) }?.let { img ->
+            next.article.img?.takeIf { !MediaFiles.isMedia(it) }?.let { img ->
                 RYAsyncImage(
-                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)),
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(Corner.Small)),
                     data = FeedContent.listImage(img, next.article.link),
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
@@ -167,7 +185,7 @@ private fun NextArticle(next: ArticleWithFeed, onNext: () -> Unit) {
 private fun AllCaughtUp() {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+        shape = RoundedCornerShape(Corner.Card),
         modifier = Modifier.fillMaxWidth().heightIn(min = EndCardHeight),
     ) {
         Row(
@@ -221,7 +239,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
     val families = remember(fonts) { fonts.map { runCatching { it.asFontFamily(context) }.getOrNull() } }
     val family = families.getOrNull(fonts.indexOf(font))
 
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),
@@ -234,11 +252,11 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp),
         ) {
-            me.ash.reader.brief.ui.SheetTitle(stringResource(R.string.text_settings))
+            SheetTitle(stringResource(R.string.text_settings))
 
             // A live preview in your font, size and spacing, so you see what you'd get.
             Surface(
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                shape = RoundedCornerShape(Corner.Card),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -256,16 +274,16 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                         fontSize = fontSize.sp,
                         lineHeight = (fontSize * lineHeight).sp,
                         textAlign =
-                            if (align == ReadingTextAlignPreference.Justify) androidx.compose.ui.text.style.TextAlign.Justify
-                            else androidx.compose.ui.text.style.TextAlign.Start,
+                            if (align == ReadingTextAlignPreference.Justify) TextAlign.Justify
+                            else TextAlign.Start,
                         // Lines broken one after another like the article's (Compose's default evens
                         // out the lines, which made Left look justified and Justify look left).
                         style =
                             MaterialTheme.typography.bodyLarge.copy(
-                                lineBreak = androidx.compose.ui.text.style.LineBreak.Simple,
+                                lineBreak = LineBreak.Simple,
                                 hyphens =
-                                    if (align == ReadingTextAlignPreference.Justify) androidx.compose.ui.text.style.Hyphens.Auto
-                                    else androidx.compose.ui.text.style.Hyphens.None,
+                                    if (align == ReadingTextAlignPreference.Justify) Hyphens.Auto
+                                    else Hyphens.None,
                             ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
@@ -274,7 +292,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
 
-            Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
                 SettingSlider(
                     icon = Icons.Outlined.FormatSize,
                     label = stringResource(R.string.text_settings_size),
@@ -311,7 +329,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
             }
 
             Spacer(Modifier.height(16.dp))
-            me.ash.reader.brief.ui.SheetSection(stringResource(R.string.text_settings_font))
+            SheetSection(stringResource(R.string.text_settings_font))
             // Brief You: two-column tiles, each name in its own font, instead of one cramped row.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 fonts.indices.chunked(2).forEach { rowIdx ->
@@ -320,7 +338,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                             val on = fonts[i] == font
                             Surface(
                                 onClick = { fonts[i].put(context, scope) },
-                                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+                                shape = RoundedCornerShape(Corner.Tile),
                                 color =
                                     if (on) MaterialTheme.colorScheme.secondaryContainer
                                     else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -356,11 +374,11 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
             }
 
             Spacer(Modifier.height(16.dp))
-            me.ash.reader.brief.ui.SheetSection(stringResource(R.string.text_settings_alignment))
+            SheetSection(stringResource(R.string.text_settings_alignment))
             val aligns = listOf(ReadingTextAlignPreference.Start, ReadingTextAlignPreference.Justify)
             val alignLabels =
                 listOf(stringResource(R.string.text_settings_align_left), stringResource(R.string.text_settings_align_justify))
-            me.ash.reader.brief.ui.JoinedChoices(
+            JoinedChoices(
                 count = aligns.size,
                 selected = aligns.indexOf(align),
                 onPick = { aligns[it].put(context, scope) },
@@ -371,7 +389,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(8.dp))
-                me.ash.reader.brief.ui.JoinedLabel(alignLabels[i], on)
+                JoinedLabel(alignLabels[i], on)
             }
 
             Spacer(Modifier.height(16.dp))
@@ -391,13 +409,13 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
 /** One setting of the Text sheet's joined group: icon, name, the value in a pill, then its slider. */
 @Composable
 private fun SettingSlider(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     value: Float,
     valueLabel: String,
     range: ClosedFloatingPointRange<Float>,
     steps: Int,
-    shape: androidx.compose.ui.graphics.Shape,
+    shape: Shape,
     onChange: (Float) -> Unit,
 ) {
     // Follows the finger right away; the setting is written as it moves, so the article updates.
@@ -408,7 +426,7 @@ private fun SettingSlider(
                 Box(
                     modifier =
                         Modifier.size(34.dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -417,7 +435,7 @@ private fun SettingSlider(
                 Spacer(Modifier.width(12.dp))
                 Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Surface(
-                    shape = androidx.compose.foundation.shape.CircleShape,
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
@@ -429,7 +447,7 @@ private fun SettingSlider(
                     )
                 }
             }
-            me.ash.reader.brief.ui.BriefSlider(
+            BriefSlider(
                 value = current.coerceIn(range.start, range.endInclusive),
                 onValueChange = {
                     current = it

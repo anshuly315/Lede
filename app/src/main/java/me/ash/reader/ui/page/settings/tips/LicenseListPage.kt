@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.settings.tips
 
 import androidx.compose.runtime.Composable
+import me.ash.reader.brief.about.LicensesPage
 
 /**
  * Lede (owner, 10 Dec): the licences page is now [me.ash.reader.brief.about.LicensesPage]: Lede's own
@@ -11,5 +12,5 @@ import androidx.compose.runtime.Composable
 fun LicenseListPage(
     onBack: () -> Unit,
 ) {
-    me.ash.reader.brief.about.LicensesPage(onBack = onBack)
+    LicensesPage(onBack = onBack)
 }

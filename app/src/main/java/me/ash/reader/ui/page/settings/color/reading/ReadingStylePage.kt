@@ -64,6 +64,15 @@ import me.ash.reader.ui.ext.MimeType
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import me.ash.reader.brief.reading.NewsletterSettingItem
+import me.ash.reader.brief.reading.OpenModeSetting
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.HoldOptions
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.ReadingHoldOptions
 
 @Composable
 fun ReadingStylePage(
@@ -112,7 +121,7 @@ fun ReadingStylePage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.reading_page), desc = "")
                 }
@@ -141,7 +150,7 @@ fun ReadingStylePage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                            .clip(RoundedCornerShape(Corner.Card))
                             .background(
                                 MaterialTheme.colorScheme.inverseOnSurface
                                         onLight MaterialTheme.colorScheme.surface.copy(0.7f)
@@ -158,7 +167,7 @@ fun ReadingStylePage(
 
                 // Lede (owner, 21 Dec, mock-up "open-mode"): Reader, the page inside Lede, or the browser.
                 item {
-                    me.ash.reader.brief.reading.OpenModeSetting()
+                    OpenModeSetting()
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
@@ -168,15 +177,15 @@ fun ReadingStylePage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.general)
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
-                    if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem( // Lede (hidden in E-ink: no colours there)
+                    SettingGroup { // Brief You: the section as one joined card
+                    if (!BriefStyle.paper) SettingItem( // Lede (hidden in E-ink: no colours there)
                         title = "Colours from the article's picture",
                         desc = "An article's page takes colours from its main picture",
                         descMaxLines = 4,
-                        onClick = { me.ash.reader.brief.ui.style.BriefStyle.setPictureColors(context, !me.ash.reader.brief.ui.style.BriefStyle.pictureColors) },
+                        onClick = { BriefStyle.setPictureColors(context, !BriefStyle.pictureColors) },
                     ) {
-                        RYSwitch(activated = me.ash.reader.brief.ui.style.BriefStyle.pictureColors) {
-                            me.ash.reader.brief.ui.style.BriefStyle.setPictureColors(context, !me.ash.reader.brief.ui.style.BriefStyle.pictureColors)
+                        RYSwitch(activated = BriefStyle.pictureColors) {
+                            BriefStyle.setPictureColors(context, !BriefStyle.pictureColors)
                         }
                     }
                     SettingItem(
@@ -217,7 +226,7 @@ fun ReadingStylePage(
                             (!autoHideToolbar).put(context, scope)
                         }
                     }
-                    me.ash.reader.brief.reading.NewsletterSettingItem() // Brief You
+                    NewsletterSettingItem() // Brief You
                     // Brief You: "Rearrange buttons" is hidden until it works
 
                     // Lede: "Pull to switch article" lives in Gestures only ("Pull on the article")
@@ -231,8 +240,8 @@ fun ReadingStylePage(
                 item {
                     // Lede (owner, 9 Dec): hold the word "Advanced" for Up next, Reopen last, media and links
                     val readingOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Reopen the last article", "Up next card", "Play YouTube in Lede", "Videos as cards", "Autoplay videos in lists"))
-                    me.ash.reader.brief.ui.RevealSubtitle(stringResource(R.string.advanced), open = readingOpen.value, onToggle = { readingOpen.value = !readingOpen.value })
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    RevealSubtitle(stringResource(R.string.advanced), open = readingOpen.value, onToggle = { readingOpen.value = !readingOpen.value })
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.title),
                         desc = stringResource(R.string.title_desc),
@@ -252,7 +261,7 @@ fun ReadingStylePage(
                         onClick = navigateToReadingPageImage,
                     ) {}
                     } // Brief You
-                    me.ash.reader.brief.ui.HoldOptions(readingOpen.value, "Reading extras", grouped = false) { me.ash.reader.brief.ui.style.ReadingHoldOptions() }
+                    HoldOptions(readingOpen.value, "Reading extras", grouped = false) { ReadingHoldOptions() }
                 }
 
                 item {

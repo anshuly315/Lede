@@ -71,6 +71,25 @@ import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import me.ash.reader.brief.list.ButtonSpots
+import me.ash.reader.brief.motion.TabMarks
+import me.ash.reader.brief.reading.ArticleBarPreview
+import me.ash.reader.brief.reading.ArticleButtonSwitches
+import me.ash.reader.brief.reading.ArticleTopBarPreview
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.GlassPiece
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.MAX_BAR_PADDING
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.ui.component.base.RYSwitch
 
 /**
  * Brief You: the bottom bar's settings in one place. They used to be spread over the Feeds page,
@@ -106,28 +125,28 @@ fun BottomBarPage(onBack: () -> Unit) {
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item { DisplayText(text = "Bar & buttons", desc = "") } // Lede (owner, 19 Dec, settings board)
                 // Lede (owner, 21 Dec, mock-up G): one pinned preview, and two boxes above it pick which bar it shows.
                 stickyHeader {
                     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).onGloballyPositioned { headerBottom = it.positionInWindow().y + it.size.height }) {
                         ChoiceBoxes(listOf("List bar", "Article page"), if (articleUp) 1 else 0, Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) { articleUp = it == 1 }
-                        androidx.compose.animation.Crossfade(articleUp, label = "barPreview") { article ->
+                        Crossfade(articleUp, label = "barPreview") { article ->
                             // Lede (owner, 21 Dec: "needs slight betterment"): one small article page in a frame: its top bar,
                             // a headline and a line of text, and its bottom bar.
                             if (article) Column(
                                 Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                                    .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                                    .clip(RoundedCornerShape(Corner.Card))
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Corner.Card))
                                     .background(MaterialTheme.colorScheme.surface)
                             ) {
-                                me.ash.reader.brief.reading.ArticleTopBarPreview(framed = false)
-                                me.ash.reader.brief.reading.ArticleBarPreview(short = true)
+                                ArticleTopBarPreview(framed = false)
+                                ArticleBarPreview(short = true)
                             } else Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 24.dp)
-                                    .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                                    .clip(RoundedCornerShape(Corner.Card))
                                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                     .padding(vertical = 6.dp),
                             ) {
@@ -161,14 +180,14 @@ fun BottomBarPage(onBack: () -> Unit) {
                             desc = if (BriefStyle.barRules) "Ink and orange rule over the bar" else "Off: a plain bar",
                             icon = Icons.Outlined.HorizontalRule,
                             onClick = { BriefStyle.setBarRules(context, !BriefStyle.barRules) },
-                        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefStyle.barRules) { BriefStyle.setBarRules(context, !BriefStyle.barRules) } }
+                        ) { RYSwitch(activated = BriefStyle.barRules) { BriefStyle.setBarRules(context, !BriefStyle.barRules) } }
                         var showSizes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                         SettingItem(
                             title = "Size and spacing",
                             desc = "Thickness, distance from the edges, gaps",
                             icon = Icons.Outlined.Straighten,
                             onClick = { showSizes = !showSizes },
-                        ) { me.ash.reader.ui.component.base.RYSwitch(activated = showSizes) { showSizes = !showSizes } }
+                        ) { RYSwitch(activated = showSizes) { showSizes = !showSizes } }
                         androidx.compose.animation.AnimatedVisibility(visible = showSizes) {
                             Column(Modifier.padding(horizontal = 8.dp)) {
                                 // Lede (owner, 22 Dec): Thickness, Distance from the sides and Distance from the bottom are back.
@@ -176,9 +195,9 @@ fun BottomBarPage(onBack: () -> Unit) {
                                 if (!BriefLook.compactBar) LookSlider(
                                     icon = Icons.Outlined.SpaceBar,
                                     label = stringResource(R.string.horizontal_padding),
-                                    value = padding.toFloat().coerceAtMost(me.ash.reader.brief.ui.MAX_BAR_PADDING.toFloat()),
+                                    value = padding.toFloat().coerceAtMost(MAX_BAR_PADDING.toFloat()),
                                     range = 0f..me.ash.reader.brief.ui.MAX_BAR_PADDING.toFloat(),
-                                    steps = me.ash.reader.brief.ui.MAX_BAR_PADDING / 4 - 1,
+                                    steps = MAX_BAR_PADDING / 4 - 1,
                                     onChange = {
                                         FlowFilterBarPaddingPreference.put(context, scope, it.roundToInt())
                                         FeedsFilterBarPaddingPreference.put(context, scope, it.roundToInt())
@@ -200,24 +219,24 @@ fun BottomBarPage(onBack: () -> Unit) {
                 // Chosen tab: each mark is its own switch and works with any of the others (kept per style).
                 item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Chosen tab")
-                    val glass = me.ash.reader.brief.ui.glass.BriefGlass.also { it.init(context) }
-                    me.ash.reader.brief.motion.TabMarks.init(context)
+                    val glass = BriefGlass.also { it.init(context) }
+                    TabMarks.init(context)
                     SettingGroup {
                         if (BriefLook.compactBar) SettingItem(title = "The compact bar has its own pill", desc = "Pick Icons or Labels above to mix the marks below", onClick = {}) {}
                         else {
-                            me.ash.reader.brief.motion.TabMarks.Mark.entries.filter { me.ash.reader.brief.motion.TabMarks.applies(it) }.forEach { m ->
-                                val on = me.ash.reader.brief.motion.TabMarks.on(m)
+                            TabMarks.Mark.entries.filter { TabMarks.applies(it) }.forEach { m ->
+                                val on = TabMarks.on(m)
                                 val (title, desc) = markText(m)
-                                SettingItem(title = title, desc = desc, icon = markIcon(m), onClick = { me.ash.reader.brief.motion.TabMarks.set(context, m, !on) }) {
-                                    me.ash.reader.ui.component.base.RYSwitch(activated = on) { me.ash.reader.brief.motion.TabMarks.set(context, m, !on) }
+                                SettingItem(title = title, desc = desc, icon = markIcon(m), onClick = { TabMarks.set(context, m, !on) }) {
+                                    RYSwitch(activated = on) { TabMarks.set(context, m, !on) }
                                 }
                                 // The slide moves the pill, so it shows only while the pill is on.
-                                if (m == me.ash.reader.brief.motion.TabMarks.Mark.Pill && on && !BriefStyle.paper) SettingItem(
+                                if (m == TabMarks.Mark.Pill && on && !BriefStyle.paper) SettingItem(
                                     title = "Pill slides between tabs",
                                     desc = "Drag it to switch",
                                     icon = Icons.Outlined.SwipeRight,
                                     onClick = { glass.setSlidingTabs(context, !glass.slidingTabs) },
-                                ) { me.ash.reader.ui.component.base.RYSwitch(activated = glass.slidingTabs) { glass.setSlidingTabs(context, !glass.slidingTabs) } }
+                                ) { RYSwitch(activated = glass.slidingTabs) { glass.setSlidingTabs(context, !glass.slidingTabs) } }
                             }
                         }
                         if (!BriefStyle.paper) {
@@ -233,7 +252,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                 // Pill: glow, tint and edge, for the plain pill and the glass one alike.
                 if (!BriefStyle.paper) item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pill")
-                    val gp = me.ash.reader.brief.ui.GlassPiece.also { it.init(context) }
+                    val gp = GlassPiece.also { it.init(context) }
                     val glassOn = me.ash.reader.brief.ui.glass.glassActive()
                     SettingGroup {
                         Column(Modifier.padding(horizontal = 8.dp)) {
@@ -259,7 +278,7 @@ fun BottomBarPage(onBack: () -> Unit) {
                 item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "List buttons")
                     Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        me.ash.reader.brief.list.ButtonSpots(showHeader = false)
+                        ButtonSpots(showHeader = false)
                     }
                 }
                 item {
@@ -292,11 +311,11 @@ fun BottomBarPage(onBack: () -> Unit) {
                 // Lede (owner, 21 Dec, note 9): the article page's own buttons, each with a switch.
                 item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Article page buttons")
-                    me.ash.reader.brief.reading.ArticleButtonSwitches()
+                    ArticleButtonSwitches()
                 }
                 // Lede (owner, 21 Dec): everything on this page back to Lede's own (the article's buttons have their own reset above).
                 item {
-                    androidx.compose.material3.TextButton(
+                    TextButton(
                         onClick = {
                             BriefLook.setCompactBar(context, false)
                             FlowFilterBarStylePreference.default.put(context, scope)
@@ -305,15 +324,15 @@ fun BottomBarPage(onBack: () -> Unit) {
                             FeedsFilterBarPaddingPreference.put(context, scope, FeedsFilterBarPaddingPreference.default)
                             BriefLook.setLabelGap(context, 4f)
                             BriefStyle.setBarRules(context, true)
-                            me.ash.reader.brief.ui.glass.BriefGlass.setSlidingTabs(context, true)
+                            BriefGlass.setSlidingTabs(context, true)
                             BriefStyle.setBarMotion(context, BarMotion.Follow)
-                            me.ash.reader.brief.motion.TabMarks.reset(context)
-                            me.ash.reader.brief.ui.GlassPiece.reset(context)
+                            TabMarks.reset(context)
+                            GlassPiece.reset(context)
                             BriefLook.setReadingBar(context, 56f)
                             BriefLook.setReadingBarPadding(context, 10f)
                         },
                         modifier = Modifier.padding(start = 12.dp, top = 8.dp),
-                    ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_back_to_lede_s_bar_settings)) }
+                    ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_back_to_lede_s_bar_settings)) }
                     Spacer(Modifier.height(24.dp))
                     Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
@@ -345,7 +364,7 @@ fun BottomBarPage(onBack: () -> Unit) {
             RadioDialogOption(text = stringResource(m.title), selected = m == BriefStyle.barMotion) { BriefStyle.setBarMotion(context, m) }
         },
     ) { motionDialog = false }
-    val gpd = me.ash.reader.brief.ui.GlassPiece
+    val gpd = GlassPiece
     val glassNow = me.ash.reader.brief.ui.glass.glassActive()
     RadioDialog(
         visible = edgeDialog,
@@ -375,18 +394,18 @@ fun BottomBarPage(onBack: () -> Unit) {
 /** Lede (owner, 21 Dec, mock-up G): a row of square choice boxes in the shared selected look (as the Edge choices). */
 @Composable
 private fun ChoiceBoxes(options: List<String>, chosen: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
-    androidx.compose.foundation.layout.Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { i, name ->
             val on = chosen == i
             Box(
                 Modifier.weight(1f).height(40.dp)
-                    .selectedLookClip(on, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
-                    .clickable { me.ash.reader.brief.ui.LedeHaptics.tap(); onPick(i) },
-                contentAlignment = androidx.compose.ui.Alignment.Center,
+                    .selectedLookClip(on, RoundedCornerShape(Corner.Small))
+                    .clickable { LedeHaptics.tap(); onPick(i) },
+                contentAlignment = Alignment.Center,
             ) {
-                androidx.compose.material3.Text(
+                Text(
                     name, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                    fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                    fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on),
                 )
             }
         }
@@ -394,24 +413,24 @@ private fun ChoiceBoxes(options: List<String>, chosen: Int, modifier: Modifier =
 }
 
 /** Lede: each mark's icon. */
-private fun markIcon(m: me.ash.reader.brief.motion.TabMarks.Mark): androidx.compose.ui.graphics.vector.ImageVector = when (m) {
-    me.ash.reader.brief.motion.TabMarks.Mark.Pill -> Icons.Outlined.CheckBoxOutlineBlank
-    me.ash.reader.brief.motion.TabMarks.Mark.Press -> Icons.Outlined.TouchApp
-    me.ash.reader.brief.motion.TabMarks.Mark.Own -> Icons.Outlined.AutoAwesome
-    me.ash.reader.brief.motion.TabMarks.Mark.Bold -> Icons.Outlined.FormatBold
-    me.ash.reader.brief.motion.TabMarks.Mark.Underline -> Icons.Outlined.FormatUnderlined
-    me.ash.reader.brief.motion.TabMarks.Mark.Tick -> Icons.Outlined.ArrowDropUp
+private fun markIcon(m: TabMarks.Mark): ImageVector = when (m) {
+    TabMarks.Mark.Pill -> Icons.Outlined.CheckBoxOutlineBlank
+    TabMarks.Mark.Press -> Icons.Outlined.TouchApp
+    TabMarks.Mark.Own -> Icons.Outlined.AutoAwesome
+    TabMarks.Mark.Bold -> Icons.Outlined.FormatBold
+    TabMarks.Mark.Underline -> Icons.Outlined.FormatUnderlined
+    TabMarks.Mark.Tick -> Icons.Outlined.ArrowDropUp
 }
 
 /** Lede: the name and line for each chosen-tab mark. */
-private fun markText(m: me.ash.reader.brief.motion.TabMarks.Mark): Pair<String, String> {
-    val look = me.ash.reader.brief.motion.TabMarks.look()
+private fun markText(m: TabMarks.Mark): Pair<String, String> {
+    val look = TabMarks.look()
     return when (m) {
-        me.ash.reader.brief.motion.TabMarks.Mark.Pill -> "Pill" to (if (look == "eink") "A square ink box round the chosen tab" else "A soft pill behind the chosen tab")
-        me.ash.reader.brief.motion.TabMarks.Mark.Press -> "Press" to "The icon presses in and eases back"
-        me.ash.reader.brief.motion.TabMarks.Mark.Own -> "Icon's own move" to (if (look == "classic") "The star fills, the dot settles, the lines set in" else "The star turns, the dot pops, the lines hop")
-        me.ash.reader.brief.motion.TabMarks.Mark.Bold -> "Bold name" to "The icon turns solid and the name bold"
-        me.ash.reader.brief.motion.TabMarks.Mark.Underline -> "Underline" to "A rule draws in under the name"
-        me.ash.reader.brief.motion.TabMarks.Mark.Tick -> "Tick along the top" to "A short mark rides along the top of the bar"
+        TabMarks.Mark.Pill -> "Pill" to (if (look == "eink") "A square ink box round the chosen tab" else "A soft pill behind the chosen tab")
+        TabMarks.Mark.Press -> "Press" to "The icon presses in and eases back"
+        TabMarks.Mark.Own -> "Icon's own move" to (if (look == "classic") "The star fills, the dot settles, the lines set in" else "The star turns, the dot pops, the lines hop")
+        TabMarks.Mark.Bold -> "Bold name" to "The icon turns solid and the name bold"
+        TabMarks.Mark.Underline -> "Underline" to "A rule draws in under the name"
+        TabMarks.Mark.Tick -> "Tick along the top" to "A short mark rides along the top of the bar"
     }
 }

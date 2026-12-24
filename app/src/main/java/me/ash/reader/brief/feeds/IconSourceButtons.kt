@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.feeds
 
@@ -40,6 +40,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import coil3.compose.AsyncImagePainter
 
 /**
  * "Feed's picture" | "Website icon" as one joined two-part button, like the top bars' button
@@ -62,8 +72,8 @@ fun IconSourceButtons(
 ) {
     // A picture that can't be loaded isn't offered (it would be a broken icon).
     val feedPainter = feedPictureUrl?.let { coil3.compose.rememberAsyncImagePainter(it) }
-    val failed = feedPainter?.state?.collectAsState()?.value is coil3.compose.AsyncImagePainter.State.Error
-    androidx.compose.runtime.LaunchedEffect(failed) { if (failed) onFeedPictureFailed() }
+    val failed = feedPainter?.state?.collectAsState()?.value is AsyncImagePainter.State.Error
+    LaunchedEffect(failed) { if (failed) onFeedPictureFailed() }
     val alone = remember { MutableInteractionSource() }
     if (failed) {
         Row(modifier = modifier.fillMaxWidth()) {
@@ -81,7 +91,7 @@ fun IconSourceButtons(
     // fits: the labels keep their size and are never cut short.
     val style = MaterialTheme.typography.labelLarge
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     fun need(label: String) =
         with(density) { measurer.measure(label, style).size.width.toDp() } + HALF_PADDING * 2 + PREVIEW_SIZE + PREVIEW_GAP
     val feedNeeds = remember(feedLabel, style) { need(feedLabel) }
@@ -91,7 +101,7 @@ fun IconSourceButtons(
         // Lede: too narrow for both labels side by side (a dialog on a phone): one above the
         // other, full width, so neither label is cut.
         if (total < feedNeeds + websiteNeeds + 12.dp) {
-            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Half(Icons.Outlined.RssFeed, feedPainter, null, feedName, feedLabel, feedPicture == true, null, first, onFeedPicture, Modifier.fillMaxWidth())
                 Half(Icons.Outlined.Public, null, websiteIconUrl, feedName, websiteLabel, feedPicture == false, null, second, onWebsiteIcon, Modifier.fillMaxWidth())
             }
@@ -123,7 +133,7 @@ fun IconSourceButtons(
 private fun Half(
     icon: ImageVector,
     /** A painter already loading the preview, or [preview] to load. */
-    loadedPreview: androidx.compose.ui.graphics.painter.Painter?,
+    loadedPreview: Painter?,
     preview: String?,
     feedName: String?,
     label: String,
@@ -135,7 +145,7 @@ private fun Half(
     modifier: Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<androidx.compose.ui.graphics.Color>()
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
     val container by
         animateColorAsState(
             if (lit) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -175,15 +185,15 @@ private fun Half(
             // The icon itself; the symbol while it loads or when it can't be loaded (an empty
             // dark circle looked broken).
             val painter = loadedPreview ?: preview?.let { coil3.compose.rememberAsyncImagePainter(it) }
-            val loaded = (painter as? coil3.compose.AsyncImagePainter)?.state?.collectAsState()?.value is coil3.compose.AsyncImagePainter.State.Success
-            androidx.compose.foundation.layout.Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+            val loaded = (painter as? AsyncImagePainter)?.state?.collectAsState()?.value is AsyncImagePainter.State.Success
+            Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
                 if (!loaded) Icon(icon, null, Modifier.size(18.dp))
                 if (painter != null) {
-                    androidx.compose.foundation.Image(
+                    Image(
                         painter = painter,
                         contentDescription = null,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(22.dp).clip(CircleShape),
                     )
                 }
             }

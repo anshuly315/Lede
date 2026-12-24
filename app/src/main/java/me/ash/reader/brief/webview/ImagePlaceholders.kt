@@ -6,6 +6,9 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import java.util.Locale
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /**
  * Placeholders for the pictures in an article, so the text doesn't jump while they load.
@@ -32,7 +35,7 @@ object ImagePlaceholders {
     fun css(boxColor: Int, indicatorColor: Int): String {
         // Building the animated indicator takes a few milliseconds, too long to repeat while the
         // article opens; it only changes with the colours.
-        val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You
+        val classic = BriefStyle.design == DesignStyle.Classic // Brief You
         if (classic != lastClassic) lastCss = null
         lastClassic = classic
         lastCss?.let { (box, indicator, css) ->
@@ -303,5 +306,5 @@ img.brief-center {
     }
 
     private fun fmt(value: Double, decimals: Int) =
-        "%.${decimals}f".format(java.util.Locale.ROOT, value)
+        "%.${decimals}f".format(Locale.ROOT, value)
 }

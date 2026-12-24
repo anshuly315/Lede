@@ -15,6 +15,27 @@ import me.ash.reader.ui.ext.put
 import me.ash.reader.ui.ext.restart
 import me.ash.reader.brief.ui.GoogleSansReadingFontFamily // Brief You
 import me.ash.reader.brief.ui.LiterataFontFamily // Brief You
+import me.ash.reader.brief.ui.AlegreyaFontFamily
+import me.ash.reader.brief.ui.AtkinsonFontFamily
+import me.ash.reader.brief.ui.InterFontFamily
+import me.ash.reader.brief.ui.JostFontFamily
+import me.ash.reader.brief.ui.LatoFontFamily
+import me.ash.reader.brief.ui.LexendFontFamily
+import me.ash.reader.brief.ui.LoraFontFamily
+import me.ash.reader.brief.ui.MerriweatherFontFamily
+import me.ash.reader.brief.ui.NewsreaderFontFamily
+import me.ash.reader.brief.ui.NotoSansFontFamily
+import me.ash.reader.brief.ui.NotoSerifFontFamily
+import me.ash.reader.brief.ui.PlexSansFontFamily
+import me.ash.reader.brief.ui.PoppinsFontFamily
+import me.ash.reader.brief.ui.PtSerifFontFamily
+import me.ash.reader.brief.ui.RobotoFontFamily
+import me.ash.reader.brief.ui.RobotoSlabFontFamily
+import me.ash.reader.brief.ui.SourceSerifFontFamily
+import me.ash.reader.brief.ui.UbuntuFontFamily
+import me.ash.reader.brief.ui.VollkornFontFamily
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 val LocalReadingFonts =
     compositionLocalOf<ReadingFontsPreference> { ReadingFontsPreference.default }
@@ -66,10 +87,10 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
 
     /** The font actually used ([ByLook] worked out from the look in use). */
     fun resolved(): ReadingFontsPreference =
-        if (this != ByLook) this else me.ash.reader.brief.ui.style.BriefStyle.let {
+        if (this != ByLook) this else BriefStyle.let {
             when {
                 it.paper -> Literata
-                it.design == me.ash.reader.brief.ui.style.DesignStyle.Classic -> Merriweather
+                it.design == DesignStyle.Classic -> Merriweather
                 else -> GoogleSans
             }
         }
@@ -149,25 +170,25 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
         when (this) {
             GoogleSans -> GoogleSansReadingFontFamily // Brief You: the half-rounded reading cut
             Literata -> LiterataFontFamily // Brief You
-            Atkinson -> me.ash.reader.brief.ui.AtkinsonFontFamily // Brief You
-            Inter -> me.ash.reader.brief.ui.InterFontFamily // Brief You
-            Jost -> me.ash.reader.brief.ui.JostFontFamily // Brief You
-            Poppins -> me.ash.reader.brief.ui.PoppinsFontFamily // Brief You
-            Vollkorn -> me.ash.reader.brief.ui.VollkornFontFamily // Brief You
-            Lora -> me.ash.reader.brief.ui.LoraFontFamily // Brief You
-            SourceSerif -> me.ash.reader.brief.ui.SourceSerifFontFamily // Brief You
-            Newsreader -> me.ash.reader.brief.ui.NewsreaderFontFamily // Brief You
-            Lexend -> me.ash.reader.brief.ui.LexendFontFamily // Brief You
-            Merriweather -> me.ash.reader.brief.ui.MerriweatherFontFamily
-            NotoSerif -> me.ash.reader.brief.ui.NotoSerifFontFamily
-            NotoSans -> me.ash.reader.brief.ui.NotoSansFontFamily
-            Roboto -> me.ash.reader.brief.ui.RobotoFontFamily
-            Ubuntu -> me.ash.reader.brief.ui.UbuntuFontFamily
-            Alegreya -> me.ash.reader.brief.ui.AlegreyaFontFamily
-            PtSerif -> me.ash.reader.brief.ui.PtSerifFontFamily
-            RobotoSlab -> me.ash.reader.brief.ui.RobotoSlabFontFamily
-            PlexSans -> me.ash.reader.brief.ui.PlexSansFontFamily
-            Lato -> me.ash.reader.brief.ui.LatoFontFamily
+            Atkinson -> AtkinsonFontFamily // Brief You
+            Inter -> InterFontFamily // Brief You
+            Jost -> JostFontFamily // Brief You
+            Poppins -> PoppinsFontFamily // Brief You
+            Vollkorn -> VollkornFontFamily // Brief You
+            Lora -> LoraFontFamily // Brief You
+            SourceSerif -> SourceSerifFontFamily // Brief You
+            Newsreader -> NewsreaderFontFamily // Brief You
+            Lexend -> LexendFontFamily // Brief You
+            Merriweather -> MerriweatherFontFamily
+            NotoSerif -> NotoSerifFontFamily
+            NotoSans -> NotoSansFontFamily
+            Roboto -> RobotoFontFamily
+            Ubuntu -> UbuntuFontFamily
+            Alegreya -> AlegreyaFontFamily
+            PtSerif -> PtSerifFontFamily
+            RobotoSlab -> RobotoSlabFontFamily
+            PlexSans -> PlexSansFontFamily
+            Lato -> LatoFontFamily
             ByLook -> resolved().asFontFamily(context)
             System -> FontFamily.Default
             Serif -> FontFamily.Serif

@@ -46,10 +46,30 @@ import me.ash.reader.ui.component.base.RYSelectionChip
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.ext.*
 import me.ash.reader.ui.interaction.alphaIndicationClickable
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.shape.RoundedCornerShape
+import me.ash.reader.brief.ai.AiTitlesScopeRow
+import me.ash.reader.brief.feeds.FeedIconDialog
+import me.ash.reader.brief.feeds.FolderIconRequest
+import me.ash.reader.brief.feeds.GroupChips
+import me.ash.reader.brief.feeds.GroupColourPicker
+import me.ash.reader.brief.feeds.GroupIconQuickRow
+import me.ash.reader.brief.feeds.GroupIconTile
+import me.ash.reader.brief.feeds.GroupIcons
+import me.ash.reader.brief.feeds.SettingTiles
+import me.ash.reader.brief.feeds.TopicFolderSearchCard
+import me.ash.reader.brief.list.OwnLookRow
+import me.ash.reader.brief.ui.OptionSheet
+import me.ash.reader.brief.ui.OptionSheetDialogs
+import me.ash.reader.brief.ui.SheetActions
+import me.ash.reader.brief.ui.SheetHeader
+import me.ash.reader.brief.ui.SheetSection
+import me.ash.reader.brief.ui.SheetSwitch
 
 @Composable
 fun GroupOptionDrawer(
-    drawerState: me.ash.reader.brief.ui.SheetSwitch = me.ash.reader.brief.ui.rememberSheetSwitch(), // Brief You: Material 3 sheet
+    drawerState: SheetSwitch = me.ash.reader.brief.ui.rememberSheetSwitch(), // Brief You: Material 3 sheet
     viewModel: GroupOptionViewModel = hiltViewModel(),
     content: @Composable () -> Unit = {},
 ) {
@@ -62,31 +82,31 @@ fun GroupOptionDrawer(
     var showIconDialog by remember { mutableStateOf(false) } // Brief You
     val iconScope = rememberCoroutineScope() // Brief You
     val imagePicker = // Brief You
-        androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri -> // Brief You
+        androidx.activity.compose.rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> // Brief You
             val id = group?.id // Brief You
             if (uri != null && id != null) iconScope.launch { // Brief You
-                runCatching { me.ash.reader.brief.feeds.GroupIcons.setImage(context, id, uri) }.onFailure { context.showToast(it.message) } // Brief You
+                runCatching { GroupIcons.setImage(context, id, uri) }.onFailure { context.showToast(it.message) } // Brief You
             } // Brief You
         } // Brief You
     // Lede (owner, 14 Dec): the held folder's menu card asks for the full icon picker with "All icons".
-    if (showIconDialog || me.ash.reader.brief.feeds.FolderIconRequest.open) me.ash.reader.brief.ui.OptionSheetDialogs { // Brief You: above the sheet
-        me.ash.reader.brief.feeds.FeedIconDialog( // Brief You
-            onSymbol = { n -> group?.id?.let { me.ash.reader.brief.feeds.GroupIcons.setSymbol(context, it, n) } }, // Brief You: Material icons
-            onEmoji = { e -> group?.id?.let { me.ash.reader.brief.feeds.GroupIcons.setEmoji(context, it, e) } }, // Brief You: or any emoji
-            current = group?.id?.let { me.ash.reader.brief.feeds.GroupIcons.icons[it] }, // Brief You
-            onImage = { imagePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, // Brief You
-            onWebsiteIcon = { group?.id?.let { me.ash.reader.brief.feeds.GroupIcons.clear(context, it) } }, // Brief You
-            onDismiss = { showIconDialog = false; me.ash.reader.brief.feeds.FolderIconRequest.open = false }, // Brief You
+    if (showIconDialog || FolderIconRequest.open) OptionSheetDialogs { // Brief You: above the sheet
+        FeedIconDialog( // Brief You
+            onSymbol = { n -> group?.id?.let { GroupIcons.setSymbol(context, it, n) } }, // Brief You: Material icons
+            onEmoji = { e -> group?.id?.let { GroupIcons.setEmoji(context, it, e) } }, // Brief You: or any emoji
+            current = group?.id?.let { GroupIcons.icons[it] }, // Brief You
+            onImage = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, // Brief You
+            onWebsiteIcon = { group?.id?.let { GroupIcons.clear(context, it) } }, // Brief You
+            onDismiss = { showIconDialog = false; FolderIconRequest.open = false }, // Brief You
             resetLabel = stringResource(R.string.group_icon_folder), // Brief You
             resetIcon = Icons.Outlined.Folder, // Brief You
-            header = { me.ash.reader.brief.feeds.GroupColourPicker(group?.id, inDialog = true) }, // Lede (owner, 13 Dec): colour beside the icon
+            header = { GroupColourPicker(group?.id, inDialog = true) }, // Lede (owner, 13 Dec): colour beside the icon
         ) // Brief You
     } // Brief You
 
     // Brief You: the app's Material 3 sheet (was Read You's Material 2 one), in the app's sheet design.
-    me.ash.reader.brief.ui.OptionSheet(drawerState) { // Brief You
-        me.ash.reader.brief.ui.SheetHeader( // Brief You
-            icon = { me.ash.reader.brief.feeds.GroupIconTile(group?.id.orEmpty(), Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).clickable { showIconDialog = true }, size = 48.dp) }, // Brief You: tap to change
+    OptionSheet(drawerState) { // Brief You
+        SheetHeader( // Brief You
+            icon = { GroupIconTile(group?.id.orEmpty(), Modifier.clip(RoundedCornerShape(16.dp)).clickable { showIconDialog = true }, size = 48.dp) }, // Brief You: tap to change
             title = { // Brief You: tap the name to rename
                 Text( // Brief You
                     modifier = Modifier.alphaIndicationClickable { if (viewModel.rssService.get().updateSubscription) viewModel.showRenameDialog() }, // Brief You
@@ -106,12 +126,12 @@ fun GroupOptionDrawer(
             }, // Brief You
         ) // Brief You
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
-            me.ash.reader.brief.feeds.TopicFolderSearchCard(group?.id) // Lede (owner, 19 Dec, step 4): a topic folder's words, Edit search, Pause
+            TopicFolderSearchCard(group?.id) // Lede (owner, 19 Dec, step 4): a topic folder's words, Edit search, Pause
             // Lede (owner, 13 Dec): the folder's look first: its colour, its icon (quick picks and More), the stories switch.
-            me.ash.reader.brief.feeds.GroupColourPicker(group?.id, iconRow = { me.ash.reader.brief.feeds.GroupIconQuickRow(group?.id) { showIconDialog = true } })
-            me.ash.reader.brief.list.OwnLookRow(group?.id?.let { "group:$it" }) // Brief You (Lede): "Own look · Reset"
-            me.ash.reader.brief.ai.AiTitlesScopeRow(group?.id?.let { "group:$it" }, "folder") // Lede (21 Dec): AI titles for this folder
-            me.ash.reader.brief.feeds.SettingTiles( // Brief You: each asks before applying to all its feeds
+            GroupColourPicker(group?.id, iconRow = { GroupIconQuickRow(group?.id) { showIconDialog = true } })
+            OwnLookRow(group?.id?.let { "group:$it" }) // Brief You (Lede): "Own look · Reset"
+            AiTitlesScopeRow(group?.id?.let { "group:$it" }, "folder") // Lede (21 Dec): AI titles for this folder
+            SettingTiles( // Brief You: each asks before applying to all its feeds
                 fullContent = null, browser = null, notification = null, // Brief You
                 onFullContent = { viewModel.showAllParseFullContentDialog() }, // Brief You
                 onBrowser = { viewModel.showAllOpenInBrowserDialog() }, // Brief You
@@ -119,15 +139,15 @@ fun GroupOptionDrawer(
             ) // Brief You
             if (viewModel.rssService.get().moveSubscription && groupOptionUiState.groups.size != 1) { // Brief You
                 Spacer(modifier = Modifier.height(20.dp)) // Brief You
-                me.ash.reader.brief.ui.SheetSection(stringResource(R.string.move_to_group)) // Brief You
-                me.ash.reader.brief.feeds.GroupChips( // Brief You: moves all its feeds there
+                SheetSection(stringResource(R.string.move_to_group)) // Brief You
+                GroupChips( // Brief You: moves all its feeds there
                     groups = groupOptionUiState.groups.filter { it.id != group?.id }, // Brief You
                     selectedGroupId = "", // Brief You
                     onGroupClick = { id -> groupOptionUiState.groups.firstOrNull { it.id == id }?.let { viewModel.showAllMoveToGroupDialog(it) } }, // Brief You
                 ) // Brief You
             } // Brief You
             Spacer(modifier = Modifier.height(20.dp)) // Brief You
-            me.ash.reader.brief.ui.SheetActions( // Brief You
+            SheetActions( // Brief You
                 stringResource(R.string.clear_articles) to { viewModel.showClearDialog() }, // Brief You
                 if (viewModel.rssService.get().deleteSubscription && group?.id != context.currentAccountId.getDefaultGroupId()) stringResource(R.string.delete_group) to { viewModel.showDeleteDialog() } else null, // Brief You
             ) // Brief You
@@ -135,7 +155,7 @@ fun GroupOptionDrawer(
     } // Brief You
     content() // Brief You
 
-    me.ash.reader.brief.ui.OptionSheetDialogs { // Brief You: above the sheet
+    OptionSheetDialogs { // Brief You: above the sheet
     ClearGroupDialog(
         groupName = group?.name ?: "",
         onConfirm = { scope.launch { drawerState.hide() } })

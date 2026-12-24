@@ -1,6 +1,6 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
 )
 
 package me.ash.reader.brief.triage
@@ -197,6 +197,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import me.ash.reader.brief.ui.rowTitle
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.adaptive.LedeContentWidth
+import me.ash.reader.brief.ui.adaptive.LedeWidth
 /** How long a finger must stay still on a card before the long-press glow starts. */
 internal const val CHARGE_DELAY_MS = 180L
 
@@ -603,15 +608,15 @@ fun TriageScreen(
     val settleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val tossSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     LaunchedEffect(Unit) {
-        me.ash.reader.brief.perf.PerfLog.action("Triage: open") // Nightly stutter log
-        enter.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Standard))
+        PerfLog.action("Triage: open") // Nightly stutter log
+        enter.animateTo(1f, tween(LedeDuration.Standard))
     }
 
     // Finishes the exit and only then removes Triage, so it never vanishes in a single frame.
     suspend fun playExit() {
         if (closing) return
         closing = true
-        me.ash.reader.brief.perf.PerfLog.action(
+        PerfLog.action(
             if (slideDirection != 0f) "Triage: close (back gesture)" else "Triage: close (button)"
         ) // Nightly stutter log
         // Always tells the list Triage is gone, even if the animation is cut short: otherwise
@@ -632,7 +637,7 @@ fun TriageScreen(
             }
         }
         } finally {
-            me.ash.reader.brief.perf.PerfLog.note("Triage: exit animation done") // Nightly stutter log
+            PerfLog.note("Triage: exit animation done") // Nightly stutter log
             onClose()
         }
     }
@@ -716,7 +721,7 @@ fun TriageScreen(
             },
         color = MaterialTheme.colorScheme.surface,
     ) {
-        me.ash.reader.brief.ui.adaptive.LedeContentWidth(me.ash.reader.brief.ui.adaptive.LedeWidth.List) { // Lede (adaptive UI, phase 3): the card stack centred on wider windows
+        LedeContentWidth(LedeWidth.List) { // Lede (adaptive UI, phase 3): the card stack centred on wider windows
         TriageContent(
             session,
             onRead,

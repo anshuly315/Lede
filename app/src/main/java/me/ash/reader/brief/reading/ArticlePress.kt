@@ -10,6 +10,11 @@ import me.ash.reader.brief.ui.addHeader
 import coil3.request.ImageRequest
 import me.ash.reader.brief.feeds.FeedAccent
 import me.ash.reader.domain.model.article.ArticleWithFeed
+import android.os.SystemClock
+import coil3.size.Precision
+import coil3.size.Scale
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.ui.component.base.SIZE_1000
 
 /**
  * An article row is pressed: what its reading page needs first is worked out while the finger is
@@ -32,7 +37,7 @@ object ArticlePress {
 
     fun pressed(context: Context, item: ArticleWithFeed) {
         FullArticleChoice.init(context) // Lede: before the article is prepared
-        me.ash.reader.brief.perf.PerfLog.note("press: article row") // Nightly stutter log
+        PerfLog.note("press: article row") // Nightly stutter log
         onPress?.invoke(item)
         val url =
             FeedContent.listImage(item.article.img, item.article.link)?.takeIf { it.isNotBlank() }
@@ -45,19 +50,19 @@ object ArticlePress {
             ImageRequest.Builder(appContext)
                 .data(url)
                 .apply { url.extractReferer()?.let { addHeader("Referer", it) } }
-                .size(me.ash.reader.ui.component.base.SIZE_1000)
-                .scale(coil3.size.Scale.FILL)
-                .precision(coil3.size.Precision.INEXACT)
+                .size(SIZE_1000)
+                .scale(Scale.FILL)
+                .precision(Precision.INEXACT)
                 .apply {
-                    if (me.ash.reader.brief.perf.PerfLog.enabled) {
-                        val asked = android.os.SystemClock.uptimeMillis()
+                    if (PerfLog.enabled) {
+                        val asked = SystemClock.uptimeMillis()
                         listener(
                             onSuccess = { _, r ->
-                                me.ash.reader.brief.perf.PerfLog.note(
+                                PerfLog.note(
                                     "press: top picture ready from ${r.dataSource.name.lowercase()} after ${android.os.SystemClock.uptimeMillis() - asked} ms"
                                 )
                             },
-                            onError = { _, _ -> me.ash.reader.brief.perf.PerfLog.note("press: top picture FAILED") },
+                            onError = { _, _ -> PerfLog.note("press: top picture FAILED") },
                         )
                     }
                 }
@@ -65,12 +70,12 @@ object ArticlePress {
         )
         if (!FeedAccent.knownPictureColor(url).first) {
             scope.launch {
-                val asked = android.os.SystemClock.uptimeMillis()
+                val asked = SystemClock.uptimeMillis()
                 FeedAccent.pictureColor(appContext, url)
-                me.ash.reader.brief.perf.PerfLog.note("press: picture colour ready after ${android.os.SystemClock.uptimeMillis() - asked} ms")
+                PerfLog.note("press: picture colour ready after ${android.os.SystemClock.uptimeMillis() - asked} ms")
             }
         } else {
-            me.ash.reader.brief.perf.PerfLog.note("press: picture colour already known")
+            PerfLog.note("press: picture colour already known")
         }
     }
 }

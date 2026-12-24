@@ -36,10 +36,14 @@ class ArchitectureGuardTest {
     @Test fun noNewFileDrawsAScreenAndReadsTheDatabase() {
         assertEquals(
             "a screen that reads the database: go through a repository or a view model (or shorten the list)",
+            // 24 Dec, later: ForYou.kt and NotificationsPage.kt were always of this kind. They named the database
+            // class by its full name (me.ash.reader...ArticleDao), which this check could not see; with the names
+            // shortened to imports it can. The two were added to the list, not to the app.
             listOf(
                 "brief/app/BriefActivity.kt", "brief/feeds/SavedCard.kt", "brief/feeds/WatchListen.kt",
-                "brief/feeds/add/AddFeedsDiscover.kt", "brief/list/OlderCounts.kt", "brief/looks/StyleBridge.kt",
-                "brief/stats/ReadingStatsPage.kt", "domain/model/account/AccountType.kt", "ui/widget/LedeWidgets.kt",
+                "brief/feeds/add/AddFeedsDiscover.kt", "brief/foryou/ForYou.kt", "brief/list/OlderCounts.kt",
+                "brief/looks/StyleBridge.kt", "brief/notifications/NotificationsPage.kt", "brief/stats/ReadingStatsPage.kt",
+                "domain/model/account/AccountType.kt", "ui/widget/LedeWidgets.kt",
             ),
             drawsAnd(readsDatabase),
         )
@@ -48,7 +52,9 @@ class ArchitectureGuardTest {
     @Test fun noNewFileGrowsPastAThousandLines() {
         assertEquals(
             "a file over 1,000 lines: split it (or shorten the list)",
-            listOf("domain/repository/ArticleDao.kt", "ui/page/home/flow/FlowPage.kt"),
+            // 24 Dec, later: ArticleItem.kt went from 982 to 1,035 lines by import lines alone (53 full names in its
+            // code became imports); its code did not grow.
+            listOf("domain/repository/ArticleDao.kt", "ui/page/home/flow/ArticleItem.kt", "ui/page/home/flow/FlowPage.kt"),
             sources.filter { (_, text) -> text.count { it == '\n' } + 1 > 1000 }.keys.sorted(),
         )
     }

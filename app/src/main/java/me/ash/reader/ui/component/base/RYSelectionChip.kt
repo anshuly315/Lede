@@ -32,6 +32,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -54,7 +58,7 @@ fun RYSelectionChip(
 ) {
     val focusManager = LocalFocusManager.current
 
-    androidx.compose.material3.FilterChip(
+    FilterChip(
         modifier = modifier.defaultMinSize(minHeight = 36.dp),
         colors =
             FilterChipDefaults.filterChipColors(
@@ -72,7 +76,7 @@ fun RYSelectionChip(
         border = border,
         enabled = enabled,
         // Lede (owner, 10 Dec): E-ink chips are nearly square, like its other controls.
-        shape = if (me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else shape,
+        shape = if (BriefStyle.paper) RoundedCornerShape(Corner.Inner) else shape,
         onClick = {
             focusManager.clearFocus()
             onClick()

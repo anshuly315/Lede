@@ -61,6 +61,12 @@ import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.page.settings.SettingItem
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import me.ash.reader.brief.looks.StartStyle
+import me.ash.reader.brief.splash.OpeningKind
+import me.ash.reader.brief.splash.OpeningPrefs
+import me.ash.reader.brief.ui.LedeDuration
 
 /**
  * Lede (owner, 9 Dec, motion mock-up): the shorter Motion panel held open under "Design style".
@@ -73,12 +79,12 @@ fun MotionPanel(onOpening: () -> Unit) {
     val context = LocalContext.current
     MotionExtras.init(context)
     LedeMotion.init(context)
-    me.ash.reader.brief.splash.OpeningPrefs.init(context)
+    OpeningPrefs.init(context)
     var sheet by remember { mutableStateOf<String?>(null) }
     // Lede (owner, 13 Dec): no preview in the panel any more; [MotionPreview] stays unused for now
     // Lede (owner, 12 Dec): E-ink is always still, so only Triage cards (which works without motion) shows there;
     // the other rows come back with the other looks, their choices kept.
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
 
     // Lede (owner, 21 Dec, note 18): Triage cards is set in Startup & alerts only (Triage mode, the same setting).
     // Lede (owner, 21 Dec, notes 1 and 13, remaining-notes board): every row is a plain setting row, so the card is
@@ -192,9 +198,9 @@ private fun MotionPreview(scene: String, onScene: (String) -> Unit) {
         p.snapTo(0f)
         repeat(2) {
             delay(900)
-            p.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow) else tween(me.ash.reader.brief.ui.LedeDuration.Emphasized))
+            p.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow) else tween(LedeDuration.Emphasized))
             delay(1300)
-            if (scene == "deck") p.snapTo(0f) else p.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Standard)) // a swiped card does not come back
+            if (scene == "deck") p.snapTo(0f) else p.animateTo(0f, tween(LedeDuration.Standard)) // a swiped card does not come back
         }
         onScene(next)
     }
@@ -314,7 +320,7 @@ private fun HoldScene(w: Dp, h: Dp, t: Float) {
         Modifier.offset(x = 28.dp, y = 10.dp + rowH + 6.dp).width(mw)
             .graphicsLayer {
                 if (!flip) { val s = t.coerceAtLeast(0f); scaleX = s; scaleY = s; alpha = t.coerceIn(0f, 1f) }
-                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.1f, 0f)
+                transformOrigin = TransformOrigin(0.1f, 0f)
             }
             .clip(RoundedCornerShape(10.dp)).background(scheme.secondaryContainer).padding(6.dp),
     ) {
@@ -331,7 +337,7 @@ private fun HoldScene(w: Dp, h: Dp, t: Float) {
 }
 
 @Composable
-private fun PreviewRow(y: Dp, w: Dp, h: Dp, alpha: Float, color: androidx.compose.ui.graphics.Color) {
+private fun PreviewRow(y: Dp, w: Dp, h: Dp, alpha: Float, color: Color) {
     if (alpha <= 0f) return
     Box(
         Modifier.offset(x = 14.dp, y = y).width(w - 28.dp).height(h)
@@ -344,7 +350,7 @@ private fun PreviewRow(y: Dp, w: Dp, h: Dp, alpha: Float, color: androidx.compos
 private fun StartUpRow(onOpening: () -> Unit) {
     SettingItem(title = "Start-up animation", desc = run {
             // Lede (20 Dec): the Icon opening is the default; the tile names what plays in this style.
-            val icon = me.ash.reader.brief.splash.OpeningPrefs.kind == me.ash.reader.brief.splash.OpeningKind.Icon
-            when (me.ash.reader.brief.looks.StartStyle.current()) { me.ash.reader.brief.looks.StartStyle.Expressive -> if (icon) "Icon" else "Expressive"; me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) "Icon and Signal" else "Classic Signal"; me.ash.reader.brief.looks.StartStyle.Eink -> if (icon) "Icon, printed in ink" else "Masthead" }
+            val icon = OpeningPrefs.kind == OpeningKind.Icon
+            when (StartStyle.current()) { StartStyle.Expressive -> if (icon) "Icon" else "Expressive"; StartStyle.Classic -> if (icon) "Icon and Signal" else "Classic Signal"; StartStyle.Eink -> if (icon) "Icon, printed in ink" else "Masthead" }
         }, icon = Icons.Outlined.Slideshow, onClick = onOpening) {}
 }

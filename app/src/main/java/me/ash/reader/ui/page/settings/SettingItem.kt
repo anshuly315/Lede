@@ -42,6 +42,13 @@ import me.ash.reader.brief.search.searchHighlight // Brief You
 import me.ash.reader.ui.theme.palette.LocalTonalPalettes
 import me.ash.reader.ui.theme.palette.onDark
 import me.ash.reader.brief.ui.rowTitle // Brief You (Lede): design system type role
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalContext
+import me.ash.reader.brief.ui.LedeAdvanced
+import me.ash.reader.brief.ui.LocalInSettingGroup
+import me.ash.reader.brief.ui.PickAnchor
+import me.ash.reader.brief.ui.RevealTitle
+import me.ash.reader.brief.ui.SettingIconTile
 
 val LocalInteractionSources = compositionLocalOf<MutableInteractionSource?> { null }
 
@@ -73,11 +80,11 @@ fun SettingItem(
     action: (@Composable () -> Unit)? = null,
 ) {
     val tonalPalettes = LocalTonalPalettes.current
-    me.ash.reader.brief.ui.LedeAdvanced.init(androidx.compose.ui.platform.LocalContext.current)
+    LedeAdvanced.init(LocalContext.current)
     // Lede (owner, 12 Dec): the Descriptions switch is gone; rows inside pages always show their line.
     val interactionSource = remember { MutableInteractionSource() }
-    val rowBounds = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    val inGroup = me.ash.reader.brief.ui.LocalInSettingGroup.current // Brief You: in a joined card
+    val rowBounds = remember { androidx.compose.runtime.mutableStateOf<Rect?>(null) }
+    val inGroup = LocalInSettingGroup.current // Brief You: in a joined card
 
     Surface(
         modifier = modifier
@@ -85,7 +92,7 @@ fun SettingItem(
             .then(
                 // Lede (owner, 9 Dec): the row itself never reacts to a hold; only its dotted title does (RevealTitle)
                 Modifier.onGloballyPositioned { rowBounds.value = it.boundsInWindow() } // Lede (21 Dec, round 5): where a short picker drops from
-                    .clickable(enabled = enabled, interactionSource = interactionSource) { me.ash.reader.brief.ui.PickAnchor.note(rowBounds.value); onClick() }
+                    .clickable(enabled = enabled, interactionSource = interactionSource) { PickAnchor.note(rowBounds.value); onClick() }
             )
             .alpha(if (enabled) 1f else 0.5f),
         color = Color.Unspecified
@@ -101,7 +108,7 @@ fun SettingItem(
             if (iconContent != null) {
                 Box(Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) { iconContent() }
             } else if (shownIcon != null) {
-                me.ash.reader.brief.ui.SettingIconTile(shownIcon, title, Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) // Lede (owner, 9 Dec): the hold mark moved from the icon to the title word
+                SettingIconTile(shownIcon, title, Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) // Lede (owner, 9 Dec): the hold mark moved from the icon to the title word
             } else {
                 iconPainter?.let {
                     Icon(
@@ -116,7 +123,7 @@ fun SettingItem(
             }
             Column(modifier = Modifier.weight(1f)) {
                 if (onLongClick != null && enabled) {
-                    me.ash.reader.brief.ui.RevealTitle(
+                    RevealTitle(
                         text = title,
                         open = revealOpen,
                         onToggle = onLongClick,

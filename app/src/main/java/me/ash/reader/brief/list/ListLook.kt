@@ -25,6 +25,9 @@ import me.ash.reader.infrastructure.preference.LocalFlowArticleListImage
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListTime
 import org.json.JSONObject
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.motion.ListMotion
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /** Lede: the day look. Warm and Gray tint the backgrounds and text in light mode; the chosen colour keeps the buttons. */
 enum class LedeTheme(val label: String) { Normal("Normal"), Warm("Warm"), Gray("Gray") }
@@ -274,7 +277,7 @@ object ListLook {
 
     /** Sets the layout of [key] (null: All lists, which is the Lists setting itself). */
     fun setMode(context: Context, key: String?, mode: ListMode) {
-        if (mode != mode(key)) me.ash.reader.brief.motion.ListMotion.layoutChanged() // Lede (8 Dec motion batch): rows morph to the new layout
+        if (mode != mode(key)) ListMotion.layoutChanged() // Lede (8 Dec motion batch): rows morph to the new layout
         if (key == null || key == ALL) BriefLook.setMode(context, mode)
         else update(context, key) { it.copy(mode = mode) }
     }
@@ -318,4 +321,4 @@ object ListLook {
  * lists have no coloured line down the side; Expressive keeps it. A picked value always wins.
  */
 val colourLineByLook: Boolean
-    get() = !(me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper)
+    get() = !(BriefStyle.design == DesignStyle.Classic && !BriefStyle.paper)

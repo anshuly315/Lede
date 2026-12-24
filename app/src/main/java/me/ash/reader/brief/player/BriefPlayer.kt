@@ -35,6 +35,9 @@ import me.ash.reader.brief.media.WebUrl
 import me.ash.reader.brief.readaloud.TextToSpeechManager
 import me.ash.reader.domain.service.RssService
 import me.ash.reader.brief.backup.ledePrefs
+import android.os.Bundle
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.VideoSize
 
 /**
  * The app's side of the podcast and video player ([PlayerService] plays). The article's player
@@ -225,7 +228,7 @@ object BriefPlayer {
                     .setTitle(now.title)
                     .setArtist(now.feedName)
                     .setExtras(
-                        android.os.Bundle().apply {
+                        Bundle().apply {
                             putBoolean(EXTRA_VIDEO, now.isVideo)
                             putString(EXTRA_URL, now.url)
                             putString(EXTRA_ART, now.artwork)
@@ -297,11 +300,11 @@ object BriefPlayer {
                 }
             }
 
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+            override fun onPlayerError(error: PlaybackException) {
                 _state.update { it.copy(error = true, isPlaying = false, buffering = false) }
             }
 
-            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width <= 0 || videoSize.height <= 0) return
                 val aspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
                 _state.update { it.copy(videoAspect = aspect) }

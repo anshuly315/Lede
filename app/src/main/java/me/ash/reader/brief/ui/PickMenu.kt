@@ -35,6 +35,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import android.os.SystemClock
 
 /**
  * Lede (owner, 21 Dec, design round 5, board 6 pick A): a short list of choices drops from the settings row that was
@@ -46,10 +47,10 @@ object PickAnchor {
     private var bounds: Rect? = null
     private var at = 0L
 
-    fun note(b: Rect?) { bounds = b; at = android.os.SystemClock.uptimeMillis() }
+    fun note(b: Rect?) { bounds = b; at = SystemClock.uptimeMillis() }
 
     /** The row tapped a moment ago, or null (then the picker is a sheet, as before). */
-    fun fresh(): Rect? = bounds?.takeIf { android.os.SystemClock.uptimeMillis() - at < 700 }
+    fun fresh(): Rect? = bounds?.takeIf { SystemClock.uptimeMillis() - at < 700 }
 
     const val MaxChoices = 5
 }

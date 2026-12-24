@@ -40,6 +40,11 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.brief.ui.BriefLoading
 import org.json.JSONObject
 import me.ash.reader.brief.backup.ledePrefs
+import java.net.HttpURLConnection
+import java.net.URL
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.motion.SkeletonLines
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (owner, 8 Dec): an episode's chapters and transcript, from the Podcasting 2.0 tags in its feed
@@ -75,9 +80,9 @@ object PodcastExtras {
     fun hasTranscript(context: Context, articleId: String) = note(context, articleId).getOrNull(1).orEmpty().isNotBlank()
 
     private fun fetch(url: String): String {
-        val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 15_000
-        c.setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
+        c.setRequestProperty("User-Agent", LedeHttp.APP)
         return c.inputStream.bufferedReader().use { it.readText() }.also { c.disconnect() }
     }
 
@@ -149,7 +154,7 @@ fun PodcastExtrasRow(articleId: String, positionMs: Long, onSeek: (Long) -> Unit
         }
     }
     if (open == 0) return
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = { open = 0 }) {
         val lines by produceState<List<Pair<Long?, String>>?>(null, articleId, open) {
             value = if (open == 1) PodcastExtras.chapters(context, articleId).map { it.startMs to it.title }
@@ -159,7 +164,7 @@ fun PodcastExtrasRow(articleId: String, positionMs: Long, onSeek: (Long) -> Unit
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp)) {
             Text(if (open == 1) "Chapters" else "Transcript", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
             when {
-                list == null -> me.ash.reader.brief.motion.SkeletonLines(6) // Lede (9 Dec, #25)
+                list == null -> SkeletonLines(6) // Lede (9 Dec, #25)
                 list.isEmpty() -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_it_from_the), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
                 else -> {
                     val now = list.indexOfLast { (t, _) -> t != null && t <= positionMs }

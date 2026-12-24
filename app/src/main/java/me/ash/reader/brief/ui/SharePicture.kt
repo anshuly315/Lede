@@ -25,6 +25,20 @@ import androidx.compose.ui.unit.Constraints
 import androidx.core.content.FileProvider
 import java.io.File
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 /**
  * Shares [picture] as a PNG through the app's file provider (cache folder "shared"), with [text]
@@ -66,7 +80,7 @@ fun OffscreenPicture(capturing: Boolean, onPicture: (ImageBitmap?) -> Unit, cont
     }
     Layout(
         content = {
-            androidx.compose.foundation.layout.Box(
+            Box(
                 Modifier.drawWithContent {
                     layer.record { this@drawWithContent.drawContent() }
                 }
@@ -86,32 +100,32 @@ fun OffscreenPicture(capturing: Boolean, onPicture: (ImageBitmap?) -> Unit, cont
  * shape, and the name. By default in your accent colour on a squiggly cookie; the newspaper
  * passes ink and paper and a squircle, so it stays black and white.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-@androidx.compose.runtime.Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 fun BriefYouMark(
-    color: androidx.compose.ui.graphics.Color,
-    container: androidx.compose.ui.graphics.Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-    glyph: androidx.compose.ui.graphics.Color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
-    shape: androidx.compose.ui.graphics.Shape? = null,
+    color: Color,
+    container: Color = MaterialTheme.colorScheme.primary,
+    glyph: Color = MaterialTheme.colorScheme.onPrimary,
+    shape: Shape? = null,
 ) {
-    val markShape = shape ?: androidx.compose.foundation.shape.RoundedCornerShape(30) // Lede: the icon's rounded square
-    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        androidx.compose.foundation.layout.Box(
+    val markShape = shape ?: RoundedCornerShape(30) // Lede: the icon's rounded square
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
             modifier = Modifier.size(20.dp).clip(markShape).background(container),
-            contentAlignment = androidx.compose.ui.Alignment.Center,
+            contentAlignment = Alignment.Center,
         ) {
             // Lede (icon v3, 19 Dec): at 20dp the full themed icon is too busy, so the mark uses the
             // notification glyph (tilted page, first line, two waves), drawn for small sizes.
-            androidx.compose.foundation.Image(
+            Image(
                 painter = androidx.compose.ui.res.painterResource(me.ash.reader.R.drawable.ic_notification),
                 contentDescription = null,
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(glyph),
+                colorFilter = ColorFilter.tint(glyph),
                 modifier = Modifier.size(17.dp),
             )
         }
-        androidx.compose.material3.Text(
+        Text(
             text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.triage_share_brand),
-            style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium,
             color = color,
             modifier = Modifier.padding(start = 6.dp),
         )
@@ -139,12 +153,12 @@ fun OffscreenPictureAt(
         withFrameNanos {}
         onPicture(runCatching { layer.toImageBitmap() }.getOrNull())
     }
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(widthPx / widthDp, 1f)
+    CompositionLocalProvider(
+        LocalDensity provides Density(widthPx / widthDp, 1f)
     ) {
         Layout(
             content = {
-                androidx.compose.foundation.layout.Box(
+                Box(
                     Modifier.drawWithContent { layer.record { this@drawWithContent.drawContent() } }
                 ) {
                     content()

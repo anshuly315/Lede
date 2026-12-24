@@ -68,6 +68,17 @@ import me.ash.reader.brief.tour.Interests
 import me.ash.reader.brief.ui.GoogleSansFontFamily
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.RevealTitle
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import me.ash.reader.brief.brand.LedeWordmark
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /**
  * Lede (startup v2): what a tour page shows and does. The behaviour (Restore, following the picked topics, the
@@ -129,7 +140,7 @@ private fun StyleTourPages(style: StartStyle, pos: () -> Float, ui: StartTourUi,
     if (!preview) LookSystemBars(!startupDark())
     // The idle clock (the Expressive shape's turn); still in previews that are not in front, and in E-ink.
     val clock = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    val moving = !preview && !style.still() && me.ash.reader.brief.ui.style.LedeMotion.factor > 0f // Lede (polish 11): still with Motion off
+    val moving = !preview && !style.still() && LedeMotion.factor > 0f // Lede (polish 11): still with Motion off
     if (moving) LaunchedEffect(Unit) {
         val start = withFrameMillis { it }
         while (true) withFrameMillis { clock.value = (it - start).toFloat() }
@@ -202,19 +213,19 @@ private fun TourPage(f: TourFrame, index: Int) {
 internal fun BoxScope.GlidingWordmark(height: Dp, alpha: () -> Float = { 1f }, place: (markW: Float, boxW: Float, density: Float) -> Pair<Offset, Float>) {
     Box(
         Modifier.matchParentSize().layout { m, c ->
-            val p = m.measure(androidx.compose.ui.unit.Constraints())
+            val p = m.measure(Constraints())
             layout(c.maxWidth, c.maxHeight) {
                 p.placeWithLayer(0, 0) {
                     val (o, s) = place(p.width.toFloat(), c.maxWidth.toFloat(), density)
                     translationX = o.x; translationY = o.y
                     scaleX = s; scaleY = s
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    transformOrigin = TransformOrigin(0f, 0f)
                     this.alpha = alpha()
                 }
             }
         },
     ) {
-        me.ash.reader.brief.brand.LedeWordmark(height, swish = true, showTag = false)
+        LedeWordmark(height, swish = true, showTag = false)
     }
 }
 
@@ -224,7 +235,7 @@ internal fun pickedLine(n: Int): String = if (n == 0) "Pick a few. You can chang
 
 /** A page's column: inset for the system bars, [topGap] below the top for the shared header. */
 @Composable
-internal fun PageColumn(f: TourFrame, topGap: Dp, horizontal: Dp = 24.dp, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+internal fun PageColumn(f: TourFrame, topGap: Dp, horizontal: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().padding(start = horizontal, end = horizontal, top = f.top + topGap, bottom = f.bottom + 16.dp), content = content)
 }
 
@@ -365,8 +376,8 @@ internal fun HoldDemoRows(f: TourFrame) {
                                 StartStyle.Classic -> Modifier.border(1.dp, pal.hairline)
                                 StartStyle.Eink -> Modifier.drawWithContent {
                                     drawContent()
-                                    drawRect(scheme.onSurface, Offset.Zero, androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
-                                    if (i == n - 1) drawRect(scheme.onSurface, Offset(0f, size.height - 1.dp.toPx()), androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
+                                    drawRect(scheme.onSurface, Offset.Zero, Size(size.width, 1.dp.toPx()))
+                                    if (i == n - 1) drawRect(scheme.onSurface, Offset(0f, size.height - 1.dp.toPx()), Size(size.width, 1.dp.toPx()))
                                 }
                             }
                         )
@@ -397,11 +408,11 @@ internal fun HoldDemoRows(f: TourFrame) {
                         .padding(horizontal = when (f.style) { StartStyle.Expressive -> 16.dp; StartStyle.Classic -> 14.dp; StartStyle.Eink -> 0.dp }, vertical = if (f.style == StartStyle.Classic) 12.dp else 13.5.dp),
                 )
                 if (!f.preview && menuRow == i) {
-                    val d = androidx.compose.ui.platform.LocalDensity.current
-                    androidx.compose.ui.window.Popup(
-                        offset = with(d) { androidx.compose.ui.unit.IntOffset(120.dp.roundToPx(), 44.dp.roundToPx()) },
+                    val d = LocalDensity.current
+                    Popup(
+                        offset = with(d) { IntOffset(120.dp.roundToPx(), 44.dp.roundToPx()) },
                         onDismissRequest = { clear() },
-                        properties = androidx.compose.ui.window.PopupProperties(focusable = !auto),
+                        properties = PopupProperties(focusable = !auto),
                     ) { HoldMenu(f.style, still) { clear() } }
                 }
             }
@@ -491,7 +502,7 @@ fun TourAgain(onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     var page by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     fun go(to: Int) { page = to; scope.launch { pos.turnTo(style, to.toFloat()) } }
-    androidx.activity.compose.BackHandler { if (page > 0) go(page - 1) else onDone() }
+    BackHandler { if (page > 0) go(page - 1) else onDone() }
     StyleTour(
         style, { pos.value }, ui,
         TourNav(

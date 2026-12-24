@@ -26,6 +26,11 @@ import me.ash.reader.brief.ui.colourLook // Lede (15 Dec)
 import me.ash.reader.ui.theme.palette.dynamic.PresetColor
 import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.infrastructure.preference.DarkThemePreference
+import me.ash.reader.infrastructure.preference.LocalCustomPrimaryColor
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -58,7 +63,7 @@ fun AppTheme(
     // to the half already chosen, so nobody's look flips to its twin on the update.
     run {
         val context = LocalContext.current
-        val custom = me.ash.reader.infrastructure.preference.LocalCustomPrimaryColor.current
+        val custom = LocalCustomPrimaryColor.current
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         // Keyed on the values, and only acting once a look is really in use, so the defaults shown before the
         // settings have loaded never count as "done".
@@ -66,8 +71,8 @@ fun AppTheme(
             val look = if (themeIndex == 4) custom.colourLook() else null
             val flags = context.ledePrefs("lede_look_pairs")
             if (look != null && !flags.getBoolean("done", false)) {
-                (if (look.dark) me.ash.reader.infrastructure.preference.DarkThemePreference.ON
-                 else me.ash.reader.infrastructure.preference.DarkThemePreference.OFF).put(context, scope)
+                (if (look.dark) DarkThemePreference.ON
+                 else DarkThemePreference.OFF).put(context, scope)
                 flags.edit().putBoolean("done", true).apply()
             }
         }
@@ -105,14 +110,14 @@ fun AppTheme(
                 )
             MaterialTheme(
                 // Lede (owner, 8 Dec): Expressive's springy motion only in Expressive; Classic and E-ink use Material's standard motion.
-                motionScheme = if (me.ash.reader.brief.ui.style.LedeMotion.bouncy) MotionScheme.expressive() else MotionScheme.standard(),
+                motionScheme = if (LedeMotion.bouncy) MotionScheme.expressive() else MotionScheme.standard(),
                 colorScheme = colorScheme,
                 typography =
                     LocalBasicFonts.current
                         .asTypography(LocalContext.current)
                         .applyTextDirection(),
                 // Brief You: Classic Material 3 uses smaller shapes (Color & Style > Design style).
-                shapes = if (me.ash.reader.brief.ui.style.BriefStyle.paper) PaperShapes else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) ClassicShapes else Shapes,
+                shapes = if (BriefStyle.paper) PaperShapes else if (BriefStyle.design == DesignStyle.Classic) ClassicShapes else Shapes,
                 content = content,
             )
         }

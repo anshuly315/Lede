@@ -41,6 +41,15 @@ import me.ash.reader.brief.reading.rememberBriefArticle
 import me.ash.reader.brief.webview.RYWebView
 import me.ash.reader.ui.ext.extractDomain
 import me.ash.reader.ui.ext.roundClick
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.DisposableEffect
+import me.ash.reader.brief.motion.SkeletonArticle
+import me.ash.reader.brief.reading.FeedContent
+import me.ash.reader.brief.reading.ReaderHero
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.brief.ui.adaptive.LedeListAlone
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,11 +86,11 @@ fun Content(
     // (a logo, an author's portrait, a thin banner), and the top picture went thin, cropped or missing. The story's
     // list picture stays on top through both versions: a different first picture goes back into the text, and a
     // list picture the page only names (in a link or a hidden tag) without drawing it is shown on top.
-    val FC = me.ash.reader.brief.reading.FeedContent
+    val FC = FeedContent
     // Lede (owner, 21 Dec): a saved page's list picture is only its share picture (sometimes an advert); the story's
     // own first picture wins there.
     val ownIsStory = brief.hero != null && (listPicture.isNullOrBlank() || FC.samePicture(brief.hero, listPicture) ||
-        me.ash.reader.brief.readlater.ReadLater.isSavedName(feedName))
+        ReadLater.isSavedName(feedName))
     val textBody = if (brief.hero != null && !ownIsStory) content else brief.body
     val lifted = if (!ownIsStory) androidx.compose.runtime.remember(listPicture, textBody) { FC.liftListPicture(listPicture, textBody) } else null
     val fallback = if (!ownIsStory && lifted == null) androidx.compose.runtime.remember(listPicture, textBody) {
@@ -98,18 +107,18 @@ fun Content(
         else { { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 100000f } } // Brief You
     // Lede (owner, 21 Dec, design round 3, board 7): on a phone in Classic or E-ink the picture runs edge to edge from
     // the very top of the page, under the top bar's buttons; the bar is told, so it fades instead of covering it.
-    me.ash.reader.brief.reading.ReaderHero.init(context)
+    ReaderHero.init(context)
     // Lede (owner, 21 Dec): Classic's "Top picture edge to edge" off keeps it inside the margins (E-ink always bleeds).
     val bleed = hero != null && me.ash.reader.brief.reading.editionLook() && !isLoading &&
-        (me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.reading.ReaderHero.edgeToEdge) &&
-        me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes
+        (BriefStyle.paper || ReaderHero.edgeToEdge) &&
+        LocalLedeWindow.current.isCompact && !LedeListAlone.twoPanes
     // Owner, 21 Dec: in E-ink the picture starts below the top bar (edge to edge still); the bar fading over a grey
     // picture looked wrong there. Classic keeps its buttons over the picture.
-    me.ash.reader.brief.reading.ReaderHero.init(context)
-    val under = bleed && !me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.reading.ReaderHero.behindBar
-    if (under) androidx.compose.runtime.DisposableEffect(Unit) {
-        me.ash.reader.brief.reading.ReaderHero.enter()
-        onDispose { me.ash.reader.brief.reading.ReaderHero.leave() }
+    ReaderHero.init(context)
+    val under = bleed && !BriefStyle.paper && ReaderHero.behindBar
+    if (under) DisposableEffect(Unit) {
+        ReaderHero.enter()
+        onDispose { ReaderHero.leave() }
     }
     val topGap = if (under) 0.dp else 64.dp
     val headline =
@@ -120,9 +129,9 @@ fun Content(
                 if (!bleed) hero?.let { BriefArticleHero(it, title, onImageClick, scrolled = heroScroll) } // Brief You (Lede): the picture drifts as you read
                 // Lede (owner, 21 Dec, later): no caption under the top picture; pictures inside the article keep theirs.
                 DisableSelection {
-                    androidx.compose.foundation.layout.Box(Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
+                    Box(Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
                     Metadata(
-                        feedName = me.ash.reader.brief.readlater.ReadLater.shownSource(feedName, link), // Lede: a saved page names its site
+                        feedName = ReadLater.shownSource(feedName, link), // Lede: a saved page names its site
                         title = title,
                         author = author,
                         publishedDate = publishedDate,
@@ -136,7 +145,7 @@ fun Content(
         }
 
     if (isLoading) {
-        Column(Modifier.padding(top = 64.dp + contentPadding.calculateTopPadding())) { me.ash.reader.brief.motion.SkeletonArticle() } // Brief You (Lede, #25): the article's shape shines while it loads
+        Column(Modifier.padding(top = 64.dp + contentPadding.calculateTopPadding())) { SkeletonArticle() } // Brief You (Lede, #25): the article's shape shines while it loads
     } else {
 
         when (renderer) {

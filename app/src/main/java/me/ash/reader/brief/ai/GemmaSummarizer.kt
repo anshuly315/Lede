@@ -43,6 +43,10 @@ import me.ash.reader.infrastructure.di.ApplicationScope
 import org.jsoup.Jsoup
 import timber.log.Timber
 import me.ash.reader.brief.backup.ledePrefs
+import android.app.ActivityManager
+import android.os.BatteryManager
+import android.os.PowerManager
+import me.ash.reader.brief.ui.LedeSwitches
 
 /** What the app knows about the on-device model file. */
 sealed interface ModelState {
@@ -617,7 +621,7 @@ constructor(
         warmJob =
             appScope.launch(Dispatchers.Default) {
                 delay(WARM_UP_DELAY_MS)
-                if (!me.ash.reader.brief.ui.LedeSwitches.let { it.init(context); it.prepareAi }) return@launch // Lede: Prepare the AI at start off
+                if (!LedeSwitches.let { it.init(context); it.prepareAi }) return@launch // Lede: Prepare the AI at start off
                 if (engine != null || !hasModel() || !canAfford()) return@launch
                 try {
                     acquireEngine()
@@ -641,13 +645,13 @@ constructor(
 
     private fun canAfford(): Boolean =
         runCatching {
-                val power = context.getSystemService(android.os.PowerManager::class.java)
+                val power = context.getSystemService(PowerManager::class.java)
                 if (power?.isPowerSaveMode == true) return false
-                val battery = context.getSystemService(android.os.BatteryManager::class.java)
-                val level = battery?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 100
+                val battery = context.getSystemService(BatteryManager::class.java)
+                val level = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 100
                 if (level in 0 until MIN_BATTERY && battery?.isCharging != true) return false
-                val activity = context.getSystemService(android.app.ActivityManager::class.java)
-                val memory = android.app.ActivityManager.MemoryInfo().also { activity?.getMemoryInfo(it) }
+                val activity = context.getSystemService(ActivityManager::class.java)
+                val memory = ActivityManager.MemoryInfo().also { activity?.getMemoryInfo(it) }
                 !memory.lowMemory && memory.availMem > modelFile.length() + MEMORY_MARGIN_BYTES
             }
             .getOrDefault(false)

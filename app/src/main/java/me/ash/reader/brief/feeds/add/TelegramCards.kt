@@ -42,6 +42,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import me.ash.reader.brief.discover.TelegramFeed
 import me.ash.reader.brief.ui.ledeButtonShape
+import android.text.format.DateUtils
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.ui.component.base.RYAsyncImage
 
 /**
  * Lede (owner, 19 Dec, step 6, telegram-batch2-mockup, "use your picks"): a public channel's card (its
@@ -101,7 +104,7 @@ internal fun TelegramChannelRow(e: FeedCatalogue.Entry, a: AddFeedsActions) {
 
 @Composable
 private fun ChannelPicture(info: TelegramFeed.ChannelInfo?, name: String, size: Int) {
-    if (info?.photo != null) me.ash.reader.ui.component.base.RYAsyncImage(
+    if (info?.photo != null) RYAsyncImage(
         modifier = Modifier.size(size.dp).clip(CircleShape), data = info.photo, contentScale = ContentScale.Crop,
     ) else Box(Modifier.size(size.dp).clip(CircleShape).background(Color(0xFF229ED9)), contentAlignment = Alignment.Center) {
         Text((info?.title ?: name).take(1).uppercase(), color = Color.White, style = MaterialTheme.typography.titleMedium)
@@ -134,7 +137,7 @@ internal fun TelegramChannelCard(name: String, a: AddFeedsActions, onDismiss: ()
                                 style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f),
                             )
                             info.posts.firstOrNull()?.publishedDate?.let { d ->
-                                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_last_post) + android.text.format.DateUtils.getRelativeTimeSpanString(d.time).toString().lowercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_last_post) + DateUtils.getRelativeTimeSpanString(d.time).toString().lowercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         if (info.posts.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_posts_on_its_public_page), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -142,7 +145,7 @@ internal fun TelegramChannelCard(name: String, a: AddFeedsActions, onDismiss: ()
                             Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                                 Column(Modifier.padding(10.dp)) {
                                     Text(p.title.orEmpty(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    p.publishedDate?.let { d -> Text(android.text.format.DateUtils.getRelativeTimeSpanString(d.time).toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                    p.publishedDate?.let { d -> Text(DateUtils.getRelativeTimeSpanString(d.time).toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 }
                             }
                         }
@@ -168,7 +171,7 @@ internal fun TelegramChannelCard(name: String, a: AddFeedsActions, onDismiss: ()
 internal fun KeepPostsDialog(channels: List<String>, a: AddFeedsActions, title: String? = null, onDone: (followed: Boolean) -> Unit) {
     var keep by remember { mutableStateOf(TelegramFeed.Keep.All) }
     var words by remember { mutableStateOf("") }
-    me.ash.reader.brief.ui.InWindowAlertDialog(
+    InWindowAlertDialog(
         onDismissRequest = { onDone(false) },
         title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_posts_2)) },
         text = {

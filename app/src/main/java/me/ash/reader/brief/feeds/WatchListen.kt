@@ -59,6 +59,12 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.base.RYAsyncImage
+import android.content.Context
+import androidx.compose.foundation.layout.BoxWithConstraints
+import me.ash.reader.brief.reading.FeedContent
+import me.ash.reader.brief.ui.BriefDropdownMenu
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.webview.LedeYouTube
 
 /** Lede: the tint and pill colours of a Watch & listen row (Lede's own colours, not YouTube's red). */
 private data class MediaTint(val row: Color, val tile: Color, val ink: Color)
@@ -67,7 +73,7 @@ private data class MediaTint(val row: Color, val tile: Color, val ink: Color)
 private fun tintOf(kind: MediaFolders.Kind): MediaTint {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     // Lede (owner, 8 Dec): E-ink has no colour: the rows are paper greys with ink, like the other folders.
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return MaterialTheme.colorScheme.let { MediaTint(it.surfaceContainerHigh, it.surfaceContainerHighest, it.onSurface) }
+    if (BriefStyle.paper) return MaterialTheme.colorScheme.let { MediaTint(it.surfaceContainerHigh, it.surfaceContainerHighest, it.onSurface) }
     return when (kind) {
         MediaFolders.Kind.Video ->
             if (dark) MediaTint(Color(0xFF3A2620), Color(0xFF6B3A28), Color(0xFFFFC2A8))
@@ -134,14 +140,14 @@ private fun WatchListenHeading(total: Int) {
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(start = 8.dp),
             )
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
             Icon(
                 if (MediaFolders.folded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
                 contentDescription = if (MediaFolders.folded) "Show Watch & listen" else "Fold Watch & listen",
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
-        me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             WatchListenPlace.entries.forEach { p ->
                 DropdownMenuItem(
                     text = { Text(if (p == WatchListenPlace.Top) "Move to top" else "Move to bottom") },
@@ -170,7 +176,7 @@ private fun WatchListenRow(
         Modifier
             .padding(horizontal = 16.dp, vertical = 3.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.paper) 4.dp else 20.dp)) // Lede (14 Dec): square in E-ink, like its folders
+            .clip(RoundedCornerShape(if (BriefStyle.paper) 4.dp else 20.dp)) // Lede (14 Dec): square in E-ink, like its folders
             .background(tint.row)
             .animateContentSize(),
     ) {
@@ -185,7 +191,7 @@ private fun WatchListenRow(
             Spacer(Modifier.width(12.dp))
             // Lede (round 8 review, 21 Dec): in the tablet's narrow side column the name was cut to "You…" while the
             // VIDEO pill repeated what the icon says. The name comes first; the pill shows only when there is room.
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+            BoxWithConstraints(Modifier.weight(1f)) {
                 val roomy = maxWidth >= 170.dp
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -237,10 +243,10 @@ private fun MediaStrip(group: Group, kind: MediaFolders.Kind, tint: MediaTint, o
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(articles, key = { it.id }) { a ->
-            val picture = me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
+            val picture = FeedContent.listImage(a.img, a.link) ?: LedeYouTube.thumbnail(a.link)
             Box(
                 Modifier
-                    .width(if (wide && me.ash.reader.brief.webview.LedeYouTube.isShortLink(a.link)) 44.dp else if (wide) 132.dp else 76.dp) // Lede (owner, 9 Dec): a Short stands upright (9:16)
+                    .width(if (wide && LedeYouTube.isShortLink(a.link)) 44.dp else if (wide) 132.dp else 76.dp) // Lede (owner, 9 Dec): a Short stands upright (9:16)
                     .height(if (wide) 76.dp else 76.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(tint.tile)
@@ -260,7 +266,7 @@ private fun MediaStrip(group: Group, kind: MediaFolders.Kind, tint: MediaTint, o
 }
 
 /** An episode plays here; anything without a playable file opens as an article. */
-private suspend fun playOrOpen(context: android.content.Context, group: Group, a: Article, openArticle: (Group, String) -> Unit) {
+private suspend fun playOrOpen(context: Context, group: Group, a: Article, openArticle: (Group, String) -> Unit) {
     val e = ArticleMedia.of(a.id, a.img)
     if (e?.mediaUrl != null && (e.isAudio || e.isVideo)) {
         BriefPlayer.play(

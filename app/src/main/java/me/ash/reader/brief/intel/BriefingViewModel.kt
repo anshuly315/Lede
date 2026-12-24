@@ -16,6 +16,9 @@ import me.ash.reader.brief.ai.GemmaSummarizer
 import me.ash.reader.brief.data.BriefArticleDao
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.domain.service.AccountService
+import me.ash.reader.brief.ai.AskEngine
+import me.ash.reader.brief.ai.AskTools
+import me.ash.reader.domain.repository.GroupDao
 
 enum class BriefingRange(val days: Int, val label: String) {
     Today(1, "Today"),
@@ -46,8 +49,8 @@ constructor(
     private val dao: BriefArticleDao,
     private val accountService: AccountService,
     private val featured: FeaturedPicks, // Lede
-    private val groupDao: me.ash.reader.domain.repository.GroupDao, // Lede (owner, 19 Dec): folder names for the grouped Front page
-    private val askEngine: me.ash.reader.brief.ai.AskEngine, // Lede (owner, 23 Dec): "Where sources differ" reads the reports themselves
+    private val groupDao: GroupDao, // Lede (owner, 19 Dec): folder names for the grouped Front page
+    private val askEngine: AskEngine, // Lede (owner, 23 Dec): "Where sources differ" reads the reports themselves
 ) : ViewModel() {
     /** Lede (owner, 19 Dec): folder id to name, for the Front page's sections. */
     val groupNames = MutableStateFlow<Map<String, String>>(emptyMap())
@@ -146,7 +149,7 @@ constructor(
                 // The list holds no text now (see load), so each of the three is read by its id.
                 val text = if (roomy && i < 3) withContext(Dispatchers.IO) {
                     val html = a.article.rawDescription.ifBlank { runCatching { dao.textOf(a.article.id) }.getOrNull().orEmpty() }
-                    me.ash.reader.brief.ai.AskTools.pick(me.ash.reader.brief.ai.AskTools.paragraphs(html), q, room = 1_800, lead = 1).text
+                    AskTools.pick(AskTools.paragraphs(html), q, room = 1_800, lead = 1).text
                 } else ""
                 "[${i + 1}] ${a.feed.name}, ${a.article.title}. ${text.takeIf { it.length > 700 } ?: a.article.shortDescription.take(700)}"
             }.joinToString("\n\n")

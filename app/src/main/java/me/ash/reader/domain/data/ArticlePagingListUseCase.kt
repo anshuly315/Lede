@@ -35,6 +35,8 @@ import me.ash.reader.infrastructure.android.AndroidStringsHelper
 import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.preference.SettingsProvider
+import me.ash.reader.brief.list.ListLook
+import me.ash.reader.brief.perf.PerfLog
 
 class ArticlePagingListUseCase
 @Inject
@@ -88,7 +90,7 @@ constructor(
                                 isStarred = filterState.filter.isStarred(),
                                 isUnread = filterState.filter.isUnread(),
                                 sortAscending = // Brief You (Lede): a list can have its own order (View menu)
-                                    me.ash.reader.brief.list.ListLook.ascending(filterState.feed?.id, filterState.group?.id, settingsProvider.settings.flowSortUnreadArticles.value),
+                                    ListLook.ascending(filterState.feed?.id, filterState.group?.id, settingsProvider.settings.flowSortUnreadArticles.value),
                             )
                     } else {
                         rssService
@@ -99,7 +101,7 @@ constructor(
                                 isStarred = filterState.filter.isStarred(),
                                 isUnread = filterState.filter.isUnread(),
                                 sortAscending = // Brief You (Lede): a list can have its own order (View menu)
-                                    me.ash.reader.brief.list.ListLook.ascending(filterState.feed?.id, filterState.group?.id, settingsProvider.settings.flowSortUnreadArticles.value),
+                                    ListLook.ascending(filterState.feed?.id, filterState.group?.id, settingsProvider.settings.flowSortUnreadArticles.value),
                             )
                     }
                 }
@@ -144,7 +146,7 @@ constructor(
 
     init {
         // Brief You (Lede): the View menu's Order makes the open list again, in its new order.
-        me.ash.reader.brief.list.ListLook.reloadList = {
+        ListLook.reloadList = {
             applicationScope.launch(ioDispatcher) {
                 kotlinx.coroutines.delay(300) // the Unread setting is written in the background
                 mutablePagerFlow.value = makePagerData(mutablePagerFlow.value.filterState)
@@ -156,7 +158,7 @@ constructor(
                     filterState
                 }
                 .collect { filterState ->
-                    me.ash.reader.brief.perf.PerfLog.note("new list pager") // Brief You
+                    PerfLog.note("new list pager") // Brief You
 
                     // Brief You: the list prepared while the finger was on this group or feed, when it is the one opened.
                     val ready = prepared?.takeIf { it.filterState == filterState } // Brief You

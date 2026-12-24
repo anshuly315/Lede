@@ -24,6 +24,11 @@ import java.util.Locale
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Lede: the header of Briefing, and of For you when it has no picture of the day.
@@ -62,7 +67,7 @@ fun LedeHeader(
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             ) { strip() }
         } else if (below != null) {
@@ -86,22 +91,22 @@ object LedeProfile {
     var name by androidx.compose.runtime.mutableStateOf<String?>(null)
         private set
     private var ready = false
-    fun init(context: android.content.Context) {
+    fun init(context: Context) {
         if (ready) return
         ready = true
         name = prefs(context).getString("name", null)?.takeIf { it.isNotBlank() }
     }
-    fun setName(context: android.content.Context, value: String?) {
+    fun setName(context: Context, value: String?) {
         name = value?.trim()?.takeIf { it.isNotEmpty() }
         prefs(context).edit().putString("name", name).apply()
     }
-    private fun prefs(context: android.content.Context) =
+    private fun prefs(context: Context) =
         context.applicationContext.ledePrefs("lede_profile")
 }
 
 @Composable
 private fun ExpressiveGreeting(title: String, countLine: String?) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     LedeProfile.init(context)
     var asking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 12.dp)) {
@@ -128,20 +133,20 @@ private fun ExpressiveGreeting(title: String, countLine: String?) {
     }
     if (asking) {
         var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(LedeProfile.name.orEmpty()) }
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { asking = false },
             title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_name)) },
             text = {
                 Column {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_for_the_greeting_at_the_top), style = MaterialTheme.typography.bodyMedium)
-                    androidx.compose.material3.OutlinedTextField(
+                    OutlinedTextField(
                         value = text, onValueChange = { text = it }, singleLine = true,
                         modifier = Modifier.padding(top = 12.dp),
                     )
                 }
             },
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { LedeProfile.setName(context, text); asking = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { asking = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
+            confirmButton = { TextButton(onClick = { LedeProfile.setName(context, text); asking = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
         )
     }
 }

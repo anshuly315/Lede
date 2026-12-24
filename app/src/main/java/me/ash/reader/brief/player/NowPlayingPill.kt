@@ -121,6 +121,19 @@ import me.ash.reader.brief.readaloud.TextToSpeechManager
 import me.ash.reader.brief.readaloud.readProgress
 import me.ash.reader.brief.ui.rememberPressFeel
 import me.ash.reader.ui.component.base.RYAsyncImage
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.unit.IntOffset
+import me.ash.reader.brief.media.PodcastExtrasRow
+import me.ash.reader.brief.motion.FillText
+import me.ash.reader.brief.motion.PlayingBars
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from PlayerUi.kt, which had grown to 1072 lines.
 
@@ -132,7 +145,7 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
     LaunchedEffect(VideoWindow.inPip) { if (VideoWindow.inPip) onDismiss() }
     val haptic = LocalHapticFeedback.current
     val s by BriefPlayer.state.collectAsState()
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         // The app's sheet design: title, divider, then the choices.
         Column(
@@ -140,7 +153,7 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(stringResource(R.string.player_sleep_timer), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(bottom = 6.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(bottom = 6.dp))
             val options =
                 listOf(
                     0 to stringResource(R.string.player_sleep_off),
@@ -283,12 +296,12 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
     val ring by animateFloatAsState(c.progress, label = "ring")
     // Lede (from Brief You ab07398): swipe either way to close. A muted red "Close" is uncovered behind the
     // sliding pill, and a buzz marks the point where letting go closes it (stops, as the X did).
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     val dragScope = androidx.compose.runtime.rememberCoroutineScope()
-    val dragX = remember { androidx.compose.animation.core.Animatable(0f) }
+    val dragX = remember { Animatable(0f) }
     var boxWidth by remember { mutableStateOf(0) }
     var armed by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(live != null) { if (live != null) { dragX.snapTo(0f); armed = false } }
+    LaunchedEffect(live != null) { if (live != null) { dragX.snapTo(0f); armed = false } }
     val dismissAt = boxWidth / 3f
     Box(
         modifier = modifier.widthIn(max = 360.dp).fillMaxWidth().padding(horizontal = 24.dp)
@@ -302,9 +315,9 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
                             if (past) {
                                 val dir = if (dragX.value > 0) 1f else -1f
                                 if (c.episode) BriefPlayer.stop() else tts?.stop()
-                                dragX.animateTo(dir * boxWidth * 1.1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick))
+                                dragX.animateTo(dir * boxWidth * 1.1f, androidx.compose.animation.core.tween(LedeDuration.Quick))
                             } else {
-                                dragX.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.8f), stiffness = 500f)) // Lede (polish 10): no bounce in Classic and E-ink
+                                dragX.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = 500f)) // Lede (polish 10): no bounce in Classic and E-ink
                             }
                             armed = false
                         }
@@ -316,7 +329,7 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
                     val nowPast = kotlin.math.abs(dragX.value + delta) > dismissAt
                     if (nowPast != armed) {
                         armed = nowPast
-                        if (nowPast) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.GestureThresholdActivate)
+                        if (nowPast) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                     }
                 }
             },
@@ -342,7 +355,7 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
     }
     Surface(
         onClick = { if (c.episode && live != null) sheet = true },
-        modifier = Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset(dragX.value.toInt(), 0) },
+        modifier = Modifier.fillMaxWidth().offset { IntOffset(dragX.value.toInt(), 0) },
         shape = CircleShape,
         color = container,
         contentColor = onContainer,
@@ -354,7 +367,7 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-                me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
+                BriefCircularProgress( // Lede: in the current look
                     progress = { ring },
                     modifier = Modifier.size(52.dp),
                     color = scheme.primary,
@@ -374,12 +387,12 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // Lede (9 Dec, #32): the title fills with colour as it plays (#31: bars bounce beside the line).
-                me.ash.reader.brief.motion.FillText(
+                FillText(
                     c.title, progress = { ring }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                     base = onContainer.copy(alpha = 0.62f), fill = onContainer,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    me.ash.reader.brief.motion.PlayingBars(c.playing, scheme.primary)
+                    PlayingBars(c.playing, scheme.primary)
                     Text(
                         c.line,
                         style = MaterialTheme.typography.bodySmall,
@@ -421,11 +434,11 @@ fun NowPlayingSheet(onDismiss: () -> Unit) {
     val s by BriefPlayer.state.collectAsState()
     val now = s.now ?: return
     // The video shows here while the sheet is open (it can only show in one place at a time).
-    androidx.compose.runtime.DisposableEffect(now.isVideo) {
+    DisposableEffect(now.isVideo) {
         VideoWindow.inSheet = now.isVideo
         onDispose { VideoWindow.inSheet = false }
     }
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp),
@@ -444,10 +457,10 @@ fun NowPlayingSheet(onDismiss: () -> Unit) {
                 // The picture grows a little while playing (with a bounce) and settles when paused.
                 val art by animateFloatAsState(
                     if (s.isPlaying) 1f else 0.9f,
-                    spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow),
+                    spring(dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow),
                     label = "artwork",
                 )
-                Artwork(now.artwork, Modifier.size(180.dp).graphicsLayer { scaleX = art; scaleY = art }, RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive && !me.ash.reader.brief.ui.style.BriefStyle.paper) 32.dp else me.ash.reader.brief.ui.Corner.Banner), now.feedName, now.feedIcon) // Lede (17 Dec): the style's corner
+                Artwork(now.artwork, Modifier.size(180.dp).graphicsLayer { scaleX = art; scaleY = art }, RoundedCornerShape(if (BriefStyle.design == DesignStyle.Expressive && !BriefStyle.paper) 32.dp else Corner.Banner), now.feedName, now.feedIcon) // Lede (17 Dec): the style's corner
             }
             Spacer(Modifier.height(14.dp))
             Text(now.title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -467,7 +480,7 @@ fun NowPlayingSheet(onDismiss: () -> Unit) {
                 sleep = s.sleep,
                 onPlay = { BriefPlayer.toggle(context) },
             )
-            me.ash.reader.brief.media.PodcastExtrasRow(now.articleId, s.positionMs) { BriefPlayer.seekTo(it) } // Lede (8 Dec): chapters and transcript
+            PodcastExtrasRow(now.articleId, s.positionMs) { BriefPlayer.seekTo(it) } // Lede (8 Dec): chapters and transcript
         }
     }
 }

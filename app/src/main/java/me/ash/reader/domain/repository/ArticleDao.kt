@@ -31,7 +31,7 @@ interface ArticleDao {
         LIMIT :limit
         """
     )
-    fun flowLatestInGroup(accountId: Int, groupId: String, limit: Int): kotlinx.coroutines.flow.Flow<List<me.ash.reader.domain.model.article.Article>>
+    fun flowLatestInGroup(accountId: Int, groupId: String, limit: Int): Flow<List<Article>>
 
     @Query(
         """

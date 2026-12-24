@@ -17,6 +17,10 @@ import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.android.AndroidStringsHelper
 import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.preference.SettingsProvider
+import me.ash.reader.brief.filters.WatchedWords
+import me.ash.reader.brief.reading.ListReadingTime
+import me.ash.reader.brief.triage.TriageLoad
+import me.ash.reader.domain.model.group.GroupWithFeed
 
 /**
  * Brief You's state and data for the article list and reading screen (kept apart from Read You's
@@ -118,7 +122,7 @@ constructor(
 
     private val seenGroups = LinkedHashMap<String, SeenGroup>()
 
-    private fun noteSeen(groups: List<me.ash.reader.domain.model.group.GroupWithFeed>) {
+    private fun noteSeen(groups: List<GroupWithFeed>) {
         for (g in groups) {
             val seen = seenGroups.getOrPut(g.group.id) { SeenGroup(g.group.name, LinkedHashMap()) }
             seen.name = g.group.name
@@ -192,7 +196,7 @@ constructor(
      * up to 200, starting [from] that many in (where the last load ended). The cards leave the
      * article's text out, like the list's rows, so a load is small.
      */
-    suspend fun loadTriage(next: TriageNext, from: Int = 0): me.ash.reader.brief.triage.TriageLoad =
+    suspend fun loadTriage(next: TriageNext, from: Int = 0): TriageLoad =
         withContext(ioDispatcher) {
             val source =
                 rssService
@@ -214,7 +218,7 @@ constructor(
             val cards = rows
                 .filter { diffMapHolder.checkIfUnread(it) }
                 .distinctBy { it.article.id }
-                .let { list -> me.ash.reader.brief.filters.WatchedWords.watchedFirst(list) { it.article.title } } // watched first
+                .let { list -> WatchedWords.watchedFirst(list) { it.article.title } } // watched first
                 .onEach {
                     it.article.dateString =
                         androidStringsHelper.formatAsString(
@@ -222,9 +226,9 @@ constructor(
                             onlyHourMinute = true,
                         )
                     // The card's reading time (cards leave the text out; see ListReadingTime).
-                    me.ash.reader.brief.reading.ListReadingTime.ensure(it.article.id, it.article.rawDescription)
+                    ListReadingTime.ensure(it.article.id, it.article.rawDescription)
                 }
-            me.ash.reader.brief.triage.TriageLoad(cards, rows.size)
+            TriageLoad(cards, rows.size)
         }
 
     /** An article's title, feed and picture, for the next article card at the end of an article. */

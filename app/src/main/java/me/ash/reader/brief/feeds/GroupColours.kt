@@ -41,6 +41,21 @@ import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.backup.ledePrefs
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.font.FontFamily
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.SheetSection
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.ui.component.base.RYSwitch
 
 /**
  * Lede (owner, 13 Dec, card "A: icon only"): a colour chosen for a folder. Like [GroupIcons], folders have
@@ -145,7 +160,7 @@ object GroupColours {
         val gone = prefs(context).all.keys.filterNot { idOf(it) in known }
         if (gone.isNotEmpty()) {
             prefs(context).edit { gone.forEach { remove(it) } }
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
+            Handler(Looper.getMainLooper()).post {
                 gone.forEach {
                     val id = idOf(it)
                     when {
@@ -187,7 +202,7 @@ object GroupColours {
     /** The folder's colour for this theme, or null for Auto (and always null in E-ink). */
     @Composable
     fun colourOf(groupId: String?): Color? {
-        if (groupId == null || me.ash.reader.brief.ui.style.BriefStyle.paper) return null
+        if (groupId == null || BriefStyle.paper) return null
         val context = LocalContext.current
         LaunchedEffect(Unit) { load(context) }
         val key = colours[groupId] ?: return null
@@ -210,8 +225,8 @@ fun lightFeedCards(groupId: String? = null): Boolean {
     LaunchedEffect(Unit) { GroupColours.load(context) }
     // Lede (owner, 18 Dec): per folder: the folder's own choice (its hold card), else the switch for all folders.
     val on = if (groupId.isNullOrEmpty()) FeedsLayoutPrefs.lightFeeds else GroupColours.lightOn(groupId)
-    return on && !me.ash.reader.brief.ui.style.BriefStyle.paper &&
-        me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic
+    return on && !BriefStyle.paper &&
+        BriefStyle.design != DesignStyle.Classic
 }
 
 @Composable
@@ -232,15 +247,15 @@ fun GroupColourPicker(
     iconRow: (@Composable () -> Unit)? = null,
 ) {
     if (groupId.isNullOrEmpty()) return
-    if (inDialog && me.ash.reader.brief.ui.style.BriefStyle.paper) return
+    if (inDialog && BriefStyle.paper) return
     val context = LocalContext.current
     LaunchedEffect(Unit) { GroupColours.load(context) }
     Column(Modifier.fillMaxWidth().padding(bottom = if (inDialog) 12.dp else 20.dp)) {
         if (inDialog) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            androidx.compose.foundation.layout.Spacer(Modifier.size(4.dp))
-        } else me.ash.reader.brief.ui.SheetSection("Colour")
-        if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
+            Spacer(Modifier.size(4.dp))
+        } else SheetSection("Colour")
+        if (BriefStyle.paper) {
             Text(
                 "Colours show in Classic and Expressive",
                 style = MaterialTheme.typography.bodyMedium,
@@ -252,7 +267,7 @@ fun GroupColourPicker(
         }
         val chosen = GroupColours.colours[groupId]
         val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-        val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+        val ring = SelectedLook.ring(true)
         val outline = MaterialTheme.colorScheme.outline
         val target = if (inDialog) 40.dp else 44.dp
         val dot = if (inDialog) 28.dp else 32.dp
@@ -289,7 +304,7 @@ fun GroupColourPicker(
         // Lede (13 Dec, an extra, off by default): the folder's stories take its colour on their feed colour line.
         if (chosen != null && !inDialog) {
             val on = GroupColours.stories[groupId] == true
-            androidx.compose.foundation.layout.Row(
+            Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp)
                     .clickable(role = Role.Switch) { GroupColours.setStories(context, groupId, !on) },
                 verticalAlignment = Alignment.CenterVertically,
@@ -302,7 +317,7 @@ fun GroupColourPicker(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                me.ash.reader.ui.component.base.RYSwitch(activated = on, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_its_stories_too)) { GroupColours.setStories(context, groupId, !on) }
+                RYSwitch(activated = on, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_its_stories_too)) { GroupColours.setStories(context, groupId, !on) }
             }
         }
     }
@@ -322,7 +337,7 @@ fun GroupIconQuickRow(groupId: String?, onMore: () -> Unit) {
     val current = GroupIcons.icons[groupId]
     val quick = listOf("newspaper", "public", "computer", "science", "money")
     val ink = GroupColours.colourOf(groupId) ?: MaterialTheme.colorScheme.onSurfaceVariant
-    val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+    val ring = SelectedLook.ring(true)
     Text(
         "Icon",
         style = MaterialTheme.typography.titleSmall,
@@ -344,16 +359,16 @@ fun GroupIconQuickRow(groupId: String?, onMore: () -> Unit) {
         val custom = current != null && quick.none { SymbolIcons.PREFIX + it == current }
         if (custom) Tile("Current icon", true, {}) { GroupIconTile(groupId, size = 36.dp) }
         Tile("Folder", current == null, { GroupIcons.clear(context, groupId) }) {
-            androidx.compose.material3.Icon(FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            Icon(FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         }
         quick.forEach { name ->
             val v = SymbolIcons.of(SymbolIcons.PREFIX + name) ?: return@forEach
             Tile(name.replaceFirstChar { it.uppercase() }, current == SymbolIcons.PREFIX + name, { GroupIcons.setSymbol(context, groupId, name) }) {
-                androidx.compose.material3.Icon(v, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                Icon(v, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             }
         }
         Tile("More icons", false, onMore) {
-            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+            Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -362,9 +377,9 @@ fun GroupIconQuickRow(groupId: String?, onMore: () -> Unit) {
  * Lede (owner, 14 Dec): folder names on the Feeds page are serif in Classic, like the masthead and the headlines;
  * every other style (and E-ink) keeps the app's own font. Null = leave the style's font alone.
  */
-fun folderNameFont(): androidx.compose.ui.text.font.FontFamily? =
-    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper)
-        androidx.compose.ui.text.font.FontFamily.Serif
+fun folderNameFont(): FontFamily? =
+    if (BriefStyle.design == DesignStyle.Classic && !BriefStyle.paper)
+        FontFamily.Serif
     else null
 
 /** Lede (owner, 18 Dec): what a folder's row shows: its colour, and whether the side line and the tint are on. */
@@ -377,7 +392,7 @@ class FolderRowLook(val colour: Color, val line: Boolean, val tint: Boolean)
  */
 @Composable
 fun folderRowLook(groupId: String): FolderRowLook? {
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return null
+    if (BriefStyle.paper) return null
     val context = LocalContext.current
     LaunchedEffect(Unit) { GroupColours.load(context) }
     val own = GroupColours.colourOf(groupId)
@@ -401,7 +416,7 @@ fun Modifier.groupRowColour(groupId: String, line: Boolean = true): Modifier {
     val tint = look.tint
     if (!showLine && !tint) return this
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classic = BriefStyle.design == DesignStyle.Classic
     // Faint, so the name and count keep their contrast: a little more on dark pages, subtler in Classic.
     val wash = (if (dark) 0.12f else 0.08f) * (if (classic) 0.7f else 1f)
     return this.drawBehind {
@@ -411,9 +426,9 @@ fun Modifier.groupRowColour(groupId: String, line: Boolean = true): Modifier {
             val inset = 8.dp.toPx()
             if (size.height > inset * 2) drawRoundRect(
                 colour,
-                androidx.compose.ui.geometry.Offset(4.dp.toPx(), inset),
-                androidx.compose.ui.geometry.Size(w, size.height - inset * 2),
-                androidx.compose.ui.geometry.CornerRadius(w / 2f),
+                Offset(4.dp.toPx(), inset),
+                Size(w, size.height - inset * 2),
+                CornerRadius(w / 2f),
             )
         }
     }

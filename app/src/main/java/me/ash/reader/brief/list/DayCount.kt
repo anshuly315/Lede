@@ -3,6 +3,8 @@ package me.ash.reader.brief.list
 import androidx.compose.runtime.getValue
 import androidx.paging.compose.LazyPagingItems
 import me.ash.reader.domain.model.article.ArticleFlowItem
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
 
 /**
  * How many articles the day starting at [index] (a date header) has, for its label: the articles
@@ -28,8 +30,8 @@ fun dayCount(items: LazyPagingItems<ArticleFlowItem>, index: Int, hidden: Set<St
  * Whether articles are passing under a pinned day header (the one with [headerKey]): the list's
  * first visible row is past the header's own place. False while the header scrolls with the list.
  */
-@androidx.compose.runtime.Composable
-fun rememberScrolledUnder(listState: androidx.compose.foundation.lazy.LazyListState?, headerKey: Any): Boolean {
+@Composable
+fun rememberScrolledUnder(listState: LazyListState?, headerKey: Any): Boolean {
     if (listState == null) return false
     val under by
         androidx.compose.runtime.remember(listState, headerKey) {

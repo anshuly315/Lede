@@ -3,6 +3,7 @@ package me.ash.reader.brief.backup
 import android.content.Context
 import androidx.core.content.edit
 import org.json.JSONObject
+import org.json.JSONArray
 
 /**
  * Lede: the app's own settings files in the backup (`lede_settings.json`): looks, glass, gestures,
@@ -31,7 +32,7 @@ object LedeSettingsBackup {
 
     fun export(context: Context): String {
         val root = JSONObject()
-        root.put(COVERS, org.json.JSONArray(FILES))
+        root.put(COVERS, JSONArray(FILES))
         for (file in FILES) {
             val all = context.getSharedPreferences(file, Context.MODE_PRIVATE).all
             if (all.isEmpty()) continue
@@ -40,7 +41,7 @@ object LedeSettingsBackup {
                 if (k in SKIP[file].orEmpty() || v == null) continue
                 if (v is Float && !v.isFinite()) continue // JSON has no such number; it would stop the whole backup
                 if (v is Set<*>) { // a list of text (since 24 Dec); an older Lede skips a kind it does not know
-                    obj.put(k, JSONObject().put("t", "ss").put("v", org.json.JSONArray(v.filterIsInstance<String>().sorted())))
+                    obj.put(k, JSONObject().put("t", "ss").put("v", JSONArray(v.filterIsInstance<String>().sorted())))
                     continue
                 }
                 val type = when (v) { is Boolean -> "b"; is Int -> "i"; is Long -> "l"; is Float -> "f"; is String -> "s"; else -> continue }

@@ -23,6 +23,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import me.ash.reader.brief.reading.LocalOverPicture
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.LongPressHint
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,14 +50,14 @@ fun FeedbackIconButton(
             icon = imageVector, // Brief You
             description = contentDescription.orEmpty(), // Brief You
         ) { // Brief You
-            if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You
+            if (isHaptic == true) LedeHaptics.tap() // Brief You
             if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK) // Brief You
             onClick() // Brief You
         } // Brief You
         return // Brief You
     } // Brief You
 
-    me.ash.reader.brief.ui.LongPressHint(contentDescription) { // Lede: hold for the button's name
+    LongPressHint(contentDescription) { // Lede: hold for the button's name
     BadgedBox(
         badge = {
             if (showBadge) {
@@ -69,13 +73,13 @@ fun FeedbackIconButton(
     ) {
         // Lede (owner, 21 Dec): over the article's picture (Classic) each button sits on a small squared patch of the
         // page colour, so it reads on any photo without a fade washing over the picture.
-        val overPicture = me.ash.reader.brief.reading.LocalOverPicture.current
+        val overPicture = LocalOverPicture.current
         IconButton(
             modifier = if (overPicture) Modifier.padding(horizontal = 3.dp).size(40.dp)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), androidx.compose.foundation.shape.RoundedCornerShape(4.dp)) else Modifier,
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), RoundedCornerShape(4.dp)) else Modifier,
             enabled = enabled,
             onClick = {
-                if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                if (isHaptic == true) LedeHaptics.tap() // Brief You (Lede): its own haptics
                 if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
             },

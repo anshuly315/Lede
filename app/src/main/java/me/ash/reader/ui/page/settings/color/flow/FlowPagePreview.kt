@@ -39,6 +39,8 @@ import me.ash.reader.ui.ext.surfaceColorAtElevation
 import me.ash.reader.ui.page.home.flow.ArticleItem
 import me.ash.reader.ui.theme.palette.onDark
 import java.util.*
+import androidx.compose.foundation.layout.Box
+import me.ash.reader.brief.ui.Corner
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +60,7 @@ fun FlowPagePreview(
                 color = MaterialTheme.colorScheme.surfaceColorAtElevation(
                     articleListTonalElevation.value.dp
                 ) onDark MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
+                shape = RoundedCornerShape(Corner.Card)
             )
     ) {
         val preview = generateArticleWithFeedPreview()
@@ -101,7 +103,7 @@ fun FlowPagePreview(
         Spacer(modifier = Modifier.height(4.dp))
 
         // Lede: the preview box keeps one size; what is inside changes with the look settings.
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(118.dp).clipToBounds()) { // Brief You (Lede): shorter (5 Dec)
+        Box(Modifier.fillMaxWidth().height(118.dp).clipToBounds()) { // Brief You (Lede): shorter (5 Dec)
         ArticleItem(
             modifier = Modifier,
             feedName = feed.name,

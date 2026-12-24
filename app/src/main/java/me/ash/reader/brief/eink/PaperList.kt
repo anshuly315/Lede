@@ -21,6 +21,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.domain.model.article.ArticleWithFeed
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import me.ash.reader.brief.ui.adaptive.LedeListAlone
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.ListMode
+import me.ash.reader.ui.component.base.RYAsyncImage
 
 /**
  * Lede: the E-ink look's list (roadmap item 17). Rows are split by hairline rules instead of cards,
@@ -28,18 +39,18 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
  * small capitals, a big serif headline and the opening lines.
  */
 object PaperList {
-    val on: Boolean get() = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val on: Boolean get() = BriefStyle.paper
 
     /**
      * Lede (owner, 23 Dec): Classic's Text layout is the same newspaper list, drawn calmer: a lead headline, then
      * rows between hairlines, in Classic's own serif and tones, with no picture.
      */
-    fun calm(mode: me.ash.reader.brief.ui.style.ListMode): Boolean =
-        !on && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
-            mode == me.ash.reader.brief.ui.style.ListMode.Text
+    fun calm(mode: ListMode): Boolean =
+        !on && BriefStyle.design == DesignStyle.Classic &&
+            mode == ListMode.Text
 
     /** The newspaper list: E-ink always, Classic in its Text layout. */
-    fun news(mode: me.ash.reader.brief.ui.style.ListMode): Boolean = on || calm(mode)
+    fun news(mode: ListMode): Boolean = on || calm(mode)
 }
 
 /** A hairline rule between rows ([calm]: Classic's, in its outline tone). */
@@ -62,20 +73,20 @@ fun PaperColumns(cells: List<@Composable (Modifier) -> Unit>) {
     val ink = MaterialTheme.colorScheme.onSurface
     val lines = androidx.compose.runtime.remember { IntArray(64) }
     val drawn = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.compose.ui.layout.Layout(
-        content = { cells.forEach { cell -> androidx.compose.foundation.layout.Box { cell(Modifier.fillMaxWidth()) } } },
+    Layout(
+        content = { cells.forEach { cell -> Box { cell(Modifier.fillMaxWidth()) } } },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).drawBehind {
             drawn.intValue // redrawn when the layout changes
             val n = lines[0]; val rows = lines[1]; val col = size.width / n.coerceAtLeast(1)
             val w = 1.dp.toPx()
-            for (c in 1 until n) drawLine(ink, androidx.compose.ui.geometry.Offset(col * c, 8.dp.toPx()), androidx.compose.ui.geometry.Offset(col * c, size.height - 8.dp.toPx()), w)
-            for (r in 0 until rows) { val y = lines[2 + r].toFloat(); drawLine(ink, androidx.compose.ui.geometry.Offset(12.dp.toPx(), y), androidx.compose.ui.geometry.Offset(size.width - 12.dp.toPx(), y), w) }
+            for (c in 1 until n) drawLine(ink, Offset(col * c, 8.dp.toPx()), Offset(col * c, size.height - 8.dp.toPx()), w)
+            for (r in 0 until rows) { val y = lines[2 + r].toFloat(); drawLine(ink, Offset(12.dp.toPx(), y), Offset(size.width - 12.dp.toPx(), y), w) }
         },
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val n = when { width >= 720.dp.roundToPx() -> 3; width >= 460.dp.roundToPx() -> 2; else -> 1 }
         val colW = width / n
-        val cell = constraints.copy(minWidth = colW, maxWidth = colW, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)
+        val cell = constraints.copy(minWidth = colW, maxWidth = colW, minHeight = 0, maxHeight = Constraints.Infinity)
         val placeables = measurables.map { it.measure(cell) }
         val rowHeights = placeables.chunked(n).map { row -> row.maxOf { it.height } }
         var y = 0
@@ -104,11 +115,11 @@ fun PaperHero(item: ArticleWithFeed, calm: Boolean = false, picture: Boolean = t
             .padding(horizontal = 24.dp, vertical = 16.dp),
     ) {
         a.img?.takeIf { it.isNotBlank() }?.let { img ->
-            me.ash.reader.ui.component.base.RYAsyncImage(
+            RYAsyncImage(
                 // Lede (phone test, 9 Dec): 200 dp tall on a phone as before; elsewhere the phone's shape (about 16:9), so a
                 // narrow pane doesn't cut the sides off and a wide list isn't a thin strip.
                 modifier = Modifier.fillMaxWidth().then(
-                    if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) Modifier.height(200.dp)
+                    if (LocalLedeWindow.current.isCompact && !LedeListAlone.twoPanes) Modifier.height(200.dp)
                     else Modifier.heightIn(max = 360.dp).aspectRatio(16f / 9f)
                 ),
                 data = img,
@@ -149,9 +160,9 @@ private fun CalmHero(item: ArticleWithFeed, picture: Boolean, onClick: () -> Uni
     val a = item.article
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 14.dp)) {
         if (picture) a.img?.takeIf { it.isNotBlank() }?.let { img ->
-            me.ash.reader.ui.component.base.RYAsyncImage(
+            RYAsyncImage(
                 modifier = Modifier.padding(bottom = 12.dp).fillMaxWidth().heightIn(max = 360.dp).aspectRatio(16f / 9f)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
+                    .clip(RoundedCornerShape(8.dp)),
                 data = img,
                 contentScale = ContentScale.Crop,
             )

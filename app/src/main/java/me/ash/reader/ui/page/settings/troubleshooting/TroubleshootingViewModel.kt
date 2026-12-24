@@ -24,6 +24,7 @@ import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.di.MainDispatcher
 import me.ash.reader.ui.ext.fromDataStoreToJSONString
 import me.ash.reader.ui.ext.fromJSONStringToDataStore
+import java.util.Date
 
 @HiltViewModel
 class TroubleshootingViewModel
@@ -78,7 +79,7 @@ constructor(
     fun refreshNow() = applicationScope.launch(ioDispatcher) { rssService.get().doSyncOneTime() }
 
     /** Lede: when the feeds were last refreshed (the account's update time). */
-    fun lastRefresh(): java.util.Date? = runCatching { accountService.getCurrentAccount().updateAt }.getOrNull()
+    fun lastRefresh(): Date? = runCatching { accountService.getCurrentAccount().updateAt }.getOrNull()
 }
 
 data class TroubleshootingUiState(

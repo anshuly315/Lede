@@ -47,6 +47,12 @@ import me.ash.reader.brief.ui.adaptive.LedeWidth
 import me.ash.reader.brief.ui.adaptive.ledeWideCap
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
 
 /*
  * Lede (owner, 12 Dec): the card look of Refresh & accounts and Backup & move. A section is a heading
@@ -92,13 +98,13 @@ fun LedeCardColumn(modifier: Modifier = Modifier, content: @Composable () -> Uni
             border = BorderStroke(1.dp, c.outlineVariant),
             modifier = modifier.ledeWideCap(LedeWidth.Form).fillMaxWidth().padding(horizontal = 16.dp),
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalGroupedRow provides true) {
-                androidx.compose.ui.layout.Layout(
+            CompositionLocalProvider(LocalGroupedRow provides true) {
+                Layout(
                     content = content,
                     modifier = Modifier.drawWithContent {
                         drawContent()
                         val inset = 76.dp.toPx() // under the words, not the icon
-                        tops.forEach { y -> drawLine(line, androidx.compose.ui.geometry.Offset(inset, y.toFloat()), androidx.compose.ui.geometry.Offset(size.width, y.toFloat()), 1.dp.toPx()) }
+                        tops.forEach { y -> drawLine(line, Offset(inset, y.toFloat()), Offset(size.width, y.toFloat()), 1.dp.toPx()) }
                     },
                 ) { measurables, constraints ->
                     val ps = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
@@ -227,15 +233,15 @@ fun LedeCardButton(icon: ImageVector, description: String, onClick: () -> Unit, 
     // Lede (owner, 21 Dec, note 19, board 1 B): every row had an icon on both sides; now the row's icon stays on the
     // left and the button says what it does. [icon] is kept so callers need not change.
     val label = description.removeSuffix(" now")
-    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
+    val pad = PaddingValues(horizontal = 16.dp)
     if (ActionCardLook.paper) {
-        androidx.compose.material3.OutlinedButton(
+        OutlinedButton(
             onClick = onClick, enabled = enabled, contentPadding = pad,
             shape = RoundedCornerShape(2.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
         ) { Text(label, maxLines = 1) }
     } else {
-        androidx.compose.material3.FilledTonalButton(onClick = onClick, enabled = enabled, contentPadding = pad, shape = ledeButtonShape()) {
+        FilledTonalButton(onClick = onClick, enabled = enabled, contentPadding = pad, shape = ledeButtonShape()) {
             Text(label, maxLines = 1)
         }
     }

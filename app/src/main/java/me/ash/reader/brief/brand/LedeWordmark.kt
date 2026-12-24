@@ -33,6 +33,10 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ash.reader.BuildConfig
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.runtime.LaunchedEffect
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /** Lede's brand colours, from the wordmark (wordmark-light.svg / wordmark-dark.svg). */
 val LedeOrange = Color(0xFFF25200)
@@ -125,7 +129,7 @@ fun LedeWordmark(
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     // Lede (owner, 12 Dec): in E-ink the whole mark is ink: letters and both waves, no colour and no swish.
     // The letters keep their size: the mark is drawn without the swish's band, a little shorter.
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val ink = if (paper) MaterialTheme.colorScheme.onSurface else if (dark) Color.White else LedeNavy
     val waves = if (paper) ink else null
     val drawSwish = swish && !paper
@@ -176,13 +180,13 @@ private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pu
         initialValue = 0f,
         targetValue = 3f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.LinearEasing),
+            androidx.compose.animation.core.tween(1200, easing = LinearEasing),
         ),
         label = "phase",
     )
-    val glow = remember { androidx.compose.animation.core.Animatable(0f) }
+    val glow = remember { Animatable(0f) }
     var wasSyncing by remember { androidx.compose.runtime.mutableStateOf(syncing) }
-    androidx.compose.runtime.LaunchedEffect(syncing) {
+    LaunchedEffect(syncing) {
         if (wasSyncing && !syncing && !failed) {
             // The one flash when a sync is done.
             glow.snapTo(1f)
@@ -192,7 +196,7 @@ private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pu
     }
     // A failed sync greys the waves for a few seconds, then the logo is back to normal.
     var showFailed by remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(syncing, failed) {
+    LaunchedEffect(syncing, failed) {
         if (!syncing && failed) {
             showFailed = true
             kotlinx.coroutines.delay(3000)

@@ -7,6 +7,8 @@ import com.rometools.rome.feed.synd.SyndFeed
 import com.rometools.rome.feed.synd.SyndFeedImpl
 import org.json.JSONObject
 import java.util.Date
+import android.text.TextUtils
+import java.time.OffsetDateTime
 
 /**
  * Lede (owner, 8 Dec): JSON Feed (jsonfeed.org, versions 1 and 1.1), which some blogs publish instead of
@@ -32,7 +34,7 @@ object JsonFeed {
             entries = List(items?.length() ?: 0) { i ->
                 val it = items!!.getJSONObject(i)
                 val url = it.optString("url").ifBlank { it.optString("external_url") }.ifBlank { it.optString("id") }
-                val html = it.optString("content_html").ifBlank { it.optString("content_text").split("\n\n").filter { p -> p.isNotBlank() }.joinToString("") { p -> "<p>" + android.text.TextUtils.htmlEncode(p) + "</p>" } }
+                val html = it.optString("content_html").ifBlank { it.optString("content_text").split("\n\n").filter { p -> p.isNotBlank() }.joinToString("") { p -> "<p>" + TextUtils.htmlEncode(p) + "</p>" } }
                 val picture = it.optString("image").ifBlank { it.optString("banner_image") }
                 SyndEntryImpl().apply {
                     title = it.optString("title").ifBlank { it.optString("summary").ifBlank { it.optString("content_text") }.take(120).ifBlank { "(no title)" } }
@@ -58,5 +60,5 @@ object JsonFeed {
     }
 
     private fun date(s: String): Date? =
-        if (s.isBlank()) null else runCatching { Date.from(java.time.OffsetDateTime.parse(s).toInstant()) }.getOrNull()
+        if (s.isBlank()) null else runCatching { Date.from(OffsetDateTime.parse(s).toInstant()) }.getOrNull()
 }

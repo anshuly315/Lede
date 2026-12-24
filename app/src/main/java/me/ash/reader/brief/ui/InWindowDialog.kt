@@ -50,6 +50,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /*
  * The app's dialogs, and a host for things drawn over the whole app window (ScreenOverlay).
@@ -124,7 +131,7 @@ fun InWindowAlertDialog(
     // the cursor (a normal dialog window moves, and the handle was left behind). Drawn in the
     // app's window instead (the host, as before), the keyboard's slide re-laid out the page
     // behind the dialog on every frame, and it showed under bottom sheets.
-    androidx.compose.ui.window.Dialog(
+    Dialog(
         onDismissRequest = onDismissRequest,
         properties =
             DialogProperties(
@@ -137,9 +144,9 @@ fun InWindowAlertDialog(
             ),
     ) {
         // The scaffold draws its own scrim; no second dimming from the window.
-        val view = androidx.compose.ui.platform.LocalView.current
+        val view = LocalView.current
         SideEffect {
-            (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f)
+            (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
         }
         DialogScaffold(
             onDismissRequest = onDismissRequest,
@@ -230,10 +237,10 @@ private fun DialogScaffold(
                         // Lede (owner, 12 Dec, ideas board 7c): with an icon and a title, both sit on one line: the
                         // icon in a small tile, the title beside it. A dialog with only one of them is drawn as before.
                         if (icon != null && title != null) {
-                            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+                            val paper = BriefStyle.paper
                             val scheme = MaterialTheme.colorScheme
-                            val tileShape = androidx.compose.foundation.shape.RoundedCornerShape(if (paper) 4.dp else 12.dp)
-                            androidx.compose.foundation.layout.Row(
+                            val tileShape = RoundedCornerShape(if (paper) 4.dp else 12.dp)
+                            Row(
                                 modifier = Modifier.padding(bottom = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -252,7 +259,7 @@ private fun DialogScaffold(
                                         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { icon() }
                                     }
                                 }
-                                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+                                Spacer(Modifier.width(14.dp))
                                 CompositionLocalProvider(
                                     LocalContentColor provides AlertDialogDefaults.titleContentColor
                                 ) {

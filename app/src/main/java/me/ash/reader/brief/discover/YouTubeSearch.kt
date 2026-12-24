@@ -27,6 +27,15 @@ import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
+import android.util.Base64
+import android.util.Log
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.URLDecoder
+import java.net.URLEncoder
+import org.json.JSONArray
+import org.json.JSONObject
+import org.schabi.newpipe.extractor.Extractor
 
 /**
  * Lede (19 Dec, Add Feed discovery step 3): YouTube search and channel reading through
@@ -60,7 +69,7 @@ object YouTubeSearch {
     private fun searchCountry(): String = countryOverride ?: Locale.getDefault().country.ifBlank { "US" }
 
     /** Lede (19 Dec, step 7): search as a speaker of [language] (YouTube ranks that language first; it has no strict filter). */
-    private fun localise(extractor: org.schabi.newpipe.extractor.Extractor, language: String?) {
+    private fun localise(extractor: Extractor, language: String?) {
         if (language.isNullOrBlank()) return
         val country = searchCountry()
         extractor.forceLocalization(Localization(language, country))
@@ -114,17 +123,17 @@ object YouTubeSearch {
      * in the chosen language).
      */
     private fun filterParams(type: Int, within: When, length: Length, newest: Boolean, live: Boolean): String {
-        val f = java.io.ByteArrayOutputStream()
+        val f = ByteArrayOutputStream()
         val date = when (within) { When.Today -> 2; When.Week -> 3; When.Month -> 4; When.Year -> 5; else -> 0 }
         if (date > 0) { f.write(0x08); f.write(date) }
         f.write(0x10); f.write(type)
         val dur = when (length) { Length.Short -> 1; Length.Long -> 2; Length.Medium -> 3; else -> 0 }
         if (dur > 0) { f.write(0x18); f.write(dur) }
         if (live) { f.write(0x40); f.write(1) }
-        val out = java.io.ByteArrayOutputStream()
+        val out = ByteArrayOutputStream()
         if (newest) { out.write(0x08); out.write(2) }
         out.write(0x12); out.write(f.size()); out.write(f.toByteArray())
-        return android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
     /**
@@ -133,24 +142,24 @@ object YouTubeSearch {
      * every video). No account or key.
      */
     fun webSearch(term: String, language: String?, type: Int = 1, within: When = When.Any, length: Length = Length.Any, newest: Boolean = false, live: Boolean = false): List<Short> {
-        val client = org.json.JSONObject()
+        val client = JSONObject()
             .put("clientName", "WEB").put("clientVersion", "2.20251201.01.00")
             .put("hl", language?.ifBlank { null } ?: Locale.getDefault().language.ifBlank { "en" }).put("gl", searchCountry())
-        val body = org.json.JSONObject().put("context", org.json.JSONObject().put("client", client)).put("query", term.trim()).put("params", filterParams(type, within, length, newest, live))
+        val body = JSONObject().put("context", JSONObject().put("client", client)).put("query", term.trim()).put("params", filterParams(type, within, length, newest, live))
         val request = okhttp3.Request.Builder()
             .url("https://www.youtube.com/youtubei/v1/search?prettyPrint=false")
             .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build()
-        val text = shortsClient.newCall(request).execute().use { r -> if (!r.isSuccessful) throw java.io.IOException("YouTube said ${r.code}"); r.body.string() }
-        val found = ArrayList<org.json.JSONObject>()
+        val text = shortsClient.newCall(request).execute().use { r -> if (!r.isSuccessful) throw IOException("YouTube said ${r.code}"); r.body.string() }
+        val found = ArrayList<JSONObject>()
         fun walk(o: Any?) {
             when (o) {
-                is org.json.JSONObject -> { o.optJSONObject("videoRenderer")?.let { found += it }; o.keys().forEach { k -> if (k != "videoRenderer") walk(o.opt(k)) } }
-                is org.json.JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
+                is JSONObject -> { o.optJSONObject("videoRenderer")?.let { found += it }; o.keys().forEach { k -> if (k != "videoRenderer") walk(o.opt(k)) } }
+                is JSONArray -> for (i in 0 until o.length()) walk(o.opt(i))
             }
         }
-        walk(org.json.JSONObject(text))
+        walk(JSONObject(text))
         return found.mapNotNull { v ->
             val id = v.optString("videoId").ifBlank { return@mapNotNull null }
             val url = v.optJSONObject("navigationEndpoint")?.optJSONObject("commandMetadata")?.optJSONObject("webCommandMetadata")?.optString("url").orEmpty()
@@ -260,7 +269,7 @@ object YouTubeSearch {
                     entry(s.title, feed, listOfNotNull(s.channel.takeIf { it.isNotBlank() }?.let { "By $it" }, s.length, s.views, s.ago, "Following adds the channel").joinToString(" · "), s.picture)
                 }
                 .distinctBy { it.url + it.title }.take(30)
-        }.onFailure { android.util.Log.w("Lede", "YouTube web search failed: ${it.message}") }.getOrDefault(emptyList())
+        }.onFailure { Log.w("Lede", "YouTube web search failed: ${it.message}") }.getOrDefault(emptyList())
         runCatching {
             init()
             val extractor = ServiceList.YouTube.getSearchExtractor(term.trim(), listOf(type.filter), "")
@@ -292,7 +301,7 @@ object YouTubeSearch {
                 .map { it.entry }
                 .distinctBy { it.url + it.title }
                 .take(30)
-        }.onFailure { android.util.Log.w("Lede", "YouTube search failed: ${it.message}") }.getOrDefault(emptyList())
+        }.onFailure { Log.w("Lede", "YouTube search failed: ${it.message}") }.getOrDefault(emptyList())
     }
 
     private fun resultOf(item: InfoItem, type: Type): Result? = when (item) {
@@ -362,7 +371,7 @@ object YouTubeSearch {
         private const val MARK = "#lede-search=yt"
 
         fun addressOf(query: String, days: Long = 0, shorts: ShortsMode = ShortsMode.Any, language: String? = null): String =
-            "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode(query.trim(), "UTF-8") + MARK + (if (days > 0) "&days=$days" else "") +
+            "https://www.youtube.com/results?search_query=" + URLEncoder.encode(query.trim(), "UTF-8") + MARK + (if (days > 0) "&days=$days" else "") +
                 (if (shorts != ShortsMode.Any) "&shorts=${shorts.key}" else "") + (language?.takeIf { it.isNotBlank() }?.let { "&hl=$it" } ?: "") // Lede (19 Dec, step 7)
 
         /** The Shorts setting and language kept in a saved search's address. */
@@ -372,7 +381,7 @@ object YouTubeSearch {
         override fun handles(url: String) = url.contains(MARK)
         override fun siteOf(url: String) = "https://www.youtube.com/"
 
-        private fun queryOf(url: String) = java.net.URLDecoder.decode(url.substringAfter("search_query=").substringBefore('#').substringBefore('&'), "UTF-8")
+        private fun queryOf(url: String) = URLDecoder.decode(url.substringAfter("search_query=").substringBefore('#').substringBefore('&'), "UTF-8")
 
         override suspend fun build(client: OkHttpClient, url: String): SyndFeed = withContext(Dispatchers.IO) {
             init()
@@ -450,7 +459,7 @@ object YouTubeSearch {
         override fun handles(url: String) = FEED.containsMatchIn(url)
         override fun siteOf(url: String) = FEED.find(url)?.groupValues?.get(1)?.let { "https://www.youtube.com/channel/$it" }
         override suspend fun build(client: OkHttpClient, url: String): SyndFeed = withContext(Dispatchers.IO) {
-            channelVideos(FEED.find(url)?.groupValues?.get(1) ?: throw java.io.IOException("Not a YouTube channel feed"))
+            channelVideos(FEED.find(url)?.groupValues?.get(1) ?: throw IOException("Not a YouTube channel feed"))
         }
     }
 }

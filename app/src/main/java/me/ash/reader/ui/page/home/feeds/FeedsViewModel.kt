@@ -37,6 +37,7 @@ import me.ash.reader.infrastructure.di.DefaultDispatcher
 import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import javax.inject.Inject
+import me.ash.reader.domain.data.ArticlePagingListUseCase
 
 private const val TAG = "FeedsViewModel"
 
@@ -57,7 +58,7 @@ class FeedsViewModel @Inject constructor(
     private val diffMapHolder: DiffMapHolder,
     private val filterStateUseCase: FilterStateUseCase,
     private val groupWithFeedsListUseCase: GroupWithFeedsListUseCase,
-    private val articlePagingListUseCase: me.ash.reader.domain.data.ArticlePagingListUseCase, // Brief You
+    private val articlePagingListUseCase: ArticlePagingListUseCase, // Brief You
 ) : ViewModel() {
 
     private val _feedsUiState =

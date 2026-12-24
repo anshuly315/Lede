@@ -43,6 +43,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.ui.LedeHaptics
 import kotlin.math.roundToInt
+import me.ash.reader.brief.ui.LedeDuration
 
 /**
  * Lede (9 Dec, #34, after nanihadesuka's LazyColumnScrollbar, MIT): a scroll thumb on the right
@@ -88,8 +89,8 @@ fun DateScroller(
         // The bubble, to the left of the thumb.
         AnimatedVisibility(
             visible = dragging && day != null,
-            enter = fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) + scaleIn(initialScale = 0.8f),
-            exit = fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) + scaleOut(targetScale = 0.8f),
+            enter = fadeIn(tween(LedeDuration.Quick)) + scaleIn(initialScale = 0.8f),
+            exit = fadeOut(tween(LedeDuration.Quick)) + scaleOut(targetScale = 0.8f),
             modifier = Modifier.align(Alignment.TopEnd).offset { IntOffset(-36.dp.roundToPx(), y + 6.dp.roundToPx()) },
         ) {
             Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.primary, shadowElevation = 4.dp) {

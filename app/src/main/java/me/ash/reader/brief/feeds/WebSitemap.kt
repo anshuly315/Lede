@@ -12,6 +12,13 @@ import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
+import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.util.Locale
+import java.util.zip.GZIPInputStream
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (19 Dec, discovery step 8): a site's sitemap as a feed. Many news sites list their stories for
@@ -23,7 +30,7 @@ import org.jsoup.parser.Parser
  */
 object WebSitemap {
     const val HINT = "@sitemap"
-    private const val AGENT = me.ash.reader.brief.net.LedeHttp.BROWSER
+    private const val AGENT = LedeHttp.BROWSER
 
     /** One answer from a site: its code and text (text empty when it refused). */
     private fun read(url: String, limit: Int = 6_000_000): Pair<Int, String> {
@@ -34,13 +41,13 @@ object WebSitemap {
         return try {
             val code = conn.responseCode
             if (code !in 200..299) code to "" else code to conn.inputStream.use { input ->
-                val out = java.io.ByteArrayOutputStream()
+                val out = ByteArrayOutputStream()
                 val buf = ByteArray(16_384)
                 while (out.size() < limit) { val n = input.read(buf); if (n < 0) break; out.write(buf, 0, n) }
                 // A .gz sitemap: unpacked here.
                 val bytes = out.toByteArray()
                 if (bytes.size > 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte())
-                    java.util.zip.GZIPInputStream(bytes.inputStream()).bufferedReader().use { it.readText() }
+                    GZIPInputStream(bytes.inputStream()).bufferedReader().use { it.readText() }
                 else String(bytes, Charsets.UTF_8)
             }
         } finally { conn.disconnect() }
@@ -51,9 +58,9 @@ object WebSitemap {
     private fun child(e: Element, tag: String): String? = e.getElementsByTag(tag).firstOrNull()?.text()?.trim()?.ifBlank { null }
 
     private fun date(s: String?): Date? = s?.let {
-        runCatching { Date.from(java.time.OffsetDateTime.parse(it).toInstant()) }.getOrNull()
-            ?: runCatching { Date.from(java.time.Instant.parse(it)) }.getOrNull()
-            ?: runCatching { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).parse(it.take(10)) }.getOrNull()
+        runCatching { Date.from(OffsetDateTime.parse(it).toInstant()) }.getOrNull()
+            ?: runCatching { Date.from(Instant.parse(it)) }.getOrNull()
+            ?: runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(it.take(10)) }.getOrNull()
     }
 
     /** "kerala-local-body-results-2026" → "Kerala local body results 2026". */

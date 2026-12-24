@@ -31,6 +31,7 @@ import me.ash.reader.brief.feeds.rememberFeedAccent
 import me.ash.reader.brief.ui.style.BriefLook
 import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.base.RYAsyncImage
+import me.ash.reader.brief.ui.adaptive.FilledColumns
 
 /*
  * Lede (9 Dec): the pinboard's uneven feel for the other layouts (Advanced settings → Motion):
@@ -59,7 +60,7 @@ private fun lines(text: String, perLine: Int, max: Int) = if (text.isBlank()) 0 
 fun UnevenColumns(look: Look, tiles: List<Pair<Float, @Composable (Modifier) -> Unit>>) {
     // Lede (round 8 review, 21 Dec): placed by their measured heights, split so the two columns end evenly (rough
     // heights left a hole above the next six).
-    me.ash.reader.brief.ui.adaptive.FilledColumns(
+    FilledColumns(
         tiles.map { it.second }, gap = 8.dp,
         modifier = Modifier.fillMaxWidth().padding(horizontal = look.sideMargin.dp).padding(bottom = look.gap.dp),
     )
@@ -81,8 +82,8 @@ fun UnevenCardTile(
     ) {
         if (picture != null && look.showImage) {
             Box(Modifier.fillMaxWidth().aspectRatio(ratio).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                me.ash.reader.brief.list.GentleBackdrop(picture) // Lede (round 8): no grey bands
-                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = me.ash.reader.brief.list.GentleCrop, backdrop = false) // Lede (owner, 21 Dec): no heavy crops
+                GentleBackdrop(picture) // Lede (round 8): no grey bands
+                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = GentleCrop, backdrop = false) // Lede (owner, 21 Dec): no heavy crops
                 if (isUnread) UnreadDot(Modifier.align(Alignment.TopEnd))
             }
         }

@@ -8,6 +8,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import me.ash.reader.brief.search.SettingsSearch
 
 /**
  * Lede (owner, 9 Dec): hold anywhere on a card (its buttons included) to show or hide its hidden
@@ -16,13 +25,13 @@ import androidx.compose.ui.unit.dp
  * is pressed.
  */
 fun Modifier.holdToReveal(
-    interaction: androidx.compose.foundation.interaction.MutableInteractionSource? = null, // Lede (9 Dec): drives a hold hint's filling ring
+    interaction: MutableInteractionSource? = null, // Lede (9 Dec): drives a hold hint's filling ring
     onHold: () -> Unit,
 ): Modifier =
     this.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val press = androidx.compose.foundation.interaction.PressInteraction.Press(down.position)
+            val press = PressInteraction.Press(down.position)
             interaction?.tryEmit(press)
             val ended = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                 while (true) {
@@ -32,7 +41,7 @@ fun Modifier.holdToReveal(
                     if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
                 }
             }
-            interaction?.tryEmit(androidx.compose.foundation.interaction.PressInteraction.Release(press))
+            interaction?.tryEmit(PressInteraction.Release(press))
             if (ended == null) {
                 LedeHaptics.reveal()
                 onHold()
@@ -49,11 +58,11 @@ fun Modifier.holdToReveal(
  * Lede (owner, 9 Dec): whether a row's held options are open. Kept across scrolling, and opened by
  * itself when the settings search lands on one of [keys] (the titles inside).
  */
-@androidx.compose.runtime.Composable
-fun rememberHoldOpen(keys: List<String>): androidx.compose.runtime.MutableState<Boolean> {
+@Composable
+fun rememberHoldOpen(keys: List<String>): MutableState<Boolean> {
     val open = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    val searched = me.ash.reader.brief.search.SettingsSearch.target
-    androidx.compose.runtime.LaunchedEffect(searched) { if (searched != null && searched in keys) open.value = true }
+    val searched = SettingsSearch.target
+    LaunchedEffect(searched) { if (searched != null && searched in keys) open.value = true }
     return open
 }
 
@@ -61,15 +70,15 @@ fun rememberHoldOpen(keys: List<String>): androidx.compose.runtime.MutableState<
  * Lede (owner, 9 Dec): the options a held row unfolds, in place under it: a slim heading and the rows
  * in a joined card, sliding open.
  */
-@androidx.compose.runtime.Composable
-fun HoldOptions(open: Boolean, title: String = "More options", grouped: Boolean = true, content: @androidx.compose.runtime.Composable () -> Unit) {
+@Composable
+fun HoldOptions(open: Boolean, title: String = "More options", grouped: Boolean = true, content: @Composable () -> Unit) {
     androidx.compose.animation.AnimatedVisibility(visible = open) {
-        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 8.dp, bottom = 4.dp)) {
-            androidx.compose.material3.Text(
+        Column(Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+            Text(
                 title,
-                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                modifier = androidx.compose.ui.Modifier.padding(start = 28.dp, bottom = 6.dp),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 28.dp, bottom = 6.dp),
             )
             // Lede (owner, 21 Dec, notes 14 and 15): content that brings its own headed groups is not wrapped in one more card.
             if (grouped) SettingGroup { content() } else content()

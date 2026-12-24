@@ -21,6 +21,8 @@ import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import me.ash.reader.brief.search.SettingsLazyColumn
+import me.ash.reader.brief.ui.SettingGroup
 
 @Composable
 fun AccountsPage(
@@ -44,7 +46,7 @@ fun AccountsPage(
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.accounts), desc = "")
                     Spacer(modifier = Modifier.height(16.dp))
@@ -54,7 +56,7 @@ fun AccountsPage(
                     )
                 }
                 item { // Brief You: the accounts as one joined card (was one item each)
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You
+                    SettingGroup { // Brief You
                     accounts.forEach {
                         SettingItem(
                             title = it.name,
@@ -75,7 +77,7 @@ fun AccountsPage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.more),
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.add_accounts),
                         desc = stringResource(R.string.add_accounts_desc),

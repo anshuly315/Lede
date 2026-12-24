@@ -3,6 +3,8 @@ package me.ash.reader.brief.readlater
 import android.content.Context
 import okhttp3.Request
 import me.ash.reader.brief.backup.ledePrefs
+import android.webkit.WebSettings
+import java.net.URI
 
 /**
  * Lede (owner, 21 Dec, after how Smart RSS reads pages): what Lede's page loader knows about sites.
@@ -22,10 +24,10 @@ object BrowserSites {
     fun init(context: Context) {
         if (app != null) return
         app = context.applicationContext
-        agent = runCatching { android.webkit.WebSettings.getDefaultUserAgent(context.applicationContext) }.getOrNull()
+        agent = runCatching { WebSettings.getDefaultUserAgent(context.applicationContext) }.getOrNull()
     }
 
-    private fun host(url: String): String? = runCatching { java.net.URI(url).host?.removePrefix("www.")?.lowercase() }.getOrNull()
+    private fun host(url: String): String? = runCatching { URI(url).host?.removePrefix("www.")?.lowercase() }.getOrNull()
     fun isReddit(url: String): Boolean = host(url)?.let { it == "reddit.com" || it.endsWith(".reddit.com") || it == "redd.it" } == true
 
     /** The request for a story's page, in the phone's own browser's name. */

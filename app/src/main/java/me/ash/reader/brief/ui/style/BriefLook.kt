@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import me.ash.reader.R
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.ui.adaptive.LedeWideList
 
 /** How an article looks in the list: text only, a small picture beside the text (Read You's), or a card. */
 enum class ListMode(val title: Int, val desc: Int) {
@@ -251,7 +252,7 @@ object BriefLook {
 
     /** The layout a list without its own uses: the pick, or Cards for a list alone on a wide screen (600 dp and up). */
     val effectiveMode: ListMode
-        get() = if (!modePicked && me.ash.reader.brief.ui.adaptive.LedeWideList.alone) ListMode.Cards else mode
+        get() = if (!modePicked && LedeWideList.alone) ListMode.Cards else mode
 
     fun setMode(context: Context, value: ListMode) {
         init(context); mode = value

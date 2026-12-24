@@ -11,6 +11,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede: what a swipe left or right, or a pull down (or up) on an article does. [Article] (next or
@@ -139,11 +143,11 @@ object LedeGestures {
     private var briefingStored by mutableStateOf(BriefingFromFeeds.Swipe)
     private var briefingPicked by mutableStateOf(false)
     val briefingFromFeeds: BriefingFromFeeds
-        get() = if (!briefingPicked && me.ash.reader.brief.ui.style.BriefStyle.paper) BriefingFromFeeds.Button else briefingStored
+        get() = if (!briefingPicked && BriefStyle.paper) BriefingFromFeeds.Button else briefingStored
     private var forYouStored by mutableStateOf(ForYouFromFeeds.Swipe)
     private var forYouPicked by mutableStateOf(false)
     val forYouFromFeeds: ForYouFromFeeds
-        get() = if (!forYouPicked && me.ash.reader.brief.ui.style.BriefStyle.paper) ForYouFromFeeds.Button else forYouStored
+        get() = if (!forYouPicked && BriefStyle.paper) ForYouFromFeeds.Button else forYouStored
     /** Lede (Hidden settings): no Briefing at all from Feeds (no swipe, no pill, no top-bar icon). */
     var hideBriefing by mutableStateOf(false)
         private set
@@ -211,7 +215,7 @@ object LedeGestures {
  */
 fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
     this.then(androidx.compose.ui.Modifier.pointerInput(Unit) {
-        val pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial
+        val pass = PointerEventPass.Initial
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = pass)
             LedeGestures.flickBlocked = false
@@ -222,9 +226,9 @@ fun androidx.compose.ui.Modifier.articleFlick(): androidx.compose.ui.Modifier =
             // touch positions arrive in a frame that slides along with the finger. Adding the page's own
             // offset back gives where the finger really is on the screen; without it the page moved at
             // half the finger's speed and a long swipe measured as a short one (and didn't turn).
-            fun onScreen(p: androidx.compose.ui.geometry.Offset) = androidx.compose.ui.geometry.Offset(p.x + LedeGestures.pageX, p.y)
+            fun onScreen(p: Offset) = Offset(p.x + LedeGestures.pageX, p.y)
             val start = onScreen(down.position)
-            val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+            val tracker = VelocityTracker()
             tracker.addPosition(down.uptimeMillis, start)
             var end = start
             var fingers = 1

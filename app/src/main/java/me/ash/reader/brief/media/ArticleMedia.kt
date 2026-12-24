@@ -14,6 +14,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import androidx.room.AutoMigration
+import kotlinx.coroutines.Job
+import me.ash.reader.brief.data.BriefArticleDao
 
 /**
  * What an article carries besides its text: a podcast episode or a video (the feed item's
@@ -125,7 +128,7 @@ interface ArticleMediaDao {
     entities = [ArticleExtras::class, PlaybackPosition::class, ArchivedMiss::class],
     version = 2,
     exportSchema = true,
-    autoMigrations = [androidx.room.AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class ArticleMediaDatabase : RoomDatabase() {
     abstract fun dao(): ArticleMediaDao
@@ -136,10 +139,10 @@ object ArticleMedia {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var db: ArticleMediaDatabase? = null
 
-    @Volatile internal var articles: me.ash.reader.brief.data.BriefArticleDao? = null
+    @Volatile internal var articles: BriefArticleDao? = null
         private set
 
-    fun start(context: Context, articles: me.ash.reader.brief.data.BriefArticleDao) {
+    fun start(context: Context, articles: BriefArticleDao) {
         this.articles = articles
         if (db != null) return
         db = Room.databaseBuilder(context.applicationContext, ArticleMediaDatabase::class.java, "brief_media")
@@ -169,7 +172,7 @@ object ArticleMedia {
     }
 
     private val pending = LinkedHashMap<String, Pair<ArticleExtras, Int>>()
-    private var flushJob: kotlinx.coroutines.Job? = null
+    private var flushJob: Job? = null
 
     /** Saves what became articles a few seconds after feed reading goes quiet (tries three times). */
     private fun flushLater() {

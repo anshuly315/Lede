@@ -47,6 +47,32 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import android.os.Build
+import android.os.SystemClock
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeBrand
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.PagerTicks
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
 
 /*
  * Brief You: a small picture of the app in the colours you have chosen. It is drawn from the live
@@ -65,7 +91,7 @@ fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle
     val classicFlat = classic && !compact // Lede: Classic's bar is a plain full-width bar
     // Lede (owner, 7 Dec): with glass on, the bar becomes real glass over bright tiles (as on the Glass
     // page), fading and settling in when glass is switched on.
-    val glassIn by androidx.compose.animation.core.animateFloatAsState(if (glassOn) 1f else 0f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Emphasized), label = "glassIn")
+    val glassIn by androidx.compose.animation.core.animateFloatAsState(if (glassOn) 1f else 0f, androidx.compose.animation.core.tween(LedeDuration.Emphasized), label = "glassIn")
     val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val barShape = if (classicFlat) RoundedCornerShape(0.dp) else if (classic) RoundedCornerShape((BriefLook.classicBarCorner() * 12f / 32f).dp) else if (compact) CircleShape else RoundedCornerShape(12.dp)
     Box(modifier = modifier.fillMaxSize()) {
@@ -174,12 +200,12 @@ fun StylePreview(modifier: Modifier = Modifier, design: DesignStyle = BriefStyle
             if (glassOn) {
                 // An approximation of the glass (the real glass needs a real page behind it): the frost
                 // and the theme tint are drawn over the stripes. Blur and refraction show on the real screens.
-                val g = me.ash.reader.brief.ui.glass.BriefGlass
+                val g = BriefGlass
                 val veil = (if (dark) Color.Black else Color.White).copy(alpha = (g.frostPct() / 100f * 1.6f).coerceIn(0f, 0.9f))
                 Box(
                     (if (compact) Modifier else Modifier.fillMaxSize())
                         .graphicsLayer { val k = 0.9f + 0.1f * glassIn; scaleX = k; scaleY = k }
-                        .then(if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, barShape) else Modifier.clip(barShape).background(veil).background(c.primaryContainer.copy(alpha = (g.tintPct() / 100f).coerceIn(0f, 0.9f))))
+                        .then(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, barShape) else Modifier.clip(barShape).background(veil).background(c.primaryContainer.copy(alpha = (g.tintPct() / 100f).coerceIn(0f, 0.9f))))
                 ) { barContent() }
             } else {
                 Box((if (compact) Modifier else Modifier.fillMaxSize()).clip(barShape).background(c.secondaryContainer)) { barContent() }
@@ -201,7 +227,7 @@ private fun ThreeScreens(design: DesignStyle, paper: Boolean, modifier: Modifier
         listOf("Feeds", "List", "Story").forEachIndexed { i, label ->
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 MiniScreen(i, design, paper, Modifier.weight(1f).fillMaxWidth())
-                androidx.compose.material3.Text(
+                Text(
                     label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, modifier = Modifier.padding(top = 4.dp),
                 )
@@ -334,10 +360,10 @@ private fun MiniScreen(kind: Int, design: DesignStyle, paper: Boolean, modifier:
                     }
                 }
             }
-            val g = me.ash.reader.brief.ui.glass.BriefGlass
+            val g = BriefGlass
             if (classic) {
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .then(if (glassOn && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, RoundedCornerShape(0.dp)) else Modifier.background(c.surface))) {
+                    .then(if (glassOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, RoundedCornerShape(0.dp)) else Modifier.background(c.surface))) {
                     Box(Modifier.fillMaxWidth().height(if (paper) 1.dp else 0.7.dp).background(ink))
                     Spacer(Modifier.height(2.dp))
                     tabs()
@@ -345,7 +371,7 @@ private fun MiniScreen(kind: Int, design: DesignStyle, paper: Boolean, modifier:
             } else {
                 val pill = CircleShape
                 Box(Modifier.align(Alignment.BottomCenter).padding(horizontal = 5.dp, vertical = 5.dp).fillMaxWidth()
-                    .then(if (glassOn && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, pill)
+                    .then(if (glassOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, pill)
                         else Modifier.clip(pill).background(if (glassOn) c.surface.copy(alpha = (1f - g.frostPct() / 100f).coerceIn(0.3f, 1f)) else c.surfaceContainerHighest))
                 ) { tabs() }
             }
@@ -368,16 +394,16 @@ private fun Chip(color: Color, classic: Boolean = false) =
  * (owner, 13 Dec): only the chip turned "Use …" applies a design. Each page draws its own design.
  */
 @Composable
-fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, holdSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, holdSource: MutableInteractionSource? = null) {
+    val context = LocalContext.current
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     BriefStyle.init(context)
     // Lede: three pages: Classic, Expressive and E-ink (null). E-ink keeps Classic's flat shapes underneath.
     val designs = listOf<DesignStyle?>(DesignStyle.Classic, DesignStyle.Expressive, null)
     fun currentIndex() = if (BriefStyle.paper) 2 else designs.indexOf(BriefStyle.design)
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = currentIndex()) { designs.size }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    me.ash.reader.brief.ui.PagerTicks(pager) // Lede (9 Dec): a tick as each design comes in
+    PagerTicks(pager) // Lede (9 Dec): a tick as each design comes in
     // Lede (owner, 13 Dec): swiping the preview and tapping a chip only preview. A design (and the fonts
     // it brings) is applied only by the previewed style's chip once it reads "Use …".
     fun apply(page: Int) {
@@ -392,7 +418,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
         codeTurn = true
         try { pager.animateScrollToPage(i) } finally { codeTurn = false }
     }
-    androidx.compose.runtime.LaunchedEffect(BriefStyle.design, BriefStyle.paper) {
+    LaunchedEffect(BriefStyle.design, BriefStyle.paper) {
         val i = currentIndex()
         if (pager.currentPage != i && !pager.isScrollInProgress) turnTo(i)
     }
@@ -401,17 +427,17 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
     if (slim) { DesignSlimStrip(); return }
     run {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        androidx.compose.foundation.pager.HorizontalPager(
+        HorizontalPager(
             state = pager,
             pageSpacing = 12.dp,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
+            contentPadding = PaddingValues(horizontal = 24.dp),
             modifier = Modifier.fillMaxWidth().height(250.dp), // Lede (13 Dec): three small screens need a little more height
         ) { page ->
             val d = designs[page]
             if (d == null) {
                 // Lede: E-ink drawn in its own paper colours, with Classic's flat shapes.
                 val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
-                MaterialTheme(colorScheme = me.ash.reader.brief.ui.einkScheme(dark, me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value)) {
+                MaterialTheme(colorScheme = me.ash.reader.brief.ui.einkScheme(dark, LocalAmoledDarkTheme.current.value)) {
                     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface)
                         .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), RoundedCornerShape(24.dp))) {
                         ThreeScreens(DesignStyle.Classic, paper = true, modifier = Modifier.padding(14.dp))
@@ -433,22 +459,22 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
         val showUse = !pager.isScrollInProgress && !codeTurn && previewed != currentIndex()
         val useIndex = if (showUse) previewed else -1
         var armedAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-        androidx.compose.runtime.LaunchedEffect(useIndex) { armedAt = android.os.SystemClock.uptimeMillis() }
+        LaunchedEffect(useIndex) { armedAt = SystemClock.uptimeMillis() }
         val ink = BriefStyle.paper
         val dark = MaterialTheme.colorScheme.surface.red + MaterialTheme.colorScheme.surface.green + MaterialTheme.colorScheme.surface.blue < 1.5f
-        val paperScheme = me.ash.reader.brief.ui.einkScheme(dark, me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value)
+        val paperScheme = me.ash.reader.brief.ui.einkScheme(dark, LocalAmoledDarkTheme.current.value)
         val useLabel: (Int) -> String = { i -> localResources.getString(me.ash.reader.R.string.design_use, designName(designs[i])) }
         // Fit on one line without cutting a label: measure the row at each step and take the first that fits
         // (0: as before; 1: tighter gaps and plain-chip padding; 2: no check icon; 3: no dots on plain chips).
         // Lede (owner, 24 Dec): 2 dp above and below, so a chip's touch area reaches 48 dp (it was cut off at 46;
         // 1 dp measured 47 on the phone).
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-            val density = androidx.compose.ui.platform.LocalDensity.current
+            val density = LocalDensity.current
             val plainStyle = MaterialTheme.typography.labelLarge
-            val boldStyle = plainStyle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-            fun textDp(t: String, st: androidx.compose.ui.text.TextStyle) = with(density) { measurer.measure(t, st, maxLines = 1, softWrap = false).size.width.toDp() }
-            fun rowWidth(level: Int): androidx.compose.ui.unit.Dp {
+            val boldStyle = plainStyle.copy(fontWeight = FontWeight.SemiBold)
+            fun textDp(t: String, st: TextStyle) = with(density) { measurer.measure(t, st, maxLines = 1, softWrap = false).size.width.toDp() }
+            fun rowWidth(level: Int): Dp {
                 val gap = if (level >= 1) 4.dp else 8.dp
                 val plainPad = if (level >= 1) 8.dp else 12.dp
                 var w = if (holdSource != null) 32.dp + gap else 0.dp
@@ -466,7 +492,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
             // Lede (owner, 9 Dec): hold the design tiles for Motion; the small motion icon wears the hold ring.
             if (holdSource != null) Box(Modifier.size(32.dp).holdHint(true, holdSource), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Animation, contentDescription = "Hold for motion options", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.Animation, contentDescription = "Hold for motion options", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
             designs.forEachIndexed { i, d ->
                 val on = currentIndex() == i // Lede (13 Dec): the chip shows the design in use, not the page being previewed
@@ -474,10 +500,10 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                 val sizeAnim = if (ink) Modifier else Modifier.animateContentSize()
                 if (isUse) {
                     // The shape of the style it would switch to; in E-ink (in use) always ink on paper, square.
-                    val shape: androidx.compose.ui.graphics.Shape = when {
+                    val shape: Shape = when {
                         ink || d == null -> RoundedCornerShape(2.dp)
                         d == DesignStyle.Classic -> RoundedCornerShape(4.dp) // Classic's squarer button
-                        else -> me.ash.reader.brief.ui.Corner.Full
+                        else -> Corner.Full
                     }
                     val toInk = d == null && !ink
                     // Classic: a 2 dp brand-orange rule along the bottom. Owner (14 Dec): the chip follows the theme,
@@ -489,17 +515,17 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                     Row(
                         sizeAnim.clip(shape).background(fill, shape)
                             .then(if (toInk) Modifier.border(1.5.dp, paperScheme.onSurface, shape) else if (toClassic) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape) else Modifier)
-                            .then(if (toClassic) Modifier.drawBehind { val h = 2.dp.toPx(); drawRect(me.ash.reader.brief.ui.LedeBrand.Orange, topLeft = Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h)) } else Modifier)
-                            .clickable(role = androidx.compose.ui.semantics.Role.Button) {
-                                if (android.os.SystemClock.uptimeMillis() - armedAt >= 350L) apply(i)
+                            .then(if (toClassic) Modifier.drawBehind { val h = 2.dp.toPx(); drawRect(LedeBrand.Orange, topLeft = Offset(0f, size.height - h), size = Size(size.width, h)) } else Modifier)
+                            .clickable(role = Role.Button) {
+                                if (SystemClock.uptimeMillis() - armedAt >= 350L) apply(i)
                             }
                             .semantics { contentDescription = desc }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (level < 2) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Check, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
-                        androidx.compose.material3.Text(useLabel(i), maxLines = 1, softWrap = false, style = boldStyle, color = fg)
+                        if (level < 2) Icon(Icons.Outlined.Check, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                        Text(useLabel(i), maxLines = 1, softWrap = false, style = boldStyle, color = fg)
                     }
                 } else {
                     // Lede (owner, 17 Dec): in Classic the chips take Classic's button, as "Use Classic" draws it: 4 dp
@@ -507,24 +533,24 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                     val classicChips = BriefStyle.design == DesignStyle.Classic && !ink
                     val classicShape = RoundedCornerShape(4.dp)
                     Row(
-                        (if (!classicChips) sizeAnim.selectedLookClip(on, me.ash.reader.brief.ui.Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
+                        (if (!classicChips) sizeAnim.selectedLookClip(on, Corner.Pill) // Lede (owner, 9 Dec): the shared selected look (brief/ui/Selected.kt); 11 Dec: nearly square in E-ink
                         else if (on) sizeAnim.clip(classicShape).background(MaterialTheme.colorScheme.surfaceContainerHighest, classicShape)
                             .border(1.dp, MaterialTheme.colorScheme.outline, classicShape)
-                            .drawBehind { val h = 2.dp.toPx(); drawRect(me.ash.reader.brief.ui.LedeBrand.Orange, topLeft = Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h)) }
+                            .drawBehind { val h = 2.dp.toPx(); drawRect(LedeBrand.Orange, topLeft = Offset(0f, size.height - h), size = Size(size.width, h)) }
                         else sizeAnim.border(1.dp, MaterialTheme.colorScheme.outlineVariant, classicShape).clip(classicShape))
                             .clickable { if (pager.settledPage != i || pager.isScrollInProgress) scope.launch { turnTo(i) } }
                             .padding(horizontal = if (on) 12.dp else plainPad, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (on || level < 3) Box(Modifier.size(8.dp).clip(if (classicChips) RoundedCornerShape(1.dp) else CircleShape).background(if (on && classicChips) MaterialTheme.colorScheme.onSurface else if (on) me.ash.reader.brief.ui.SelectedLook.ring(true) else MaterialTheme.colorScheme.outline))
-                        androidx.compose.material3.Text(
+                        if (on || level < 3) Box(Modifier.size(8.dp).clip(if (classicChips) RoundedCornerShape(1.dp) else CircleShape).background(if (on && classicChips) MaterialTheme.colorScheme.onSurface else if (on) SelectedLook.ring(true) else MaterialTheme.colorScheme.outline))
+                        Text(
                             // Lede: short names, so three chips fit on one line
                             designName(d),
                             maxLines = 1,
                             softWrap = false,
-                            style = (if (on && classicChips) boldStyle else MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on))),
-                            color = if (classicChips) MaterialTheme.colorScheme.onSurface else me.ash.reader.brief.ui.SelectedLook.content(on),
+                            style = (if (on && classicChips) boldStyle else MaterialTheme.typography.labelLarge.copy(fontWeight = SelectedLook.weight(on))),
+                            color = if (classicChips) MaterialTheme.colorScheme.onSurface else SelectedLook.content(on),
                         )
                     }
                 }
@@ -533,12 +559,12 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
         } // BoxWithConstraints
         // The words under it describe the style on show: the one previewed, or else the one in use.
         val described = if (showUse) designs[previewed] else if (BriefStyle.paper) null else BriefStyle.design
-        androidx.compose.material3.Text(
+        Text(
             if (described == null) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look_desc) else androidx.compose.ui.res.stringResource(described.desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 32.dp, vertical = 6.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
         )
     }
     } // Lede: run
@@ -564,7 +590,7 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
     val paperCompact = BriefStyle.paper && compact
     val barShape = when {
         classicFlat -> RoundedCornerShape(0.dp)
-        paperCompact -> RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
+        paperCompact -> RoundedCornerShape(Corner.Card)
         classic -> RoundedCornerShape((BriefLook.classicBarCorner() * scale).dp)
         else -> CircleShape
     }
@@ -579,7 +605,7 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            androidx.compose.material3.Text(
+            Text(
                 if (BriefStyle.paper) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.eink_look) else androidx.compose.ui.res.stringResource(BriefStyle.design.title),
                 style = MaterialTheme.typography.labelLarge,
                 color = c.onSurface,
@@ -629,7 +655,7 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
                         horizontalArrangement = if (compact) Arrangement.spacedBy(10.dp) else Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (paperCompact) Box(Modifier.width(28.dp).height(14.dp).border(1.5.dp, c.onSurface, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner))) // E-ink's square ink ring
+                        if (paperCompact) Box(Modifier.width(28.dp).height(14.dp).border(1.5.dp, c.onSurface, RoundedCornerShape(Corner.Inner))) // E-ink's square ink ring
                         else Box(Modifier.width(28.dp).height(14.dp).clip(if (classic) RoundedCornerShape(4.dp) else CircleShape).background(c.primary))
                         repeat(3) { Box(Modifier.size(9.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.7f))) }
                     }
@@ -637,11 +663,11 @@ fun DesignSlimStrip(modifier: Modifier = Modifier) {
                 if (paperCompact) {
                     Box(Modifier.clip(barShape).background(c.surface).border(1.5.dp, c.onSurface, barShape)) { barContent() }
                 } else if (glassOn) {
-                    val g = me.ash.reader.brief.ui.glass.BriefGlass
+                    val g = BriefGlass
                     val veil = (if (dark) Color.Black else Color.White).copy(alpha = (g.frostPct() / 100f * 1.6f).coerceIn(0f, 0.9f))
                     Box(
                         (if (compact) Modifier else Modifier.fillMaxSize())
-                            .then(if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, barShape) else Modifier.clip(barShape).background(veil).background(c.primaryContainer.copy(alpha = (g.tintPct() / 100f).coerceIn(0f, 0.9f))))
+                            .then(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Modifier.glass(backdrop, barShape) else Modifier.clip(barShape).background(veil).background(c.primaryContainer.copy(alpha = (g.tintPct() / 100f).coerceIn(0f, 0.9f))))
                     ) { barContent() }
                 } else {
                     Box((if (compact) Modifier else Modifier.fillMaxSize()).clip(barShape).background(c.secondaryContainer)) { barContent() }

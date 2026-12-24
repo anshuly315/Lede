@@ -26,6 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import me.ash.reader.brief.app.LedeOverlay
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.player.VideoWindow
+import me.ash.reader.brief.ui.LedeGestures
 
 /*
  * Lede (adaptive UI, phase 3): the navigation rail on Expanded windows (840 dp and up), the owner's
@@ -42,18 +45,18 @@ val LedeRailInsets: WindowInsets
 @Composable
 fun ledeRailShown(onStartup: Boolean): Boolean =
     LocalLedeWindow.current.isExpanded && LedeAdaptivePrefs.rail && !onStartup &&
-        !me.ash.reader.brief.player.VideoWindow.fullscreen && !me.ash.reader.brief.player.VideoWindow.inPip
+        !VideoWindow.fullscreen && !VideoWindow.inPip
 
 /** The width the rail takes now (0 when it isn't shown), for things laid over the whole window. */
 @Composable
-fun ledeRailWidth(onStartup: Boolean): androidx.compose.ui.unit.Dp =
+fun ledeRailWidth(onStartup: Boolean): Dp =
     if (ledeDeskLayout(onStartup) != null) deskSidebarWidth() else // the tablet layouts' sidebar (owner, 9 Dec)
     if (ledeRailShown(onStartup)) LedeWidth.Rail + LedeRailInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
-    else androidx.compose.ui.unit.Dp(0f)
+    else Dp(0f)
 
 @Composable
 fun LedeRail(onFeeds: () -> Unit) {
-    val g = me.ash.reader.brief.ui.LedeGestures
+    val g = LedeGestures
     val open = LedeOverlay.page.takeIf { LedeOverlay.progress > 0.5f || LedeOverlay.isOpen }
     // The start inset (status bar or camera cut-out on a phone on its side) is added to the rail's
     // width, not taken out of it, so the labels keep their 88 dp and don't wrap.

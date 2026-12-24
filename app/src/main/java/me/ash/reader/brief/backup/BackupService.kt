@@ -45,6 +45,15 @@ import me.ash.reader.brief.readaloud.TextToSpeechManager // Brief You
 import me.ash.reader.ui.ext.PreferencesKey
 import me.ash.reader.ui.ext.fromDataStoreToJSONString
 import me.ash.reader.ui.ext.fromJSONStringToDataStore
+import dagger.Lazy
+import java.io.InputStream
+import me.ash.reader.brief.data.BriefArticleDao
+import me.ash.reader.brief.feeds.GroupColours
+import me.ash.reader.brief.feeds.GroupIcons
+import me.ash.reader.brief.filters.WatchedWords
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.domain.repository.GroupDao
+import org.jsoup.nodes.Entities
 
 @Serializable
 data class BackupManifest(val format: Int, val app: String, val createdAt: Long)
@@ -130,14 +139,14 @@ constructor(
     private val filters: BriefFilters,
     private val feedOrdering: FeedOrdering,
     private val articleDao: ArticleDao,
-    private val briefArticleDao: me.ash.reader.brief.data.BriefArticleDao,
+    private val briefArticleDao: BriefArticleDao,
     private val feedDao: FeedDao,
-    private val groupDao: me.ash.reader.domain.repository.GroupDao,
+    private val groupDao: GroupDao,
     private val accountService: AccountService,
     private val summarizer: GemmaSummarizer,
     private val workManager: WorkManager,
-    private val tts: dagger.Lazy<TextToSpeechManager>,
-    private val readLater: me.ash.reader.brief.readlater.ReadLater,
+    private val tts: Lazy<TextToSpeechManager>,
+    private val readLater: ReadLater,
     @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val json = Json {
@@ -185,7 +194,7 @@ constructor(
                 FiltersBackup(
                     mutedKeywords = filters.mutedKeywords.value,
                     hideDuplicates = filters.hideDuplicates.value,
-                    watchedWords = me.ash.reader.brief.filters.WatchedWords.words,
+                    watchedWords = WatchedWords.words,
                     log = log,
                     undone = undone,
                 )
@@ -251,11 +260,11 @@ constructor(
                 feedOrdering.export(accountId)?.let { zip.put(ORDER, json.encodeToString(it)) }
                 // Group icons, by group name (added later; older backups don't have them).
                 val groupIcons =
-                    me.ash.reader.brief.feeds.GroupIcons.export(context, groupDao.queryAll(accountId).map { it.id to it.name })
+                    GroupIcons.export(context, groupDao.queryAll(accountId).map { it.id to it.name })
                 if (groupIcons.isNotEmpty()) zip.put(GROUP_ICONS, json.encodeToString(groupIcons))
                 // Lede (13 Dec): folder colours, by group name (a part of its own: older builds skip it).
                 val groupColours =
-                    me.ash.reader.brief.feeds.GroupColours.export(context, groupDao.queryAll(accountId).map { it.id to it.name })
+                    GroupColours.export(context, groupDao.queryAll(accountId).map { it.id to it.name })
                 if (groupColours.isNotEmpty()) zip.put(GROUP_COLOURS, json.encodeToString(groupColours))
                 zip.put(PREFERENCES, portablePreferences())
                 zip.put(LedeSettingsBackup.ENTRY, LedeSettingsBackup.export(context)) // Lede
@@ -300,7 +309,7 @@ constructor(
                                 val f = json.decodeFromString<FiltersBackup>(String(data))
                                 f.mutedKeywords.forEach { filters.addKeyword(it) }
                                 filters.setHideDuplicates(f.hideDuplicates)
-                                f.watchedWords.forEach { me.ash.reader.brief.filters.WatchedWords.add(context, it) }
+                                f.watchedWords.forEach { WatchedWords.add(context, it) }
                                 filters.importState(f.log, f.undone)
                             }
                             Part.Subscriptions -> {
@@ -314,7 +323,7 @@ constructor(
                                     runCatching {
                                         val icons = json.decodeFromString<Map<String, String>>(String(it))
                                         val groups = groupDao.queryAll(accountService.getCurrentAccountId()).map { g -> g.id to g.name }
-                                        me.ash.reader.brief.feeds.GroupIcons.restore(context, groups, icons)
+                                        GroupIcons.restore(context, groups, icons)
                                     }
                                 }
                                 // Lede: folder colours, onto the groups with the same names (older backups have none).
@@ -322,7 +331,7 @@ constructor(
                                     runCatching {
                                         val colours = json.decodeFromString<Map<String, String>>(String(it))
                                         val groups = groupDao.queryAll(accountService.getCurrentAccountId()).map { g -> g.id to g.name }
-                                        me.ash.reader.brief.feeds.GroupColours.restore(context, groups, colours)
+                                        GroupColours.restore(context, groups, colours)
                                     }
                                 }
                             }
@@ -365,9 +374,9 @@ constructor(
         for (item in items) {
             val feed =
                 feeds.getOrPut(item.feedUrl) {
-                    if (item.feedUrl == me.ash.reader.brief.readlater.ReadLater.SAVED_FEED_URL) {
+                    if (item.feedUrl == ReadLater.SAVED_FEED_URL) {
                         if (readLater.canSave()) readLater.savedFeedFor(accountId) else null
-                    } else if (item.feedUrl == me.ash.reader.brief.readlater.ReadLater.FOR_YOU_URL) { // Lede: For you saves come back too
+                    } else if (item.feedUrl == ReadLater.FOR_YOU_URL) { // Lede: For you saves come back too
                         if (readLater.canSave()) readLater.savedFeedFor(accountId, forYou = true) else null
                     } else feedDao.queryByLink(accountId, item.feedUrl).firstOrNull()
                 } ?: continue
@@ -385,7 +394,7 @@ constructor(
                         rawDescription =
                             item.rawDescription.ifBlank {
                                 // Saved without its text (a very big backup): the summary stands in.
-                                "<p>" + org.jsoup.nodes.Entities.escape(item.shortDescription) + "</p>"
+                                "<p>" + Entities.escape(item.shortDescription) + "</p>"
                             },
                         shortDescription = item.shortDescription,
                         img = item.img,
@@ -549,7 +558,7 @@ constructor(
          * Reads a picked backup file, refusing anything over 64 MB (someone could pick a video
          * by mistake, which wouldn't fit in memory).
          */
-        fun readBackupFile(input: java.io.InputStream): ByteArray {
+        fun readBackupFile(input: InputStream): ByteArray {
             val out = ByteArrayOutputStream()
             val chunk = ByteArray(8192)
             while (true) {

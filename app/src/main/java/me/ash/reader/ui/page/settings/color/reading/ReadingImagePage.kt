@@ -43,6 +43,18 @@ import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
 import androidx.compose.material.icons.outlined.RoundedCorner
 import androidx.compose.material.icons.outlined.SpaceBar
+import androidx.compose.foundation.layout.Column
+import me.ash.reader.brief.reading.ReaderHero
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.NumberSheet
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LookSlider
+import me.ash.reader.brief.ui.style.MediaPreview
+import me.ash.reader.infrastructure.preference.LocalReadingVideoHorizontalPadding
+import me.ash.reader.infrastructure.preference.LocalReadingVideoMaximize
+import me.ash.reader.infrastructure.preference.LocalReadingVideoRoundedCorners
+import me.ash.reader.infrastructure.preference.SAME_AS_IMAGES
 
 @Composable
 fun ReadingImagePage(
@@ -74,15 +86,15 @@ fun ReadingImagePage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = "Pictures & videos", desc = "") // Lede (owner, 13 Dec): one page for both
                 }
 
                 // Lede: a live sample of an image in an article, pinned at the top (owner, 7 Dec)
                 stickyHeader {
-                    androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
-                        me.ash.reader.brief.ui.style.MediaPreview(roundedCorners, horizontalPadding, maximize.value, video = false)
+                    Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
+                        MediaPreview(roundedCorners, horizontalPadding, maximize.value, video = false)
                         Spacer(modifier = Modifier.height(16.dp)) // Brief You
                     }
                 }
@@ -94,9 +106,9 @@ fun ReadingImagePage(
                         text = "Pictures"
                     )
                     // Lede: sliders with their numbers, changing the sample above as they move
-                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
-                        me.ash.reader.brief.ui.style.LookSlider(
-                            icon = androidx.compose.material.icons.Icons.Outlined.RoundedCorner,
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        LookSlider(
+                            icon = Icons.Outlined.RoundedCorner,
                             label = stringResource(R.string.rounded_corners),
                             value = roundedCorners.toFloat(), range = 0f..48f, steps = 11,
                             onChange = {
@@ -105,8 +117,8 @@ fun ReadingImagePage(
                             },
                         )
                         Spacer(Modifier.height(2.dp))
-                        me.ash.reader.brief.ui.style.LookSlider(
-                            icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
+                        LookSlider(
+                            icon = Icons.Outlined.SpaceBar,
                             label = stringResource(R.string.horizontal_padding),
                             value = horizontalPadding.toFloat(), range = 0f..64f, steps = 15,
                             onChange = {
@@ -116,7 +128,7 @@ fun ReadingImagePage(
                         )
                     }
                     Spacer(Modifier.height(8.dp))
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.maximize) + " pictures", // Brief You: works in the web view too
                         onClick = {
@@ -130,24 +142,24 @@ fun ReadingImagePage(
                         }
                     }
                     // Lede (owner, 21 Dec): Classic only. Off: the article's top picture starts below the bar.
-                    if (me.ash.reader.brief.reading.editionLook() && !me.ash.reader.brief.ui.style.BriefStyle.paper) {
-                        me.ash.reader.brief.reading.ReaderHero.init(context)
-                        val behind = me.ash.reader.brief.reading.ReaderHero.behindBar
+                    if (me.ash.reader.brief.reading.editionLook() && !BriefStyle.paper) {
+                        ReaderHero.init(context)
+                        val behind = ReaderHero.behindBar
                         SettingItem(
                             title = "Picture behind the top bar",
                             desc = if (behind) "The article's top picture starts at the very top, with the buttons over it" else "The article's top picture starts below the top bar",
-                            onClick = { me.ash.reader.brief.reading.ReaderHero.setBehindBar(context, !behind) },
+                            onClick = { ReaderHero.setBehindBar(context, !behind) },
                         ) {
-                            RYSwitch(activated = behind) { me.ash.reader.brief.reading.ReaderHero.setBehindBar(context, !behind) }
+                            RYSwitch(activated = behind) { ReaderHero.setBehindBar(context, !behind) }
                         }
                         // Lede (owner, 21 Dec): the top picture inside the margins, rounded, instead of edge to edge.
-                        val edge = me.ash.reader.brief.reading.ReaderHero.edgeToEdge
+                        val edge = ReaderHero.edgeToEdge
                         SettingItem(
                             title = "Top picture edge to edge",
                             desc = if (edge) "The article's top picture runs the full width of the screen" else "The article's top picture sits inside the page's margins, with rounded corners",
-                            onClick = { me.ash.reader.brief.reading.ReaderHero.setEdgeToEdge(context, !edge) },
+                            onClick = { ReaderHero.setEdgeToEdge(context, !edge) },
                         ) {
-                            RYSwitch(activated = edge) { me.ash.reader.brief.reading.ReaderHero.setEdgeToEdge(context, !edge) }
+                            RYSwitch(activated = edge) { ReaderHero.setEdgeToEdge(context, !edge) }
                         }
                     }
                     } // Brief You
@@ -158,12 +170,12 @@ fun ReadingImagePage(
                     Spacer(Modifier.height(16.dp))
                     // Lede (13 Dec): a video sample here (not pinned at the top, where two samples left no room
                     // for the controls), shown only when videos look different from pictures
-                    val vCorners = me.ash.reader.infrastructure.preference.LocalReadingVideoRoundedCorners.current
-                    val vPadding = me.ash.reader.infrastructure.preference.LocalReadingVideoHorizontalPadding.current
-                    val vMax = me.ash.reader.infrastructure.preference.LocalReadingVideoMaximize.current
-                    val same = me.ash.reader.infrastructure.preference.SAME_AS_IMAGES
+                    val vCorners = LocalReadingVideoRoundedCorners.current
+                    val vPadding = LocalReadingVideoHorizontalPadding.current
+                    val vMax = LocalReadingVideoMaximize.current
+                    val same = SAME_AS_IMAGES
                     if (vCorners != same || vPadding != same || vMax != maximize.value) {
-                        me.ash.reader.brief.ui.style.MediaPreview(
+                        MediaPreview(
                             if (vCorners == same) roundedCorners else vCorners,
                             if (vPadding == same) horizontalPadding else vPadding,
                             vMax, video = true,
@@ -182,7 +194,7 @@ fun ReadingImagePage(
     )
 
     // Brief You: number settings are a slider sheet (NumberSheet)
-    if (roundedCornersDialogVisible) me.ash.reader.brief.ui.NumberSheet(
+    if (roundedCornersDialogVisible) NumberSheet(
         title = stringResource(R.string.rounded_corners),
         value = roundedCorners.toFloat(),
         range = 0f..48f,
@@ -196,7 +208,7 @@ fun ReadingImagePage(
         onDismiss = { roundedCornersDialogVisible = false },
     )
 
-    if (horizontalPaddingDialogVisible) me.ash.reader.brief.ui.NumberSheet( // Brief You
+    if (horizontalPaddingDialogVisible) NumberSheet( // Brief You
         title = stringResource(R.string.horizontal_padding),
         value = horizontalPadding.toFloat(),
         range = 0f..64f,

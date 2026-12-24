@@ -49,6 +49,23 @@ import androidx.core.content.edit
 import androidx.compose.ui.graphics.graphicsLayer
 import me.ash.reader.brief.motion.pictureLanding
 import me.ash.reader.brief.backup.ledePrefs
+import android.app.Activity
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.view.View
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.motion.PictureFlight
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.ui.component.base.RYAsyncImage
 
 /** Lede: YouTube videos from YouTube feeds — the card look in lists and YouTube's player in the app. */
 object LedeYouTube {
@@ -115,7 +132,7 @@ object LedeYouTube {
         "(function(){var f=document.querySelector('iframe');if(!f)return;" +
             "['unMute','playVideo'].forEach(function(c){f.contentWindow.postMessage(JSON.stringify({event:'command',func:c,args:[]}),'*')});})()"
 
-    private val tallSeen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    private val tallSeen = ConcurrentHashMap<String, Boolean>()
 
     /**
      * Lede (owner, 8 Dec): whether the video is an upright one (a Short). YouTube answers its
@@ -126,9 +143,9 @@ object LedeYouTube {
         val id = videoId(link) ?: return false
         if (link != null && link.contains("/shorts/", ignoreCase = true)) return true
         tallSeen[id]?.let { return it }
-        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        return kotlinx.coroutines.withContext(Dispatchers.IO) {
             runCatching {
-                val c = java.net.URL("https://www.youtube.com/shorts/$id").openConnection() as java.net.HttpURLConnection
+                val c = URL("https://www.youtube.com/shorts/$id").openConnection() as HttpURLConnection
                 c.instanceFollowRedirects = false
                 c.requestMethod = "HEAD"
                 c.connectTimeout = 6000; c.readTimeout = 6000
@@ -144,22 +161,22 @@ object LedeYouTube {
  * Lede (owner, 8 Dec): YouTube's full screen button. The player's own view is laid over the whole
  * screen; wide videos turn the phone sideways, upright ones stay upright. Back (or the button again) closes it.
  */
-private class FullScreenChrome(private val activity: android.app.Activity?, private val tall: () -> Boolean) : WebChromeClient() {
-    private var shown: android.view.View? = null
+private class FullScreenChrome(private val activity: Activity?, private val tall: () -> Boolean) : WebChromeClient() {
+    private var shown: View? = null
     private var callback: CustomViewCallback? = null
     private var before: Int? = null
 
-    override fun onShowCustomView(view: android.view.View, cb: CustomViewCallback) {
+    override fun onShowCustomView(view: View, cb: CustomViewCallback) {
         val a = activity ?: return cb.onCustomViewHidden()
         if (shown != null) { cb.onCustomViewHidden(); return }
         shown = view; callback = cb; before = a.requestedOrientation
         view.setBackgroundColor(android.graphics.Color.BLACK)
         (a.window.decorView as ViewGroup).addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         a.requestedOrientation =
-            if (tall()) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        androidx.core.view.WindowCompat.getInsetsController(a.window, view).apply {
-            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            if (tall()) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        WindowCompat.getInsetsController(a.window, view).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
     }
 
@@ -167,7 +184,7 @@ private class FullScreenChrome(private val activity: android.app.Activity?, priv
         val a = activity ?: return
         val v = shown ?: return
         (a.window.decorView as ViewGroup).removeView(v)
-        androidx.core.view.WindowCompat.getInsetsController(a.window, a.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        WindowCompat.getInsetsController(a.window, a.window.decorView).show(WindowInsetsCompat.Type.systemBars())
         before?.let { a.requestedOrientation = it }
         callback?.onCustomViewHidden()
         shown = null; callback = null
@@ -192,25 +209,25 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier, picture: Str
     val inApp = remember { LedeYouTube.player(context) }
     // Lede (owner, 8 Dec): upright videos (Shorts) get an upright frame, as tall as fits the screen, instead of a small picture in a wide one.
     val tall by androidx.compose.runtime.produceState(link?.contains("/shorts/", ignoreCase = true) == true, id) { value = LedeYouTube.isTall(link) }
-    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val activity = remember(context) {
         var c = context
-        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
-        c as? android.app.Activity
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        c as? Activity
     }
     val isTall = androidx.compose.runtime.rememberUpdatedState(tall)
     val chrome = remember(activity) { FullScreenChrome(activity) { isTall.value } }
-    androidx.activity.compose.BackHandler(enabled = playing) { if (chrome.isFull) chrome.onHideCustomView() else playing = false }
+    BackHandler(enabled = playing) { if (chrome.isFull) chrome.onHideCustomView() else playing = false }
     DisposableEffect(chrome) { onDispose { if (chrome.isFull) chrome.onHideCustomView() } }
 
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        val cardCornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { me.ash.reader.brief.ui.Corner.Card.toPx() }
+        val cardCornerPx = with(LocalDensity.current) { Corner.Card.toPx() }
         Box(
             (if (tall) Modifier.height(screenHeight * 0.72f).aspectRatio(9f / 16f, matchHeightConstraintsFirst = true) else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                 // Lede (round 10): a YouTube story's picture is where the list's picture lands as it opens, and flies back from on Back.
                 .then(if (playing) Modifier else Modifier.pictureLanding(cardCornerPx, poster)
-                    .graphicsLayer { alpha = if (me.ash.reader.brief.motion.PictureFlight.hidesLanding) 0f else 1f })
-                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)).background(Color.Black),
+                    .graphicsLayer { alpha = if (PictureFlight.hidesLanding) 0f else 1f })
+                .clip(RoundedCornerShape(Corner.Card)).background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
             if (playing) {
@@ -251,7 +268,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier, picture: Str
                     },
                 )
             } else {
-                me.ash.reader.ui.component.base.RYAsyncImage(
+                RYAsyncImage(
                     modifier = Modifier.fillMaxSize().clickable {
                         if (inApp) playing = true else link?.let { YouTubeCards.open(context, it) }
                     },

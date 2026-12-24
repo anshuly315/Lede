@@ -110,6 +110,43 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import me.ash.reader.brief.ui.openOrSay
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.ViewModel
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.InputStream
+import java.net.URI
+import java.util.Calendar
+import java.util.Date
+import java.util.TimeZone
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import me.ash.reader.brief.ai.GemmaSummarizer
+import me.ash.reader.brief.data.BriefArticleDao
+import me.ash.reader.brief.motion.FluidMorph
+import me.ash.reader.brief.net.LedeHttp
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.domain.service.RssService
+import me.ash.reader.infrastructure.rss.RssHelper
+import me.ash.reader.ui.component.base.RYAsyncImage
+import org.json.JSONArray
+import org.json.JSONObject
+import org.xmlpull.v1.XmlPullParser
 
 /**
  * Brief You: "For you", a Discover-like page. Google has no public Discover feed, so this is built
@@ -185,7 +222,7 @@ object ForYouFetcher {
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
                 readTimeout = 15_000
-                setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
+                setRequestProperty("User-Agent", LedeHttp.PAGE)
             }
             try {
                 conn.inputStream.use { parse(it, label) }
@@ -213,50 +250,50 @@ object ForYouFetcher {
             // 1. The article page carries a signature and timestamp for this story.
             val page = (URL("https://news.google.com/rss/articles/$id").openConnection() as HttpURLConnection).run {
                 connectTimeout = 10_000; readTimeout = 15_000
-                setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
+                setRequestProperty("User-Agent", LedeHttp.PAGE)
                 try { inputStream.bufferedReader().readText() } finally { disconnect() }
             }
             val sg = Regex("data-n-a-sg=\"([^\"]+)\"").find(page)?.groupValues?.get(1) ?: return@runCatching null
             val ts = Regex("data-n-a-ts=\"([^\"]+)\"").find(page)?.groupValues?.get(1) ?: return@runCatching null
             // 2. The same call Google's page makes to turn it into the publisher's address.
             val inner = "[\"garturlreq\",[[\"X\",\"X\",[\"X\",\"X\"],null,null,1,1,\"US:en\",null,1,null,null,null,null,null,0,1],\"X\",\"X\",1,[1,1,1],1,1,null,0,0,null,0],\"$id\",$ts,\"$sg\"]"
-            val outer = "[[[\"Fbv4je\"," + org.json.JSONObject.quote(inner) + ",null,\"generic\"]]]"
+            val outer = "[[[\"Fbv4je\"," + JSONObject.quote(inner) + ",null,\"generic\"]]]"
             val body = "f.req=" + URLEncoder.encode(outer, "UTF-8")
             val conn = (URL("https://news.google.com/_/DotsSplashUi/data/batchexecute").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 doOutput = true
                 connectTimeout = 10_000; readTimeout = 15_000
                 setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
-                setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
+                setRequestProperty("User-Agent", LedeHttp.PAGE)
             }
             val response = try {
                 conn.outputStream.use { it.write(body.toByteArray()) }
                 conn.inputStream.bufferedReader().readText()
             } finally { conn.disconnect() }
             // The reply is ")]}'" then a JSON array whose first row holds, as text, [..., "<address>", ...].
-            val json = org.json.JSONArray(response.substringAfter("\n\n"))
+            val json = JSONArray(response.substringAfter("\n\n"))
             val text = json.getJSONArray(0).getString(2)
-            org.json.JSONArray(text).getString(1).takeIf { it.startsWith("http") }
+            JSONArray(text).getString(1).takeIf { it.startsWith("http") }
         }.getOrNull()
     }
 
-    private fun parse(stream: java.io.InputStream, topic: String): List<ForYouItem> {
+    private fun parse(stream: InputStream, topic: String): List<ForYouItem> {
         val parser = Xml.newPullParser()
         parser.setInput(stream, null)
         val out = mutableListOf<ForYouItem>()
         var title = ""; var link = ""; var date = 0L; var source = ""
         var inItem = false
         var event = parser.eventType
-        while (event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+        while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
-                org.xmlpull.v1.XmlPullParser.START_TAG -> when (parser.name) {
+                XmlPullParser.START_TAG -> when (parser.name) {
                     "item" -> { inItem = true; title = ""; link = ""; date = 0L; source = "" }
                     "title" -> if (inItem) title = parser.nextText()
                     "link" -> if (inItem) link = parser.nextText()
                     "pubDate" -> if (inItem) date = runCatching { dateFormat.parse(parser.nextText())?.time }.getOrNull() ?: 0L
                     "source" -> if (inItem) source = parser.nextText()
                 }
-                org.xmlpull.v1.XmlPullParser.END_TAG -> if (parser.name == "item") {
+                XmlPullParser.END_TAG -> if (parser.name == "item") {
                     inItem = false
                     val clean = if (source.isNotBlank() && title.endsWith(" - $source")) title.removeSuffix(" - $source") else title
                     if (clean.isNotBlank() && link.isNotBlank()) out += ForYouItem(clean.trim(), link.trim(), source.trim(), date, topic)
@@ -278,13 +315,13 @@ object ForYouFetcher {
         private set
     @Volatile private var cachedDay: String? = null
 
-    private fun today(): String = java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(java.util.Date())
+    private fun today(): String = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
 
     /** The picture of the day, fetched once a day (and its image loaded), ready before Discover opens. */
-    suspend fun warmPicture(context: android.content.Context) {
+    suspend fun warmPicture(context: Context) {
         val pic = pictureOfTheDay() ?: return
         runCatching {
-            coil3.SingletonImageLoader.get(context).execute(coil3.request.ImageRequest.Builder(context).data(pic.url).build()) // Brief You: Coil 3
+            SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(pic.url).build()) // Brief You: Coil 3
         }
     }
 
@@ -293,7 +330,7 @@ object ForYouFetcher {
         return fetchPictureOfTheDay()?.also { cachedPicture = it; cachedDay = today() }
     }
 
-    private val olderPictures = java.util.concurrent.ConcurrentHashMap<Int, Picture>()
+    private val olderPictures = ConcurrentHashMap<Int, Picture>()
 
     /** Lede (Batch E): the picture of [daysBack] days ago (0 = today's), for swiping through the week's pictures. */
     suspend fun pictureForDay(daysBack: Int): Picture? {
@@ -303,19 +340,19 @@ object ForYouFetcher {
     }
 
     private suspend fun fetchPictureOfTheDay(startBack: Int = 0): Picture? = withContext(Dispatchers.IO) {
-        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         for (back in startBack..startBack + 1) { // today's may not be out yet in UTC: fall back to yesterday's
-            val c = cal.clone() as java.util.Calendar
-            c.add(java.util.Calendar.DAY_OF_MONTH, -back)
-            val day = String.format(Locale.US, "%04d/%02d/%02d", c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
+            val c = cal.clone() as Calendar
+            c.add(Calendar.DAY_OF_MONTH, -back)
+            val day = String.format(Locale.US, "%04d/%02d/%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
             val found = runCatching {
                 val conn = (URL("https://en.wikipedia.org/api/rest_v1/feed/featured/$day").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000; readTimeout = 15_000
-                    setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
+                    setRequestProperty("User-Agent", LedeHttp.APP)
                     setRequestProperty("Accept", "application/json")
                 }
                 val text = try { conn.inputStream.bufferedReader().readText() } finally { conn.disconnect() }
-                val image = org.json.JSONObject(text).optJSONObject("image") ?: return@runCatching null
+                val image = JSONObject(text).optJSONObject("image") ?: return@runCatching null
                 if (image.optString("type", "image") == "video") return@runCatching null
                 val url = (image.optJSONObject("thumbnail") ?: image.optJSONObject("image"))?.optString("source").orEmpty()
                 if (url.isBlank()) return@runCatching null
@@ -349,7 +386,7 @@ object ForYouFetcher {
                 val conn = (URL(real).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8_000; readTimeout = 10_000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
+                    setRequestProperty("User-Agent", LedeHttp.PAGE)
                 }
                 val html = try {
                     conn.inputStream.use { ins ->
@@ -414,14 +451,14 @@ internal fun ago(ms: Long): String {
     }
 }
 
-@dagger.hilt.android.lifecycle.HiltViewModel
-class ForYouViewModel @javax.inject.Inject constructor(
-    private val readLater: me.ash.reader.brief.readlater.ReadLater,
-    private val rssService: me.ash.reader.domain.service.RssService,
-    private val rssHelper: me.ash.reader.infrastructure.rss.RssHelper,
-    private val articles: me.ash.reader.brief.data.BriefArticleDao, // Lede
-    private val ai: me.ash.reader.brief.ai.GemmaSummarizer, // Lede (owner, 19 Dec): names topic folders
-) : androidx.lifecycle.ViewModel() {
+@HiltViewModel
+class ForYouViewModel @Inject constructor(
+    private val readLater: ReadLater,
+    private val rssService: RssService,
+    private val rssHelper: RssHelper,
+    private val articles: BriefArticleDao, // Lede
+    private val ai: GemmaSummarizer, // Lede (owner, 19 Dec): names topic folders
+) : ViewModel() {
     /** Lede (owner, 19 Dec): the AI's short folder name for [words]; null when no AI is set up or it fails. */
     suspend fun suggestFolderName(words: List<String>): String? {
         if (!ai.canGenerate()) return null
@@ -437,7 +474,7 @@ class ForYouViewModel @javax.inject.Inject constructor(
      * Lede (owner, 19 Dec: "google news only"): a new folder named [name] holding one Google News search feed
      * for [words] without [leaveOut], remembered as a topic folder. Returns a short message for a toast.
      */
-    suspend fun makeTopicFolder(context: android.content.Context, name: String, words: List<String>, leaveOut: List<String>, edition: GoogleNews.Edition): String = runCatching {
+    suspend fun makeTopicFolder(context: Context, name: String, words: List<String>, leaveOut: List<String>, edition: GoogleNews.Edition): String = runCatching {
         val url = GoogleNews.searchFeed(TopicFolders.query(words, leaveOut), edition)
         val result = rssHelper.searchFeed(url)
         val service = rssService.get()
@@ -455,10 +492,10 @@ class ForYouViewModel @javax.inject.Inject constructor(
     }.getOrElse { "Couldn't make the folder: " + (it.message ?: "no answer from Google News") }
 
     /** Brings the story into the app (as an unstarred article in "Saved Articles") and returns where to find it; null if that wasn't possible. */
-    suspend fun bringIn(item: ForYouItem): me.ash.reader.brief.readlater.ReadLater.Saved? {
+    suspend fun bringIn(item: ForYouItem): ReadLater.Saved? {
         // Lede (owner, 6 Dec evening): Trending's stories are often already in Lede (from feeds you follow): open that one.
         runCatching { articles.byLink(item.link) }.getOrNull()?.let { a ->
-            return me.ash.reader.brief.readlater.ReadLater.Saved(a.id, a.feedId, a.title, item.source, a.img, null, alreadySaved = true)
+            return ReadLater.Saved(a.id, a.feedId, a.title, item.source, a.img, null, alreadySaved = true)
         }
         if (!readLater.canSave()) return null
         val real = ForYouFetcher.resolve(item.link) ?: return null
@@ -494,7 +531,7 @@ class ForYouViewModel @javax.inject.Inject constructor(
     /** Lede: follows the story's website (finds its feed from the address). Returns a short message for a toast. */
     suspend fun follow(item: ForYouItem): String {
         val real = ForYouFetcher.resolve(item.link) ?: return "Couldn't find that website"
-        val origin = runCatching { java.net.URI(real).let { it.scheme + "://" + it.host } }.getOrNull()
+        val origin = runCatching { URI(real).let { it.scheme + "://" + it.host } }.getOrNull()
             ?: return "Couldn't find that website"
         return runCatching {
             val result = rssHelper.searchFeed(origin)
@@ -517,9 +554,9 @@ internal enum class Day { Today, Yesterday, Earlier }
 
 internal fun dayOf(ms: Long): Day {
     if (ms <= 0) return Day.Earlier
-    val cal = java.util.Calendar.getInstance().apply {
-        set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
-        set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+    val cal = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
     }
     val today = cal.timeInMillis
     return when {
@@ -536,7 +573,7 @@ internal fun dayOf(ms: Long): Day {
  * card holding "For you" and the top story ("TOP STORY · SOURCE · 2h", its headline, "Tap to read"),
  * and the credit under it.
  */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?, onBack: () -> Unit, onOpenTop: (ForYouItem) -> Unit, onPictureShown: (ForYouFetcher.Picture) -> Unit = {}) {
     val context = LocalContext.current
@@ -545,8 +582,8 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
     var daysBack by remember { mutableStateOf(0) }
     var picture by remember { mutableStateOf(todayPicture) }
     var previous by remember { mutableStateOf<ForYouFetcher.Picture?>(null) }
-    val melt = remember { androidx.compose.animation.core.Animatable(1f) }
-    val morph = remember { me.ash.reader.brief.motion.FluidMorph() } // Lede: Zenith's fluid morph (Android 13+)
+    val melt = remember { Animatable(1f) }
+    val morph = remember { FluidMorph() } // Lede: Zenith's fluid morph (Android 13+)
     var meltDir by remember { mutableStateOf(1f) }
     var meltSeed by remember { mutableStateOf(0f) }
     val pictureScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -560,19 +597,19 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
         pictureScope.launch {
             val next = ForYouFetcher.pictureForDay(b) ?: return@launch
             if (next.url == picture.url) return@launch
-            runCatching { coil3.SingletonImageLoader.get(context).execute(coil3.request.ImageRequest.Builder(context).data(next.url).build()) } // Brief You: Coil 3
+            runCatching { SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(next.url).build()) } // Brief You: Coil 3
             previous = picture
             picture = next
             onPictureShown(next)
             melt.snapTo(0f)
-            melt.animateTo(1f, androidx.compose.animation.core.tween(me.ash.reader.brief.motion.FluidMorph.DURATION_MS, easing = me.ash.reader.brief.motion.FluidMorph.Easing))
+            melt.animateTo(1f, androidx.compose.animation.core.tween(FluidMorph.DURATION_MS, easing = FluidMorph.Easing))
             previous = null
         }
     }
-    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classic = BriefStyle.design == DesignStyle.Classic
     val glass = me.ash.reader.brief.ui.glass.glassActive()
     val credit = listOfNotNull("Picture of the day", "Wikimedia Commons", picture.artist?.let { "Photo: $it" }, picture.license).joinToString(" \u00b7 ")
-    val date = remember { java.text.SimpleDateFormat("EEEE, d MMMM", java.util.Locale.getDefault()).format(java.util.Date()) }
+    val date = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()) }
     val openCredit = Modifier.clickable(enabled = picture.page != null) {
         picture.page?.let { context.openOrSay { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     }
@@ -584,9 +621,9 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
     // back); press and hold to see it full screen.
     var revealed by remember { mutableStateOf(false) }
     var fullScreen by remember { mutableStateOf(false) }
-    val blurDp by androidx.compose.animation.core.animateDpAsState(if (glass && !revealed) 22.dp else 0.dp, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "pictureBlur")
-    val overlay by androidx.compose.animation.core.animateFloatAsState(if (revealed) 0f else 1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "pictureOverlay")
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val blurDp by androidx.compose.animation.core.animateDpAsState(if (glass && !revealed) 22.dp else 0.dp, androidx.compose.animation.core.tween(LedeDuration.Standard), label = "pictureBlur")
+    val overlay by androidx.compose.animation.core.animateFloatAsState(if (revealed) 0f else 1f, androidx.compose.animation.core.tween(LedeDuration.Standard), label = "pictureOverlay")
+    val haptic = LocalHapticFeedback.current
     Box(Modifier.fillMaxWidth().height(me.ash.reader.brief.ui.adaptive.shortSafeHeight(330.dp)).clipToBounds() // Lede (adaptive UI, phase 3): no taller than 45% of a short window
         .pointerInput(Unit) {
             var dx = 0f
@@ -598,7 +635,7 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
         }) {
         val m = melt.value
         val fluid = morph.supported
-        me.ash.reader.ui.component.base.RYAsyncImage(
+        RYAsyncImage(
             modifier = Modifier.matchParentSize()
                 .slowDrift().tiltWithPhone() // Lede (9 Dec, #30, #29): drifts slowly, tilts with the phone
                 .then(if (blurDp > 0.dp) Modifier.blur(blurDp) else Modifier)
@@ -611,7 +648,7 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
                         renderEffect = morph.effect(true, m, meltDir, meltSeed, size.width, size.height)
                     } else if (p != null) {
                         alpha = m
-                        renderEffect = if ((1f - m) > 0.02f) androidx.compose.ui.graphics.BlurEffect(16.dp.toPx() * (1f - m), 16.dp.toPx() * (1f - m)) else null
+                        renderEffect = if ((1f - m) > 0.02f) BlurEffect(16.dp.toPx() * (1f - m), 16.dp.toPx() * (1f - m)) else null
                     } else renderEffect = null
                 },
             data = picture.url,
@@ -619,21 +656,21 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
             contentDescription = picture.title,
         )
         previous?.let { old ->
-            me.ash.reader.ui.component.base.RYAsyncImage(
+            RYAsyncImage(
                 modifier = Modifier.matchParentSize()
                     .graphicsLayer {
                         if (fluid) {
                             // ...while the old one melts away through a noise mask from the middle out
                             val sm = m * m * (3f - 2f * m)
                             scaleX = 1f + 0.035f * sm; scaleY = scaleX
-                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                            compositingStrategy = CompositingStrategy.Offscreen
                             renderEffect = morph.effect(false, m, meltDir, meltSeed, size.width, size.height)
                         } else {
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                            transformOrigin = TransformOrigin(0.5f, 0f)
                             scaleY = 1f + 0.35f * m * m
                             translationY = 30.dp.toPx() * m
                             alpha = (1f - m).coerceIn(0f, 1f)
-                            renderEffect = if (m > 0.02f) androidx.compose.ui.graphics.BlurEffect(22.dp.toPx() * m, 22.dp.toPx() * m) else null
+                            renderEffect = if (m > 0.02f) BlurEffect(22.dp.toPx() * m, 22.dp.toPx() * m) else null
                         }
                     },
                 data = old.url,
@@ -653,7 +690,7 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
                 onClickLabel = "Show the picture",
                 onLongClickLabel = "Full screen",
                 onClick = { revealed = !revealed },
-                onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); fullScreen = true },
+                onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); fullScreen = true },
             )
         )
         Box(
@@ -676,7 +713,7 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White.copy(alpha = 0.20f),
-                    border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.50f)),
+                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.50f)),
                     modifier = Modifier.fillMaxWidth().then(if (top != null) Modifier.clickable { onOpenTop(top) } else Modifier),
                 ) {
                     Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
@@ -717,26 +754,26 @@ private fun PictureFullScreen(
     picture: ForYouFetcher.Picture,
     previous: ForYouFetcher.Picture?,
     melt: Float,
-    morph: me.ash.reader.brief.motion.FluidMorph,
+    morph: FluidMorph,
     meltDir: Float,
     meltSeed: Float,
     credit: String,
     onSwipe: (Int) -> Unit,
     onClose: () -> Unit,
 ) {
-    androidx.compose.ui.window.Dialog(
+    Dialog(
         onDismissRequest = onClose,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         var scale by remember { mutableStateOf(1f) }
-        var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-        LaunchedEffect(picture.url) { scale = 1f; offset = androidx.compose.ui.geometry.Offset.Zero }
+        var offset by remember { mutableStateOf(Offset.Zero) }
+        LaunchedEffect(picture.url) { scale = 1f; offset = Offset.Zero }
         val zoom = androidx.compose.foundation.gestures.rememberTransformableState { z, pan, _ ->
             scale = (scale * z).coerceIn(1f, 5f)
-            offset = if (scale == 1f) androidx.compose.ui.geometry.Offset.Zero else offset + pan
+            offset = if (scale == 1f) Offset.Zero else offset + pan
         }
         val fluid = morph.supported
-        val still = me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
+        val still = BriefStyle.paper || LedeMotion.factor == 0f
         var drag by remember { mutableStateOf(0f) }
         val swipe by androidx.compose.runtime.rememberUpdatedState(onSwipe) // Lede: the newest day, not the one the dialog opened on
         Box(Modifier.fillMaxSize().background(Color.Black)
@@ -748,7 +785,7 @@ private fun PictureFullScreen(
                     onDragCancel = { drag = 0f },
                 )
             }) {
-            me.ash.reader.ui.component.base.RYAsyncImage(
+            RYAsyncImage(
                 modifier = Modifier.fillMaxSize()
                     // Lede (owner, 8 Dec): the pinch took every one-finger drag, so the swipe never reached the page; it pans only when zoomed in.
                     .transformable(zoom, canPan = { scale > 1f })
@@ -768,12 +805,12 @@ private fun PictureFullScreen(
                 contentScale = ContentScale.Fit,
                 contentDescription = picture.title,
             )
-            if (previous != null && !still) me.ash.reader.ui.component.base.RYAsyncImage(
+            if (previous != null && !still) RYAsyncImage(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     if (fluid) {
                         val sm = melt * melt * (3f - 2f * melt)
                         scaleX = 1f + 0.035f * sm; scaleY = scaleX
-                        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                        compositingStrategy = CompositingStrategy.Offscreen
                         renderEffect = morph.effect(false, melt, meltDir, meltSeed, size.width, size.height)
                     } else alpha = (1f - melt).coerceIn(0f, 1f)
                 },

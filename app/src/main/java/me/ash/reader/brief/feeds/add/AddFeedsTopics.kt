@@ -53,6 +53,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.R
 import me.ash.reader.brief.feeds.add.FeedCatalogue.Category
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import me.ash.reader.brief.ui.LedeText
+import me.ash.reader.brief.ui.adaptive.LedeColumns
 
 /*
  * Lede (owner's picks, 5 Dec: "AF11" and button style "1a"): the source buttons under the search box,
@@ -127,7 +131,7 @@ internal const val TILE_COUNT = 10 // Lede (owner, 8 Dec): five rows of two (was
  */
 @Composable
 internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, columns: Int? = null, onOpen: (Category) -> Unit) {
-    me.ash.reader.brief.ui.adaptive.LedeColumns(phone = 2, minTile = 200.dp, max = 4) { fit -> // Lede (adaptive UI, phase 3): two across on a phone, more on wider windows
+    LedeColumns(phone = 2, minTile = 200.dp, max = 4) { fit -> // Lede (adaptive UI, phase 3): two across on a phone, more on wider windows
     val cols = columns ?: fit // Lede (adaptive UI): the two-column start page asks for three
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         topics.chunked(cols).forEach { row ->
@@ -149,7 +153,7 @@ internal fun TopicGrid(topics: List<Category>, followed: (Category) -> Boolean, 
 }
 
 /** E-ink shows pictures and icons in greys, like the rest of that look. */
-internal val GreyPhoto = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+internal val GreyPhoto = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
  * Lede (owner, 19 Dec, after Folo's coloured Discover categories; picked the colour fade over a soft tint):
@@ -268,7 +272,7 @@ fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Icon(addIcon(b.icon), contentDescription = b.label, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(if (on) 17.dp else 20.dp))
-                        if (on) Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = me.ash.reader.brief.ui.LedeText.Floor, lineHeight = 13.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        if (on) Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = LedeText.Floor, lineHeight = 13.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }

@@ -41,6 +41,12 @@ import kotlinx.coroutines.delay
 import me.ash.reader.R
 import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.general.Filter
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /**
  * The app's one empty state: a big cookie with the page's icon, a short line and a hint. Shown on
@@ -109,7 +115,7 @@ fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifie
  * icon tile, like the ones in Settings; Filters and Reading stats still drew cookies there.
  */
 @Composable
-fun ledeBadgeShape(expressive: androidx.compose.ui.graphics.Shape): androidx.compose.ui.graphics.Shape =
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.IconTile)
-    else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) androidx.compose.foundation.shape.CircleShape
+fun ledeBadgeShape(expressive: Shape): Shape =
+    if (BriefStyle.paper) RoundedCornerShape(Corner.IconTile)
+    else if (BriefStyle.design == DesignStyle.Classic) CircleShape
     else expressive

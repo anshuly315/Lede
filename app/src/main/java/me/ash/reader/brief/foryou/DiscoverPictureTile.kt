@@ -107,6 +107,13 @@ import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
 import me.ash.reader.brief.ui.openOrSay
+import androidx.compose.foundation.ExperimentalFoundationApi
+import me.ash.reader.brief.feeds.FeedAccent
+import me.ash.reader.brief.list.PictureLarge
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
+import me.ash.reader.infrastructure.preference.LocalDarkTheme
+import me.ash.reader.ui.component.base.RYAsyncImage
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from ForYou.kt, which had grown to 1458 lines.
 
@@ -116,7 +123,7 @@ internal fun uriHandlerOpen(context: Context, link: String) {
 }
 
 /** Lede: Discover's Pictures size: the story's picture with its title under it; hold to see the picture large. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DiscoverPictureTile(item: ForYouItem, image: String?, modifier: Modifier, onOpen: () -> Unit) {
     var large by remember { mutableStateOf(false) }
@@ -127,12 +134,12 @@ internal fun DiscoverPictureTile(item: ForYouItem, image: String?, modifier: Mod
             .padding(4.dp),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
-            if (image != null) me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxSize(), data = image, contentScale = ContentScale.Crop)
+            if (image != null) RYAsyncImage(modifier = Modifier.fillMaxSize(), data = image, contentScale = ContentScale.Crop)
             else Text(item.source.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(item.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 2.dp))
     }
-    if (large && image != null) me.ash.reader.brief.list.PictureLarge(image) { large = false }
+    if (large && image != null) PictureLarge(image) { large = false }
 }
 
 
@@ -144,12 +151,12 @@ internal fun DiscoverPictureTile(item: ForYouItem, image: String?, modifier: Mod
 @Composable
 internal fun DiscoverPictureTheme(picture: ForYouFetcher.Picture?, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val on = me.ash.reader.brief.ui.style.BriefStyle.pictureColors && !me.ash.reader.brief.ui.style.BriefStyle.paper
+    val on = BriefStyle.pictureColors && !BriefStyle.paper
     val url = picture?.url?.takeIf { on }
-    var seed by remember(url) { mutableStateOf(url?.let { me.ash.reader.brief.feeds.FeedAccent.knownPictureColor(it).second }) }
-    LaunchedEffect(url) { if (url != null && seed == null) seed = me.ash.reader.brief.feeds.FeedAccent.pictureColor(context, url) }
-    val isDark = me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()
-    val isAmoled = isDark && me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme.current.value
+    var seed by remember(url) { mutableStateOf(url?.let { FeedAccent.knownPictureColor(it).second }) }
+    LaunchedEffect(url) { if (url != null && seed == null) seed = FeedAccent.pictureColor(context, url) }
+    val isDark = LocalDarkTheme.current.isDarkTheme()
+    val isAmoled = isDark && LocalAmoledDarkTheme.current.value
     val s = seed
     val scheme = remember(s, isDark, isAmoled) { s?.let { me.ash.reader.brief.ui.pictureColorScheme(Color(it), isDark, isAmoled) } }
     if (scheme == null) content() else MaterialTheme(colorScheme = scheme, content = content)

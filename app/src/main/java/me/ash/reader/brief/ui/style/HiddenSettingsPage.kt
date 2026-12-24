@@ -63,6 +63,16 @@ import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.discover.OwnServiceRow
+import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.RedditKeyRow
+import me.ash.reader.brief.perf.PerfLogButton
+import me.ash.reader.brief.search.SettingsSearch
+import me.ash.reader.brief.splash.OpeningPrefs
+import me.ash.reader.brief.ui.LedeAdvanced
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.LocalBackStack
+import me.ash.reader.ui.page.nav3.key.Route
 
 /**
  * Lede: small extras most people never need, kept out of the usual screens. Unlocked by tapping the
@@ -79,12 +89,12 @@ import me.ash.reader.ui.page.settings.SettingItem
 fun HiddenSettingsPage(onBack: () -> Unit) {
     val context = LocalContext.current
     BriefStyle.init(context)
-    val backStack = me.ash.reader.brief.ui.LocalBackStack.current
+    val backStack = LocalBackStack.current
     @Suppress("UNCHECKED_CAST")
-    fun go(route: me.ash.reader.ui.page.nav3.key.Route) { (backStack as? MutableList<Any>)?.add(route) }
+    fun go(route: Route) { (backStack as? MutableList<Any>)?.add(route) }
     /** Opens [route] with the hold group that holds [key] open, as the settings search does. */
-    fun open(route: me.ash.reader.ui.page.nav3.key.Route, key: String) {
-        me.ash.reader.brief.search.SettingsSearch.target = key
+    fun open(route: Route, key: String) {
+        SettingsSearch.target = key
         go(route)
     }
     val expandTitle = stringResource(me.ash.reader.R.string.always_expand)
@@ -101,59 +111,59 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 12.dp) {
+            LedeSettingsPage(gap = 12.dp) {
                 item { DisplayText(text = stringResource(me.ash.reader.R.string.hidden_settings), desc = "") }
                 item {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Hidden options")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Hidden options")
                     SettingGroup {
                         // (title, where it lives, how many, route, a key inside the group)
                         listOfNotNull(
                             // Lede (review, 24 Dec): six rows since Triage cards moved out on 21 Dec (it still said 7); in E-ink
                             // the one row that is left there, under the name it has there.
-                            if (BriefStyle.paper) HiddenGroup("Start-up", "Color & style \u203a hold Design style", 1, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Motion level")
-                            else HiddenGroup("Motion", "Color & style \u203a hold Design style", 6, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Motion level"),
+                            if (BriefStyle.paper) HiddenGroup("Start-up", "Color & style \u203a hold Design style", 1, Route.ColorAndStyle, "Motion level")
+                            else HiddenGroup("Motion", "Color & style \u203a hold Design style", 6, Route.ColorAndStyle, "Motion level"),
                             // Lede (owner, 24 Dec: "Hide it in E-ink"): paper has no glass, and the group led nowhere there.
-                            if (BriefStyle.paper) null else HiddenGroup("Glass", "Color & style \u203a hold Glass", 2, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Glass looks and fine-tuning"),
-                            HiddenGroup("Bottom bar", "Bar & buttons \u203a hold the bar's heading", 6, me.ash.reader.ui.page.nav3.key.Route.BottomBar, "Sliding tabs"),
-                            HiddenGroup("Lists", "Lists \u203a hold Layouts", 4, me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle, "Uneven layouts"),
-                            HiddenGroup("Feeds page", "Feeds page \u203a hold Feeds page", 13, me.ash.reader.ui.page.nav3.key.Route.FeedsPageStyle, "Feeds page layout"),
-                            HiddenGroup("Add feeds", "Start & alerts \u203a hold On start", 2, me.ash.reader.ui.page.nav3.key.Route.Notifications, "Add feeds: order of More topics"),
-                            HiddenGroup("Reading & video", "Reading \u203a hold its heading", 5, me.ash.reader.ui.page.nav3.key.Route.ReadingPageStyle, "Reopen the last article"),
-                            HiddenGroup("AI", "AI \u203a hold Summaries", 3, me.ash.reader.ui.page.nav3.key.Route.AiModel, "Where the AI summary shows"),
+                            if (BriefStyle.paper) null else HiddenGroup("Glass", "Color & style \u203a hold Glass", 2, Route.ColorAndStyle, "Glass looks and fine-tuning"),
+                            HiddenGroup("Bottom bar", "Bar & buttons \u203a hold the bar's heading", 6, Route.BottomBar, "Sliding tabs"),
+                            HiddenGroup("Lists", "Lists \u203a hold Layouts", 4, Route.FlowPageStyle, "Uneven layouts"),
+                            HiddenGroup("Feeds page", "Feeds page \u203a hold Feeds page", 13, Route.FeedsPageStyle, "Feeds page layout"),
+                            HiddenGroup("Add feeds", "Start & alerts \u203a hold On start", 2, Route.Notifications, "Add feeds: order of More topics"),
+                            HiddenGroup("Reading & video", "Reading \u203a hold its heading", 5, Route.ReadingPageStyle, "Reopen the last article"),
+                            HiddenGroup("AI", "AI \u203a hold Summaries", 3, Route.AiModel, "Where the AI summary shows"),
                         ).forEach { g ->
                             SettingItem(title = "${g.title} \u00b7 ${g.count}", desc = g.where, onClick = { open(g.route, g.key) }) {}
                         }
                     }
                 }
                 item { // Lede (owner, 19 Dec, board 1): the keys get their own group
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Keys")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Keys")
                     SettingGroup {
-                        me.ash.reader.brief.ui.style.PodcastIndexKeyRow()
-                        me.ash.reader.brief.discover.RedditKeyRow()
+                        PodcastIndexKeyRow()
+                        RedditKeyRow()
                     }
                     // Lede (owner, 19 Dec, plan step 2): addresses of the owner's own services; blank = as before.
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your own services")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your own services")
                     SettingGroup {
-                        me.ash.reader.brief.discover.OwnServices.Kind.entries.forEach { me.ash.reader.brief.discover.OwnServiceRow(it) }
+                        OwnServices.Kind.entries.forEach { OwnServiceRow(it) }
                     }
                 }
                 item {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "For testing")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "For testing")
                     SettingGroup {
                         SettingItem(title = "Play the opening", desc = "Your design's opening, as on a start", onClick = {
-                            me.ash.reader.brief.splash.OpeningPrefs.replay = me.ash.reader.brief.splash.OpeningPrefs.replay + 1
+                            OpeningPrefs.replay = OpeningPrefs.replay + 1
                         }) {}
                         // Lede (owner, 22 Dec): the icon-becomes-the-book opening otherwise plays only on the first start and after an update.
                         SettingItem(title = "Play the update opening", desc = "The icon becomes the book, as on the first start and after an update", onClick = {
-                            me.ash.reader.brief.splash.OpeningPrefs.playUpdateOnce()
+                            OpeningPrefs.playUpdateOnce()
                         }) {}
                     }
-                    me.ash.reader.brief.perf.PerfLogButton() // moved from Help & info (Nightly only)
+                    PerfLogButton() // moved from Help & info (Nightly only)
                 }
                 item {
                     SettingGroup {
                         SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes stay. Tap the version in Help & info seven times to bring it back", onClick = {
-                            me.ash.reader.brief.ui.LedeAdvanced.set(context, false)
+                            LedeAdvanced.set(context, false)
                             onBack()
                         }) {}
                     }
@@ -164,4 +174,4 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val unused = expandTitle
 }
 
-private data class HiddenGroup(val title: String, val where: String, val count: Int, val route: me.ash.reader.ui.page.nav3.key.Route, val key: String)
+private data class HiddenGroup(val title: String, val where: String, val count: Int, val route: Route, val key: String)

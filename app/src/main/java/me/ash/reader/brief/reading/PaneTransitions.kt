@@ -17,6 +17,12 @@ import androidx.compose.material3.adaptive.layout.PaneScaffoldMotionDataProvider
 import androidx.compose.material3.adaptive.layout.PaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.calculateDefaultEnterTransition
 import androidx.compose.material3.adaptive.layout.calculateDefaultExitTransition
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.IntSize
+import me.ash.reader.brief.motion.HoldMenu
+import me.ash.reader.brief.ui.LedeDuration
 
 /*
  * Brief You: going between the article list and an article on a phone (opening an article, and
@@ -55,17 +61,17 @@ fun <Role : PaneScaffoldRole> PaneScaffoldMotionDataProvider<Role>.briefEnterTra
     // Lede (Batch E, after Zenith's CoverTransition): on a phone the article grows out of the row
     // that was tapped, instead of sliding in from the side.
     val grow = ArticleOrigin.y
-    if (quickFade && singlePane && grow != null && me.ash.reader.brief.motion.HoldMenu.enabled &&
+    if (quickFade && singlePane && grow != null && HoldMenu.enabled &&
         motion != PaneMotion.NoMotion && motion != PaneMotion.AnimateBounds && motion != PaneMotion.EnterFromLeft) {
         return androidx.compose.animation.scaleIn(
-            tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Emphasized),
+            tween(LedeDuration.Emphasized, easing = Emphasized),
             initialScale = 0.82f,
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, grow),
+            transformOrigin = TransformOrigin(0.5f, grow),
         ) + androidx.compose.animation.expandIn(
-            tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Emphasized),
-            expandFrom = androidx.compose.ui.Alignment.Center,
+            tween(LedeDuration.Emphasized, easing = Emphasized),
+            expandFrom = Alignment.Center,
             clip = true,
-        ) { full -> androidx.compose.ui.unit.IntSize(full.width, (full.height * 0.18f).toInt().coerceAtLeast(1)) } +
+        ) { full -> IntSize(full.width, (full.height * 0.18f).toInt().coerceAtLeast(1)) } +
             fadeIn(tween(fade, easing = LinearEasing))
     }
     return when {
@@ -85,7 +91,7 @@ fun <Role : PaneScaffoldRole> PaneScaffoldMotionDataProvider<Role>.briefExitTran
     val motion = this[role].motion
     // Lede (Batch E): an article opened from a row shrinks back towards it when closed.
     val back = ArticleOrigin.y
-    if (singlePane && back != null && me.ash.reader.brief.motion.HoldMenu.enabled && motion == PaneMotion.ExitToRight) {
+    if (singlePane && back != null && HoldMenu.enabled && motion == PaneMotion.ExitToRight) {
         // Lede (9 Dec, #33, after compose-flight's back gesture, angelomarzocchi, Apache-2.0): the page
         // folds back into its row: it shrinks toward the row and closes up to the row's height, the
         // reverse of how it opened. The scaffold's predictive back seeks this exit, so under the back
@@ -93,12 +99,12 @@ fun <Role : PaneScaffoldRole> PaneScaffoldMotionDataProvider<Role>.briefExitTran
         return androidx.compose.animation.scaleOut(
             tween(DURATION, easing = Emphasized),
             targetScale = 0.82f,
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, back),
+            transformOrigin = TransformOrigin(0.5f, back),
         ) + androidx.compose.animation.shrinkOut(
             tween(DURATION, easing = Emphasized),
-            shrinkTowards = androidx.compose.ui.BiasAlignment(0f, back * 2f - 1f),
+            shrinkTowards = BiasAlignment(0f, back * 2f - 1f),
             clip = true,
-        ) { full -> androidx.compose.ui.unit.IntSize(full.width, (full.height * 0.18f).toInt().coerceAtLeast(1)) } +
+        ) { full -> IntSize(full.width, (full.height * 0.18f).toInt().coerceAtLeast(1)) } +
             fadeOut(tween(HALF, delayMillis = HALF, easing = LinearEasing))
     }
     return when {

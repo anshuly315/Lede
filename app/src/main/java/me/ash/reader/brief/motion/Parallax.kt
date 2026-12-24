@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 
 /**
  * Lede (9 Dec, #28, idea from YouXianMing's OffsetCell demo; Lede's own code): a list picture
@@ -128,8 +130,8 @@ fun Modifier.slowDrift(): Modifier {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(18000, easing = androidx.compose.animation.core.LinearEasing),
-            androidx.compose.animation.core.RepeatMode.Reverse,
+            androidx.compose.animation.core.tween(18000, easing = LinearEasing),
+            RepeatMode.Reverse,
         ),
         label = "drift",
     )

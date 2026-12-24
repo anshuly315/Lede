@@ -3,6 +3,8 @@ package me.ash.reader.brief.net
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.zip.GZIPInputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 /**
  * Lede (owner, 24 Dec, pick 16): twenty files each opened their own connection, and between them Lede told sites
@@ -50,8 +52,8 @@ object LedeHttp {
     const val MAX_TEXT_BYTES = 16 * 1024 * 1024
 
     /** [stream] as UTF-8 text, or null once it turns out longer than [maxBytes]. */
-    internal fun readCapped(stream: java.io.InputStream, maxBytes: Int): String? {
-        val out = java.io.ByteArrayOutputStream()
+    internal fun readCapped(stream: InputStream, maxBytes: Int): String? {
+        val out = ByteArrayOutputStream()
         val chunk = ByteArray(16 * 1024)
         while (true) {
             val n = stream.read(chunk)

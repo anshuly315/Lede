@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.domain.repository.FeedDao
 import me.ash.reader.ui.component.EMOJI_PREFIX
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.domain.service.AccountService
 
 /**
  * Custom feed icons chosen by the user: a Material icon, an emoji (older choices), an image
@@ -30,7 +31,7 @@ class FeedIconOverrides
 constructor(
     @param:ApplicationContext private val context: Context,
     private val feedDao: FeedDao,
-    private val accountService: me.ash.reader.domain.service.AccountService,
+    private val accountService: AccountService,
 ) {
     private val prefs = context.ledePrefs("feed_icon_overrides")
     private val dir = File(context.filesDir, "feed_icons").apply { mkdirs() }

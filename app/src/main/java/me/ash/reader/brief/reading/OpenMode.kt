@@ -34,6 +34,16 @@ import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.brief.backup.ledePrefs
+import android.annotation.SuppressLint
+import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.SettingGroup
 
 /**
  * Lede (owner, 21 Dec, mock-up "open-mode", after Smart RSS's Article Open Mode): how a tapped story opens. Reader is
@@ -82,7 +92,7 @@ object OpenMode {
 
     /** How stories of [feed] open. Saved pages always open in the reader (it loads them itself). */
     fun of(feed: Feed): Mode = when {
-        me.ash.reader.brief.readlater.ReadLater.isSavedFeed(feed) -> Mode.Reader
+        ReadLater.isSavedFeed(feed) -> Mode.Reader
         feed.isBrowser -> Mode.Browser
         else -> feeds[feed.id] ?: app
     }
@@ -97,7 +107,7 @@ fun OpenModeSetting() {
     val context = LocalContext.current
     OpenMode.init(context)
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "When I tap a story")
-    me.ash.reader.brief.ui.SettingGroup {
+    SettingGroup {
         OpenMode.Mode.entries.forEach { mode ->
             SettingItem(
                 title = mode.label,
@@ -122,7 +132,7 @@ fun OpenModeSetting() {
 @Composable
 fun FeedOpenModeRow(feed: Feed?, onBrowser: () -> Unit) {
     feed ?: return
-    if (me.ash.reader.brief.readlater.ReadLater.isSavedFeed(feed)) return
+    if (ReadLater.isSavedFeed(feed)) return
     val context = LocalContext.current
     OpenMode.init(context)
     val own = OpenMode.feedChoice(feed.id)
@@ -135,9 +145,9 @@ fun FeedOpenModeRow(feed: Feed?, onBrowser: () -> Unit) {
                     val on = chosen == i
                     Box(
                         Modifier.weight(1f).height(40.dp)
-                            .selectedLookClip(on, RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
+                            .selectedLookClip(on, RoundedCornerShape(Corner.Small))
                             .clickable {
-                                me.ash.reader.brief.ui.LedeHaptics.tap()
+                                LedeHaptics.tap()
                                 // Browser is the feed's own "In browser" switch (kept in backups and OPML); the others are Lede's.
                                 if ((i == 3) != feed.isBrowser) onBrowser()
                                 OpenMode.setFeed(context, feed.id, when (i) { 1 -> OpenMode.Mode.Reader; 2 -> OpenMode.Mode.Page; else -> null })
@@ -146,7 +156,7 @@ fun FeedOpenModeRow(feed: Feed?, onBrowser: () -> Unit) {
                     ) {
                         Text(
                             name, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                            fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                            fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on),
                         )
                     }
                 }
@@ -159,24 +169,24 @@ fun FeedOpenModeRow(feed: Feed?, onBrowser: () -> Unit) {
  * The site's own page for the open story, between Lede's bars. It shares the browser store of the hidden loader, so a
  * sign-in or a human check done here also lets the reader fetch the story later.
  */
-@android.annotation.SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun SitePageView(url: String, paddings: PaddingValues) {
     androidx.compose.runtime.key(url) {
         AndroidView(
             modifier = Modifier.fillMaxSize().padding(top = paddings.calculateTopPadding() + 64.dp, bottom = paddings.calculateBottomPadding()),
             factory = { c ->
-                android.webkit.WebView(c).apply {
+                WebView(c).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    webViewClient = object : android.webkit.WebViewClient() {
-                        override fun shouldOverrideUrlLoading(view: android.webkit.WebView, request: android.webkit.WebResourceRequest): Boolean =
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                             !(request.url.scheme == "http" || request.url.scheme == "https")
                     }
                     loadUrl(url)
                 }
             },
-            onRelease = { runCatching { android.webkit.CookieManager.getInstance().flush(); it.stopLoading(); it.destroy() } },
+            onRelease = { runCatching { CookieManager.getInstance().flush(); it.stopLoading(); it.destroy() } },
         )
     }
 }

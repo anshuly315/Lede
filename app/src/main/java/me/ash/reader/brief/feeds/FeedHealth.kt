@@ -8,6 +8,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import dagger.hilt.android.EntryPointAccessors
+import me.ash.reader.brief.player.BriefPlayer
 
 /**
  * Lede (owner, 8 Dec, after Feed Canary in the RSS toolbox): remembers when a feed first failed to
@@ -57,8 +71,8 @@ object FeedHealth {
         val ids = failing(context)
         if (ids.isEmpty()) return
         runCatching {
-            dagger.hilt.android.EntryPointAccessors
-                .fromApplication(context.applicationContext, me.ash.reader.brief.player.BriefPlayer.Deps::class.java)
+            EntryPointAccessors
+                .fromApplication(context.applicationContext, BriefPlayer.Deps::class.java)
                 .rssService().get().doSyncFeedsOneTime(ids)
         }
     }
@@ -66,44 +80,44 @@ object FeedHealth {
 
 
 /** Lede (owner, 8 Dec): a small note on the Feeds page when feeds have failed for a week; tap to see which. */
-@androidx.compose.runtime.Composable
+@Composable
 fun BrokenFeedsNote() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     @Suppress("UNUSED_VARIABLE") val v = FeedHealth.version
     val broken = androidx.compose.runtime.remember(v) { FeedHealth.broken(context) }
     if (broken.isEmpty()) return
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    androidx.compose.material3.Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(16.dp),
         color = scheme.tertiaryContainer,
-        modifier = androidx.compose.ui.Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
         onClick = { open = !open },
     ) {
-        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            androidx.compose.material3.Text(
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(
                 if (broken.size == 1) "${broken[0].second} hasn't worked for a week" else "${broken.size} feeds haven't worked for a week",
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = scheme.onTertiaryContainer,
+                style = MaterialTheme.typography.bodyMedium, color = scheme.onTertiaryContainer,
             )
             if (open) {
                 broken.forEach { (id, name) ->
-                    androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        androidx.compose.material3.Text(name, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = scheme.onTertiaryContainer, modifier = androidx.compose.ui.Modifier.weight(1f))
-                        androidx.compose.material3.TextButton(onClick = { FeedHealth.forget(context, id) }) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_dismiss)) }
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, style = MaterialTheme.typography.bodyMedium, color = scheme.onTertiaryContainer, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { FeedHealth.forget(context, id) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_dismiss)) }
                     }
                 }
                 // Lede (12 Dec, after Brief You): only these feeds are fetched again, not everything.
-                androidx.compose.material3.FilledTonalButton(
+                FilledTonalButton(
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = {
                         FeedHealth.retry(context)
                         me.ash.reader.brief.motion.ledeToast(context, if (broken.size == 1) "Trying it again" else "Trying them again")
                     },
-                    modifier = androidx.compose.ui.Modifier.padding(top = 8.dp),
-                ) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_try_again)) }
-                androidx.compose.material3.Text(
+                    modifier = Modifier.padding(top = 8.dp),
+                ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_try_again)) }
+                Text(
                     "The site may have moved its feed or stopped. Hold the feed on the Feeds page to edit or remove it.",
-                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = scheme.onTertiaryContainer, modifier = androidx.compose.ui.Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.bodySmall, color = scheme.onTertiaryContainer, modifier = Modifier.padding(top = 6.dp),
                 )
             }
         }

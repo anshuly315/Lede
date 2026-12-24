@@ -43,6 +43,9 @@ import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.ui.component.base.Subtitle
 
 /**
  * Lede: under the AI actions list: the template library, the Auto AI action (run when an article
@@ -62,7 +65,7 @@ fun AiExtrasSection() {
     SummaryBox.init(context)
 
     Spacer(Modifier.height(16.dp))
-    me.ash.reader.brief.ui.SettingGroup {
+    SettingGroup {
         SettingItem(
             title = "Browse templates",
             desc = "Ready-made actions to add with one tap: explain, check claims, clinical takeaways, study design and more",
@@ -70,8 +73,8 @@ fun AiExtrasSection() {
             onClick = { templates = true },
         ) {}
     }
-    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Automatic")
-    me.ash.reader.brief.ui.SettingGroup {
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Automatic")
+    SettingGroup {
         SettingItem(
             title = "Auto AI action",
             desc = "When an article opens: $autoLabel",
@@ -128,7 +131,7 @@ fun AiExtrasSection() {
 
     if (templates) {
         Dialog(onDismissRequest = { templates = false }) {
-            Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(shape = RoundedCornerShape(Corner.Tile), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.heightIn(max = 620.dp).padding(vertical = 16.dp)) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_templates), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
                     Text(

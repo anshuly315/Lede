@@ -30,6 +30,7 @@ import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.di.IODispatcher
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.sync.Mutex
 
 private const val TAG = "DiffMapHolder"
 
@@ -68,7 +69,7 @@ class DiffMapHolder @Inject constructor(
     /** Lede (12 Dec, from Brief You): the changes a save is writing to the database at this moment. */
     @Volatile
     private var inFlight: Map<String, Diff> = emptyMap()
-    private val commitLock = kotlinx.coroutines.sync.Mutex()
+    private val commitLock = Mutex()
 
     var dbJob: Job? = null
     var remoteJob: Job? = null

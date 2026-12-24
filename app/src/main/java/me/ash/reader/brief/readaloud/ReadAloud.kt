@@ -24,6 +24,10 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import me.ash.reader.brief.backup.ledePrefs
+import android.os.Bundle
+import android.speech.tts.Voice
+import kotlinx.coroutines.Job
+import me.ash.reader.brief.player.BriefPlayer
 
 /**
  * Read aloud.
@@ -138,7 +142,7 @@ class TextToSpeechManager @Inject constructor(
     private val _sleepAt = MutableStateFlow<Long?>(null)
     /** When reading stops by itself (a sleep timer), or null. */
     val sleepAt = _sleepAt.asStateFlow()
-    private var sleepJob: kotlinx.coroutines.Job? = null
+    private var sleepJob: Job? = null
 
     /** Connects the engine if needed, then runs [block] (on the engine's thread or now). */
     fun whenConnected(block: () -> Unit) {
@@ -155,7 +159,7 @@ class TextToSpeechManager @Inject constructor(
     fun languages(): List<Locale> = runCatching { tts.availableLanguages?.sortedBy { it.displayName }.orEmpty() }.getOrDefault(emptyList())
 
     /** The voices for [tag] (or every voice), offline ones first. */
-    fun voices(tag: String?): List<android.speech.tts.Voice> = runCatching {
+    fun voices(tag: String?): List<Voice> = runCatching {
         val all = tts.voices.orEmpty()
         val want = tag?.let { Locale.forLanguageTag(it) }
         all.filter { want == null || it.locale.language == want.language && (want.country.isBlank() || it.locale.country == want.country) }
@@ -291,7 +295,7 @@ class TextToSpeechManager @Inject constructor(
 
     private fun read(parts: List<String>, title: String?, key: String?) {
         stop()
-        me.ash.reader.brief.player.BriefPlayer.pauseForReadAloud() // one thing plays at a time
+        BriefPlayer.pauseForReadAloud() // one thing plays at a time
         if (state != State.Idle) return
         var piper = PiperVoices.active(context) // Lede: a downloaded Piper voice reads instead of the phone's engine
         // Lede: a Lede voice speaks one language (most English), so an article in another language is
@@ -356,7 +360,7 @@ class TextToSpeechManager @Inject constructor(
     /** Plays again from where it was paused. */
     fun resume() {
         val s = state as? State.Paused ?: return
-        me.ash.reader.brief.player.BriefPlayer.pauseForReadAloud() // one thing plays at a time
+        BriefPlayer.pauseForReadAloud() // one thing plays at a time
         speakFrom(s.spoken)
     }
 
@@ -483,7 +487,7 @@ class TextToSpeechManager @Inject constructor(
         for (index in first..lastIndex) {
             val text = if (index == first) firstPiece.substring(local) else pieces[index]
             // Lede: pronunciation rules, and the voice equalizer's audio session.
-            val params = android.os.Bundle().apply {
+            val params = Bundle().apply {
                 val session = VoiceEq.sessionId(context)
                 if (session != 0) putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, session)
             }

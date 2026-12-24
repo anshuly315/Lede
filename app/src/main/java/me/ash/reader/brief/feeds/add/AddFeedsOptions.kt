@@ -26,12 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import me.ash.reader.brief.motion.SheetDepth
 
 /**
  * Lede (owner, 6 Dec): "Options…" on a site page opens this sheet over the same page (it used to jump
  * to Read You's options step): which folder, the full article, notifications, then Follow.
  */
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FollowOptionsSheet(
     url: String,
@@ -43,7 +45,7 @@ fun FollowOptionsSheet(
     var group by remember { mutableStateOf(groupId) }
     var full by remember { mutableStateOf(false) }
     var notify by remember { mutableStateOf(false) }
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding()) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_options), style = MaterialTheme.typography.titleLarge)

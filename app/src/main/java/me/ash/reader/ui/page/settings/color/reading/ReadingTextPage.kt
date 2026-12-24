@@ -61,6 +61,11 @@ import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.NumberSheet
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.style.StepSliderRow
 
 @Composable
 fun ReadingTextPage(
@@ -99,19 +104,19 @@ fun ReadingTextPage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.text), desc = "")
                 }
 
                 // Brief You (Lede, owner, 7 Dec): the preview pinned at the top
                 stickyHeader {
-                    androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
+                    Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                            .clip(RoundedCornerShape(Corner.Card))
                             .background(
                                 MaterialTheme.colorScheme.inverseOnSurface
                                         onLight MaterialTheme.colorScheme.surface.copy(0.7f)
@@ -130,7 +135,7 @@ fun ReadingTextPage(
                 // Lede: the sliders, in the same design as the glass settings
                 item {
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { // Brief You (Lede, 7 Dec): roomier
-                        me.ash.reader.brief.ui.style.StepSliderRow(
+                        StepSliderRow(
                             icon = Icons.Outlined.FormatSize,
                             label = stringResource(R.string.font_size), value = fontSize.toFloat(), range = 12f..28f, step = 1f,
                             format = { "${it.roundToInt()}sp" },
@@ -138,7 +143,7 @@ fun ReadingTextPage(
                             ReadingTextFontSizePreference.put(context, scope, it.roundToInt())
                             ReadingThemePreference.Custom.put(context, scope)
                         }
-                        me.ash.reader.brief.ui.style.StepSliderRow(
+                        StepSliderRow(
                             icon = Icons.Outlined.FormatLineSpacing,
                             label = stringResource(R.string.line_height_multiple), value = lineHeight, range = 0.8f..2f, step = 0.1f,
                             format = { "%.1f".format(it) },
@@ -146,7 +151,7 @@ fun ReadingTextPage(
                             ReadingTextLineHeightPreference.put(context, scope, it.coerceToRange())
                             ReadingThemePreference.Custom.put(context, scope)
                         }
-                        me.ash.reader.brief.ui.style.StepSliderRow(
+                        StepSliderRow(
                             icon = Icons.Outlined.SpaceBar,
                             label = stringResource(R.string.letter_spacing), value = letterSpacing, range = 0f..2f, step = 0.1f,
                             format = { "%.1fsp".format(it) },
@@ -154,7 +159,7 @@ fun ReadingTextPage(
                             ReadingTextLetterSpacingPreference.put(context, scope, it)
                             ReadingThemePreference.Custom.put(context, scope)
                         }
-                        me.ash.reader.brief.ui.style.StepSliderRow(
+                        StepSliderRow(
                             icon = Icons.Outlined.FormatIndentIncrease,
                             label = stringResource(R.string.horizontal_padding), value = horizontalPadding.toFloat(), range = 0f..64f, step = 4f,
                             format = { "${it.roundToInt()}dp" },
@@ -164,7 +169,7 @@ fun ReadingTextPage(
                         }
                     }
                     Spacer(modifier = Modifier.height(2.dp))
-                    me.ash.reader.brief.ui.SettingGroup {
+                    SettingGroup {
                         SettingItem(
                             title = stringResource(R.string.alignment),
                             desc = align.toDesc(context),
@@ -195,7 +200,7 @@ fun ReadingTextPage(
     )
 
     // Brief You: number settings are a slider sheet (NumberSheet)
-    if (fontSizeDialogVisible) me.ash.reader.brief.ui.NumberSheet(
+    if (fontSizeDialogVisible) NumberSheet(
         title = stringResource(R.string.font_size),
         value = fontSize.toFloat(),
         range = 12f..28f,
@@ -209,7 +214,7 @@ fun ReadingTextPage(
         onDismiss = { fontSizeDialogVisible = false },
     )
 
-    if (lineHeightDialogVisible) me.ash.reader.brief.ui.NumberSheet( // Brief You
+    if (lineHeightDialogVisible) NumberSheet( // Brief You
         title = stringResource(R.string.line_height_multiple),
         value = lineHeight,
         range = 0.8f..2f,
@@ -223,7 +228,7 @@ fun ReadingTextPage(
         onDismiss = { lineHeightDialogVisible = false },
     )
 
-    if (letterSpacingDialogVisible) me.ash.reader.brief.ui.NumberSheet( // Brief You
+    if (letterSpacingDialogVisible) NumberSheet( // Brief You
         title = stringResource(R.string.letter_spacing),
         value = letterSpacing,
         range = 0f..2f,
@@ -238,7 +243,7 @@ fun ReadingTextPage(
         onDismiss = { letterSpacingDialogVisible = false },
     )
 
-    if (horizontalPaddingDialogVisible) me.ash.reader.brief.ui.NumberSheet( // Brief You
+    if (horizontalPaddingDialogVisible) NumberSheet( // Brief You
         title = stringResource(R.string.horizontal_padding),
         value = horizontalPadding.toFloat(),
         range = 0f..64f,

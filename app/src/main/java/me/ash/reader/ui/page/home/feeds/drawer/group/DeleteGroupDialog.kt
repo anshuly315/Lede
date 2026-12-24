@@ -14,6 +14,8 @@ import me.ash.reader.R
 import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.showToast
+import me.ash.reader.brief.feeds.GroupColours
+import me.ash.reader.brief.feeds.GroupIcons
 
 @Composable
 fun DeleteGroupDialog(
@@ -48,7 +50,7 @@ fun DeleteGroupDialog(
                 onClick = {
                     val deletedId = groupOptionUiState.group?.id // Brief You
                     groupOptionViewModel.delete {
-                        deletedId?.let { me.ash.reader.brief.feeds.GroupIcons.forget(context, it); me.ash.reader.brief.feeds.GroupColours.forget(context, it) } // Brief You: its icon (and picture) go too
+                        deletedId?.let { GroupIcons.forget(context, it); GroupColours.forget(context, it) } // Brief You: its icon (and picture) go too
                         groupOptionViewModel.hideDeleteDialog()
                         onConfirm()
                         context.showToast(toastString)

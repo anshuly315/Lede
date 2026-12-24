@@ -25,6 +25,9 @@ import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.ui.LedeFilterChip
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.ui.component.base.Subtitle
 
 /**
  * Lede (owner, 23 Dec): AI settings, "Ask about it": what an answer is read from ([AskReach]) and, for a search
@@ -36,8 +39,8 @@ fun AskSourcesSection() {
     var reach by remember { mutableStateOf(AskReach.of(context)) }
     var dialog by remember { mutableStateOf(false) }
     var tick by remember { mutableStateOf(0) } // redraws the switches
-    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Ask about it")
-    me.ash.reader.brief.ui.SettingGroup {
+    Subtitle(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp), text = "Ask about it")
+    SettingGroup {
         SettingItem(
             title = "Answers read from",
             desc = reach.label + ". " + reach.about,
@@ -87,7 +90,7 @@ fun AskReachChips(modifier: Modifier = Modifier) {
     var reach by remember { mutableStateOf(AskReach.of(context)) }
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(AskReach.Article to "Article", AskReach.Feeds to "My feeds", AskReach.Web to "Web").forEach { (r, label) ->
-            me.ash.reader.brief.ui.LedeFilterChip(
+            LedeFilterChip(
                 selected = reach == r,
                 onClick = { AskReach.set(context, r); reach = r },
                 label = { Text(label) },

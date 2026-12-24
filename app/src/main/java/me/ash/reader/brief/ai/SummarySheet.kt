@@ -127,6 +127,28 @@ import me.ash.reader.brief.readaloud.TextToSpeechManager // Brief You
 import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
 import me.ash.reader.ui.component.scrollbar.drawVerticalScrollIndicator
 import me.ash.reader.ui.ext.collectAsStateValue
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.BriefLoading
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.JoinedChoices
+import me.ash.reader.brief.ui.JoinedLabel
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Bottom sheet that streams an on-device summary of one article, or a gist of a whole list.
@@ -203,7 +225,7 @@ fun SummarySheet(
             uri?.let(viewModel::importModel)
         }
 
-    val sheetHeight = (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.heightDp * (if (askFirst) 0.92f else 0.7f)) // Lede: full height when asking (adaptive UI: the window's height, not the screen's)
+    val sheetHeight = (LocalLedeWindow.current.heightDp * (if (askFirst) 0.92f else 0.7f)) // Lede: full height when asking (adaptive UI: the window's height, not the screen's)
     // The same side padding as the reading page, so the summary lines up with the article text.
     val horizontalPadding = LocalReadingTextHorizontalPadding.current.dp.coerceAtLeast(16.dp)
 
@@ -250,8 +272,8 @@ fun SummarySheet(
             )
             if (fullPage && request is SummaryRequest.Gist) {
                 Spacer(Modifier.height(12.dp))
-                me.ash.reader.brief.ui.JoinedChoices(count = 2, selected = if (gistDetailed) 1 else 0, onPick = { viewModel.setGistDetailed(it == 1) }) { i, on ->
-                    me.ash.reader.brief.ui.JoinedLabel(if (i == 0) "Short" else "Detailed", on)
+                JoinedChoices(count = 2, selected = if (gistDetailed) 1 else 0, onPick = { viewModel.setGistDetailed(it == 1) }) { i, on ->
+                    JoinedLabel(if (i == 0) "Short" else "Detailed", on)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -274,20 +296,20 @@ fun SummarySheet(
                         .drawVerticalScrollIndicator(scrollState, showWhenContentChanges = true)
                         // Lede: the points fade out at the top and bottom edges instead of being cut off
                         // mid-card, and the scroll thumb gets its own gutter instead of covering the cards.
-                        .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                         .drawWithContent {
                             drawContent()
                             val fade = 28.dp.toPx()
                             if (scrollState.value > 0) drawRect(
-                                androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fade),
-                                size = androidx.compose.ui.geometry.Size(size.width, fade),
-                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = fade),
+                                size = Size(size.width, fade),
+                                blendMode = BlendMode.DstIn,
                             )
                             if (scrollState.canScrollForward) drawRect(
-                                androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - fade, endY = size.height),
-                                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade),
-                                size = androidx.compose.ui.geometry.Size(size.width, fade),
-                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - fade, endY = size.height),
+                                topLeft = Offset(0f, size.height - fade),
+                                size = Size(size.width, fade),
+                                blendMode = BlendMode.DstIn,
                             )
                         }
                         .verticalScroll(scrollState)
@@ -335,12 +357,12 @@ fun SummarySheet(
                         Spacer(Modifier.height(16.dp))
                         val progress = state.progress
                         if (progress != null) {
-                            me.ash.reader.brief.ui.BriefLinearProgress(
+                            BriefLinearProgress(
                                 progress = { progress },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         } else {
-                            me.ash.reader.brief.ui.BriefLinearProgress(modifier = Modifier.fillMaxWidth())
+                            BriefLinearProgress(modifier = Modifier.fillMaxWidth())
                         }
                     }
 
@@ -350,7 +372,7 @@ fun SummarySheet(
                             modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            me.ash.reader.brief.ui.BriefLoading(modifier = Modifier.size(56.dp))
+                            BriefLoading(modifier = Modifier.size(56.dp))
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 stringResource(R.string.ai_summary_thinking),
@@ -362,7 +384,7 @@ fun SummarySheet(
 
                     is SummaryUiState.Streaming -> {
                         if (askFirst) { // Lede: the summary as plain text, as in the article's box, and it folds away
-                            androidx.compose.material3.TextButton(onClick = { summaryFolded = !summaryFolded }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                            TextButton(onClick = { summaryFolded = !summaryFolded }, contentPadding = PaddingValues(0.dp)) {
                                 Text(if (summaryFolded) "Summary ▸" else "Summary ▾", style = MaterialTheme.typography.titleSmall)
                             }
                             if (!summaryFolded) AiMarkdown(state.text, !state.done)
@@ -496,7 +518,7 @@ fun SummarySheet(
                             )
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+                        shape = RoundedCornerShape(Corner.Tile),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { send() }),
                         trailingIcon = {
@@ -657,19 +679,19 @@ fun SummarySheet(
 private fun GistContainer(
     fullPage: Boolean,
     onDismissRequest: () -> Unit,
-    sheetState: androidx.compose.material3.SheetState,
+    sheetState: SheetState,
     content: @Composable () -> Unit,
 ) {
     if (!fullPage) {
-        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+        SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState) { content() } // Lede (owner, 9 Dec): the plain slide-up, no circle reveal
         return
     }
-    androidx.compose.ui.window.Dialog(
+    Dialog(
         onDismissRequest = onDismissRequest,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        androidx.compose.material3.Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
     }
 }
 
@@ -687,11 +709,11 @@ internal class LedeListen(val reading: Boolean, val paused: Boolean, val onToggl
 @Composable
 internal fun ListenPill(listen: LedeListen) {
     val scheme = MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val shape = if (paper) RoundedCornerShape(4.dp) else CircleShape
     val fill = if (paper) Color.Transparent else scheme.secondaryContainer
     val content = if (paper) scheme.onSurface else scheme.onSecondaryContainer
-    val border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, scheme.onSurface) else null
+    val border = if (paper) BorderStroke(1.dp, scheme.onSurface) else null
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(onClick = listen.onToggle, shape = shape, color = fill, contentColor = content, border = border) {
             Row(Modifier.padding(start = 10.dp, end = 12.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -722,21 +744,21 @@ internal fun ListenPill(listen: LedeListen) {
 private fun GistPageTop(text: String?, heading: String, onBack: () -> Unit, onRegenerate: () -> Unit) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.FilledTonalIconButton(onClick = onBack) {
+        FilledTonalIconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
         }
         Spacer(Modifier.weight(1f))
-        androidx.compose.material3.FilledTonalIconButton(enabled = text != null, onClick = {
-            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText(heading, "$heading\n\n$text"))
+        FilledTonalIconButton(enabled = text != null, onClick = {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText(heading, "$heading\n\n$text"))
         }) { Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy") }
         Spacer(Modifier.width(6.dp))
-        androidx.compose.material3.FilledTonalIconButton(enabled = text != null, onClick = {
+        FilledTonalIconButton(enabled = text != null, onClick = {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$heading\n\n$text")
             context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }) { Icon(Icons.Outlined.Share, contentDescription = "Share") }
         Spacer(Modifier.width(6.dp))
-        androidx.compose.material3.FilledTonalIconButton(enabled = text != null, onClick = onRegenerate) {
+        FilledTonalIconButton(enabled = text != null, onClick = onRegenerate) {
             Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.ai_summary_regenerate))
         }
     }
@@ -764,7 +786,7 @@ private fun DetailedGist(text: String, streaming: Boolean) {
         if (overview.isNotBlank()) AiMarkdown(overview + if (streaming && topics.isEmpty()) " ▍" else "", style = MaterialTheme.typography.bodyLarge)
         topics.forEachIndexed { i, t ->
             val last = streaming && i == topics.lastIndex
-            androidx.compose.material3.Surface(shape = RoundedCornerShape(18.dp), color = scheme.surfaceContainer) {
+            Surface(shape = RoundedCornerShape(18.dp), color = scheme.surfaceContainer) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Text(t.title, style = MaterialTheme.typography.titleSmall, color = scheme.primary, fontWeight = FontWeight.Bold)
                     val differ = t.lines.firstOrNull { it.lowercase().trimStart('*').startsWith("where they agree") }

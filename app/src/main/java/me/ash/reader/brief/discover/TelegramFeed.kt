@@ -15,6 +15,10 @@ import okhttp3.coroutines.executeAsync
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.time.OffsetDateTime
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (19 Dec, Telegram batch 1): public Telegram channels, read from their public page
@@ -33,7 +37,7 @@ object TelegramFeed : VirtualFeeds.Source {
     override val name = "telegram"
 
     private const val MARK = "#lede-tg="
-    private const val UA = me.ash.reader.brief.net.LedeHttp.BROWSER
+    private const val UA = LedeHttp.BROWSER
     private const val MAX_CHANNELS = 25
     private val NAME = Regex("^[A-Za-z][A-Za-z0-9_]{3,31}$")
 
@@ -107,7 +111,7 @@ object TelegramFeed : VirtualFeeds.Source {
         for (channel in channels) {
             runCatching { page(client, channel) }
                 .onSuccess { doc -> read++; all += entries(doc, kinds) }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; lastError = it.message }
+                .onFailure { if (it is CancellationException) throw it; lastError = it.message }
         }
         if (read == 0) throw IOException(lastError ?: "Telegram's channel pages couldn't be read")
         val kept = all.filter { e ->
@@ -149,7 +153,7 @@ object TelegramFeed : VirtualFeeds.Source {
     /** Lede (owner, 19 Dec, step 6): what a channel's public page says about it, for its card. */
     data class ChannelInfo(val name: String, val title: String, val photo: String?, val subscribers: String?, val about: String, val posts: List<SyndEntry>, val perWeek: Double?)
 
-    suspend fun channelInfo(name: String): ChannelInfo = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    suspend fun channelInfo(name: String): ChannelInfo = kotlinx.coroutines.withContext(Dispatchers.IO) {
         val doc = page(cardClient, name)
         val posts = entries(doc)
         val dates = posts.mapNotNull { it.publishedDate?.time }.sorted()
@@ -187,7 +191,7 @@ object TelegramFeed : VirtualFeeds.Source {
 
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
-    private fun parseDate(s: String): Date? = runCatching { Date.from(java.time.OffsetDateTime.parse(s).toInstant()) }.getOrNull()
+    private fun parseDate(s: String): Date? = runCatching { Date.from(OffsetDateTime.parse(s).toInstant()) }.getOrNull()
 
     /** The posts on a channel page, newest first. */
     fun entries(doc: Document, kinds: MutableMap<String, Set<String>>? = null): List<SyndEntry> {

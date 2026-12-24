@@ -22,6 +22,7 @@ import androidx.compose.ui.text.withLink
 import androidx.core.content.edit
 import org.jsoup.Jsoup
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.ui.graphics.Color
 
 /**
  * Lede (9 Dec, the owner's idea after Google Discover): a story's own text in the list ends with a
@@ -85,7 +86,7 @@ object InlineMore {
  * "more" calls [onMore]. When the whole text fits, "more" goes after it.
  */
 @Composable
-fun TextWithMore(text: String, style: TextStyle, color: androidx.compose.ui.graphics.Color, maxLines: Int, onMore: () -> Unit, modifier: Modifier = Modifier) {
+fun TextWithMore(text: String, style: TextStyle, color: Color, maxLines: Int, onMore: () -> Unit, modifier: Modifier = Modifier) {
     var cut by remember(text, maxLines) { mutableStateOf<Int?>(null) }
     var measured by remember(text, maxLines) { mutableStateOf(false) }
     val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold))
@@ -118,7 +119,7 @@ private const val MORE_ROOM = 9
 
 /** Lede (9 Dec): the longer part of the article's text, ending with "Read full story". */
 @Composable
-fun LongerText(text: String, style: TextStyle, color: androidx.compose.ui.graphics.Color, onFull: () -> Unit, modifier: Modifier = Modifier) {
+fun LongerText(text: String, style: TextStyle, color: Color, onFull: () -> Unit, modifier: Modifier = Modifier) {
     val linkStyle = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold))
     Text(
         buildAnnotatedString {

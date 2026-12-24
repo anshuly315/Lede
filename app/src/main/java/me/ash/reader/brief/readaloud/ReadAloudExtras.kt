@@ -33,12 +33,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefSlider
+import me.ash.reader.brief.ui.FilledTonalButton
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.JoinedChoices
+import me.ash.reader.brief.ui.JoinedLabel
+import me.ash.reader.brief.ui.SheetTitle
+import me.ash.reader.ui.component.base.RYDialog
+import me.ash.reader.ui.component.base.RYSwitch
 
 /**
  * Lede: Settings → Read aloud → Pronunciation, as a sheet: add a word and how it should sound, for
  * every voice. Leaving "Say it as" empty skips the word. [onTry] reads a rule out to check it.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -47,14 +59,14 @@ fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var word by remember { mutableStateOf("") }
     var sayAs by remember { mutableStateOf("") }
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
-            me.ash.reader.brief.ui.SheetTitle(
+            SheetTitle(
                 "Pronunciation",
                 "Tell every voice how to say a name or a word. Rules change only what you hear, never the article. Leave \"Say it as\" empty to skip a word.",
             )
-            me.ash.reader.brief.ui.FilledTonalButton(onClick = { word = ""; sayAs = ""; adding = true }, modifier = Modifier.fillMaxWidth()) {
+            FilledTonalButton(onClick = { word = ""; sayAs = ""; adding = true }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Outlined.Add, null)
                 Spacer(Modifier.width(6.dp))
                 Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_word))
@@ -76,7 +88,7 @@ fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
                     }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
                     Pronunciation.rules.forEachIndexed { i, r ->
                         Surface(shape = me.ash.reader.brief.ui.groupShape(i, Pronunciation.rules.size), color = scheme.surfaceContainerHigh) {
                             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +109,7 @@ fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
             }
         }
     }
-    me.ash.reader.ui.component.base.RYDialog(
+    RYDialog(
         visible = adding,
         onDismissRequest = { adding = false },
         title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_word)) },
@@ -118,39 +130,39 @@ fun PronunciationSheet(onTry: (String) -> Unit, onDismiss: () -> Unit) {
  * Lede: Settings → Read aloud → Equalizer, as a sheet: on or off, the presets as a joined row, and
  * five bands to set by hand (moving one switches to Custom). [onTry] reads a test sentence.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoiceEqSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     VoiceEq.init(context)
     val scheme = MaterialTheme.colorScheme
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
-            me.ash.reader.brief.ui.SheetTitle("Equalizer", "Shapes how read aloud sounds, for every voice. Off, voices play unchanged.")
+            SheetTitle("Equalizer", "Shapes how read aloud sounds, for every voice. Off, voices play unchanged.")
             Surface(shape = me.ash.reader.brief.ui.groupShape(0, 1), color = scheme.surfaceContainerHigh, onClick = { VoiceEq.setEnabled(context, !VoiceEq.enabled) }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_equalizer), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    me.ash.reader.ui.component.base.RYSwitch(activated = VoiceEq.enabled, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_equalizer)) { VoiceEq.setEnabled(context, !VoiceEq.enabled) }
+                    RYSwitch(activated = VoiceEq.enabled, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_equalizer)) { VoiceEq.setEnabled(context, !VoiceEq.enabled) }
                 }
             }
             Spacer(Modifier.height(14.dp))
             val presets = VoiceEq.Preset.entries
             // Two joined rows of three.
             presets.chunked(3).forEachIndexed { row, chunk ->
-                me.ash.reader.brief.ui.JoinedChoices(
+                JoinedChoices(
                     count = chunk.size,
                     selected = chunk.indexOf(VoiceEq.preset).takeIf { VoiceEq.enabled } ?: -1,
                     onPick = { VoiceEq.setPreset(context, chunk[it]) },
-                ) { i, on -> me.ash.reader.brief.ui.JoinedLabel(chunk[i].label, on) }
-                if (row == 0) Spacer(Modifier.height(me.ash.reader.brief.ui.Group.Gap))
+                ) { i, on -> JoinedLabel(chunk[i].label, on) }
+                if (row == 0) Spacer(Modifier.height(Group.Gap))
             }
             Spacer(Modifier.height(16.dp))
             val gains = VoiceEq.gains()
             VoiceEq.bandLabels.forEachIndexed { band, label ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("$label Hz", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.width(64.dp))
-                    me.ash.reader.brief.ui.BriefSlider(
+                    BriefSlider(
                         value = gains[band],
                         onValueChange = { VoiceEq.setBand(context, band, it) },
                         valueRange = -VoiceEq.MAX_DB..VoiceEq.MAX_DB,
@@ -165,12 +177,12 @@ fun VoiceEqSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                me.ash.reader.brief.ui.FilledTonalButton(onClick = onTry, modifier = Modifier.weight(1f)) {
+                FilledTonalButton(onClick = onTry, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_test))
                 }
-                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { VoiceEq.reset(context) }, modifier = Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reset)) }
+                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { VoiceEq.reset(context) }, modifier = Modifier.weight(1f)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reset)) }
             }
         }
     }

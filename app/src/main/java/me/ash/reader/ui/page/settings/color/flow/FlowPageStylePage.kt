@@ -32,8 +32,14 @@ import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.foundation.ExperimentalFoundationApi
+import me.ash.reader.brief.search.SettingsLazyColumn
+import me.ash.reader.brief.ui.NumberSheet
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.style.ListLookSections
+import me.ash.reader.brief.ui.style.PinnedArticlePreview
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FlowPageStylePage(
     onBack: () -> Unit,
@@ -83,14 +89,14 @@ fun FlowPageStylePage(
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = "List defaults", desc = "") // Brief You: Lists (Lede: "List defaults" in Advanced settings; the View menu changes one list)
                 }
 
                 // Brief You (Lede): one article stays pinned while the settings scroll (owner, 5 Dec).
                 stickyHeader {
-                    me.ash.reader.brief.ui.style.PinnedArticlePreview(
+                    PinnedArticlePreview(
                         MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface
                     )
                 }
@@ -101,7 +107,7 @@ fun FlowPageStylePage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.article_list)
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.feed_favicons),
                         icon = Icons.Outlined.RssFeed, // Brief You
@@ -191,7 +197,7 @@ fun FlowPageStylePage(
                 // Lede (owner, 20 Dec, settings clean-up): the Feeds page's Always expand is set on the Feeds page only.
                 item { // Brief You: view mode, density, picture size and corners
                     Spacer(modifier = Modifier.height(24.dp))
-                    me.ash.reader.brief.ui.style.ListLookSections()
+                    ListLookSections()
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
@@ -217,7 +223,7 @@ fun FlowPageStylePage(
     }
 
     // Brief You: number settings are a slider sheet (NumberSheet)
-    if (filterBarPaddingDialogVisible) me.ash.reader.brief.ui.NumberSheet(
+    if (filterBarPaddingDialogVisible) NumberSheet(
         title = stringResource(R.string.horizontal_padding),
         value = filterBarPadding.toFloat(),
         range = 0f..120f,

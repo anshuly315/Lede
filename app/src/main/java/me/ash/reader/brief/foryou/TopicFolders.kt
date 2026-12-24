@@ -37,6 +37,16 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.text.input.ImeAction
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.LedeFilterChip
 
 /**
  * Lede (owner, 19 Dec: "build all three, google news only", topic-folders-mockup boards 1–4): a Discover
@@ -102,7 +112,7 @@ object TopicFolders {
 /** Lede (owner, 19 Dec): after a topic is added in Discover, offer to make a folder for it. */
 @Composable
 fun MakeFolderPrompt(topic: String, onMake: () -> Unit, onDismiss: () -> Unit) {
-    me.ash.reader.brief.ui.InWindowAlertDialog(
+    InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Make a folder for \"$topic\"?") },
         text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_a_folder_on_the_feeds_page)) },
@@ -116,7 +126,7 @@ fun MakeFolderPrompt(topic: String, onMake: () -> Unit, onDismiss: () -> Unit) {
  * its words; words can be added or left out; the AI suggests a name ([suggestName]), which can be retyped
  * or asked again. [onMake] gets the name, the words and the left-out words.
  */
-@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TopicFolderSheet(
     topics: List<String>,
@@ -148,15 +158,15 @@ fun TopicFolderSheet(
         nameByAi = s != null
         naming = false
     }
-    me.ash.reader.brief.motion.SheetDepth.Track()
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+    SheetDepth.Track()
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState())) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_new_topic_folder), style = MaterialTheme.typography.titleLarge)
             Label("From your topics")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 topics.forEach { t ->
                     val on = t in chosen
-                    me.ash.reader.brief.ui.LedeFilterChip(selected = on, onClick = {
+                    LedeFilterChip(selected = on, onClick = {
                         chosen = if (on) chosen - t else chosen + t
                         words = if (on) words.filterNot { it.equals(t, true) } else (words + t).distinctBy { it.lowercase() }
                     }, label = { Text(t) })
@@ -165,7 +175,7 @@ fun TopicFolderSheet(
             Label("Must mention any of")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
                 words.forEach { w ->
-                    androidx.compose.material3.InputChip(
+                    InputChip(
                         selected = true,
                         onClick = { words = words - w; chosen = chosen.filterNot { it.equals(w, true) }.toSet() },
                         label = { Text(w) },
@@ -177,7 +187,7 @@ fun TopicFolderSheet(
             Label("Leave out")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 leaveOut.forEach { w ->
-                    androidx.compose.material3.InputChip(selected = false, onClick = { leaveOut = leaveOut - w }, label = { Text(w) }, trailingIcon = { Icon(Icons.Outlined.Close, "Remove", Modifier.size(18.dp)) })
+                    InputChip(selected = false, onClick = { leaveOut = leaveOut - w }, label = { Text(w) }, trailingIcon = { Icon(Icons.Outlined.Close, "Remove", Modifier.size(18.dp)) })
                 }
             }
             WordBox("Leave out a word", newOut, { newOut = it }) { w -> if (w.isNotBlank() && leaveOut.none { it.equals(w, true) }) leaveOut = leaveOut + w.trim(); newOut = "" }
@@ -194,7 +204,7 @@ fun TopicFolderSheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) }
                 Spacer(Modifier.padding(start = 8.dp))
-                androidx.compose.material3.Button(
+                Button(
                     onClick = { onMake(name.trim().ifBlank { TopicFolders.plainName(words) }, words, leaveOut) },
                     enabled = words.isNotEmpty() && !naming,
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
@@ -215,8 +225,8 @@ private fun WordBox(hint: String, value: String, onValue: (String) -> Unit, onAd
         value = value, onValueChange = onValue, singleLine = true,
         placeholder = { Text(hint) },
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onAdd(value) }),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onAdd(value) }),
         trailingIcon = if (value.isNotBlank()) ({ TextButton(onClick = { onAdd(value) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add)) } }) else null,
     )
 }

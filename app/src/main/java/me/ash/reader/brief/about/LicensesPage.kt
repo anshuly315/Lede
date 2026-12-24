@@ -71,6 +71,14 @@ import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyRow
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.SheetTitle
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (owner, 10 Dec): the Licences page, rebuilt after Smart RSS's (a Flutter app, so Flutter's
@@ -215,13 +223,13 @@ fun LicensesPage(onBack: () -> Unit) {
                                     IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear)) }
                                 }) else null,
                                 singleLine = true,
-                                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
+                                shape = RoundedCornerShape(Corner.Small),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             )
                         }
                         item {
-                            androidx.compose.foundation.lazy.LazyRow(
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 counts.forEach { (name, n) ->
@@ -271,7 +279,7 @@ private fun Section(text: String) {
 private fun LedeCard(version: String, onRead: () -> Unit) {
     Surface(
         modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+        shape = RoundedCornerShape(Corner.Tile),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -279,7 +287,7 @@ private fun LedeCard(version: String, onRead: () -> Unit) {
                 painter = painterResource(R.drawable.lede_hero_art),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.IconTile)),
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(Corner.IconTile)),
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
@@ -306,7 +314,7 @@ private fun CreditRow(title: String, line: String, licence: String, shape: Round
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(
-            Modifier.clickable { me.ash.reader.brief.ui.LedeHaptics.tap(); onClick() }.padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.clickable { LedeHaptics.tap(); onClick() }.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -315,10 +323,10 @@ private fun CreditRow(title: String, line: String, licence: String, shape: Round
             }
             Spacer(Modifier.width(12.dp))
             Surface(
-                shape = me.ash.reader.brief.ui.Corner.Full,
+                shape = Corner.Full,
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 // Lede: E-ink has no tonal fills, so the pill gets a hairline outline there.
-                border = if (me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
+                border = if (BriefStyle.paper) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
             ) {
                 Text(
                     licence,
@@ -339,7 +347,7 @@ private fun CreditRow(title: String, line: String, licence: String, shape: Round
 private fun LicenceSheet(o: Open, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val state = me.ash.reader.brief.ui.rememberFullSheetState()
-    me.ash.reader.brief.motion.SheetDepth.Track()
+    SheetDepth.Track()
     // Lede: licence files wrap at ~70 characters; join those single line breaks so the text reflows to the
     // sheet's width (blank lines still separate paragraphs).
     val paragraphs = remember(o) {
@@ -349,7 +357,7 @@ private fun LicenceSheet(o: Open, onDismiss: () -> Unit) {
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding()) {
-            me.ash.reader.brief.ui.SheetTitle(o.title, o.line)
+            SheetTitle(o.title, o.line)
             if (o.url != null) {
                 FilledTonalButton(
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
@@ -365,7 +373,7 @@ private fun LicenceSheet(o: Open, onDismiss: () -> Unit) {
                 state = rememberLazyListState(),
                 modifier = Modifier.weight(1f, fill = false),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
             ) {
                 itemsIndexed(paragraphs) { _, p ->
                     Text(

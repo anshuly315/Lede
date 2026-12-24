@@ -27,6 +27,7 @@ import me.ash.reader.ui.widget.ArticleCardWidgetReceiver
 import me.ash.reader.ui.widget.ArticleListWidget
 import me.ash.reader.ui.widget.ArticleListWidgetReceiver
 import me.ash.reader.ui.widget.WidgetRepository
+import me.ash.reader.ui.widget.LedeWidgetStyle
 
 @HiltWorker
 class WidgetUpdateWorker
@@ -44,7 +45,7 @@ constructor(
             generatePreviews()
         }
 
-        me.ash.reader.ui.widget.LedeWidgetStyle.updateAllWidgets(applicationContext) // Lede (10 Dec): Lede's own widgets too
+        LedeWidgetStyle.updateAllWidgets(applicationContext) // Lede (10 Dec): Lede's own widgets too
         return Result.success()
     }
 

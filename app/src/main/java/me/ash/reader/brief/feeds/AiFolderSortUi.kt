@@ -64,6 +64,9 @@ import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.ui.component.FeedIcon
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.IconButton
+import me.ash.reader.brief.ui.InWindowAlertDialog
 
 /**
  * Lede (owner, 10 Dec, canvas boards AiSortEntry / AiSortReview): the "Sort into folders" part of the Feeds
@@ -226,7 +229,7 @@ private fun AiSortSheet(
 
         // Grouped here, in composition, so the lazy list never re-reads `chosen` against a stale `placed`.
         val byFolder = placed.mapNotNull { p -> folderOf(p)?.let { it to p } }.groupBy({ it.first }, { it.second })
-        LazyColumn(Modifier.weight(1f, fill = false).padding(top = 12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+        LazyColumn(Modifier.weight(1f, fill = false).padding(top = 12.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             byFolder.forEach { (folder, list) ->
                 item(key = "f-$folder") {
                     val isNew = existing.none { it.equals(folder, true) }
@@ -244,7 +247,7 @@ private fun AiSortSheet(
                                 color = if (isNew) scheme.onTertiaryContainer else scheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 8.dp).then(if (isNew) Modifier.clip(RoundedCornerShape(8.dp)).background(scheme.tertiaryContainer).padding(horizontal = 6.dp, vertical = 2.dp) else Modifier),
                             )
-                            if (isNew) androidx.compose.material3.IconButton(onClick = { renameFor = folder }, modifier = Modifier.size(36.dp)) {
+                            if (isNew) IconButton(onClick = { renameFor = folder }, modifier = Modifier.size(36.dp)) {
                                 Icon(Icons.Outlined.Edit, contentDescription = "Rename folder", tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                             }
                             Spacer(Modifier.weight(1f))
@@ -294,7 +297,7 @@ private fun AiSortSheet(
     changeFor?.let { p ->
         val options = (existing + placed.mapNotNull { folderOf(it) }).distinctBy { it.lowercase() }
         var typed by remember(p) { mutableStateOf("") }
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { changeFor = null },
             title = { Text(p.feed.label(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
             text = {
@@ -321,7 +324,7 @@ private fun AiSortSheet(
 
     renameFor?.let { old ->
         var typed by remember(old) { mutableStateOf(old) }
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { renameFor = null },
             title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_rename_folder)) },
             text = { OutlinedTextField(typed, { typed = it.take(30) }, singleLine = true) },

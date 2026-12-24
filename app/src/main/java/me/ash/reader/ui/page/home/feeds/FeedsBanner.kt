@@ -36,6 +36,22 @@ import androidx.compose.ui.Modifier
 import me.ash.reader.domain.model.general.Filter
 import me.ash.reader.ui.component.base.Banner
 import me.ash.reader.brief.ui.pressNudge // Brief You
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import me.ash.reader.brief.feeds.CardGlassLight
+import me.ash.reader.brief.feeds.FeedsBannerArt
+import me.ash.reader.brief.feeds.FeedsBannerIcon
+import me.ash.reader.brief.feeds.TopCard
+import me.ash.reader.brief.feeds.TopCardLook
+import me.ash.reader.brief.ui.BannerCookie
+import me.ash.reader.brief.ui.style.LedeMotion
 
 @Composable
 fun FeedsBanner(
@@ -51,17 +67,17 @@ fun FeedsBanner(
     syncing: Boolean = false,
     onClick: () -> Unit = {},
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current // Brief You
+    val haptic = LocalHapticFeedback.current // Brief You
     // Lede (owner, 14 Dec): the card keeps its words and its tap; it gains artwork per style (day and night), a solid
     // icon tile that pops and plays the art once when tapped, and a second line shown by holding the count.
     var pulse by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     // Lede (owner, 19 Dec): while a sync runs, the card plays its tap animation: the icon pops once as the sync starts
     // and the art loops until the sync ends (the loop under way then finishes on its own).
     var iconPop by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(syncing) {
+    LaunchedEffect(syncing) {
         if (syncing) {
             iconPop++
-            if (me.ash.reader.brief.ui.style.LedeMotion.factor > 0f) while (true) { pulse++; kotlinx.coroutines.delay(5000) } // Lede (polish 11): no pulse with Motion off
+            if (LedeMotion.factor > 0f) while (true) { pulse++; kotlinx.coroutines.delay(5000) } // Lede (polish 11): no pulse with Motion off
         }
     }
     var showExtra by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -70,19 +86,19 @@ fun FeedsBanner(
     var taps by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) } // Lede (20 Dec): the Plain look's glass sheen, once per tap
     val tapCard = {
         taps++
-        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
         onClick()
     }
     val flip = {
-        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         held = !held
     }
     val background = me.ash.reader.brief.ui.bannerContainer()
     // Lede (owner, 17-19 Dec): three looks to pick from (Settings → Feeds page → Top card). The Brief You look is
     // Brief You's own card (HomeHero.kt), put in by FeedsPage instead of this one.
-    me.ash.reader.brief.feeds.TopCard.init(androidx.compose.ui.platform.LocalContext.current)
-    val look = me.ash.reader.brief.feeds.TopCard.look
-    val plain = look == me.ash.reader.brief.feeds.TopCardLook.Plain
+    TopCard.init(LocalContext.current)
+    val look = TopCard.look
+    val plain = look == TopCardLook.Plain
     Banner(
         modifier = modifier,
         title = filter.toName(),
@@ -90,16 +106,16 @@ fun FeedsBanner(
         backgroundColor = background,
         icon = {
             // Plain: the card's cookie as it was before the artwork (it turns while the card is held).
-            if (plain) me.ash.reader.brief.ui.BannerCookie(filter.iconOutline, androidx.compose.material3.MaterialTheme.colorScheme.contentColorFor(background))
-            else me.ash.reader.brief.feeds.FeedsBannerIcon(filter.iconOutline, popKey = iconPop) { pulse++ }
-            androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
+            if (plain) BannerCookie(filter.iconOutline, MaterialTheme.colorScheme.contentColorFor(background))
+            else FeedsBannerIcon(filter.iconOutline, popKey = iconPop) { pulse++ }
+            Spacer(Modifier.width(16.dp))
         },
-        art = if (plain) ({ me.ash.reader.brief.feeds.CardGlassLight(taps) }) else ({ me.ash.reader.brief.feeds.FeedsBannerArt(pulse) }), // Lede (owner, 20 Dec): Plain gets the glass light too (nothing with Glass off)
+        art = if (plain) ({ CardGlassLight(taps) }) else ({ FeedsBannerArt(pulse) }), // Lede (owner, 20 Dec): Plain gets the glass light too (nothing with Glass off)
         extra = extra?.takeIf { showExtra },
-        onDescHold = if (extra != null) ({ haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); showExtra = !showExtra }) else null,
+        onDescHold = if (extra != null) ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); showExtra = !showExtra }) else null,
         action = {
             // Hold only, never a tap (owner's rule): a tap on the arrow still opens the list like the rest of the card.
-            androidx.compose.animation.Crossfade(targetState = held && canHold, label = "feeds-banner-arrow") { open ->
+            Crossfade(targetState = held && canHold, label = "feeds-banner-arrow") { open ->
                 if (!open) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
@@ -127,26 +143,26 @@ fun FeedsBanner(
 }
 
 /** Lede (14 Dec): the icon colour on the frosted disc. */
-private val FrostInk = androidx.compose.ui.graphics.Color(0xFF1B2440)
+private val FrostInk = Color(0xFF1B2440)
 
 /** Lede (owner, 14 Dec): one of the two small round icons the arrow turns into; a hold on it brings the arrow back. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BannerRoundAction(icon: ImageVector, label: String, onHold: () -> Unit, onTap: () -> Unit) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier = Modifier
             .size(34.dp)
             // Lede (owner, 14 Dec: "frosted look would be better"): a small frosted disc, so the icon reads
             // over the sun or moon art: pale glass fill, a thin white rim, the icon in dark ink.
-            .shadow(3.dp, CircleShape, ambientColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f), spotColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.25f))
+            .shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
             .clip(CircleShape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.80f), androidx.compose.ui.graphics.Color.White.copy(alpha = 0.64f))))
-            .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f), CircleShape)
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.80f), Color.White.copy(alpha = 0.64f))))
+            .border(1.dp, Color.White.copy(alpha = 0.9f), CircleShape)
             .combinedClickable(
                 onLongClick = onHold,
                 onClick = {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onTap()
                 },
             ),

@@ -96,6 +96,24 @@ import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.SettingGroup
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import me.ash.reader.brief.media.PictureFinder
+import me.ash.reader.brief.ui.HoldOptions
+import me.ash.reader.brief.ui.LedeTile
+import me.ash.reader.brief.ui.LedeTileGrid
+import me.ash.reader.brief.ui.NumberSheet
+import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.infrastructure.preference.FlowFilterBarStylePreference
+import me.ash.reader.infrastructure.preference.LocalFlowFilterBarStyle
+import me.ash.reader.ui.component.base.RYSwitch
 
 /**
  * Brief You: the list-look sections of the Flow page: view mode, density, and two sliders (the
@@ -122,14 +140,14 @@ fun ListLookSections() {
 
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = stringResource(R.string.list_look_pictures))
     // Lede: Feeder's "Enhance thumbnails from article metadata".
-    var findPictures by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(me.ash.reader.brief.media.PictureFinder.enabled(context)) }
+    var findPictures by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(PictureFinder.enabled(context)) }
     SettingGroup {
         SettingItem(
             title = "Find missing pictures",
             icon = Icons.Outlined.ImageSearch,
             desc = "For articles whose feed sends no picture, use the one the article's page shares. After each refresh, on Wi-Fi only",
-            onClick = { findPictures = !findPictures; me.ash.reader.brief.media.PictureFinder.setEnabled(context, findPictures) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = findPictures) { findPictures = !findPictures; me.ash.reader.brief.media.PictureFinder.setEnabled(context, findPictures) } }
+            onClick = { findPictures = !findPictures; PictureFinder.setEnabled(context, findPictures) },
+        ) { RYSwitch(activated = findPictures) { findPictures = !findPictures; PictureFinder.setEnabled(context, findPictures) } }
     }
     Spacer(Modifier.size(8.dp))
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -176,22 +194,22 @@ fun ListLookSections() {
             title = stringResource(R.string.list_look_image_left),
             desc = stringResource(R.string.list_look_image_left_desc),
             onClick = { BriefLook.setImageLeft(context, !BriefLook.imageLeft) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.imageLeft) { BriefLook.setImageLeft(context, !BriefLook.imageLeft) } }
+        ) { RYSwitch(activated = BriefLook.imageLeft) { BriefLook.setImageLeft(context, !BriefLook.imageLeft) } }
         SettingItem(
             title = stringResource(R.string.list_look_shorten),
             desc = stringResource(R.string.list_look_shorten_desc),
             onClick = { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.shortenTitles) { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) } }
+        ) { RYSwitch(activated = BriefLook.shortenTitles) { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) } }
         SettingItem( // Lede
             title = "Group similar stories",
             desc = "In All and Unread, stories with alike titles sit in a sideways strip under the first one",
             onClick = { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.groupSimilar) { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) } }
+        ) { RYSwitch(activated = BriefLook.groupSimilar) { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) } }
         SettingItem( // Lede
             title = "Pinch to resize the list",
             desc = "Two fingers: pinch in for smaller text, pinch out for pictures and cards",
             onClick = { BriefLook.setPinchResize(context, !BriefLook.pinchResize) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = BriefLook.pinchResize) { BriefLook.setPinchResize(context, !BriefLook.pinchResize) } }
+        ) { RYSwitch(activated = BriefLook.pinchResize) { BriefLook.setPinchResize(context, !BriefLook.pinchResize) } }
     }
 }
 
@@ -217,14 +235,14 @@ internal fun LookSlider(
     val paper = BriefStyle.paper
     val glass = !paper && BriefStyle.glass
     val classic = BriefStyle.design == DesignStyle.Classic
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(if (classic) 12.dp else Corner.Card)
+    val shape = RoundedCornerShape(if (classic) 12.dp else Corner.Card)
     val dark = colours.surface.luminance() < 0.5f
     val frame = when {
         paper -> Modifier.drawBehind {
-            drawLine(colours.onSurface.copy(alpha = 0.45f), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 1.dp.toPx())
+            drawLine(colours.onSurface.copy(alpha = 0.45f), Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
         }
         glass -> Modifier.clip(shape).background(colours.surfaceContainerHigh.copy(alpha = 0.55f))
-            .border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = if (dark) 0.10f else 0.45f), shape)
+            .border(1.dp, Color.White.copy(alpha = if (dark) 0.10f else 0.45f), shape)
         classic -> Modifier
         else -> Modifier.clip(shape).background(lookCardColor())
     }
@@ -249,7 +267,7 @@ internal fun LookSlider(
             label,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 2,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.width(104.dp),
         )
         Spacer(Modifier.width(8.dp))
@@ -269,7 +287,7 @@ internal fun LookSlider(
             color = if (paper) colours.onSurface else colours.primary,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            textAlign = TextAlign.End,
             modifier = Modifier
                 .widthIn(min = 52.dp)
                 .clip(CircleShape)
@@ -279,7 +297,7 @@ internal fun LookSlider(
     }
     if (typing) {
         val stepSize = (range.endInclusive - range.start) / (steps + 1).coerceAtLeast(1)
-        me.ash.reader.brief.ui.NumberSheet(
+        NumberSheet(
             title = label,
             value = current,
             range = range,
@@ -315,8 +333,8 @@ fun BottomBarMeasures(more: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     BriefLook.init(context)
     val labels =
-        me.ash.reader.infrastructure.preference.LocalFlowFilterBarStyle.current.value !=
-            me.ash.reader.infrastructure.preference.FlowFilterBarStylePreference.Icon.value
+        LocalFlowFilterBarStyle.current.value !=
+            FlowFilterBarStylePreference.Icon.value
     LookSlider(
         icon = Icons.Outlined.Height,
         label = stringResource(R.string.bottom_bar_thickness),
@@ -358,8 +376,8 @@ fun BottomBarMeasures(more: @Composable () -> Unit = {}) {
 @Composable
 fun GlassCustomSections() {
     val context = LocalContext.current
-    me.ash.reader.brief.ui.glass.BriefGlass.init(context)
-    val g = me.ash.reader.brief.ui.glass.BriefGlass
+    BriefGlass.init(context)
+    val g = BriefGlass
     // Lede (owner, 6 Dec evening): the preview is pinned at the top of the page; the four looks are one
     // slider, with their icons and a line saying what the chosen one is.
     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Look")
@@ -398,13 +416,13 @@ fun GlassCustomSections() {
             icon = Icons.Outlined.Lens,
             desc = stringResource(R.string.glass_refraction_desc) + if (BriefStyle.design == DesignStyle.Classic) " (best on Expressive's rounded bar)" else "",
             onClick = { g.setRefraction(context, !g.refractionOn()) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.refractionOn()) { g.setRefraction(context, !g.refractionOn()) } }
+        ) { RYSwitch(activated = g.refractionOn()) { g.setRefraction(context, !g.refractionOn()) } }
         SettingItem(
             title = "Stay readable",
             icon = Icons.Outlined.Visibility,
             desc = "Over the article, the glass turns a little more solid so its icons stay easy to see",
             onClick = { g.setReadable(context, !g.readable) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readable) { g.setReadable(context, !g.readable) } }
+        ) { RYSwitch(activated = g.readable) { g.setReadable(context, !g.readable) } }
     }
     Spacer(Modifier.size(16.dp))
     // Lede (owner, 6 Dec evening): Sliding tabs moved to Advanced settings → Motion.
@@ -415,19 +433,19 @@ fun GlassCustomSections() {
             icon = Icons.Outlined.ViewDay,
             desc = "On the feeds and article lists",
             onClick = { g.setBarGlass(context, !g.barGlass) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.barGlass) { g.setBarGlass(context, !g.barGlass) } }
+        ) { RYSwitch(activated = g.barGlass) { g.setBarGlass(context, !g.barGlass) } }
         SettingItem(
             title = stringResource(R.string.glass_reading),
             icon = Icons.AutoMirrored.Outlined.ChromeReaderMode,
             desc = stringResource(R.string.glass_reading_desc),
             onClick = { g.setReadingGlass(context, !g.readingGlass) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readingGlass) { g.setReadingGlass(context, !g.readingGlass) } }
+        ) { RYSwitch(activated = g.readingGlass) { g.setReadingGlass(context, !g.readingGlass) } }
         SettingItem(
             title = "Floating buttons",
             icon = Icons.Outlined.RadioButtonChecked,
             desc = "Mark as read, AI gist and Triage",
             onClick = { g.setFabGlass(context, !g.fabGlass) },
-        ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.fabGlass) { g.setFabGlass(context, !g.fabGlass) } }
+        ) { RYSwitch(activated = g.fabGlass) { g.setFabGlass(context, !g.fabGlass) } }
     }
     TextButton(modifier = Modifier.padding(horizontal = 16.dp), onClick = { g.reset(context) }) { Text(stringResource(R.string.list_look_reset)) }
 }
@@ -439,7 +457,7 @@ fun GlassCustomSections() {
 @Composable
 fun LookChoiceSlider(icon: ImageVector, label: String, options: List<String>, index: Int, caption: String? = null, onIndex: (Int) -> Unit) {
     val i = index.coerceIn(0, options.lastIndex)
-    Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(Corner.Card), color = lookCardColor(), modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(Corner.Card), color = lookCardColor(), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
@@ -475,27 +493,27 @@ fun DisplayModeTiles() {
     val classic = BriefStyle.design == DesignStyle.Classic
     // Lede (owner, 9 Dec): hold the words "Article display mode" for uneven layouts, mixed folders and the inline "more"
     val listsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("\"more\" at the end of a story's text", "Uneven layouts", "Folders show each feed's own look"))
-    me.ash.reader.brief.ui.RevealSubtitle("Article display mode", open = listsOpen.value, onToggle = { listsOpen.value = !listsOpen.value })
+    RevealSubtitle("Article display mode", open = listsOpen.value, onToggle = { listsOpen.value = !listsOpen.value })
     // Lede: eight layouts, four to a row.
     ListMode.entries.chunked(4).forEach { rowModes ->
-    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         rowModes.forEach { mode ->
             val enabled = mode != ListMode.Cards || !classic
             val selected = BriefLook.mode == mode
             val c = MaterialTheme.colorScheme
-            val border = me.ash.reader.brief.ui.SelectedLook.ring(selected) // Lede (owner, 9 Dec): the shared selected look
+            val border = SelectedLook.ring(selected) // Lede (owner, 9 Dec): the shared selected look
             Surface(
                 onClick = { if (enabled) BriefLook.setMode(context, mode) },
                 enabled = enabled,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-                color = if (selected) me.ash.reader.brief.ui.SelectedLook.fill(true) else c.surfaceContainerLow,
-                border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, border),
+                shape = RoundedCornerShape(18.dp),
+                color = if (selected) SelectedLook.fill(true) else c.surfaceContainerLow,
+                border = BorderStroke(if (selected) 2.dp else 1.dp, border),
                 modifier = Modifier.weight(1f).then(if (enabled) Modifier else Modifier.alpha(0.4f)),
             ) {
                 Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ModeThumb(mode)
                     Spacer(Modifier.height(6.dp))
-                    Text(stringResource(mode.title), style = MaterialTheme.typography.labelMedium.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(selected)), maxLines = 1)
+                    Text(stringResource(mode.title), style = MaterialTheme.typography.labelMedium.copy(fontWeight = SelectedLook.weight(selected)), maxLines = 1)
                     if (!enabled) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_expressive_only), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                 }
             }
@@ -509,52 +527,52 @@ fun DisplayModeTiles() {
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
     Spacer(Modifier.height(16.dp))
-    me.ash.reader.brief.ui.HoldOptions(listsOpen.value, "Layouts") { ListHoldOptions() }
+    HoldOptions(listsOpen.value, "Layouts") { ListHoldOptions() }
 }
 
 @Composable
 private fun ModeThumb(mode: ListMode) {
     val c = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().height(60.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().height(60.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         when (mode) {
             ListMode.Text -> repeat(4) { Box(Modifier.fillMaxWidth(if (it % 2 == 0) 1f else 0.7f).height(8.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f))) }
             ListMode.Magazine -> repeat(2) {
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
                         Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
                     }
-                    Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.6f)))
+                    Box(Modifier.size(24.dp).clip(RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.6f)))
                 }
             }
             ListMode.Headlines -> repeat(5) { Box(Modifier.fillMaxWidth(if (it % 2 == 0) 0.9f else 0.75f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f))) }
             ListMode.Social -> repeat(2) {
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box(Modifier.size(12.dp).clip(CircleShape).background(c.primary.copy(alpha = 0.6f)))
-                    Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
                         Box(Modifier.fillMaxWidth(0.8f).height(6.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
                     }
                 }
             }
             ListMode.Audio -> repeat(2) {
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(20.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.4f)))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.4f)))
                     Box(Modifier.weight(1f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
                     Box(Modifier.size(12.dp).clip(CircleShape).background(c.primary))
                 }
             }
             ListMode.Video -> {
-                Box(Modifier.fillMaxWidth().height(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(c.primary.copy(alpha = 0.6f)))
+                Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(6.dp)).background(c.primary.copy(alpha = 0.6f)))
                 Box(Modifier.fillMaxWidth(0.8f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
             }
             ListMode.Pictures -> repeat(2) {
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-                    repeat(2) { Box(Modifier.weight(1f).height(26.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.5f))) }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(2) { Box(Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(5.dp)).background(c.primary.copy(alpha = 0.5f))) }
                 }
             }
             ListMode.Cards -> {
-                Box(Modifier.fillMaxWidth().height(34.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).background(c.primary.copy(alpha = 0.6f)))
+                Box(Modifier.fillMaxWidth().height(34.dp).clip(RoundedCornerShape(6.dp)).background(c.primary.copy(alpha = 0.6f)))
                 Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.5f)))
                 Box(Modifier.fillMaxWidth(0.6f).height(7.dp).clip(CircleShape).background(c.onSurfaceVariant.copy(alpha = 0.3f)))
             }
@@ -567,33 +585,33 @@ private fun ModeThumb(mode: ListMode) {
 @Composable
 fun GlassLookSlider() {
     val context = LocalContext.current
-    val g = me.ash.reader.brief.ui.glass.BriefGlass
-    val looks = me.ash.reader.brief.ui.glass.BriefGlass.Look.entries
+    val g = BriefGlass
+    val looks = BriefGlass.Look.entries
     val current = g.currentLook()
     var pos by androidx.compose.runtime.remember(current) { androidx.compose.runtime.mutableFloatStateOf((current?.ordinal ?: 1).toFloat()) }
     var dragged by androidx.compose.runtime.remember(current) { androidx.compose.runtime.mutableStateOf(false) }
     val shown = looks[pos.roundToInt().coerceIn(0, looks.lastIndex)]
-    fun iconOf(look: me.ash.reader.brief.ui.glass.BriefGlass.Look) = when (look) {
-        me.ash.reader.brief.ui.glass.BriefGlass.Look.Soft -> Icons.Outlined.Cloud
-        me.ash.reader.brief.ui.glass.BriefGlass.Look.Frosted -> Icons.Outlined.AcUnit
-        me.ash.reader.brief.ui.glass.BriefGlass.Look.Crystal -> Icons.Outlined.Diamond
-        me.ash.reader.brief.ui.glass.BriefGlass.Look.Liquid -> Icons.Outlined.WaterDrop
+    fun iconOf(look: BriefGlass.Look) = when (look) {
+        BriefGlass.Look.Soft -> Icons.Outlined.Cloud
+        BriefGlass.Look.Frosted -> Icons.Outlined.AcUnit
+        BriefGlass.Look.Crystal -> Icons.Outlined.Diamond
+        BriefGlass.Look.Liquid -> Icons.Outlined.WaterDrop
     }
     SettingGroup {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 looks.forEach { look ->
                     val on = current == look
                     Column(
-                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                        modifier = Modifier.width(70.dp).selectedLookClip(on, androidx.compose.foundation.shape.RoundedCornerShape(14.dp), hairline = false).clickable { g.apply(context, look) }.padding(vertical = 8.dp), // Lede (owner, 9 Dec): the shared selected look
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.width(70.dp).selectedLookClip(on, RoundedCornerShape(14.dp), hairline = false).clickable { g.apply(context, look) }.padding(vertical = 8.dp), // Lede (owner, 9 Dec): the shared selected look
                     ) {
-                        Icon(iconOf(look), contentDescription = null, tint = if (on) me.ash.reader.brief.ui.SelectedLook.content(true) else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(look.label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)), color = me.ash.reader.brief.ui.SelectedLook.content(on))
+                        Icon(iconOf(look), contentDescription = null, tint = if (on) SelectedLook.content(true) else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(look.label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = SelectedLook.weight(on)), color = SelectedLook.content(on))
                     }
                 }
             }
-            me.ash.reader.brief.ui.BriefSlider( // Lede (7 Dec): the app's own slider, per design
+            BriefSlider( // Lede (7 Dec): the app's own slider, per design
                 value = pos,
                 onValueChange = { pos = it; dragged = true },
                 onValueChangeFinished = { g.apply(context, looks[pos.roundToInt().coerceIn(0, looks.lastIndex)]) },
@@ -621,8 +639,8 @@ fun GlassLookSlider() {
 fun ListSpacingAndSliders() {
     val context = LocalContext.current
     BriefLook.init(context)
-    me.ash.reader.brief.ui.LedeTileGrid(columns = 2, tiles = ListDensity.entries.map { d ->
-        me.ash.reader.brief.ui.LedeTile(if (d == ListDensity.Comfortable) Icons.Outlined.ViewAgenda else Icons.Outlined.ViewHeadline, stringResource(d.title), on = BriefLook.density == d) { BriefLook.setDensity(context, d) }
+    LedeTileGrid(columns = 2, tiles = ListDensity.entries.map { d ->
+        LedeTile(if (d == ListDensity.Comfortable) Icons.Outlined.ViewAgenda else Icons.Outlined.ViewHeadline, stringResource(d.title), on = BriefLook.density == d) { BriefLook.setDensity(context, d) }
     })
     Spacer(Modifier.size(6.dp))
     val usesPictures = BriefLook.mode in listOf(ListMode.Magazine, ListMode.Cards, ListMode.Video, ListMode.Pictures)
@@ -634,7 +652,7 @@ fun ListSpacingAndSliders() {
             Spacer(Modifier.size(2.dp))
         }
         LookSlider(icon = Icons.Outlined.TextFields, label = stringResource(R.string.list_look_text_size), value = BriefLook.listFontPct, range = 80f..140f, steps = 11, onChange = { BriefLook.setListFontPct(context, it) }, unit = "%")
-        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             if (!usesPictures) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_this_layout_has_no_picture_settings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).weight(1f))
             else Spacer(Modifier.weight(1f))
             TextButton(onClick = {

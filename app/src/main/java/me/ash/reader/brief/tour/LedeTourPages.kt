@@ -62,6 +62,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.compose.ui.geometry.Offset
+import me.ash.reader.brief.brand.LedeWordmark
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /**
  * Lede (owner, 23 Dec: "build the tour", after the feature-tour mock-up he compared with the old cards): Everything
@@ -84,7 +90,7 @@ fun LedeTourPages(onShowMe: (LedeTour.Target) -> Unit, onClose: () -> Unit) {
     val pager = rememberPagerState { tourPages.size }
     val scope = rememberCoroutineScope()
     BackHandler { if (pager.currentPage > 0) scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } else onClose() }
-    val short = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort
+    val short = LocalLedeWindow.current.isShort
     CompositionLocalProvider(LocalContentColor provides ink.ink) {
         Box(
             Modifier.fillMaxSize().background(ink.bg)
@@ -94,7 +100,7 @@ fun LedeTourPages(onShowMe: (LedeTour.Target) -> Unit, onClose: () -> Unit) {
                 val last = pager.currentPage == tourPages.lastIndex
                 Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 4.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Lede (owner, 23 Dec: "lede word at the top, curved lines not there"): the app's own wordmark, with its waves.
-                    me.ash.reader.brief.brand.LedeWordmark(height = 26.dp, swish = false, showTag = false)
+                    LedeWordmark(height = 26.dp, swish = false, showTag = false)
                     Spacer(Modifier.weight(1f))
                     if (!last) TextButton(onClick = onClose) {
                         Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_skip), color = ink.link, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textDecoration = if (ink.paper) TextDecoration.Underline else null)
@@ -120,7 +126,7 @@ fun LedeTourPages(onShowMe: (LedeTour.Target) -> Unit, onClose: () -> Unit) {
                     }
                     Button(
                         onClick = {
-                            me.ash.reader.brief.ui.LedeHaptics.tick()
+                            LedeHaptics.tick()
                             if (last) onClose() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                         },
                         shape = me.ash.reader.brief.ui.ledeButtonShape(CircleShape),
@@ -163,7 +169,7 @@ private class TourInk(
 @Composable
 private fun tourInk(): TourInk {
     val s = MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val expressive = !me.ash.reader.brief.ui.plainTitles
     val dark = s.surface.luminance() < 0.5f
     // Lede (owner, 23 Dec: "more lede colors in the tour ... changed as per the style of course"): the page and its
@@ -194,7 +200,7 @@ private fun tourInk(): TourInk {
         r = if (paper) 0.dp else if (expressive) 28.dp else 14.dp,
         head = if (expressive) FontFamily.Default else FontFamily.Serif,
         paper = paper, dark = dark,
-        still = paper || me.ash.reader.brief.ui.style.LedeMotion.factor == 0f,
+        still = paper || LedeMotion.factor == 0f,
     )
 }
 
@@ -373,7 +379,7 @@ private fun DiscoverDemo(ink: TourInk, on: Boolean) {
         TourCard(ink, Modifier.fillMaxWidth()) {
             Column {
                 Box(Modifier.fillMaxWidth().height(92.dp).background(Brush.linearGradient(listOf(set.from, set.to))).drawBehind {
-                    if (which == 0) drawCircle(Color.White.copy(alpha = 0.55f), radius = 6.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * 0.34f))
+                    if (which == 0) drawCircle(Color.White.copy(alpha = 0.55f), radius = 6.dp.toPx(), center = Offset(size.width * 0.78f, size.height * 0.34f))
                 })
                 Text(set.title, style = ink.headline(15f), modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp))
                 Text(set.sub, fontSize = 12.5.sp, lineHeight = 17.sp, color = ink.soft, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 3.dp, bottom = 11.dp))

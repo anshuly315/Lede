@@ -1,6 +1,6 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
 )
 
 package me.ash.reader.brief.triage
@@ -197,6 +197,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import me.ash.reader.brief.ui.rowTitle
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Constraints
+import me.ash.reader.brief.filters.WatchedChip
+import me.ash.reader.brief.reading.ListReadingTime
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.GlassPiece
+import me.ash.reader.brief.ui.LedeDuration
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from TriageScreen.kt, which had grown to 3387 lines.
 
@@ -212,7 +222,7 @@ internal fun TriageCard(
 ) {
     val feed = article.feed
     val item = article.article
-    val minutes = remember(item.id) { me.ash.reader.brief.reading.ListReadingTime.of(item.id) } // worked out as the cards loaded
+    val minutes = remember(item.id) { ListReadingTime.of(item.id) } // worked out as the cards loaded
     // Hold Share to share the card as a picture: a card drawn just for sharing (see SharePicture),
     // off screen at this card's width, then taken as an image.
     val context = LocalContext.current
@@ -229,7 +239,7 @@ internal fun TriageCard(
         if (picture != null) me.ash.reader.brief.ui.sharePicture(context, picture, "triage-card", item.link)
     }
 
-    me.ash.reader.brief.ui.GlassPiece.init(context)
+    GlassPiece.init(context)
     Surface(
         // Lede (owner, 9 Dec): the glass pieces' shared glow (outside the card) and soft edge
         modifier = modifier.glassGlow(MaterialTheme.colorScheme.primary, CARD_CORNER).glassEdge(RoundedCornerShape(CARD_CORNER)),
@@ -254,7 +264,7 @@ internal fun TriageCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     // A watched word in the title, like in the lists.
-                    me.ash.reader.brief.filters.WatchedChip(item.title, unread = true, modifier = Modifier.padding(end = 8.dp))
+                    WatchedChip(item.title, unread = true, modifier = Modifier.padding(end = 8.dp))
                     Text(
                         text =
                             listOfNotNull(
@@ -271,7 +281,7 @@ internal fun TriageCard(
                     // tonal button, so it stands out from the card like the buttons below.
                     val sharedContent = LocalSharedContent.current
                     val haptic = LocalHapticFeedback.current
-                    val shareHold = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    val shareHold = androidx.compose.runtime.remember { MutableInteractionSource() }
                     Spacer(Modifier.width(8.dp))
                     Box(
                         modifier =
@@ -314,14 +324,14 @@ internal fun TriageCard(
                     animateDpAsState(
                         if (summary == null) 150.dp else 0.dp,
                         // Brief You: no spring here, it overshot and squashed the picture against the header.
-                        androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                        androidx.compose.animation.core.tween(LedeDuration.Standard, easing = FastOutSlowInEasing),
                         label = "picture",
                     )
                 if (FeedContent.listImage(item.img, item.link) != null && imageHeight > 0.5.dp) {
                     Spacer(Modifier.height(16.dp * (imageHeight / 150.dp)))
                     RYAsyncImage(
                         modifier =
-                            Modifier.fillMaxWidth().height(imageHeight).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
+                            Modifier.fillMaxWidth().height(imageHeight).clip(RoundedCornerShape(Corner.Card)),
                         data = FeedContent.listImage(item.img, item.link),
                         scale = Scale.FILL,
                         precision = Precision.INEXACT,
@@ -333,7 +343,7 @@ internal fun TriageCard(
                 Spacer(Modifier.height(16.dp))
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), // Lede (12 Dec): a serif headline
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Serif), // Lede (12 Dec): a serif headline
                     fontWeight = FontWeight.Bold,
                     maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
@@ -352,18 +362,18 @@ internal fun TriageCard(
                 }
                 // The points and the description trade places with a fade and a fold, like the picture
                 // above them folds away (not a cut).
-                androidx.compose.animation.AnimatedContent(
+                AnimatedContent(
                     modifier = Modifier.fillMaxWidth(), // as wide as both, so only the height animates (top to bottom)
                     targetState = summary,
                     contentKey = { it != null },
                     transitionSpec = {
                         // Brief You: the old text fades out first, then the new one fades in as the height
                         // eases to it, so the two never overlap (they were drawn on top of each other).
-                        (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, delayMillis = 110)))
-                            .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)))
+                        (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(LedeDuration.Standard, delayMillis = 110)))
+                            .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(LedeDuration.Quick)))
                             .using(
-                                androidx.compose.animation.SizeTransform(clip = true) { _, _ ->
-                                    androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                SizeTransform(clip = true) { _, _ ->
+                                    androidx.compose.animation.core.tween(LedeDuration.Standard, easing = FastOutSlowInEasing)
                                 }
                             )
                     },
@@ -399,7 +409,7 @@ internal fun TriageCard(
                 ) { measurables, constraints ->
                     val placeable =
                         measurables.first().measure(
-                            androidx.compose.ui.unit.Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth)
+                            Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth)
                         )
                     layout(0, 0) { placeable.place(0, 0) }
                 }

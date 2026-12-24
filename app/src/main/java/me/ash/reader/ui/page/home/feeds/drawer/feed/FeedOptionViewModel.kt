@@ -23,6 +23,8 @@ import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.di.MainDispatcher
 import me.ash.reader.infrastructure.rss.RssHelper
+import android.net.Uri
+import me.ash.reader.brief.feeds.AiFolderSorter
 
 @OptIn(ExperimentalMaterialApi::class)
 @HiltViewModel
@@ -36,7 +38,7 @@ constructor(
     private val rssHelper: RssHelper,
     private val feedDao: FeedDao,
     private val iconOverrides: FeedIconOverrides, // Brief You
-    private val folderSorter: me.ash.reader.brief.feeds.AiFolderSorter, // Lede (14 Dec): AI-made folders go once empty
+    private val folderSorter: AiFolderSorter, // Lede (14 Dec): AI-made folders go once empty
 ) : ViewModel() {
 
     private val _feedOptionUiState = MutableStateFlow(FeedOptionUiState())
@@ -237,7 +239,7 @@ constructor(
         }
     }
 
-    fun setImageIcon(uri: android.net.Uri, onError: (String) -> Unit) {
+    fun setImageIcon(uri: Uri, onError: (String) -> Unit) {
         _feedOptionUiState.value.feed?.let { feed ->
             viewModelScope.launch(ioDispatcher) {
                 runCatching { iconOverrides.setImage(feed.id, uri) }

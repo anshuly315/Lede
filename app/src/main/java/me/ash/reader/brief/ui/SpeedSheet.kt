@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
 import java.util.Locale
+import me.ash.reader.brief.motion.SheetDepth
 
 /** A speed as people read it: 0.8×, 1×, 1.2×, 2.5×. Read aloud and the podcast player both use it. */
 fun speedLabel(speed: Float): String =
@@ -54,7 +55,7 @@ fun SpeedSheet(
         onStep(new)
         onDone(new)
     }
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             SheetTitle(title)

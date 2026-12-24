@@ -33,6 +33,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import me.ash.reader.R
+import androidx.compose.ui.graphics.SolidColor
 
 // Lede (owner, 23 Dec, opening-morph mock-up): the two seconds before the Night edition opening, on the first start
 // and after an update. The app icon morphs into the Night edition's book. There is no cover and no swap: the painted
@@ -261,7 +262,7 @@ private val Cream = Color(0xFFFFF4E4)
 
 private fun shadeBrush(p: Path): Brush {
     val b = p.getBounds()
-    return if (b.width < .5f || b.height < .5f) androidx.compose.ui.graphics.SolidColor(Color.Transparent)
+    return if (b.width < .5f || b.height < .5f) SolidColor(Color.Transparent)
     else Brush.linearGradient(*ShadeStops, start = Offset(b.left, b.bottom), end = Offset(b.right, b.top))
 }
 

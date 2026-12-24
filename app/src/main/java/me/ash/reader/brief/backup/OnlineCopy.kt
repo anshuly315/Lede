@@ -47,6 +47,9 @@ import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.ext.showToastLong
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.brief.backup.cloud.CloudBackupRows
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeCardButton
 
 /**
  * Lede (owner, 8 Dec): an online copy of the backup without any sign-in. When it is on, the newest
@@ -176,22 +179,22 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
     }
     // Lede (owner, 12 Dec): each row is a card of Backup & move → Online copy; same actions as before.
     waiting?.let { f ->
-        me.ash.reader.brief.ui.LedeActionCard(
+        LedeActionCard(
             icon = Icons.Outlined.CloudDone,
             title = "A backup came back with this phone",
             desc = "Made ${stamp(f.lastModified())}. Tap to restore it.",
             onClick = { askRestore = true },
-        ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.UploadFile, "Restore", { askRestore = true }) }
+        ) { LedeCardButton(Icons.Outlined.UploadFile, "Restore", { askRestore = true }) }
     }
     val toggle = { on = !on; OnlineCopy.setEnabled(context, on); if (on) copyNow() else last = null }
-    me.ash.reader.brief.ui.LedeActionCard(
+    LedeActionCard(
         icon = Icons.Outlined.PhoneAndroid,
         title = "Phone's Google backup",
         desc = "No sign-in. Kept with your Google account and offered on a new phone.",
         onClick = toggle,
     ) { RYSwitch(activated = on) { toggle() } }
     if (on) {
-        me.ash.reader.brief.ui.LedeActionCard(
+        LedeActionCard(
             icon = Icons.Outlined.CloudUpload,
             title = when {
                 busy -> "Making the copy…"
@@ -200,9 +203,9 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
             },
             desc = "Android uploads it on its own, usually overnight on Wi-Fi while charging. Backup must be on in the phone's Google settings.",
             onClick = { if (!busy) copyNow() },
-        ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.Sync, "Update", { copyNow() }, enabled = !busy) }
+        ) { LedeCardButton(Icons.Outlined.Sync, "Update", { copyNow() }, enabled = !busy) }
     }
-    me.ash.reader.brief.backup.cloud.CloudBackupRows() // Lede (owner, 9 Dec; 12 Dec: Nextcloud / WebDAV only)
+    CloudBackupRows() // Lede (owner, 9 Dec; 12 Dec: Nextcloud / WebDAV only)
     OnlineCopyRestoreDialog(visible = askRestore, onDone = { askRestore = false; waiting = OnlineCopy.waiting(context) }, viewModel = viewModel)
 }
 

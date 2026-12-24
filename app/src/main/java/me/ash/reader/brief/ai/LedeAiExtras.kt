@@ -31,6 +31,20 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.sync.Mutex
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.ui.component.base.Subtitle
+import org.jsoup.Jsoup
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -140,7 +154,7 @@ object AiTitles {
     /** Changes with every setting, so list rows look again. */
     var stamp by androidx.compose.runtime.mutableStateOf(0); private set
     private val tried = HashSet<String>()
-    private val queue = kotlinx.coroutines.sync.Mutex()
+    private val queue = Mutex()
 
     private fun settings(c: Context) = c.applicationContext.ledePrefs(SETTINGS)
     private fun changed() { tried.clear(); stamp++ }
@@ -190,7 +204,7 @@ object AiTitles {
     }
     /** Only a headline (no text to keep the new title true to): nothing is rewritten, as with summaries. */
     private fun headlineOnly(text: String, title: String): Boolean =
-        org.jsoup.Jsoup.parse(text).text().replace(title, "").trim().length < 120
+        Jsoup.parse(text).text().replace(title, "").trim().length < 120
     private fun promptFor(plain: Boolean, short: Boolean): String =
         listOfNotNull(plainPrompt.takeIf { plain }, shortPrompt.replace("{words}", words.toString()).takeIf { short }).joinToString("\n")
 
@@ -200,7 +214,7 @@ object AiTitles {
         return latest.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.trim('"', '\u201c', '\u201d', '*', '#', ' ')?.takeIf { it.isNotBlank() && it.length < 160 }
     }
 
-    fun rewrite(context: Context, scope: kotlinx.coroutines.CoroutineScope, article: ArticleWithFeed, kind: Kind = Kind.Plain) {
+    fun rewrite(context: Context, scope: CoroutineScope, article: ArticleWithFeed, kind: Kind = Kind.Plain) {
         init(context)
         val id = article.article.id
         if (working[id] == true) return
@@ -244,7 +258,7 @@ object AiTitles {
         tried += id
         val summarizer = summarizerOf(context)
         if (!summarizer.canGenerate()) return
-        kotlinx.coroutines.MainScope().launch {
+        MainScope().launch {
             queue.withLock {
                 working[id] = true
                 val clean = write(summarizer, article, promptFor(bait || !long, long), text)
@@ -348,7 +362,7 @@ fun LedeAiMenuItems(articleWithFeed: ArticleWithFeed, iconSize: DpSize, onItemCl
                 text = { Text(if (kind == AiTitles.Kind.Plain) "Rewrite title · plain" else "Rewrite title · shorter") },
                 leadingIcon = { Icon(Icons.Outlined.AutoFixHigh, null, modifier = Modifier.size(iconSize)) },
                 onClick = {
-                    AiTitles.rewrite(context, kotlinx.coroutines.MainScope(), articleWithFeed, kind)
+                    AiTitles.rewrite(context, MainScope(), articleWithFeed, kind)
                     onItemClick?.invoke()
                 },
             )
@@ -372,30 +386,30 @@ fun FewerTopicsCard() {
     FewerTopics.init(context)
     val all = FewerTopics.all()
     if (all.isEmpty()) return
-    androidx.compose.foundation.layout.Column(Modifier.padding(top = 12.dp)) {
-        me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Seeing fewer of")
-        androidx.compose.material3.Surface(
-            color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+    Column(Modifier.padding(top = 12.dp)) {
+        Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Seeing fewer of")
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(Corner.Tile),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            androidx.compose.foundation.layout.Column(Modifier.padding(vertical = 8.dp)) {
+            Column(Modifier.padding(vertical = 8.dp)) {
                 all.forEach { (key, title) ->
-                    androidx.compose.foundation.layout.Row(
+                    Row(
                         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-                            Text(title, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                            Text(key, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(Modifier.weight(1f)) {
+                            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(key, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        androidx.compose.material3.TextButton(onClick = { FewerTopics.remove(context, key) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_undo)) }
+                        TextButton(onClick = { FewerTopics.remove(context, key) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_undo)) }
                     }
                 }
                 Text(
                     "These stories sink to the bottom of the Front page and Discover. Feed lists are never hidden.",
-                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -408,16 +422,16 @@ fun FewerTopicsCard() {
 fun AiTitleMark(articleId: String) {
     val working = AiTitles.working[articleId] == true
     val original = AiTitles.showingOriginal[articleId] == true
-    androidx.compose.material3.Surface(
+    Surface(
         onClick = { if (!working) AiTitles.toggleOriginal(articleId) },
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-        color = androidx.compose.material3.MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onTertiaryContainer,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         modifier = Modifier.padding(start = 6.dp, top = 2.dp),
     ) {
         Text(
             when { working -> "Rewriting…"; original -> "Original"; else -> "AI title" },
-            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }

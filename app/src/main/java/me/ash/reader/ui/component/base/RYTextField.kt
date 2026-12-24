@@ -47,6 +47,12 @@ import androidx.room.util.copy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ash.reader.R
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import me.ash.reader.brief.ui.style.BriefStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Deprecated("Use overloads with text field state instead")
@@ -236,7 +242,7 @@ fun RYOutlinedTextField2(
 ) {
     val focusRequester = remember { FocusRequester() }
     // Lede (owner, 12 Dec, ideas board 7c): the label sits on the outline as a small chip, primary while focused.
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
 
     if (autoFocus) {
@@ -389,9 +395,9 @@ private fun OutlineLabelChip(label: String, focused: Boolean, minimized: Float) 
         return
     }
     val scheme = MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    androidx.compose.material3.Surface(
-        shape = if (paper) androidx.compose.foundation.shape.RoundedCornerShape(2.dp) else androidx.compose.foundation.shape.CircleShape,
+    val paper = BriefStyle.paper
+    Surface(
+        shape = if (paper) RoundedCornerShape(2.dp) else CircleShape,
         color = when {
             paper -> scheme.surface
             focused -> scheme.primary
@@ -402,7 +408,7 @@ private fun OutlineLabelChip(label: String, focused: Boolean, minimized: Float) 
             focused -> scheme.onPrimary
             else -> scheme.onSurfaceVariant
         },
-        border = if (paper) androidx.compose.foundation.BorderStroke(if (focused) 1.5.dp else 1.dp, scheme.onSurface) else null,
+        border = if (paper) BorderStroke(if (focused) 1.5.dp else 1.dp, scheme.onSurface) else null,
     ) {
         Text(label, modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp))
     }

@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.motion.ListMotion
+import me.ash.reader.brief.ui.adaptive.LedeWideList
 
 /**
  * Lede (9 Dec, owner: "optimise and clean up" the layout options): which layouts draw their stories
@@ -41,7 +43,7 @@ object ListShapes {
 
     /** In use now: the pick, or Pictures and Cards for a list alone on a wide screen while nothing was picked. */
     val effective: UnevenLayouts
-        get() = if (!unevenPicked && uneven == UnevenLayouts.Off && me.ash.reader.brief.ui.adaptive.LedeWideList.alone) UnevenLayouts.PicturesCards else uneven
+        get() = if (!unevenPicked && uneven == UnevenLayouts.Off && LedeWideList.alone) UnevenLayouts.PicturesCards else uneven
 
     fun init(context: Context) {
         if (ready) return
@@ -65,7 +67,7 @@ object ListShapes {
 
     fun setUneven(context: Context, value: UnevenLayouts) {
         init(context)
-        if (value != uneven) me.ash.reader.brief.motion.ListMotion.layoutChanged()
+        if (value != uneven) ListMotion.layoutChanged()
         uneven = value
         unevenPicked = true
         prefs(context).edit { putString("uneven", value.name); putBoolean("uneven_picked", true) }
@@ -73,7 +75,7 @@ object ListShapes {
 
     fun setMixedFolder(context: Context, value: Boolean) {
         init(context)
-        if (value != mixedFolder) me.ash.reader.brief.motion.ListMotion.layoutChanged()
+        if (value != mixedFolder) ListMotion.layoutChanged()
         mixedFolder = value
         prefs(context).edit { putBoolean("mixed_folder", value) }
     }

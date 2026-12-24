@@ -61,6 +61,25 @@ import androidx.compose.runtime.getValue
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /** Lede: how the Settings header is drawn (Advanced settings → Look). */
 enum class SettingsHeaderStyle(val label: String, val desc: String) {
@@ -81,16 +100,16 @@ object SettingsHeaderPrefs {
     var style by androidx.compose.runtime.mutableStateOf(SettingsHeaderStyle.Banner)
         private set
     private var ready = false
-    fun init(context: android.content.Context) {
+    fun init(context: Context) {
         if (ready) return
         ready = true
         style = runCatching { SettingsHeaderStyle.valueOf(prefs(context).getString("style", null)!!) }.getOrDefault(SettingsHeaderStyle.Banner)
     }
-    fun set(context: android.content.Context, value: SettingsHeaderStyle) {
+    fun set(context: Context, value: SettingsHeaderStyle) {
         style = value
         prefs(context).edit().putString("style", value.name).apply()
     }
-    private fun prefs(context: android.content.Context) =
+    private fun prefs(context: Context) =
         context.applicationContext.ledePrefs("lede_settings_header")
 }
 
@@ -222,23 +241,23 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
     // Lede (owner, 11 Dec, SoftClassicFix): with the soft background on, Classic leaves the page under its band clear, so the
     // soft colour (starting at the band's edge, see SettingsGlassWash) shows there; the band ends in an ink line under the rule.
     val classicSoft = kind == BannerKind.Classic && softBackgroundOn(SoftWhere.Settings)
-    val bandPx = with(androidx.compose.ui.platform.LocalDensity.current) { searchBandDp.toPx() }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SettingsBarState.softTop = 0f } }
+    val bandPx = with(LocalDensity.current) { searchBandDp.toPx() }
+    DisposableEffect(Unit) { onDispose { SettingsBarState.softTop = 0f } }
     Box(Modifier.fillMaxWidth().then(if (wavy) Modifier.height(if (kind == BannerKind.Glass) 272.dp else 330.dp) else Modifier)
         .then(if (kind == BannerKind.Classic) Modifier.onSizeChanged { SettingsBarState.softTop = (it.height - bandPx).coerceAtLeast(0f) } else Modifier)) {
         Canvas(Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height - searchBandDp.toPx() // where the banner's edge is drawn (Classic and E-ink)
-            val whole = Path().apply { addRect(androidx.compose.ui.geometry.Rect(0f, 0f, w, size.height)) }
+            val whole = Path().apply { addRect(Rect(0f, 0f, w, size.height)) }
             when (kind) {
                 BannerKind.Classic -> {
                     val (c0, c1, _) = bannerColours(kind, look, themed, hue)
                     val night = look != HeaderLook.Light
-                    drawRect(Brush.verticalGradient(listOf(c0, c1), endY = h), size = androidx.compose.ui.geometry.Size(w, h))
+                    drawRect(Brush.verticalGradient(listOf(c0, c1), endY = h), size = Size(w, h))
                     val tr = Offset(w, 0f)
-                    drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = tr, radius = w * 0.7f), size = androidx.compose.ui.geometry.Size(w, h))
-                    if (!classicSoft) drawRect(page, topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, size.height - h))
-                    else drawRect(ink.copy(alpha = 0.55f), topLeft = Offset(0f, h + 2.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 1.dp.toPx()))
+                    drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), center = tr, radius = w * 0.7f), size = Size(w, h))
+                    if (!classicSoft) drawRect(page, topLeft = Offset(0f, h), size = Size(w, size.height - h))
+                    else drawRect(ink.copy(alpha = 0.55f), topLeft = Offset(0f, h + 2.dp.toPx()), size = Size(w, 1.dp.toPx()))
                     val y = h - 16.dp.toPx()
                     drawLine(Color.White.copy(alpha = 0.28f), Offset(24.dp.toPx(), y), Offset(w - 48.dp.toPx(), y), 1.dp.toPx())
                     val rule = if (themed) accentLine else LedeOrange
@@ -251,21 +270,21 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                         val bandDp = h / 1.dp.toPx()
                         bannerClouds(cloudTone(kind, classicGlass, night, themed, hue, c0), far = Triple(214f, bandDp - 132f, 62f), near = Triple(262f, bandDp - 46f, 104f))
                     }
-                    if (night) drawRect(Brush.verticalGradient(listOf(Color.Transparent, rule.copy(alpha = 0.28f)), startY = h - rw - 12.dp.toPx(), endY = h - rw), topLeft = Offset(0f, h - rw - 12.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 12.dp.toPx()))
-                    drawRect(rule, topLeft = Offset(0f, h - rw), size = androidx.compose.ui.geometry.Size(w, rw))
+                    if (night) drawRect(Brush.verticalGradient(listOf(Color.Transparent, rule.copy(alpha = 0.28f)), startY = h - rw - 12.dp.toPx(), endY = h - rw), topLeft = Offset(0f, h - rw - 12.dp.toPx()), size = Size(w, 12.dp.toPx()))
+                    drawRect(rule, topLeft = Offset(0f, h - rw), size = Size(w, rw))
                     if (classicGlass) {
                         // Under the band, its colour fades into the page over 90 dp.
                         val fade = 90.dp.toPx()
-                        drawRect(Brush.verticalGradient(listOf(c1.copy(alpha = 0.55f), Color.Transparent), startY = h, endY = h + fade), topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, fade))
+                        drawRect(Brush.verticalGradient(listOf(c1.copy(alpha = 0.55f), Color.Transparent), startY = h, endY = h + fade), topLeft = Offset(0f, h), size = Size(w, fade))
                     }
                 }
                 BannerKind.Eink -> {
-                    drawRect(einkBlock, size = androidx.compose.ui.geometry.Size(w, h))
+                    drawRect(einkBlock, size = Size(w, h))
                     einkHalftone(w, h, 40.dp.toPx())
-                    drawRect(page, topLeft = Offset(0f, h), size = androidx.compose.ui.geometry.Size(w, size.height - h))
+                    drawRect(page, topLeft = Offset(0f, h), size = Size(w, size.height - h))
                     val ow = 4.dp.toPx()
-                    drawRect(LedeOrange, topLeft = Offset(0f, h - ow), size = androidx.compose.ui.geometry.Size(w, ow))
-                    drawRect(ink, topLeft = Offset(0f, h + 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 1.5.dp.toPx()))
+                    drawRect(LedeOrange, topLeft = Offset(0f, h - ow), size = Size(w, ow))
+                    drawRect(ink, topLeft = Offset(0f, h + 5.dp.toPx()), size = Size(w, 1.5.dp.toPx()))
                 }
                 BannerKind.Expressive, BannerKind.Glass -> {
                     val (c0, c1, glow) = bannerColours(kind, look, themed, hue)
@@ -321,12 +340,12 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                         drawPath(below, page)
                         if (themed) {
                             if (look == HeaderLook.Light) drawPath(edge, Color.White.copy(alpha = 0.90f), style = Stroke(18.dp.toPx(), cap = StrokeCap.Round))
-                            softGlow(edge, androidx.compose.ui.graphics.SolidColor(accentLine), 10.dp.toPx(), 0.55f)
+                            softGlow(edge, SolidColor(accentLine), 10.dp.toPx(), 0.55f)
                             drawPath(edge, accentLine, style = Stroke((if (look == HeaderLook.Light) 5f else 2.5f).dp.toPx(), cap = StrokeCap.Round))
                         } else when (look) {
                             HeaderLook.Light -> {
                                 drawPath(edge, Color.White.copy(alpha = 0.90f), style = Stroke(18.dp.toPx(), cap = StrokeCap.Round))
-                                softGlow(edge, androidx.compose.ui.graphics.SolidColor(Color(0xFFFF8A2A)), 10.dp.toPx(), 0.55f)
+                                softGlow(edge, SolidColor(Color(0xFFFF8A2A)), 10.dp.toPx(), 0.55f)
                                 drawPath(edge, Brush.horizontalGradient(listOf(Color(0xFFF07A1A), Color(0xFFFF9A2E), Color(0xFFF26A10))), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round))
                             }
                             HeaderLook.Amoled -> {
@@ -335,7 +354,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                                 drawPath(edge, line, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
                             }
                             else -> {
-                                softGlow(edge, androidx.compose.ui.graphics.SolidColor(Color(0xFFFF8A2A)), 12.dp.toPx(), 0.40f)
+                                softGlow(edge, SolidColor(Color(0xFFFF8A2A)), 12.dp.toPx(), 0.40f)
                                 drawPath(edge, Brush.horizontalGradient(listOf(Color(0xFFE0661A), Color(0xFFFFA24A))), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
                             }
                         }
@@ -360,7 +379,7 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
                 color = if (eink) einkTitle else Color.White,
                 modifier = Modifier.padding(start = 24.dp, top = if (classic || eink) 20.dp else 24.dp, bottom = if (eink) 46.dp else if (classic) 34.dp else 40.dp), // Lede (owner, 6 Dec evening): slimmer, so Settings fits one page
             )
-            if (eink) androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 8.dp))
+            if (eink) Spacer(Modifier.padding(top = 8.dp))
             if (!wavy) HeaderSearch(query, onQueryChange, look, kind, frost = classicGlass,
                 fill = if (classicSoft && !classicGlass && look == HeaderLook.Light) Color(0xFFFFFDF8) else null) // warm paper on the soft cream
         }
@@ -390,14 +409,14 @@ fun SettingsHeader(title: String, onBack: () -> Unit, query: String, onQueryChan
  * (no animation); Glass: a floating frosted pill. Laid over the list by SettingsPage; banner header only.
  */
 @Composable
-fun SettingsStickySearch(listState: androidx.compose.foundation.lazy.LazyListState, query: String, onBack: () -> Unit = {}, onQueryChange: (String) -> Unit) {
+fun SettingsStickySearch(listState: LazyListState, query: String, onBack: () -> Unit = {}, onQueryChange: (String) -> Unit) {
     val context = LocalContext.current
     SettingsHeaderPrefs.init(context)
     // Lede (owner, 11 Dec): Compact and Title keep their search box too: a pinned Compact bar once the header scrolls.
     if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner) { PlainPinnedBar(listState, query, onBack, onQueryChange); return }
     val scheme = MaterialTheme.colorScheme
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val top = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density)
+    val density = LocalDensity.current
+    val top = WindowInsets.statusBars.getTop(density)
     val band = with(density) { 80.dp.toPx() } // the search box and its padding, at the bottom of the header
     val pinned by remember(listState, top) {
         androidx.compose.runtime.derivedStateOf {
@@ -412,8 +431,8 @@ fun SettingsStickySearch(listState: androidx.compose.foundation.lazy.LazyListSta
     val LocalSettingsSelectedNow = LocalSettingsSelected.current // Lede
     // Also when the banner comes back into the list while the box is still pinned (the banner turns the icons white as it appears).
     val bannerShown by remember(listState) { androidx.compose.runtime.derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.index == 0 } } }
-    androidx.compose.runtime.SideEffect { SettingsBarState.pinned = pinned }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SettingsBarState.pinned = false } }
+    SideEffect { SettingsBarState.pinned = pinned }
+    DisposableEffect(Unit) { onDispose { SettingsBarState.pinned = false } }
     androidx.compose.runtime.LaunchedEffect(pinned, bannerShown, kind) {
         var c = context
         while (c is ContextWrapper && c !is Activity) c = c.baseContext
@@ -423,18 +442,18 @@ fun SettingsStickySearch(listState: androidx.compose.foundation.lazy.LazyListSta
         repeat(3) { WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = want; androidx.compose.runtime.withFrameNanos { } }
     }
     // Lede (phone test, 9 Dec): leaving Settings puts the icons back as the page below wants them (they stayed white over Add feeds).
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    DisposableEffect(Unit) {
         onDispose {
             var c = context
             while (c is ContextWrapper && c !is Activity) c = c.baseContext
             (c as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = scheme.surface.luminance() > 0.5f }
         }
     }
-    val still = BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.factor == 0f
+    val still = BriefStyle.paper || LedeMotion.factor == 0f
     androidx.compose.animation.AnimatedVisibility(
         visible = pinned,
-        enter = if (still) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 3 },
-        exit = if (still) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.fadeOut(),
+        enter = if (still) EnterTransition.None else androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 3 },
+        exit = if (still) ExitTransition.None else androidx.compose.animation.fadeOut(),
     ) {
         when (kind) {
             BannerKind.Glass -> GlassScrolledBar(query, onQueryChange, onBack, lightPage)
@@ -473,15 +492,15 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
                         drawCircle(rings[3].copy(alpha = 0.5f), radius = 40.dp.toPx(), center = k)
                         if (night) classicMoon(k, 22.dp.toPx()) else classicSun(k, 22.dp.toPx())
                     }
-                    drawRect(rule, topLeft = Offset(0f, h - 3.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 3.dp.toPx()))
+                    drawRect(rule, topLeft = Offset(0f, h - 3.dp.toPx()), size = Size(w, 3.dp.toPx()))
                 }
                 BannerKind.Eink -> {
                     val rules = 4.dp.toPx() + 5.dp.toPx() + 1.5.dp.toPx()
                     val bh = h - rules
-                    drawRect(einkBlock, size = androidx.compose.ui.geometry.Size(w, bh))
-                    drawRect(LedeOrange, topLeft = Offset(0f, bh - 4.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 4.dp.toPx()))
-                    drawRect(page, topLeft = Offset(0f, bh), size = androidx.compose.ui.geometry.Size(w, rules))
-                    drawRect(ink, topLeft = Offset(0f, bh + 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(w, 1.5.dp.toPx()))
+                    drawRect(einkBlock, size = Size(w, bh))
+                    drawRect(LedeOrange, topLeft = Offset(0f, bh - 4.dp.toPx()), size = Size(w, 4.dp.toPx()))
+                    drawRect(page, topLeft = Offset(0f, bh), size = Size(w, rules))
+                    drawRect(ink, topLeft = Offset(0f, bh + 5.dp.toPx()), size = Size(w, 1.5.dp.toPx()))
                 }
                 else -> {
                     val (c0, c1, glow) = bannerColours(kind, look, themed, hue)
@@ -498,25 +517,25 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
                         glassPanes(w, h * 2f)
                         cookie(Offset(w - 30.dp.toPx(), 10.dp.toPx()), 70.dp.toPx(), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.16f))
                     }
-                    val line = if (themed) androidx.compose.ui.graphics.SolidColor(scheme.tertiary) else Brush.horizontalGradient(listOf(Color(0xFFF07A1A), Color(0xFFFF9A2E), Color(0xFFF26A10)))
+                    val line = if (themed) SolidColor(scheme.tertiary) else Brush.horizontalGradient(listOf(Color(0xFFF07A1A), Color(0xFFFF9A2E), Color(0xFFF26A10)))
                     softGlow(edge, line, 9.dp.toPx(), 0.5f)
                     drawPath(edge, line, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round))
                 }
             }
         }
         val eink = kind == BannerKind.Eink
-        androidx.compose.foundation.layout.Row(
+        Row(
             Modifier.fillMaxWidth().statusBarsPadding().height(barH).padding(end = if (kind == BannerKind.Classic) 34.dp else 16.dp) // Classic: room for the corner sun/moon
                 .then(if (kind == BannerKind.Expressive) Modifier.padding(bottom = 12.dp) else Modifier),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = if (eink) einkTitle else Color.White) }
             val dark = !lightPage
             when (kind) {
                 BannerKind.Classic -> if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) BarSearch(query, onQueryChange, RoundedCornerShape(12.dp), Color.White.copy(alpha = 0.94f), Color(0xFF1B1F27), null)
                     // Lede (owner, 10 Dec): at night the box matches the one on the page (surfaceContainer, outline), not white
-                    else BarSearch(query, onQueryChange, RoundedCornerShape(12.dp), MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline))
-                BannerKind.Eink -> BarSearch(query, onQueryChange, RoundedCornerShape(4.dp), Color.Transparent, einkTitle, androidx.compose.foundation.BorderStroke(1.5.dp, einkTitle))
+                    else BarSearch(query, onQueryChange, RoundedCornerShape(12.dp), MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface, BorderStroke(1.dp, MaterialTheme.colorScheme.outline))
+                BannerKind.Eink -> BarSearch(query, onQueryChange, RoundedCornerShape(4.dp), Color.Transparent, einkTitle, BorderStroke(1.5.dp, einkTitle))
                 else -> BarSearch(
                     query, onQueryChange, RoundedCornerShape(50),
                     if (dark) Color(38, 42, 51).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.94f),
@@ -524,7 +543,7 @@ private fun BandScrolledBar(kind: BannerKind, look: HeaderLook, query: String, o
                 )
             }
         }
-        if (eink) androidx.compose.foundation.layout.Spacer(Modifier.statusBarsPadding().height(barH + 10.5.dp))
+        if (eink) Spacer(Modifier.statusBarsPadding().height(barH + 10.5.dp))
     }
 }
 
@@ -537,13 +556,13 @@ private fun GlassScrolledBar(query: String, onQueryChange: (String) -> Unit, onB
             drawRect(Brush.verticalGradient(0f to page.copy(alpha = 0.97f), 0.45f to page.copy(alpha = 0.9f), 1f to Color.Transparent)) // Lede (phone check, 10 Dec): firmer, so rows don't show under the status bar
         }
         val shape = RoundedCornerShape(28.dp)
-        androidx.compose.foundation.layout.Row(
+        Row(
             Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().height(56.dp)
                 .shadow(8.dp, shape)
                 .background(if (light) Color.White.copy(alpha = 0.84f) else Color(40, 44, 56).copy(alpha = 0.90f), shape) // Lede (phone check, 10 Dec): frosted but readable; rows showed through the search text
                 .border(1.dp, if (light) Color.White.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.14f), shape)
                 .padding(end = 8.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             val ink = if (light) Color(0xFF1B1F27) else Color.White
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = ink) }
@@ -555,21 +574,21 @@ private fun GlassScrolledBar(query: String, onQueryChange: (String) -> Unit, onB
 /** A 44 dp search field for the pinned bars. */
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.BarSearch(
-    query: String, onQueryChange: (String) -> Unit, shape: androidx.compose.ui.graphics.Shape,
-    container: Color, content: Color, border: androidx.compose.foundation.BorderStroke?,
+    query: String, onQueryChange: (String) -> Unit, shape: Shape,
+    container: Color, content: Color, border: BorderStroke?,
 ) {
-    androidx.compose.foundation.text.BasicTextField(
+    BasicTextField(
         value = query,
         onValueChange = onQueryChange,
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = content),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(content),
+        cursorBrush = SolidColor(content),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         modifier = Modifier.weight(1f).height(44.dp)
             .background(container, shape)
             .then(if (border != null) Modifier.border(border, shape) else Modifier),
         decorationBox = { inner ->
-            androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Search, contentDescription = null, tint = content.copy(alpha = 0.8f), modifier = Modifier.padding(end = 10.dp))
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) Text(stringResource(R.string.settings_search_hint), color = content.copy(alpha = 0.65f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
@@ -744,8 +763,8 @@ private fun DrawScope.bannerCloud(x: Float, base: Float, w: Float, top: Color, b
     val h = 0.16f * cw
     val shape = Path().apply {
         for ((fx, fy, fr) in listOf(Triple(0.22f, 0.55f, 0.17f), Triple(0.45f, 1.15f, 0.24f), Triple(0.70f, 0.75f, 0.19f), Triple(0.86f, 0.30f, 0.12f)))
-            addOval(androidx.compose.ui.geometry.Rect(Offset(cx + fx * cw, b - fy * h), fr * cw))
-        addRoundRect(androidx.compose.ui.geometry.RoundRect(cx + 0.06f * cw, b - 0.9f * h, cx + 0.94f * cw, b, androidx.compose.ui.geometry.CornerRadius(0.45f * h)))
+            addOval(Rect(Offset(cx + fx * cw, b - fy * h), fr * cw))
+        addRoundRect(RoundRect(cx + 0.06f * cw, b - 0.9f * h, cx + 0.94f * cw, b, CornerRadius(0.45f * h)))
     }
     if (shadow != null) for (k in 2..4) {
         val p = Path().apply { addPath(shape, Offset(0f, k * dp)) }

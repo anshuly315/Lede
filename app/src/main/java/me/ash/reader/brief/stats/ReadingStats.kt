@@ -8,6 +8,9 @@ import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import me.ash.reader.brief.backup.ledePrefs
+import android.os.Handler
+import android.os.Looper
+import me.ash.reader.brief.ui.LedeSwitches
 
 /**
  * One day of reading: seconds spent with an article open, how many articles were opened, and the
@@ -84,7 +87,7 @@ object ReadingStats {
     /** An article was opened in the reader. Each article counts once a day. */
     @Synchronized
     fun articleOpened(context: Context, articleId: String, feedName: String) {
-        if (!me.ash.reader.brief.ui.LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
+        if (!LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
         val today = today()
         if (countedDay != today) {
             countedDay = today
@@ -108,7 +111,7 @@ object ReadingStats {
     /** [seconds] more spent reading today. */
     @Synchronized
     fun addReadingTime(context: Context, seconds: Long) {
-        if (!me.ash.reader.brief.ui.LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
+        if (!LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
         if (seconds <= 0) return
         val today = today()
         update(context) { d ->
@@ -119,7 +122,7 @@ object ReadingStats {
 
     @Synchronized
     fun inboxZero(context: Context) {
-        if (!me.ash.reader.brief.ui.LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
+        if (!LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
         val today = today()
         update(context) { d ->
             val day = d.days[today] ?: StatsDay()
@@ -133,7 +136,7 @@ object ReadingStats {
     /** A Triage card dealt with ([delta] 1), or brought back with Undo ([delta] -1). */
     @Synchronized
     fun triaged(context: Context, delta: Int) {
-        if (!me.ash.reader.brief.ui.LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
+        if (!LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
         val today = today()
         update(context) { d ->
             val day = d.days[today] ?: StatsDay()
@@ -147,7 +150,7 @@ object ReadingStats {
     /** The filters hid [delta] articles today, or one came back with Undo ([delta] -1). */
     @Synchronized
     fun filtered(context: Context, delta: Int) {
-        if (!me.ash.reader.brief.ui.LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
+        if (!LedeSwitches.statsOn(context)) return // Lede: Collect reading stats off
         if (delta == 0) return
         val today = today()
         update(context) { d ->
@@ -247,7 +250,7 @@ object ReadingStats {
         handler.postDelayed(write, WRITE_DELAY_MS)
     }
 
-    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val handler = Handler(Looper.getMainLooper())
     private var writeContext: Context? = null
     private const val WRITE_DELAY_MS = 1500L
     private val write = Runnable {

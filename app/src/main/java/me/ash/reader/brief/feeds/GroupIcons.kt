@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.ui.component.EMOJI_PREFIX
 import me.ash.reader.brief.backup.ledePrefs
+import android.os.Handler
+import android.os.Looper
 
 /**
  * Icons chosen for groups, like a feed's custom icon: a Material icon, an emoji (older choices) or
@@ -152,7 +154,7 @@ object GroupIcons {
         val gone = prefs(context).all.keys.filterNot { it in known }
         if (gone.isNotEmpty()) {
             prefs(context).edit { gone.forEach { remove(it) } }
-            android.os.Handler(android.os.Looper.getMainLooper()).post { gone.forEach { icons.remove(it) } }
+            Handler(Looper.getMainLooper()).post { gone.forEach { icons.remove(it) } }
         }
         val used = prefs(context).all.values.filterIsInstance<String>().toHashSet()
         // Not one being saved right now (its icon is set just after).

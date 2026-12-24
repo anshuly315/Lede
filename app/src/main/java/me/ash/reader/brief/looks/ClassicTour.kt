@@ -60,6 +60,11 @@ import me.ash.reader.brief.tour.Interests
 import me.ash.reader.brief.ui.GoogleSansFontFamily
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.NewsreaderFontFamily
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import me.ash.reader.brief.brand.MARK_H
+import me.ash.reader.brief.brand.MARK_W
 
 // Lede (startup v2, owner 14 Dec): the Classic tour ("B + C"). A flat page: Skip top left and three dashes top right,
 // an ink double rule, the big centred wordmark, NEWS, UNDERSTOOD., a full-width orange rule, then a large serif
@@ -89,7 +94,7 @@ internal fun BoxScope.ClassicBackground(f: TourFrame) {
         // second dashed, the fourth dotted). They are Welcome's, and fade as the mark goes to the top.
         run {
             val boxW = minOf(size.width, 480.dp.toPx())
-            val markW = MARK_BIG * (me.ash.reader.brief.brand.MARK_W / me.ash.reader.brief.brand.MARK_H) * density
+            val markW = MARK_BIG * (MARK_W / MARK_H) * density
             val (o, s) = markAt(f.pos(), f.top.toPx(), markW, boxW, density)
             val fade = 1f - eIO(f.pos().coerceIn(0f, 1f))
             if (fade > 0f) {
@@ -100,11 +105,11 @@ internal fun BoxScope.ClassicBackground(f: TourFrame) {
                 val alphas = listOf(.2f, .2f, .13f, .16f, .07f)
                 radii.forEachIndexed { i, r ->
                     val effect = when (i) {
-                        1 -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2f * u, 7f * u))
-                        3 -> androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(.1f * u, 9f * u))
+                        1 -> PathEffect.dashPathEffect(floatArrayOf(2f * u, 7f * u))
+                        3 -> PathEffect.dashPathEffect(floatArrayOf(.1f * u, 9f * u))
                         else -> null
                     }
-                    drawCircle(line.copy(alpha = alphas[i] * fade * (if (dark) .6f else 1f)), r * u, c, style = androidx.compose.ui.graphics.drawscope.Stroke((if (i == 3) 2.6f else 1.3f) * u, pathEffect = effect, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    drawCircle(line.copy(alpha = alphas[i] * fade * (if (dark) .6f else 1f)), r * u, c, style = Stroke((if (i == 3) 2.6f else 1.3f) * u, pathEffect = effect, cap = StrokeCap.Round))
                 }
             }
         }
@@ -118,7 +123,7 @@ internal fun BoxScope.ClassicBackground(f: TourFrame) {
         light(Color(0xFF2D7FF9), .16f, Offset(size.width * 1.1f, -size.height * .1f), 500f, 420f, .6f)
         light(Color.White, 1f, Offset(size.width * .5f, size.height * .4f), 520f, 420f, .7f)
         val boxW = minOf(size.width, 480.dp.toPx())
-        val markW = MARK_BIG * (me.ash.reader.brief.brand.MARK_W / me.ash.reader.brief.brand.MARK_H) * density
+        val markW = MARK_BIG * (MARK_W / MARK_H) * density
         val (o, s) = markAt(f.pos(), f.top.toPx(), markW, boxW, density)
         val k = eIO(f.pos().coerceIn(0f, 1f))
         val c = Offset((size.width - boxW) / 2f + o.x + .8376f * markW * s, o.y + .457f * MARK_BIG * density * s)

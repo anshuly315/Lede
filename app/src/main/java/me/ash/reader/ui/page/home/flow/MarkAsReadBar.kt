@@ -28,6 +28,7 @@ import me.ash.reader.domain.model.general.MarkAsReadConditions
 import me.ash.reader.ui.component.base.AnimatedPopup
 import me.ash.reader.ui.component.base.RYExtensibleVisibility
 import me.ash.reader.ui.theme.palette.alwaysLight
+import me.ash.reader.brief.ui.LedeHaptics
 
 @Composable
 fun MarkAsReadBar(
@@ -82,7 +83,7 @@ fun MarkAsReadBarItem(
             .height(56.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable {
-                me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                LedeHaptics.tap() // Brief You (Lede): its own haptics
                 view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
             },

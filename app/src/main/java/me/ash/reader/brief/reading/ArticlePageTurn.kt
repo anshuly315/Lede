@@ -37,6 +37,9 @@ import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.adaptive.ReaderState
 import me.ash.reader.ui.page.home.reading.Content
+import androidx.compose.runtime.DisposableEffect
+import me.ash.reader.brief.ui.PullAction
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /**
  * Lede: turning between articles like pages (Smart RSS). The articles either side of the open one
@@ -59,15 +62,15 @@ fun ArticlePageTurn(
     val latestPrevious by rememberUpdatedState(previous)
     val load by rememberUpdatedState(onLoadArticle)
     // Lede: leaving the article page mid-swipe leaves nothing moved or blocked for the next one.
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    DisposableEffect(Unit) {
         onDispose { g.pageX = 0f; g.dragging = false; g.turning = false; g.actionSwipe = null; g.actionArmed = false; g.pendingAction = null }
     }
     // The page being handed over to the article page (shown on top until that has drawn it).
     var handover by remember { mutableStateOf<String?>(null) }
 
     // One more each way, so the page after the next is ready by the time the next one is reached.
-    val toNext = g.swipeAction(true) == me.ash.reader.brief.ui.PullAction.Article // Lede: a swipe left turns to the next article
-    val toPrevious = g.swipeAction(false) == me.ash.reader.brief.ui.PullAction.Article
+    val toNext = g.swipeAction(true) == PullAction.Article // Lede: a swipe left turns to the next article
+    val toPrevious = g.swipeAction(false) == PullAction.Article
     LaunchedEffect(next?.index, toNext) { if (toNext) next?.let { viewModel.preloadBeyond(it.index, 1, count = 3) } } // Lede: 4 ready ahead
     LaunchedEffect(previous?.index, toPrevious) { if (toPrevious) previous?.let { viewModel.preloadBeyond(it.index, -1, count = 2) } } // 3 behind
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -102,7 +105,7 @@ fun ArticlePageTurn(
                 val destination = if (towardsNext == true) latestNext else if (towardsNext == false) latestPrevious else null
                 g.pageRequest = null
                 if (towardsNext == null || destination == null) {
-                    animate(g.pageX, 0f, velocity, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 800f)) { x, _ -> g.pageX = x } // Lede (polish 10): no bounce in Classic and E-ink
+                    animate(g.pageX, 0f, velocity, spring(dampingRatio = LedeMotion.bounce(0.9f), stiffness = 800f)) { x, _ -> g.pageX = x } // Lede (polish 10): no bounce in Classic and E-ink
                     g.actionSwipe = null // Lede: the action's chip goes with the page back in place
                     g.actionArmed = false
                     g.turning = false

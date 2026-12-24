@@ -66,6 +66,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.brief.readaloud.TextToSpeechManager
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import me.ash.reader.brief.motion.GestureHaptics
+import me.ash.reader.brief.ui.BriefDropdownMenu
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.GlassPiece
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /** Lede: where the AI summary shows when you tap the AI button. */
 enum class SummaryBoxMode(val label: String, val desc: String) {
@@ -144,7 +157,7 @@ fun ArticleSummaryBox(
 ) {
     val context = LocalContext.current
     SummaryBox.init(context)
-    me.ash.reader.brief.ui.GlassPiece.init(context)
+    GlassPiece.init(context)
     val mode = SummaryBox.mode
     if (mode == SummaryBoxMode.Off || articleId == null || html.isNullOrBlank()) return
     val visible = SummaryBox.openFor == articleId || (mode == SummaryBoxMode.Auto && SummaryBox.openFor != "closed:$articleId")
@@ -158,7 +171,7 @@ fun ArticleSummaryBox(
         if (visible) viewModel.startBox(SummaryRequest.Article(articleId = articleId, title = title, html = html), length)
     }
     // Lede (9 Dec, #36): a swell as the box opens from the AI button (not when it opens on its own).
-    LaunchedEffect(visible) { if (visible && SummaryBox.openFor == articleId) me.ash.reader.brief.motion.GestureHaptics.swell() }
+    LaunchedEffect(visible) { if (visible && SummaryBox.openFor == articleId) GestureHaptics.swell() }
     val result by viewModel.action.collectAsState()
     val text = result?.second.orEmpty()
     val done = result?.third == true
@@ -169,7 +182,7 @@ fun ArticleSummaryBox(
     val accent = colours.primary
     var menu by remember { mutableStateOf(false) }
     // Lede: tells the article bar's AI button whether the box is up and whether it is still writing.
-    androidx.compose.runtime.DisposableEffect(articleId, visible, done) {
+    DisposableEffect(articleId, visible, done) {
         if (visible) SummaryBox.shownFor = articleId else if (SummaryBox.shownFor == articleId) SummaryBox.shownFor = null
         if (visible && !done) SummaryBox.writingFor = articleId else if (SummaryBox.writingFor == articleId) SummaryBox.writingFor = null
         onDispose {
@@ -180,7 +193,7 @@ fun ArticleSummaryBox(
 
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 400f)) + fadeIn(), // Lede (polish 10): no bounce in Classic and E-ink
+        enter = expandVertically(spring(dampingRatio = LedeMotion.bounce(0.9f), stiffness = 400f)) + fadeIn(), // Lede (polish 10): no bounce in Classic and E-ink
         exit = shrinkVertically() + fadeOut(),
     ) {
         Surface(
@@ -188,21 +201,21 @@ fun ArticleSummaryBox(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(top = 14.dp)
-                .glassGlow(accent, me.ash.reader.brief.ui.Corner.Card) // Lede (owner, 9 Dec): the glass pieces' shared glow and edge
-                .glassEdge(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
-                .animateContentSize(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 400f)), // Lede (polish 10): no bounce in Classic and E-ink
-            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                .glassGlow(accent, Corner.Card) // Lede (owner, 9 Dec): the glass pieces' shared glow and edge
+                .glassEdge(RoundedCornerShape(Corner.Card))
+                .animateContentSize(spring(dampingRatio = LedeMotion.bounce(0.9f), stiffness = 400f)), // Lede (polish 10): no bounce in Classic and E-ink
+            shape = RoundedCornerShape(Corner.Card),
             color = colours.surfaceContainerHigh,
         ) {
             Column(Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     // Lede (owner, 8 Dec): hold the AI label to show or hide the length and style choice.
-                    val boxContext = androidx.compose.ui.platform.LocalContext.current
-                    val boxHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+                    val boxContext = LocalContext.current
+                    val boxHaptics = LocalHapticFeedback.current
                     Surface(
                         shape = RoundedCornerShape(50), color = colours.secondaryContainer,
                         modifier = Modifier.clip(RoundedCornerShape(50)).combinedClickable(onClick = {}, onLongClick = {
-                            boxHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            boxHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             SummaryBox.setShowPill(boxContext, !SummaryBox.showPill)
                         }),
                     ) {
@@ -218,8 +231,8 @@ fun ArticleSummaryBox(
                             Surface(
                                 onClick = { pillMenu = true },
                                 shape = RoundedCornerShape(50),
-                                color = androidx.compose.ui.graphics.Color.Transparent,
-                                border = androidx.compose.foundation.BorderStroke(1.dp, colours.outlineVariant),
+                                color = Color.Transparent,
+                                border = BorderStroke(1.dp, colours.outlineVariant),
                             ) {
                                 Text(
                                     (if (boxStyle == SummaryStyle.Normal) length.label + " · " else "") + boxStyle.label + " ▾",
@@ -228,7 +241,7 @@ fun ArticleSummaryBox(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 )
                             }
-                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = pillMenu, onDismissRequest = { pillMenu = false }) {
+                            BriefDropdownMenu(expanded = pillMenu, onDismissRequest = { pillMenu = false }) {
                                 Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_length), style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                                 SummaryLength.entries.forEach { l ->
                                     DropdownMenuItem(
@@ -236,7 +249,7 @@ fun ArticleSummaryBox(
                                         onClick = { pillMenu = false; SummaryLength.set(context, l); viewModel.runBox(l, SummaryStyle.Normal, null) },
                                     )
                                 }
-                                androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                                HorizontalDivider(Modifier.padding(vertical = 4.dp))
                                 Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_style), style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                                 SummaryStyle.entries.forEach { st ->
                                     DropdownMenuItem(
@@ -258,7 +271,7 @@ fun ArticleSummaryBox(
                     } else {
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreHoriz, contentDescription = "More") }
-                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ask_about_it)) }, onClick = { menu = false; onOpenSheet() })
                                 DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_close)) }, onClick = {
                                     menu = false
@@ -315,18 +328,18 @@ private fun shareText(context: Context, title: String?, text: String) {
  * accent colour, four dots going round, and a light runs along the word.
  */
 @Composable
-private fun ThinkingRow(ink: androidx.compose.ui.graphics.Color, accent: androidx.compose.ui.graphics.Color) {
+private fun ThinkingRow(ink: Color, accent: Color) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "thinking")
-    val sweep by t.animateFloat(-1f, 2f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400, easing = androidx.compose.animation.core.LinearEasing)), label = "sweep")
+    val sweep by t.animateFloat(-1f, 2f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1400, easing = LinearEasing)), label = "sweep")
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
         // Lede AI's mark: one dot sweeps the empty part of the quarter-circle and back.
         LedeAiMark(Modifier.size(18.dp), dots = ink, orbit = true)
         Spacer(Modifier.width(8.dp))
         val width = 220f
-        val brush = androidx.compose.ui.graphics.Brush.linearGradient(
+        val brush = Brush.linearGradient(
             colors = listOf(ink, accent, ink),
-            start = androidx.compose.ui.geometry.Offset(width * sweep - 60f, 0f),
-            end = androidx.compose.ui.geometry.Offset(width * sweep + 60f, 0f),
+            start = Offset(width * sweep - 60f, 0f),
+            end = Offset(width * sweep + 60f, 0f),
         )
         Text("Thinking\u2026", style = MaterialTheme.typography.bodyMedium.copy(brush = brush))
     }

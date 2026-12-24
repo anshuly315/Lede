@@ -9,6 +9,11 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import me.ash.reader.brief.discover.Providers
+import me.ash.reader.brief.discover.RedditKey
+import me.ash.reader.brief.discover.SearchSpec
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (owner, 6 Dec): live search inside the source tabs, as Podcasts already had. Each uses the
@@ -23,9 +28,9 @@ object SourceDirectory {
 
     private fun get(url: String, browser: Boolean = false): String? {
         // PAGE, not APP: Substack's search answers the long app name with an empty list (seen 24 Dec), and answers this one.
-        return me.ash.reader.brief.net.LedeHttp.text(
+        return LedeHttp.text(
             url,
-            agent = if (browser) me.ash.reader.brief.net.LedeHttp.BROWSER else me.ash.reader.brief.net.LedeHttp.PAGE,
+            agent = if (browser) LedeHttp.BROWSER else LedeHttp.PAGE,
             headers = if (browser) mapOf("Accept-Language" to "en", "Cookie" to "CONSENT=YES+1; SOCS=CAI") else mapOf("Accept-Language" to "en"),
         )
     }
@@ -42,7 +47,7 @@ object SourceDirectory {
     /** Whether this tab can search live. */
     fun canSearch(kind: FeedCatalogue.Kind) = kind in setOf(
         FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Bluesky, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Podcast,
-    ) || me.ash.reader.brief.discover.Providers.forKind(kind).isNotEmpty()
+    ) || Providers.forKind(kind).isNotEmpty()
 
     suspend fun search(kind: FeedCatalogue.Kind, term: String): List<FeedCatalogue.Entry> = searchChecked(kind, term).list
 
@@ -64,8 +69,8 @@ object SourceDirectory {
         }.getOrElse { problem = it.message ?: "No answer"; emptyList() } } ?: run { problem = "No answer in 20 s"; emptyList() })
         // Lede (19 Dec, discovery step 1): providers added for this tab (Lemmy beside Reddit…), after its own results.
         val more = kotlinx.coroutines.coroutineScope {
-            me.ash.reader.brief.discover.Providers.forKind(kind).map { p ->
-                async { runCatching { p.search(me.ash.reader.brief.discover.SearchSpec(term)) }.getOrDefault(emptyList()) }
+            Providers.forKind(kind).map { p ->
+                async { runCatching { p.search(SearchSpec(term)) }.getOrDefault(emptyList()) }
             }.awaitAll().flatten()
         }
         Found((own + more).distinctBy { it.url }, problem)
@@ -91,7 +96,7 @@ object SourceDirectory {
 
     private fun reddit(term: String): List<FeedCatalogue.Entry> {
         // Lede (owner, 19 Dec): with the owner's Reddit app key through the API; without it Reddit now refuses (RedditKey says so).
-        val body = runCatching { me.ash.reader.brief.discover.RedditKey.get("subreddits/search", "limit=25&include_over_18=off&raw_json=1&q=${q(term)}") }.getOrNull() ?: return emptyList()
+        val body = runCatching { RedditKey.get("subreddits/search", "limit=25&include_over_18=off&raw_json=1&q=${q(term)}") }.getOrNull() ?: return emptyList()
         val kids = JSONObject(body).optJSONObject("data")?.optJSONArray("children") ?: return emptyList()
         return (0 until kids.length()).mapNotNull { i ->
             val d = kids.optJSONObject(i)?.optJSONObject("data") ?: return@mapNotNull null
@@ -155,7 +160,7 @@ object SourceDirectory {
     private val memory = HashMap<String, String>()
 
     /** The picture for [e] (channel or account avatar, subreddit icon, show artwork), or null. Kept on the phone. */
-    suspend fun artwork(context: android.content.Context, e: FeedCatalogue.Entry): String? = withContext(Dispatchers.IO) {
+    suspend fun artwork(context: Context, e: FeedCatalogue.Entry): String? = withContext(Dispatchers.IO) {
         e.image?.let { return@withContext it }
         val prefs = context.ledePrefs("lede_artwork")
         (memory[e.url] ?: prefs.getString(e.url, null))?.let { return@withContext it.ifBlank { null } }
@@ -163,7 +168,7 @@ object SourceDirectory {
             when (e.kind) {
                 FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(e.title).firstOrNull()?.artwork
                 FeedCatalogue.Kind.Reddit -> Regex("/r/([^/]+)").find(e.url)?.groupValues?.get(1)?.let { name ->
-                    runCatching { me.ash.reader.brief.discover.RedditKey.get("r/$name/about", "raw_json=1") }.getOrNull()?.let { body ->
+                    runCatching { RedditKey.get("r/$name/about", "raw_json=1") }.getOrNull()?.let { body ->
                         JSONObject(body).optJSONObject("data")?.let { d -> d.optString("community_icon").substringBefore('?').ifBlank { d.optString("icon_img").substringBefore('?') } }
                     }
                 }

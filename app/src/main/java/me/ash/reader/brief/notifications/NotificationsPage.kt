@@ -61,6 +61,13 @@ import me.ash.reader.ui.component.base.Tips
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import me.ash.reader.brief.data.BriefArticleDao
+import me.ash.reader.brief.filters.WatchedWords
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.domain.model.group.GroupWithFeed
+import me.ash.reader.ui.page.settings.interaction.StartFeedsTriageSections
 
 /** A feed with the name of its folder. */
 data class NotifyRow(val feed: Feed, val group: String)
@@ -73,7 +80,7 @@ constructor(
     private val accountService: AccountService,
     private val rssService: RssService,
     @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val articleDao: me.ash.reader.brief.data.BriefArticleDao, // Lede (12 Dec): the preview
+    private val articleDao: BriefArticleDao, // Lede (12 Dec): the preview
     private val notificationHelper: NotificationHelper, // Lede (12 Dec)
 ) : ViewModel() {
 
@@ -82,7 +89,7 @@ constructor(
         accountService.currentAccountFlow
             .filterNotNull()
             .flatMapLatest { rssService.get(it.type.id).pullFeeds() }
-            .map<List<me.ash.reader.domain.model.group.GroupWithFeed>, List<NotifyRow>?> { groups ->
+            .map<List<GroupWithFeed>, List<NotifyRow>?> { groups ->
                 groups.flatMap { g -> g.feeds.map { NotifyRow(it, g.group.name) } }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -96,7 +103,7 @@ constructor(
         viewModelScope.launch(ioDispatcher) { feeds.filter { it.isNotification != on }.forEach { rssService.get().updateFeed(it.copy(isNotification = on)) } }
     }
 
-    private val _preview = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, List<String>>?>(null)
+    private val _preview = MutableStateFlow<Pair<String, List<String>>?>(null)
     /** Lede (12 Dec): the next notification's title and lines, from the unread articles of feeds that notify. */
     val preview: StateFlow<Pair<String, List<String>>?> = _preview
 
@@ -108,7 +115,7 @@ constructor(
                 .map { it.feed.name to it.article.title }
                 .let { list ->
                     if (!watchedOnly) list
-                    else list.filter { me.ash.reader.brief.filters.WatchedWords.match(it.second) != null }
+                    else list.filter { WatchedWords.match(it.second) != null }
                 }
             _preview.value = if (items.isEmpty()) "" to emptyList() else notificationHelper.previewOf(items)
         }
@@ -160,7 +167,7 @@ fun NotificationsPage(onBack: () -> Unit, onOpenNotifications: () -> Unit = {}, 
                 item {
                     DisplayText(text = stringResource(R.string.start_and_feeds), desc = "") // Lede (owner, 7 Dec): On start, Feeds page and Triage join the notification settings
                     Spacer(Modifier.height(8.dp))
-                    me.ash.reader.ui.page.settings.interaction.StartFeedsTriageSections(onOpenTriage)
+                    StartFeedsTriageSections(onOpenTriage)
                     Spacer(Modifier.height(24.dp))
                     // Lede (owner, 12 Dec): notifications have their own page now (Notifications → When, preview, feeds).
                     if (!allowed) {
@@ -172,7 +179,7 @@ fun NotificationsPage(onBack: () -> Unit, onOpenNotifications: () -> Unit = {}, 
                             icon = Icons.Outlined.NotificationsOff,
                         ) { openAndroidSettings(context) }
                     }
-                    me.ash.reader.brief.ui.SettingGroup {
+                    SettingGroup {
                         SettingItem(
                             title = "Notifications",
                             desc = when (LedeAlerts.mode(context)) {
@@ -192,7 +199,7 @@ fun NotificationsPage(onBack: () -> Unit, onOpenNotifications: () -> Unit = {}, 
     )
 }
 
-private fun openAndroidSettings(context: android.content.Context) {
+private fun openAndroidSettings(context: Context) {
     runCatching {
         context.startActivity(
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

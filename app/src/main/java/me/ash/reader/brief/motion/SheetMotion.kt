@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.style.LedeMotion
 import kotlin.math.hypot
 import kotlin.math.max
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Rect
 
 /**
  * Lede (8 Dec motion batch): where the last finger touched the app, in window coordinates, so a
@@ -118,7 +120,7 @@ fun rememberBubbleReveal(): BubbleRevealState = remember { BubbleRevealState(Tap
 
 private class RevealCircle(private val c: Offset, private val r: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Generic(Path().apply { addOval(androidx.compose.ui.geometry.Rect(c.x - r, c.y - r, c.x + r, c.y + r)) })
+        Outline.Generic(Path().apply { addOval(Rect(c.x - r, c.y - r, c.x + r, c.y + r)) })
 }
 
 /**
@@ -142,7 +144,7 @@ object SheetDepth {
     /** 0 = no sheet, 1 = a sheet is open, animated. */
     @Composable
     fun depth(): State<Float> = animateFloatAsState(
-        if (open > 0 && LedeMotion.factor > 0f && !me.ash.reader.brief.ui.style.LedeMotion.still) 1f else 0f,
+        if (open > 0 && LedeMotion.factor > 0f && !LedeMotion.still) 1f else 0f,
         spring(dampingRatio = 1f, stiffness = 500f),
         label = "sheetDepth",
     )
@@ -159,7 +161,7 @@ fun Modifier.sheetDepth(): Modifier {
             scaleY *= k
             translationY = 10.dp.toPx() * d
             clip = true
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp * d)
+            shape = RoundedCornerShape(28.dp * d)
         }
     }
 }

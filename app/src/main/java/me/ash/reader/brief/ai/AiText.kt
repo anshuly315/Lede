@@ -150,7 +150,7 @@ fun AiMarkdown(
     val code = colours.primary
     val shineState = if (shine) me.ash.reader.brief.motion.rememberShine() else null
     shineState?.begin()
-    fun lit(a: androidx.compose.ui.text.AnnotatedString, c: Color = ink) = shineState?.apply(a, c) ?: a
+    fun lit(a: AnnotatedString, c: Color = ink) = shineState?.apply(a, c) ?: a
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         blocks.forEachIndexed { i, b ->
             val cursor = if (streaming && i == blocks.lastIndex) " ▍" else ""

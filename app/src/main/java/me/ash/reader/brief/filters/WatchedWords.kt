@@ -10,6 +10,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.data.UnreadTitle
 
 /** An article a watched word matched, for Recently watched on the Filters page. */
 @Serializable
@@ -40,7 +41,7 @@ object WatchedWords {
         private set
 
     /** Counts [titles] (the unread articles) again; called when they or the words change. */
-    fun count(titles: List<me.ash.reader.brief.data.UnreadTitle>) {
+    fun count(titles: List<UnreadTitle>) {
         if (patterns.isEmpty()) {
             feedCounts = emptyMap()
             groupCounts = emptyMap()

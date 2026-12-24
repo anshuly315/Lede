@@ -25,6 +25,7 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.brief.data.BriefArticleDao
 import timber.log.Timber
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.stats.ReadingStats
 
 /** Why an article was filtered. */
 @Serializable
@@ -184,7 +185,7 @@ constructor(
                     rssService.get().batchMarkAsRead(articleIds = found.keys, isUnread = false)
                     val known = found.keys
                     writeLog(found.values.toList() + _log.value.filterNot { it.articleId in known })
-                    me.ash.reader.brief.stats.ReadingStats.filtered(context, found.size)
+                    ReadingStats.filtered(context, found.size)
                 }
                 found.size
             }
@@ -198,7 +199,7 @@ constructor(
                 val exempt = prefs.getStringSet(KEY_EXEMPT, emptySet()).orEmpty() + entry.articleId
                 saveExempt(exempt)
                 writeLog(_log.value.filterNot { it.articleId == entry.articleId })
-                me.ash.reader.brief.stats.ReadingStats.filtered(context, -1)
+                ReadingStats.filtered(context, -1)
             }
         }
 

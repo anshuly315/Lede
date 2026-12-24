@@ -22,6 +22,7 @@ import me.ash.reader.brief.ai.GemmaSummarizer
 import me.ash.reader.brief.ai.GistItem
 import me.ash.reader.brief.ai.ModelState
 import me.ash.reader.brief.readaloud.TextToSpeechManager // Brief You
+import org.jsoup.Jsoup
 /** What the AI sheet is working on. */
 sealed interface SummaryRequest {
     data class Article(val articleId: String, val title: String?, val html: String) :
@@ -348,7 +349,7 @@ constructor(
 
     /** Lede (owner, 21 Dec): only a headline (or a line or two) gives a made-up summary. */
     private fun headlineOnly(html: String, title: String?): Boolean =
-        org.jsoup.Jsoup.parse(html).text().replace(title.orEmpty(), "").trim().length < 280
+        Jsoup.parse(html).text().replace(title.orEmpty(), "").trim().length < 280
 
     private fun load() {
         val req = request ?: return

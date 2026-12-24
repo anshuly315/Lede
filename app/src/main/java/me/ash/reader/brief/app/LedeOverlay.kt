@@ -21,6 +21,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.unit.Velocity
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Lede: Discover and the Front page as pages laid over Feeds, like Google Discover: they follow the
@@ -180,11 +188,11 @@ fun LedeOverlayHost(
         if (shown) {
             // Composed after the screens, so this Back is asked first (before Feeds' own). Android's
             // back gesture moves the page with the finger, then slides it out (or back in if cancelled).
-            androidx.activity.compose.PredictiveBackHandler(enabled = o.target == 1f || o.progress > 0f) { events ->
+            PredictiveBackHandler(enabled = o.target == 1f || o.progress > 0f) { events ->
                 try {
                     events.collect { e -> o.backProgress(1f - e.progress * 0.85f) }
                     o.close()
-                } catch (c: kotlin.coroutines.cancellation.CancellationException) {
+                } catch (c: CancellationException) {
                     o.open(page)
                     throw c
                 }
@@ -202,7 +210,7 @@ fun LedeOverlayHost(
                             else -> translationY = h * (1f - p)
                         }
                         shadowElevation = 24.dp.toPx() * p
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(((1f - p) * 28f).dp)
+                        shape = RoundedCornerShape(((1f - p) * 28f).dp)
                         clip = true
                     }
                     .background(MaterialTheme.colorScheme.surface)
@@ -212,14 +220,14 @@ fun LedeOverlayHost(
                 val closeDrag = if (page == LedeOverlay.Page.Discover) {
                     Modifier.draggable(
                         state = androidx.compose.foundation.gestures.rememberDraggableState { dx -> o.dragClosing(dx / w) },
-                        orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                        orientation = Orientation.Horizontal,
                         onDragStopped = { v -> o.releaseClosing(flungClosed = v > 1500f, flungOpen = v < -1500f) },
                     )
                 } else if (page == LedeOverlay.Page.Settings) {
                     // Settings came from the left, so it is pushed back to the left.
                     Modifier.draggable(
                         state = androidx.compose.foundation.gestures.rememberDraggableState { dx -> o.dragClosing(-dx / w) },
-                        orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                        orientation = Orientation.Horizontal,
                         onDragStopped = { v -> o.releaseClosing(flungClosed = v < -1500f, flungOpen = v > 1500f) },
                     )
                 } else {
@@ -242,31 +250,31 @@ fun LedeOverlayHost(
  * Lede: pulling down at the top of the Front page pushes the page down and away; moving back up
  * brings it back before the list scrolls again. Letting go closes it past a quarter or a flick.
  */
-private fun frontCloseConnection(h: Float) = object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
-    override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+private fun frontCloseConnection(h: Float) = object : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         val o = LedeOverlay
-        if (o.dragging && o.progress < 1f && available.y < 0f && source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) {
+        if (o.dragging && o.progress < 1f && available.y < 0f && source == NestedScrollSource.UserInput) {
             val room = (1f - o.progress) * h
             val take = minOf(-available.y, room)
             o.dragClosing(-take / h)
-            return androidx.compose.ui.geometry.Offset(0f, -take)
+            return Offset(0f, -take)
         }
-        return androidx.compose.ui.geometry.Offset.Zero
+        return Offset.Zero
     }
 
-    override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
-        if (available.y > 0f && source == androidx.compose.ui.input.nestedscroll.NestedScrollSource.UserInput) {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (available.y > 0f && source == NestedScrollSource.UserInput) {
             LedeOverlay.dragClosing(available.y / h)
-            return androidx.compose.ui.geometry.Offset(0f, available.y)
+            return Offset(0f, available.y)
         }
-        return androidx.compose.ui.geometry.Offset.Zero
+        return Offset.Zero
     }
 
-    override suspend fun onPreFling(available: androidx.compose.ui.unit.Velocity): androidx.compose.ui.unit.Velocity {
+    override suspend fun onPreFling(available: Velocity): Velocity {
         if (LedeOverlay.dragging) {
             LedeOverlay.releaseClosing(flungClosed = available.y > 1500f, flungOpen = available.y < -1500f)
             return available
         }
-        return androidx.compose.ui.unit.Velocity.Zero
+        return Velocity.Zero
     }
 }

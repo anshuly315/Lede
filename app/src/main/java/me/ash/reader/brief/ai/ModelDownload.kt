@@ -32,6 +32,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.work.BackoffPolicy
+import java.io.IOException
+import java.security.MessageDigest
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Lede (owner, 12 Dec): the on-device model comes in three sizes, picked on the size sheet before
@@ -183,7 +187,7 @@ object ModelDownload {
 
     /** The file's SHA-256 as lowercase hex, read in pieces (the file is gigabytes). */
     fun sha256Of(file: File): String {
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buf = ByteArray(1 shl 16)
             while (true) {
@@ -211,13 +215,13 @@ object ModelDownload {
         val request =
             OneTimeWorkRequestBuilder<ModelDownloadWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
         WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.KEEP, request)
     }
 
     /** Whether the download job is waiting or running. */
-    fun running(context: Context): kotlinx.coroutines.flow.Flow<Boolean> =
+    fun running(context: Context): Flow<Boolean> =
         WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(WORK).map { infos ->
             infos.any { !it.state.isFinished }
         }
@@ -268,7 +272,7 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                                 val whole = response.header("Content-Range")?.substringAfter("*/", "")?.toLongOrNull()
                                 if (whole == null || whole != part.length()) {
                                     part.delete()
-                                    throw java.io.IOException("The partly downloaded file was wrong; starting again")
+                                    throw IOException("The partly downloaded file was wrong; starting again")
                                 }
                                 true
                             }
@@ -302,7 +306,7 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                             }
                         }
                         // An IOException, so it is tried again and carries on from where it stopped.
-                        if (total != null && have < total) throw java.io.IOException("The download stopped early")
+                        if (total != null && have < total) throw IOException("The download stopped early")
                     }
                 }
                 // Only the file that was expected is installed.
@@ -314,7 +318,7 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                 Result.success()
             } catch (e: Exception) {
                 Timber.w(e, "model download failed")
-                if (runAttemptCount < 5 && e is java.io.IOException) {
+                if (runAttemptCount < 5 && e is IOException) {
                     summarizer.onDownload(progress = null, waiting = true)
                     Result.retry()
                 } else {

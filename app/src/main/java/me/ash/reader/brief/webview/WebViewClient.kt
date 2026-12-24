@@ -17,6 +17,15 @@ import java.net.HttpURLConnection
 import org.json.JSONObject
 import java.net.URI
 import me.ash.reader.brief.backup.ledePrefs
+import android.os.SystemClock
+import java.io.InputStream
+import java.net.URLConnection
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import me.ash.reader.brief.offline.OfflineCopies
+import me.ash.reader.brief.perf.PerfLog
 
 const val INJECTION_TOKEN = "/android_asset_font/"
 
@@ -35,8 +44,8 @@ class WebViewClient(
         request: WebResourceRequest?,
     ): WebResourceResponse? {
         val url = request?.url?.toString()
-        if (url != null && me.ash.reader.brief.perf.PerfLog.enabled && FONT_FILE.containsMatchIn(url)) {
-            me.ash.reader.brief.perf.PerfLog.note("reading font asked for") // Nightly stutter log
+        if (url != null && PerfLog.enabled && FONT_FILE.containsMatchIn(url)) {
+            PerfLog.note("reading font asked for") // Nightly stutter log
         }
         if (url != null && url.contains(INJECTION_TOKEN)) {
             try {
@@ -75,7 +84,7 @@ class WebViewClient(
     }
 
     // Brief You: looked up once per request (it was looked up twice).
-    private fun stored(url: String) = me.ash.reader.brief.offline.OfflineCopies.imageFile(context, url)
+    private fun stored(url: String) = OfflineCopies.imageFile(context, url)
 
     private fun isImage(request: WebResourceRequest): Boolean {
         val accept = request.requestHeaders["Accept"] ?: request.requestHeaders["accept"]
@@ -86,31 +95,31 @@ class WebViewClient(
 
     /** A picture answered at once; its data follows when [fetchImage] has it (nothing if it fails). */
     private fun streamImage(url: String): WebResourceResponse {
-        val asked = android.os.SystemClock.uptimeMillis()
+        val asked = SystemClock.uptimeMillis()
         val fetching =
-            PICTURES.submit<java.io.InputStream?> {
+            PICTURES.submit<InputStream?> {
                 fetchImage(url)?.data.also {
-                    me.ash.reader.brief.perf.PerfLog.note(
+                    PerfLog.note(
                         "picture ${if (it != null) "arrived" else "failed"} after ${android.os.SystemClock.uptimeMillis() - asked} ms"
                     ) // Nightly stutter log
                 }
             }
         val type =
-            java.net.URLConnection.guessContentTypeFromName(url.substringBefore('?').substringBefore('#'))
+            URLConnection.guessContentTypeFromName(url.substringBefore('?').substringBefore('#'))
                 ?.takeIf { it.startsWith("image/") } ?: "image/*"
         return WebResourceResponse(type, null, 200, "OK", emptyMap(), LateStream(fetching))
     }
 
     /** Reads from the picture's own stream once it is there; empty when the fetch failed. */
-    private class LateStream(private val fetching: java.util.concurrent.Future<java.io.InputStream?>) :
-        java.io.InputStream() {
-        private var source: java.io.InputStream? = null
+    private class LateStream(private val fetching: Future<InputStream?>) :
+        InputStream() {
+        private var source: InputStream? = null
         private var opened = false
 
-        private fun source(): java.io.InputStream? {
+        private fun source(): InputStream? {
             if (!opened) {
                 opened = true
-                source = runCatching { fetching.get(40, java.util.concurrent.TimeUnit.SECONDS) }.getOrNull()
+                source = runCatching { fetching.get(40, TimeUnit.SECONDS) }.getOrNull()
             }
             return source
         }
@@ -168,11 +177,11 @@ class WebViewClient(
     override fun onPageFinished(view: WebView?, url: String?) {
         super.onPageFinished(view, url)
         view?.evaluateJavascript(OnImgClickScript, null)
-        if (me.ash.reader.brief.perf.PerfLog.enabled && view != null) {
+        if (PerfLog.enabled && view != null) {
             // Nightly stutter log: how tall the article is, in screens.
             val px = view.contentHeight * view.resources.displayMetrics.density
             val screen = view.resources.displayMetrics.heightPixels.coerceAtLeast(1)
-            me.ash.reader.brief.perf.PerfLog.note(
+            PerfLog.note(
                 "page finished: ${"%.1f".format(px / screen)} screens tall, web view ${view.height} px high"
             )
         }
@@ -196,7 +205,7 @@ class WebViewClient(
         val host = request.url.host ?: return
         if (PictureHosts.needsApp(context, host)) return
         PictureHosts.add(context, host)
-        me.ash.reader.brief.perf.PerfLog.note("pictures from $host refused the web view: fetched by the app from now on") // Nightly stutter log
+        PerfLog.note("pictures from $host refused the web view: fetched by the app from now on") // Nightly stutter log
         val url = JSONObject.quote(request.url.toString())
         view.evaluateJavascript(
             "(function(u){document.querySelectorAll('img').forEach(function(i){if(i.currentSrc===u||i.src===u){i.removeAttribute('srcset');i.src='';i.src=u;}});})($url);",
@@ -207,7 +216,7 @@ class WebViewClient(
     override fun onPageCommitVisible(view: WebView?, url: String?) {
         super.onPageCommitVisible(view, url)
         onFirstVisible()
-        me.ash.reader.brief.perf.PerfLog.note("page first visible") // Nightly stutter log
+        PerfLog.note("page first visible") // Nightly stutter log
     }
 
     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
@@ -233,7 +242,7 @@ class WebViewClient(
     companion object {
         /** Pictures fetched in the background, a few at a time (as a browser does per site). */
         private val PICTURES =
-            java.util.concurrent.Executors.newFixedThreadPool(6) { r ->
+            Executors.newFixedThreadPool(6) { r ->
                 Thread(r, "brief-pictures").apply { isDaemon = true }
             }
         private val FONT_FILE = Regex("\\.(ttf|otf|woff2?)(\\?|$)", RegexOption.IGNORE_CASE)
@@ -275,7 +284,7 @@ private object PictureHosts {
 
     private fun all(context: Context): MutableSet<String> =
         hosts ?: synchronized(this) {
-            hosts ?: java.util.concurrent.ConcurrentHashMap.newKeySet<String>().also {
+            hosts ?: ConcurrentHashMap.newKeySet<String>().also {
                 it.addAll(prefs(context).getStringSet("hosts", emptySet()).orEmpty())
                 hosts = it
             }

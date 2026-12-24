@@ -108,10 +108,44 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import me.ash.reader.brief.ui.openOrSay
 import me.ash.reader.brief.backup.ledePrefs
+import android.text.format.DateUtils
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.input.pointer.PointerEventPass
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Semaphore
+import me.ash.reader.brief.ai.FewerTopics
+import me.ash.reader.brief.ai.GistItem
+import me.ash.reader.brief.ai.SummaryRequest
+import me.ash.reader.brief.ai.SummarySheet
+import me.ash.reader.brief.list.HeadlineRow
+import me.ash.reader.brief.list.ListLook
+import me.ash.reader.brief.motion.HoldMenu
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.motion.SkeletonRows
+import me.ash.reader.brief.ui.BriefingHeader
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.JoinedChoices
+import me.ash.reader.brief.ui.JoinedLabel
+import me.ash.reader.brief.ui.adaptive.LedeWidth
+import me.ash.reader.brief.ui.adaptive.PairedCardsRow
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.infrastructure.android.MainActivity
+import me.ash.reader.ui.component.base.RYAsyncImage
+import me.ash.reader.ui.component.base.RYSwitch
+import me.ash.reader.ui.component.base.Subtitle
+import me.ash.reader.ui.page.common.ExtraName
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from ForYou.kt, which had grown to 1458 lines.
 
-@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Suppress("DEPRECATION")
 @Composable
 fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, viewModel: ForYouViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()) {
@@ -182,9 +216,9 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     onOpenArticle(saved.articleId) // Lede: Back returns here, not to the Saved list
                 } else if (saved != null) {
                     context.startActivity(
-                        Intent(context, me.ash.reader.infrastructure.android.MainActivity::class.java)
-                            .putExtra(me.ash.reader.ui.page.common.ExtraName.ARTICLE_ID, saved.articleId)
-                            .putExtra(me.ash.reader.ui.page.common.ExtraName.FEED_ID, saved.feedId)
+                        Intent(context, MainActivity::class.java)
+                            .putExtra(ExtraName.ARTICLE_ID, saved.articleId)
+                            .putExtra(ExtraName.FEED_ID, saved.feedId)
                     )
                 } else {
                     // Couldn't bring it in: the browser still has it.
@@ -218,17 +252,17 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
         } else if (!have) {
             items = emptyList(); shownKey = key
         } else if (kept != null && (manual || now - kept.savedMs > 3_600_000L)) {
-            toast("Couldn't refresh Discover. These are the stories from " + android.text.format.DateUtils.getRelativeTimeSpanString(kept.savedMs, now, android.text.format.DateUtils.MINUTE_IN_MILLIS) + ".")
+            toast("Couldn't refresh Discover. These are the stories from " + DateUtils.getRelativeTimeSpanString(kept.savedMs, now, DateUtils.MINUTE_IN_MILLIS) + ".")
         }
         loading = false
     }
-    me.ash.reader.brief.ai.FewerTopics.init(context)
-    val shown = me.ash.reader.brief.ai.FewerTopics.sink(items.filter { it.link !in hiddenLinks && it.source !in hiddenSources }) { it.title } // Lede: "See fewer" topics last
+    FewerTopics.init(context)
+    val shown = FewerTopics.sink(items.filter { it.link !in hiddenLinks && it.source !in hiddenSources }) { it.title } // Lede: "See fewer" topics last
     // Pictures: the hero first, then the next few, a few at a time (each needs the story's page).
     val pictureCount = if (cardSize == 4) 30 else 10 // Lede: Pictures needs more of them
     LaunchedEffect(shown.take(pictureCount).map { it.link }) {
         DiscoverKept.loadMeta(context) // Lede (23 Dec): what earlier openings found, so those stories are not asked again
-        val gate = kotlinx.coroutines.sync.Semaphore(3)
+        val gate = Semaphore(3)
         var found = false
         try {
             coroutineScope {
@@ -246,11 +280,11 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 }
             }
         } finally {
-            if (found) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { DiscoverKept.saveMeta(context) }
+            if (found) kotlinx.coroutines.withContext(NonCancellable) { DiscoverKept.saveMeta(context) }
         }
     }
 
-    val classicStyle = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classicStyle = BriefStyle.design == DesignStyle.Classic
     val glassStyle = me.ash.reader.brief.ui.glass.glassActive()
 
     // Lede: the story's actions, for its ⋮ and for the hold menu (Batch E).
@@ -300,11 +334,11 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
         val compact = cardSize == 1 && !hero
         val large = cardSize >= 3
         if (cardSize == 0 && !hero) { // Lede: Headlines: one line per story, the same row (size, margins) as the lists' Headlines
-            val look = me.ash.reader.brief.list.ListLook.current().copy(showIcon = false, showTime = true)
-            me.ash.reader.brief.list.HeadlineRow(
+            val look = ListLook.current().copy(showIcon = false, showTime = true)
+            HeadlineRow(
                 look = look, feedName = item.source, feedIconUrl = null, title = item.title, timeLabel = ago(item.publishedMs),
                 isStarred = false, onClick = { openStory(item) },
-                onLongClick = { if (me.ash.reader.brief.motion.HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { openStory(item) }) { close -> storyMenu(item, close) } else menu = true },
+                onLongClick = { if (HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { openStory(item) }) { close -> storyMenu(item, close) } else menu = true },
                 modifier = Modifier.fillMaxWidth().holdCapture(cap),
             )
             if (menu) BriefDropdownMenu(expanded = true, onDismissRequest = { menu = false }) { storyMenu(item) { menu = false } }
@@ -324,14 +358,14 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 .combinedClickable(
                     onClick = { openStory(item) },
                     onLongClick = {
-                        if (me.ash.reader.brief.motion.HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { openStory(item) }) { close -> storyMenu(item, close) }
+                        if (HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { openStory(item) }) { close -> storyMenu(item, close) }
                         else menu = true
                     },
                 ),
         ) {
             Column {
                 if (image != null && (hero || !classicStyle) && !compact) {
-                    me.ash.reader.ui.component.base.RYAsyncImage(
+                    RYAsyncImage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(if (hero) (if (large) 260.dp else 200.dp) else if (large) 220.dp else 150.dp)
@@ -385,7 +419,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         }
                     }
                     if (compact && image != null) { // Lede: the compact size keeps a small picture beside the title
-                        me.ash.reader.ui.component.base.RYAsyncImage(
+                        RYAsyncImage(
                             modifier = Modifier.padding(start = 12.dp, top = 2.dp).size(64.dp).clip(RoundedCornerShape(Corner.Inner)),
                             data = image,
                             contentScale = ContentScale.Crop,
@@ -404,20 +438,20 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
 
     // Lede: full-bleed header (picture or scene) under the status bar, so no top bar.
     DiscoverPictureTheme(shownPicture ?: picture) { // Lede (Batch E): Discover in the colours of the picture shown
-    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) { // Lede (adaptive UI): was Box; the list's own width decides the columns
+    Surface(color = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface) {
+        BoxWithConstraints(Modifier.fillMaxSize()) { // Lede (adaptive UI): was Box; the list's own width decides the columns
             // Lede (adaptive UI, two-column pages): from 960 dp of list width (beside the rail) the stories go two to a
             // row, capped at 1040 dp; below that one column centred at 640 dp; on a phone no change.
             val pageCols = me.ash.reader.brief.ui.adaptive.ledePageColumns(maxWidth)
             val wideSide = pageCols.side // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width
-            val picCols = me.ash.reader.brief.ui.adaptive.ledeColumns(minOf(maxWidth, if (pageCols.two) me.ash.reader.brief.ui.adaptive.LedeWidth.TwoColumn else me.ash.reader.brief.ui.adaptive.LedeWidth.List) - 32.dp, phone = 2, minTile = 200.dp, max = 4) // Lede (adaptive UI, phase 3): photos two to a row on a phone
-            LazyColumn(state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = wideSide), modifier = Modifier.pointerInput(Unit) {
+            val picCols = me.ash.reader.brief.ui.adaptive.ledeColumns(minOf(maxWidth, if (pageCols.two) LedeWidth.TwoColumn else LedeWidth.List) - 32.dp, phone = 2, minTile = 200.dp, max = 4) // Lede (adaptive UI, phase 3): photos two to a row on a phone
+            LazyColumn(state = listState, contentPadding = PaddingValues(horizontal = wideSide), modifier = Modifier.pointerInput(Unit) {
                 // Lede: two fingers pinch the stories bigger or smaller; one finger scrolls as before.
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     var pinched = false // Lede
                     do {
-                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.changes.count { it.pressed } >= 2) {
                             pinched = true
                             val zoom = event.calculateZoom()
@@ -438,14 +472,14 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     // The picture of the day when there is one; otherwise the same header Briefing has.
                     val pic = picture
                     if (pic != null) PictureHeader(pic, shown.firstOrNull(), onBack, openStory, onPictureShown = { shownPicture = it })
-                    else me.ash.reader.brief.ui.BriefingHeader(stringResource(R.string.for_you), countLine = null, onBack = onBack)
+                    else BriefingHeader(stringResource(R.string.for_you), countLine = null, onBack = onBack)
                 }
                 item { // Lede (owner, 8 Dec, later): one thin line: the two tabs, and on the right a small menu (For you) or Today | This week (Trending)
                     var sectionOpen by remember { mutableStateOf(false) }
                     val nation = if (edition.region == "IN") "India" else "Your country"
                     fun nameOf(sec: GoogleNews.Section) = if (sec == GoogleNews.Section.Nation) nation else sec.label
                     @Composable fun word(text: String, on: Boolean, small: Boolean = false, onClick: () -> Unit) {
-                        Column(Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(text, style = if (small) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                                 color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                             if (!small) Box(Modifier.padding(top = 4.dp).size(width = 28.dp, height = 2.dp).background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent))
@@ -459,21 +493,21 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                                 Text(GoogleNews.Section.entries.firstOrNull { it.name == section }?.let { nameOf(it) } ?: "Your topics", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                                 Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                             }
-                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = sectionOpen, onDismissRequest = { sectionOpen = false }) {
-                                androidx.compose.material3.DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_topics)) }, onClick = { section = null; sectionOpen = false })
-                                GoogleNews.Section.entries.forEach { sec -> androidx.compose.material3.DropdownMenuItem(text = { Text(nameOf(sec)) }, onClick = { section = sec.name; sectionOpen = false }) }
+                            BriefDropdownMenu(expanded = sectionOpen, onDismissRequest = { sectionOpen = false }) {
+                                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_topics)) }, onClick = { section = null; sectionOpen = false })
+                                GoogleNews.Section.entries.forEach { sec -> DropdownMenuItem(text = { Text(nameOf(sec)) }, onClick = { section = sec.name; sectionOpen = false }) }
                             }
                         }
                         Spacer(Modifier.weight(1f))
                         IconButton(onClick = { optionsVisible = true }) { Icon(Icons.Outlined.Tune, contentDescription = "Discover options", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp)) }
                     }
-                    androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 }
                 if (followMode) item { Spacer(Modifier.height(24.dp)) } else run {
                 val listed = if (trendingMode) trendItems.orEmpty() else shown // Lede
                 if (if (trendingMode) trendItems == null else loading) {
                     item {
-                        me.ash.reader.brief.motion.SkeletonRows(6) // Lede (9 Dec, #25): story-shaped placeholders that shine
+                        SkeletonRows(6) // Lede (9 Dec, #25): story-shaped placeholders that shine
                     }
                 } else if (trendingMode && listed.isEmpty()) {
                     item { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_trending_in_this_window_yet), modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -497,7 +531,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         val list = grouped[day].orEmpty()
                         if (list.isNotEmpty()) {
                             item(key = "day-" + day.name) {
-                                me.ash.reader.ui.component.base.Subtitle(
+                                Subtitle(
                                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                                     text = day.name,
                                 )
@@ -513,7 +547,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                                 }
                             } else if (pageCols.two) { // Lede (adaptive UI, two-column pages): two stories to a row, top-aligned
                                 items(list.chunked(2), key = { "pair-" + it.first().link }) { pair ->
-                                    me.ash.reader.brief.ui.adaptive.PairedCardsRow(
+                                    PairedCardsRow(
                                         inner = if (classicStyle) 0.dp else 16.dp,
                                         left = { StoryCard(pair[0], hero = false) },
                                         right = pair.getOrNull(1)?.let { st -> { StoryCard(st, hero = false) } },
@@ -535,13 +569,13 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 visible = pastHeader, enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut(),
                 modifier = Modifier.align(Alignment.TopCenter),
             ) {
-                Box(Modifier.fillMaxWidth().windowInsetsTopHeight(androidx.compose.foundation.layout.WindowInsets.statusBars).background(stripColour))
+                Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(stripColour))
             }
 
             // Lede: the AI on Discover's stories: their gist, and questions about them.
             var showGist by remember { mutableStateOf(false) }
             if (shown.isNotEmpty()) {
-                androidx.compose.material3.ExtendedFloatingActionButton(
+                ExtendedFloatingActionButton(
                     onClick = { showGist = true },
                     // Lede (owner, 24 Dec, pick 5): the wide button covered story text and menus. Full at the top of the
                     // page; once the stories are scrolling under it, a round icon (it then carries the name for TalkBack).
@@ -554,11 +588,11 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
             if (showGist) {
                 val discoverName = stringResource(R.string.for_you)
                 val stories = remember(shown) {
-                    shown.take(40).map { me.ash.reader.brief.ai.GistItem(articleId = it.link, feedName = it.source, title = it.title, description = it.topic) }
+                    shown.take(40).map { GistItem(articleId = it.link, feedName = it.source, title = it.title, description = it.topic) }
                 }
-                me.ash.reader.brief.ai.SummarySheet(
+                SummarySheet(
                     requestKey = stories,
-                    request = me.ash.reader.brief.ai.SummaryRequest.Stories(discoverName, stories),
+                    request = SummaryRequest.Stories(discoverName, stories),
                     heading = stringResource(R.string.ai_gist_of, discoverName),
                     onDismissRequest = { showGist = false },
                 )
@@ -570,8 +604,8 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     if (optionsVisible) {
         // Lede (owner, 8 Dec, later): what used to sit above the stories (edition, Top / Newest, topics) lives here.
         var editionOpen by remember { mutableStateOf(false) }
-        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { optionsVisible = false }) {
+        SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+        ModalBottomSheet(onDismissRequest = { optionsVisible = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
                 Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_discover_options), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 8.dp))
                 Box {
@@ -580,17 +614,17 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                         Text(edition.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    me.ash.reader.brief.ui.BriefDropdownMenu(expanded = editionOpen, onDismissRequest = { editionOpen = false }) {
-                        GoogleNews.Edition.entries.forEach { e -> androidx.compose.material3.DropdownMenuItem(text = { Text(e.label) }, onClick = { edition = e; GoogleNews.setEdition(context, e); editionOpen = false }) }
+                    BriefDropdownMenu(expanded = editionOpen, onDismissRequest = { editionOpen = false }) {
+                        GoogleNews.Edition.entries.forEach { e -> DropdownMenuItem(text = { Text(e.label) }, onClick = { edition = e; GoogleNews.setEdition(context, e); editionOpen = false }) }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_order), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    me.ash.reader.brief.ui.JoinedChoices(
+                    JoinedChoices(
                         count = 2, selected = if (topOrder) 0 else 1,
                         onPick = { i -> topOrder = i == 0; context.ledePrefs("brief_foryou").edit().putBoolean("top", topOrder).apply() },
                         modifier = Modifier.size(width = 150.dp, height = 40.dp),
-                    ) { i, on -> me.ash.reader.brief.ui.JoinedLabel(if (i == 0) "Top" else "Newest", on) }
+                    ) { i, on -> JoinedLabel(if (i == 0) "Top" else "Newest", on) }
                 }
                 Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_topics), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -651,7 +685,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
         }
     }
     if (infoVisible) {
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { infoVisible = false },
             title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_how_this_page_is_made)) },
             text = {
@@ -667,7 +701,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_stories_in_the_browser), style = MaterialTheme.typography.bodyLarge)
                             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_only_on_this_page_other_articles), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        me.ash.reader.ui.component.base.RYSwitch(activated = inBrowser, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_stories_in_the_browser), onClick = { inBrowser = !inBrowser; ForYouStore.setOpenInBrowser(context, inBrowser) })
+                        RYSwitch(activated = inBrowser, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_stories_in_the_browser), onClick = { inBrowser = !inBrowser; ForYouStore.setOpenInBrowser(context, inBrowser) })
                     }
                 }
             },
@@ -676,7 +710,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     }
     if (addVisible) {
         var text by remember { mutableStateOf("") }
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { addVisible = false },
             title = { Text(stringResource(R.string.for_you_add_topic)) },
             text = {

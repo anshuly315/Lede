@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 import me.ash.reader.R
 import me.ash.reader.ui.page.home.flow.ArticleItem
 import me.ash.reader.ui.page.settings.color.flow.generateArticleWithFeedPreview
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import me.ash.reader.brief.ui.Corner
 
 /**
  * Lede: List defaults' preview: two articles drawn with the current choices (owner, 7 Dec: one
@@ -48,13 +51,13 @@ fun PinnedArticlePreview(behind: Color) {
     Box(Modifier.fillMaxWidth().background(behind).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Box(
             Modifier.fillMaxWidth().heightIn(max = 300.dp)
-                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                .clip(RoundedCornerShape(Corner.Card))
                 .background(MaterialTheme.colorScheme.surface)
                 .clipToBounds(),
         ) {
-            if (pictures) androidx.compose.foundation.layout.Row {
+            if (pictures) Row {
                 one(0, Modifier.weight(1f)); one(1, Modifier.weight(1f))
-            } else androidx.compose.foundation.layout.Column {
+            } else Column {
                 one(0, Modifier); one(1, Modifier)
             }
         }

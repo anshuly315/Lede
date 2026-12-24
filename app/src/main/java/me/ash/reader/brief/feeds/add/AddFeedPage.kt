@@ -122,6 +122,36 @@ import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeState
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import kotlin.coroutines.cancellation.CancellationException
+import me.ash.reader.brief.feeds.SavedSearches
+import me.ash.reader.brief.feeds.SavedSearchesLine
+import me.ash.reader.brief.foryou.TopicFolder
+import me.ash.reader.brief.foryou.TopicFolders
+import me.ash.reader.brief.motion.HoldMenuHost
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.adaptive.LedeWidth
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.infrastructure.rss.RssHelper
+import me.ash.reader.ui.ext.MimeType
 
 /**
  * Add Feed as one full page (Follow sources and Add Feed in one): one box that searches the ready-made list as you type and also takes a pasted
@@ -160,7 +190,7 @@ fun AddFeedPage(
     var webSeed by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): handed to "Follow any website"
     var askFolder by remember { mutableStateOf(false) } // Lede (19 Dec, step 3): "Make a folder" for the ticked results
     var followedNow by remember { mutableStateOf(emptySet<String>()) }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { AddSelect.clear() } }
+    DisposableEffect(Unit) { onDispose { AddSelect.clear() } }
 
     val groupId = picked ?: groups.firstOrNull()?.id
     val groupName = groups.firstOrNull { it.id == groupId }?.name ?: ""
@@ -267,7 +297,7 @@ fun AddFeedPage(
             inDialog.letGo()
             error = problem
             // Lede (owner, 12 Dec): a site with no feed at all can still be followed as a web page.
-            if (problem == me.ash.reader.infrastructure.rss.RssHelper.NO_FEED) noFeedFor = text
+            if (problem == RssHelper.NO_FEED) noFeedFor = text
         })
     }
 
@@ -282,12 +312,12 @@ fun AddFeedPage(
     val pages = remember { androidx.compose.runtime.mutableStateListOf<AddPage>() }
     val page = pages.lastOrNull() ?: AddPage.Start
     var startTab by rememberSaveable { mutableStateOf(0) }
-    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val searchFocus = remember { FocusRequester() }
     var searchFocused by remember { mutableStateOf(false) } // Lede (owner, 6 Dec evening): the topics fold as soon as the box is tapped
     // Lede (adaptive UI, 9 Dec): on a window 960 dp wide or more, the start page shows two columns (the box and the
     // source buttons on the left, the topics on the right), capped at 1140 dp; everything else stays one column.
-    val ledeWindowWidth = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp
-    val ledeTwo = ledeWindowWidth >= me.ash.reader.brief.ui.adaptive.LedeWidth.TwoColumnMin && page == AddPage.Start && startTab == 0 && query.isBlank() && !searchFocused
+    val ledeWindowWidth = LocalLedeWindow.current.widthDp
+    val ledeTwo = ledeWindowWidth >= LedeWidth.TwoColumnMin && page == AddPage.Start && startTab == 0 && query.isBlank() && !searchFocused
     // Lede (owner, 6 Dec): the box is on the start page; Medium, Mastodon and paste put text in it and focus it.
     fun focusSearch() { scope.launch { kotlinx.coroutines.delay(120); runCatching { searchFocus.requestFocus() } } }
     LaunchedEffect(page) { if (page == AddPage.Search) { pages.remove(AddPage.Search); focusSearch() } }
@@ -310,44 +340,44 @@ fun AddFeedPage(
         closing = true
         scope.launch { bubble.close(); close() }
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow, LocalUnfollow provides { url -> viewModel.unfollowEntry(aliases[FollowKey.of(url)] ?: url) }) {
+    CompositionLocalProvider(LocalFollowed provides followed, LocalFollowing provides followingNow, LocalUnfollow provides { url -> viewModel.unfollowEntry(aliases[FollowKey.of(url)] ?: url) }) {
     Dialog(
         onDismissRequest = { closeAnimated() }, // Lede (owner, 9 Dec): was close
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         inDialog.focus = LocalFocusManager.current // Lede (12 Dec): this window's own
         // Lede (21 Dec, phone check): this window has its own status bar; its icons were white on the light page.
-        val dialogView = androidx.compose.ui.platform.LocalView.current
+        val dialogView = LocalView.current
         val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
-        androidx.compose.runtime.SideEffect {
-            (dialogView.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { w ->
-                androidx.core.view.WindowCompat.getInsetsController(w, dialogView).apply {
+        SideEffect {
+            (dialogView.parent as? DialogWindowProvider)?.window?.let { w ->
+                WindowCompat.getInsetsController(w, dialogView).apply {
                     isAppearanceLightStatusBars = lightPage
                     isAppearanceLightNavigationBars = lightPage
                 }
             }
         }
-        inDialog.keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        inDialog.keyboard = LocalSoftwareKeyboardController.current
         // Lede (owner, 9 Dec): Back on the start page closes it, the circle following the swipe; registered first,
         // so the page's own Back steps (a sub-page, the box, a source tab) still come before it.
-        androidx.activity.compose.PredictiveBackHandler(enabled = !closing) { progress ->
+        PredictiveBackHandler(enabled = !closing) { progress ->
             try {
                 progress.collect { e -> bubble.seek(e.progress) }
                 closeAnimated()
-            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            } catch (e: CancellationException) {
                 scope.launch { bubble.reopen() }
                 throw e
             }
         }
         Surface(modifier = Modifier.fillMaxSize().bubbleReveal(bubble), color = MaterialTheme.colorScheme.background) { // Lede (8 Dec motion batch): grows out of the + button
-            me.ash.reader.brief.motion.HoldMenuHost { // Lede: the hold menu inside this window too (a dialog is a window of its own)
+            HoldMenuHost { // Lede: the hold menu inside this window too (a dialog is a window of its own)
             Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                 // Top bar, with Import OPML in the corner.
                 Row(
                     modifier = Modifier.fillMaxWidth().height(60.dp).padding(start = 8.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    androidx.activity.compose.BackHandler(enabled = pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) } // Lede (Batch D)
+                    BackHandler(enabled = pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) } // Lede (Batch D)
                     IconButton(onClick = { if (pages.isNotEmpty()) pages.removeAt(pages.lastIndex) else closeAnimated() }) { // Lede (9 Dec): shrinks back
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.cancel))
                     }
@@ -357,9 +387,9 @@ fun AddFeedPage(
                         modifier = Modifier.padding(start = 8.dp).weight(1f),
                     )
                     if (state is SubscribeState.Idle && state.importFromOpmlEnabled) {
-                        androidx.compose.material3.TextButton(
+                        TextButton(
                             onClick = {
-                                openFile(arrayOf(me.ash.reader.ui.ext.MimeType.ANY))
+                                openFile(arrayOf(MimeType.ANY))
                                 closeAnimated() // Lede (9 Dec): shrinks back
                             },
                         ) {
@@ -371,7 +401,7 @@ fun AddFeedPage(
                 }
 
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.runtime.key(page) { rememberScrollState() }).padding(horizontal = 16.dp + if (ledeTwo) ((ledeWindowWidth - 1140.dp) / 2).coerceAtLeast(0.dp) else me.ash.reader.brief.ui.adaptive.ledeSidePadding(me.ash.reader.brief.ui.adaptive.LedeWidth.Form)) // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width (1140 dp in two columns)
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.runtime.key(page) { rememberScrollState() }).padding(horizontal = 16.dp + if (ledeTwo) ((ledeWindowWidth - 1140.dp) / 2).coerceAtLeast(0.dp) else me.ash.reader.brief.ui.adaptive.ledeSidePadding(LedeWidth.Form)) // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width (1140 dp in two columns)
                 ) {
                     // Lede (Batch D): the start page and the other pages; the search page is the box below.
                     when (val p = page) {
@@ -398,7 +428,7 @@ fun AddFeedPage(
                                     BasicTextField(
                                         state = linkState,
                                         readOnly = fetching || resolving,
-                                        lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+                                        lineLimits = TextFieldLineLimits.SingleLine,
                                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -449,7 +479,7 @@ fun AddFeedPage(
                         )
                     }
                     if (fetching || resolving) {
-                        me.ash.reader.brief.ui.BriefLinearProgress(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                        BriefLinearProgress(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                     }
                     val message = error ?: (state as? SubscribeState.Idle)?.errorMessage
                     if (!message.isNullOrBlank()) {
@@ -486,26 +516,26 @@ fun AddFeedPage(
                             modifier = Modifier.padding(top = 8.dp, start = 4.dp),
                         )
                     }
-                    androidx.activity.compose.BackHandler(enabled = query.isNotEmpty()) { error = null; platformHint = null; linkState.edit { replace(0, length, "") } }
+                    BackHandler(enabled = query.isNotEmpty()) { error = null; platformHint = null; linkState.edit { replace(0, length, "") } }
                     Spacer(Modifier.height(10.dp))
                     // Typing gently folds the source buttons and topics away; clearing the box brings them back.
-                    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-                    val nbContext = androidx.compose.ui.platform.LocalContext.current
-                    androidx.compose.runtime.LaunchedEffect(Unit) { NewsBlurCatalogue.all(nbContext) } // Lede (8 Dec): so the search covers it
-                    androidx.activity.compose.BackHandler(enabled = searchFocused && query.isEmpty()) { focusManager.clearFocus() }
+                    val focusManager = LocalFocusManager.current
+                    val nbContext = LocalContext.current
+                    LaunchedEffect(Unit) { NewsBlurCatalogue.all(nbContext) } // Lede (8 Dec): so the search covers it
+                    BackHandler(enabled = searchFocused && query.isEmpty()) { focusManager.clearFocus() }
                     if (ledeTwo) { SourceButtons(startTab) { pick -> startTab = pick }; PopularBelow(onTopic = { c -> pages.add(AddPage.Topic(c.id)) }, onFollow = { e -> follow(e.url, e.title) }, onOptions = { optionsFor = it }) } else { // Lede (emulator test, 9 Dec): popular topics and sites fill the left column // Lede (adaptive UI): the topics go in the right column
                     androidx.compose.animation.AnimatedVisibility(
                         visible = query.isBlank() && !searchFocused,
-                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, delayMillis = 60)),
-                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)),
+                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(LedeDuration.Standard, easing = FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(LedeDuration.Standard, delayMillis = 60)),
+                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(LedeDuration.Standard, easing = FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(LedeDuration.Quick)),
                     ) {
                         Column {
                                 SourceButtons(startTab) { pick ->
                                     startTab = pick
                                 }
-                                androidx.activity.compose.BackHandler(enabled = startTab != 0) { startTab = 0 }
+                                BackHandler(enabled = startTab != 0) { startTab = 0 }
                                 LaunchedEffect(startTab) { AddSelect.clear() } // Lede (19 Dec, step 3): ticks belong to one tab
-                                if (startTab == 0) me.ash.reader.brief.feeds.SavedSearchesLine() // Lede (owner, 19 Dec, step 4)
+                                if (startTab == 0) SavedSearchesLine() // Lede (owner, 19 Dec, step 4)
                                 when (startTab) {
                                     0 -> DiscoverHome(actions)
                                     1 -> DescribePane(actions)
@@ -526,8 +556,8 @@ fun AddFeedPage(
                     // Lede (owner, 9 Dec): the box tapped and still empty: the search helper in the space that folded away.
                     androidx.compose.animation.AnimatedVisibility(
                         visible = query.isEmpty() && searchFocused,
-                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, delayMillis = 60)),
-                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick)),
+                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(LedeDuration.Standard, easing = FastOutSlowInEasing)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(LedeDuration.Standard, delayMillis = 60)),
+                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(LedeDuration.Standard, easing = FastOutSlowInEasing)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(LedeDuration.Quick)),
                     ) {
                         SearchHelper(
                             onPasteFollow = {
@@ -588,7 +618,7 @@ fun AddFeedPage(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                                 )
-                                androidx.compose.material3.TextButton(
+                                TextButton(
                                     onClick = {
                                         viewModel.unfollow(bar.links)
                                         undo = null
@@ -631,19 +661,19 @@ fun AddFeedPage(
                 // Lede (owner, 19 Dec, step 5): picks with a Google News search can also become a topic folder (✦ words on the Feeds page).
                 val words = AddSelect.topicWords?.takeIf { AddSelect.picked.any { it.url.startsWith("https://news.google.com/rss/search") } }
                 var asTopic by remember { mutableStateOf(words != null) }
-                me.ash.reader.brief.ui.InWindowAlertDialog(
+                InWindowAlertDialog(
                     onDismissRequest = { askFolder = false },
                     title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_a_folder)) },
                     text = {
                         Column {
                             Text("${AddSelect.picked.size} feeds go into a new folder on the Feeds page.", style = MaterialTheme.typography.bodyMedium)
-                            androidx.compose.material3.OutlinedTextField(
+                            OutlinedTextField(
                                 value = folder, onValueChange = { folder = it; AddSelect.folderHintByAi = false }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_folder_name)) }, singleLine = true, modifier = Modifier.padding(top = 10.dp),
                                 supportingText = if (AddSelect.folderHintByAi) ({ Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_named_by_ai_type_over_it)) }) else null,
                             )
                             if (words != null) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Also a topic folder (✦ ${words.joinToString(" · ")} on the Feeds page)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                androidx.compose.material3.Switch(checked = asTopic, onCheckedChange = { asTopic = it })
+                                Switch(checked = asTopic, onCheckedChange = { asTopic = it })
                             }
                         }
                     },
@@ -653,14 +683,14 @@ fun AddFeedPage(
                             val topic = words?.takeIf { asTopic }
                             followPicked(AddSelect.picked.toList(), name, then = topic?.let { w -> {
                                 scope.launch {
-                                    val id = runCatching { me.ash.reader.brief.feeds.SavedSearches.service(context).pullGroups().first().firstOrNull { it.name.equals(name, ignoreCase = true) }?.id }.getOrNull()
-                                    if (id != null) me.ash.reader.brief.foryou.TopicFolders.add(context, me.ash.reader.brief.foryou.TopicFolder(id, name, w, emptyList()))
+                                    val id = runCatching { SavedSearches.service(context).pullGroups().first().firstOrNull { it.name.equals(name, ignoreCase = true) }?.id }.getOrNull()
+                                    if (id != null) TopicFolders.add(context, TopicFolder(id, name, w, emptyList()))
                                 }
                             } })
                             AddSelect.clear(); askFolder = false
                         }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_folder)) }
                     },
-                    dismissButton = { androidx.compose.material3.TextButton(onClick = { askFolder = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
+                    dismissButton = { TextButton(onClick = { askFolder = false }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
                 )
             }
             optionsFor?.let { url ->
@@ -704,14 +734,14 @@ private data class UndoBar(val message: String, val links: List<String>, val id:
 
 /** Lede: the Add feed button beside the box; grey until something is typed. A long press opens the options. */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 private fun AddFeedButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val bg by androidx.compose.animation.animateColorAsState(
         if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
-        androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick), label = "addBg")
+        androidx.compose.animation.core.tween(LedeDuration.Quick), label = "addBg")
     val fg by androidx.compose.animation.animateColorAsState(
         if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-        androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick), label = "addFg")
+        androidx.compose.animation.core.tween(LedeDuration.Quick), label = "addFg")
     Surface(
         shape = AddLook.pill,
         color = bg,
@@ -720,7 +750,7 @@ private fun AddFeedButton(enabled: Boolean, busy: Boolean, onClick: () -> Unit, 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
             if (busy && enabled) {
-                me.ash.reader.brief.ui.BriefCircularProgress(color = fg, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                BriefCircularProgress(color = fg, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else {
                 Icon(Icons.Outlined.Add, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
             }

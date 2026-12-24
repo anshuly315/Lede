@@ -56,6 +56,13 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.R
 import me.ash.reader.infrastructure.android.MainActivity
 import me.ash.reader.ui.ext.collectAsStateValue
+import android.os.Build
+import androidx.glance.ColorFilter
+import androidx.glance.action.ActionParameters
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.layout.Row
+import androidx.work.WorkManager
+import me.ash.reader.domain.service.SyncWorker
 
 @AndroidEntryPoint
 class ArticleListWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -142,7 +149,7 @@ fun WidgetContainer(modifier: GlanceModifier = GlanceModifier, content: @Composa
 
 private fun GlanceModifier.widgetCornerRadius(): GlanceModifier {
     val cornerRadiusModifier =
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
+        if (Build.VERSION.SDK_INT >= 31) {
             GlanceModifier.cornerRadius(android.R.dimen.system_app_widget_background_radius)
         } else {
             GlanceModifier
@@ -258,7 +265,7 @@ fun ArticleList(
 @GlanceComposable
 @Composable
 fun ListHeader(title: String, unread: Int, dataSource: DataSource) {
-    androidx.glance.layout.Row(
+    Row(
         modifier = GlanceModifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -276,18 +283,18 @@ fun ListHeader(title: String, unread: Int, dataSource: DataSource) {
         Image(
             provider = ImageProvider(R.drawable.ic_widget_refresh),
             contentDescription = "Refresh",
-            colorFilter = androidx.glance.ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+            colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
             modifier = GlanceModifier.size(36.dp).padding(8.dp).clickable(androidx.glance.appwidget.action.actionRunCallback<RefreshFeedsAction>()),
         )
     }
 }
 
 /** Lede: the widget's Refresh button refreshes the feeds, as pulling the list does. */
-class RefreshFeedsAction : androidx.glance.appwidget.action.ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: androidx.glance.action.ActionParameters) {
+class RefreshFeedsAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         // Lede (12 Dec): the sync needs the account (without it the job stopped at once and nothing refreshed).
-        me.ash.reader.domain.service.SyncWorker.enqueueOneTimeWork(
-            androidx.work.WorkManager.getInstance(context),
+        SyncWorker.enqueueOneTimeWork(
+            WorkManager.getInstance(context),
             androidx.work.workDataOf("accountId" to LedeWidgetData.accountId(context)),
         )
     }
@@ -305,7 +312,7 @@ fun ArticleItem(article: Article, theme: Theme, modifier: GlanceModifier = Glanc
     val look = LocalWidgetLook.current
     val pictures = look?.style?.pictures ?: true
     val titleFamily = if (look?.style?.serif == true) FontFamily.Serif else family
-    androidx.glance.layout.Row(
+    Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {

@@ -43,6 +43,14 @@ import me.ash.reader.brief.ui.SheetSection
 import me.ash.reader.brief.ui.SheetTile
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.base.RYSelectionChip
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.SelectedLook
 
 /**
  * A feed's settings, in the app's sheet design: how it opens and notifies as three tiles in one
@@ -115,7 +123,7 @@ fun SettingTiles(
  * The groups as chips that wrap onto as many lines as they need, so every group is in view without
  * scrolling (Lede: it was one sideways row), and a round + for a new group at the end.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GroupChips(
     groups: List<Group>,
@@ -126,34 +134,34 @@ fun GroupChips(
     // Lede (owner, 22 Dec, mock-up move-to-folder, pick B): the same choice boxes as the rest of the sheet, three across,
     // so the folder picker follows Classic, Expressive and E-ink as they do (it was a row of pills).
     val cells: List<Group?> = groups + (if (onAddNewGroup != null) listOf<Group?>(null) else emptyList())
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cells.chunked(3).forEach { line ->
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 line.forEach { g ->
                     val on = g != null && g.id == selectedGroupId
                     Box(
                         modifier = Modifier.weight(1f).height(40.dp)
-                            .selectedLookClip(on, androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
-                            .clickable { me.ash.reader.brief.ui.LedeHaptics.tap(); if (g != null) onGroupClick(g.id) else onAddNewGroup?.invoke() }
+                            .selectedLookClip(on, RoundedCornerShape(Corner.Small))
+                            .clickable { LedeHaptics.tap(); if (g != null) onGroupClick(g.id) else onAddNewGroup?.invoke() }
                             .padding(horizontal = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        androidx.compose.material3.Text(
+                        Text(
                             g?.name ?: "+ New",
                             style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on),
                         )
                     }
                 }
-                repeat(3 - line.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                repeat(3 - line.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
 /** Fades the row's start and end out while there's more to scroll that way. */
-private fun Modifier.fadingEdgesHorizontal(state: androidx.compose.foundation.lazy.LazyListState): Modifier =
+private fun Modifier.fadingEdgesHorizontal(state: LazyListState): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()

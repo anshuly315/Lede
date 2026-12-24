@@ -9,6 +9,9 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
+import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (19 Dec, discovery step 7): Buttondown and Beehiiv newsletters.
@@ -28,7 +31,7 @@ object NewsletterPlatforms {
 
     fun beehiivHome(text: String): String? = BEEHIIV.matchEntire(text.trim())?.groupValues?.get(1)?.lowercase()?.takeIf { it !in BEEHIIV_PAGES }?.let { "https://$it.beehiiv.com" }
 
-    private val feeds = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val feeds = ConcurrentHashMap<String, String>()
     private val FEED_LINK = Regex("https://rss\\.beehiiv\\.com/feeds/[A-Za-z0-9_-]+\\.xml")
     private val ALTERNATE = Regex("<link[^>]+type=[\"']application/(?:rss|atom)\\+xml[\"'][^>]*>", RegexOption.IGNORE_CASE)
     private val HREF = Regex("href=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
@@ -36,7 +39,7 @@ object NewsletterPlatforms {
     private fun read(url: String, limit: Int): Pair<Int, String>? = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000; readTimeout = 8_000
-            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
+            setRequestProperty("User-Agent", LedeHttp.PAGE)
         }
         try {
             val code = conn.responseCode
@@ -67,13 +70,13 @@ object NewsletterPlatforms {
 
     /** Buttondown newsletters about [term], found through the owner's SearXNG. */
     suspend fun buttondown(term: String): List<Found> =
-        me.ash.reader.brief.discover.OwnServices.search("site:buttondown.com $term")
+        OwnServices.search("site:buttondown.com $term")
             .mapNotNull { r -> buttondownName(r.url)?.let { Found(clean(r.title).ifBlank { it }, "https://buttondown.com/$it", buttondownFeed(it)) } }
             .distinctBy { it.feed }.take(8)
 
     /** Beehiiv newsletters about [term], each checked for a feed. */
     suspend fun beehiiv(term: String): List<Found> {
-        val homes = me.ash.reader.brief.discover.OwnServices.search("site:beehiiv.com $term")
+        val homes = OwnServices.search("site:beehiiv.com $term")
             .mapNotNull { r -> beehiivHome(r.url)?.let { r.title to it } }
             .distinctBy { it.second }.take(8)
         val gate = Semaphore(4)

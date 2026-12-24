@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.ai.summarizerOf
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 
 private const val SYSTEM = "You suggest short display names for news feeds in a reader app. " +
     "Reply with exactly three names, one per line, nothing else: no numbers, quotes or notes. " +
@@ -35,7 +36,7 @@ private const val SYSTEM = "You suggest short display names for news feeds in a 
  * Lede (owner, 21 Dec, note 29, board 1 D): under a long feed name in Rename, "Shorter names": the AI suggests three;
  * tapping one fills the box, and nothing changes until Save. Only shown when an AI (online or on the phone) is set up.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShorterNames(name: String, onPick: (String) -> Unit) {
     val context = LocalContext.current

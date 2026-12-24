@@ -36,6 +36,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.ui.component.base.RYSwitch
 
 /**
  * Whether an option sheet is open. [hide] slides it down first, like a swipe down does, instead of
@@ -82,11 +94,11 @@ fun OptionSheet(switch: SheetSwitch, content: @Composable ColumnScope.() -> Unit
     }
     // Not lifted by the keyboard: a sheet has no text box, and a rename dialog's keyboard
     // shouldn't push the sheet up behind it.
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = { switch.gone() },
         sheetState = state,
-        contentWindowInsets = { androidx.compose.foundation.layout.WindowInsets.navigationBars },
+        contentWindowInsets = { WindowInsets.navigationBars },
     ) {
         Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp), content = content)
     }
@@ -98,7 +110,7 @@ fun OptionSheet(switch: SheetSwitch, content: @Composable ColumnScope.() -> Unit
  */
 @Composable
 fun OptionSheetDialogs(content: @Composable () -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalDialogHost provides null, content = content)
+    CompositionLocalProvider(LocalDialogHost provides null, content = content)
 }
 
 /** A sheet's head: icon, title and a muted line under it, then the divider (the app's sheet design). */
@@ -175,7 +187,7 @@ fun SheetRows(rows: List<SheetRow>) {
                     )
                     if (row.checked != null) {
                         Spacer(Modifier.width(12.dp))
-                        Box { me.ash.reader.ui.component.base.RYSwitch(activated = row.checked, label = row.title, onClick = row.onClick) }
+                        Box { RYSwitch(activated = row.checked, label = row.title, onClick = row.onClick) }
                     }
                 }
             }
@@ -187,12 +199,12 @@ fun SheetRows(rows: List<SheetRow>) {
  * A setting as a tile, like the sort sheet's: lit and round when [on], a rounded square when off.
  * [on] null: a tile that only acts (a group's "apply to all feeds", which asks first).
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SheetTile(icon: ImageVector, label: String, on: Boolean?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val lit = on == true
-    val spatial = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<androidx.compose.ui.graphics.Color>()
+    val spatial = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
     val corner by androidx.compose.animation.core.animateDpAsState(if (lit) 30.dp else 16.dp, spatial, label = "tileCorner")
     val container by
         androidx.compose.animation.animateColorAsState(
@@ -209,8 +221,8 @@ fun SheetTile(icon: ImageVector, label: String, on: Boolean?, onClick: () -> Uni
     val press = rememberPressFeel(rest = 0.dp, held = 0.dp)
     // Lede (owner, 11 Dec): E-ink draws the tile in the shared selected look (Selected.kt): nearly square,
     // a hairline when off and an ink ring when on, no tonal fill.
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    val einkShape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner)
+    val paper = BriefStyle.paper
+    val einkShape = RoundedCornerShape(Corner.Inner)
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier =
@@ -218,7 +230,7 @@ fun SheetTile(icon: ImageVector, label: String, on: Boolean?, onClick: () -> Uni
                     .size(60.dp)
                     .then(
                         if (paper) Modifier.selectedLookClip(lit, einkShape)
-                        else Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(corner)).background(container)
+                        else Modifier.clip(RoundedCornerShape(corner)).background(container)
                     )
                     .then(
                         if (on != null) {
@@ -226,14 +238,14 @@ fun SheetTile(icon: ImageVector, label: String, on: Boolean?, onClick: () -> Uni
                                 value = on,
                                 interactionSource = press.interaction,
                                 indication = androidx.compose.material3.ripple(),
-                                role = androidx.compose.ui.semantics.Role.Switch,
+                                role = Role.Switch,
                                 onValueChange = { onClick() },
                             )
                         } else {
                             Modifier.clickable(
                                 interactionSource = press.interaction,
                                 indication = androidx.compose.material3.ripple(),
-                                role = androidx.compose.ui.semantics.Role.Button,
+                                role = Role.Button,
                                 onClick = onClick,
                             )
                         }
@@ -254,7 +266,7 @@ fun SheetTile(icon: ImageVector, label: String, on: Boolean?, onClick: () -> Uni
 }
 
 /** Two actions side by side at the bottom of a sheet; the second in red when [dangerSecond]. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SheetActions(
     first: Pair<String, () -> Unit>,
@@ -262,8 +274,8 @@ fun SheetActions(
     dangerSecond: Boolean = true,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        me.ash.reader.brief.ui.OutlinedButton(
-            shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+        OutlinedButton(
+            shapes = ButtonDefaults.shapes(),
             onClick = first.second,
             modifier = Modifier.weight(1f),
         ) {
@@ -271,17 +283,17 @@ fun SheetActions(
         }
         if (second != null) {
             // Lede (owner, 11 Dec): E-ink keeps to ink and paper, so the risky action is an ink outline too (its dialog still asks first).
-            val red = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
-            me.ash.reader.brief.ui.OutlinedButton(
-                shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+            val red = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
+            OutlinedButton(
+                shapes = ButtonDefaults.shapes(),
                 onClick = second.second,
                 modifier = Modifier.weight(1f),
                 colors =
-                    if (dangerSecond) androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = red)
-                    else androidx.compose.material3.ButtonDefaults.outlinedButtonColors(),
+                    if (dangerSecond) ButtonDefaults.outlinedButtonColors(contentColor = red)
+                    else ButtonDefaults.outlinedButtonColors(),
                 border =
-                    if (dangerSecond) androidx.compose.foundation.BorderStroke(1.dp, red.copy(alpha = 0.5f))
-                    else androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(enabled = true),
+                    if (dangerSecond) BorderStroke(1.dp, red.copy(alpha = 0.5f))
+                    else ButtonDefaults.outlinedButtonBorder(enabled = true),
             ) {
                 Text(second.first, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

@@ -6,6 +6,7 @@ import com.rometools.modules.mediarss.MediaEntryModule
 import com.rometools.modules.mediarss.MediaModule
 import com.rometools.modules.mediarss.types.UrlReference
 import com.rometools.rome.feed.synd.SyndEntry
+import me.ash.reader.brief.reading.FeedContent
 
 /**
  * What a feed item carries besides its text, read while the feed is read: its audio or video
@@ -82,5 +83,5 @@ object FeedMedia {
     }
 
     private fun absoluteUrl(url: String, base: String?): String =
-        me.ash.reader.brief.reading.FeedContent.absoluteUrl(url, base) ?: url
+        FeedContent.absoluteUrl(url, base) ?: url
 }

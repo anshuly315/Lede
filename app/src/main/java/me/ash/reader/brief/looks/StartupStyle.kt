@@ -23,6 +23,7 @@ import me.ash.reader.brief.ui.NewsreaderFontFamily
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.ui.style.LedeMotion
+import androidx.compose.animation.core.AnimationSpec
 
 /**
  * Lede (owner, 14 Dec, startup v2): the app's three design styles as the startup shows them. Picking one on the
@@ -182,7 +183,7 @@ internal fun StartStyle.cardRadius(): Dp = when (this) {
 internal fun StartStyle.still(): Boolean = this == StartStyle.Eink || LedeMotion.factor <= 0f || LedeMotion.still
 
 /** The page change: 900 ms ease in and out (scaled by the app's animation speed); a step in E-ink. */
-internal fun <T> StartStyle.pageSpec(ms: Int = PAGE_MS): androidx.compose.animation.core.AnimationSpec<T> =
+internal fun <T> StartStyle.pageSpec(ms: Int = PAGE_MS): AnimationSpec<T> =
     if (still()) snap() else tween((ms * LedeMotion.factor).toInt().coerceAtLeast(1), easing = EaseInOutCubic)
 
 internal const val PAGE_MS = 900

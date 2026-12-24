@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalFoundationApi::class)
 
 package me.ash.reader.ui.page.settings.color
 
@@ -94,6 +94,23 @@ import me.ash.reader.ui.theme.palette.dynamic.extractTonalPalettesFromUserWallpa
 import me.ash.reader.ui.theme.palette.onDark
 import me.ash.reader.ui.theme.palette.onLight
 import me.ash.reader.ui.theme.palette.safeHexToColor
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.runtime.LaunchedEffect
+import me.ash.reader.brief.search.SettingsLazyColumn
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.HoldOptions
+import me.ash.reader.brief.ui.LocalBackStack
+import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.ColourCard
+import me.ash.reader.brief.ui.style.DesignPreviewPager
+import me.ash.reader.brief.ui.style.DesignSlimStrip
+import me.ash.reader.brief.ui.style.GlassHoldOptions
+import me.ash.reader.brief.ui.style.GlassLookSlider
+import me.ash.reader.brief.ui.style.MotionHoldOptions
+import me.ash.reader.brief.ui.style.ThemeModeCard
 
 @Composable
 fun ColorAndStylePage(
@@ -116,7 +133,7 @@ fun ColorAndStylePage(
     var radioButtonSelected by remember { mutableStateOf(if (themeIndex > 4) 0 else 1) }
     var fontsDialogVisible by remember { mutableStateOf(false) }
     var customColorDialog by remember { mutableStateOf(false) } // Lede
-    val ledeBackStack = me.ash.reader.brief.ui.LocalBackStack.current // Lede
+    val ledeBackStack = LocalBackStack.current // Lede
     val ledeList = androidx.compose.foundation.lazy.rememberLazyListState() // Lede: a slim preview is pinned once you scroll
     var customColorText by remember { mutableStateOf(customPrimaryColor) } // Lede
 
@@ -138,8 +155,8 @@ fun ColorAndStylePage(
             )
         },
         content = {
-            androidx.compose.foundation.layout.Box(Modifier.designChangeFade()) { // Lede: fade when the design changes
-            me.ash.reader.brief.search.SettingsLazyColumn(state = ledeList) { // Brief You: scrolls to a setting picked in the settings search (Lede, 7 Dec: relaxed again)
+            Box(Modifier.designChangeFade()) { // Lede: fade when the design changes
+            SettingsLazyColumn(state = ledeList) { // Brief You: scrolls to a setting picked in the settings search (Lede, 7 Dec: relaxed again)
                 item {
                     DisplayText(text = stringResource(R.string.color_and_style), desc = "")
                 }
@@ -155,38 +172,38 @@ fun ColorAndStylePage(
                         // Lede (owner, 9 Dec): hold the words "Design style" for Motion
                         // Lede (owner, 21 Dec, notes 1 and 18): E-ink has no motion choices left, so there the heading is plain.
                         // Lede (owner, 24 Dec): E-ink has a choice of opening now, so the heading can be held there too (one row).
-                        me.ash.reader.brief.ui.RevealSubtitle("Design style", open = motionOpen.value, onToggle = { motionOpen.value = !motionOpen.value })
-                        me.ash.reader.brief.ui.style.DesignPreviewPager() // Lede: the preview is the design style picker
-                        me.ash.reader.brief.ui.HoldOptions(motionOpen.value, if (me.ash.reader.brief.ui.style.BriefStyle.paper) "Start-up" else "Motion") { me.ash.reader.brief.ui.style.MotionHoldOptions() }
+                        RevealSubtitle("Design style", open = motionOpen.value, onToggle = { motionOpen.value = !motionOpen.value })
+                        DesignPreviewPager() // Lede: the preview is the design style picker
+                        HoldOptions(motionOpen.value, if (BriefStyle.paper) "Start-up" else "Motion") { MotionHoldOptions() }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
                 item { // Lede: style sliders and the one theme mode card
-                    me.ash.reader.brief.ui.style.ThemeModeCard()
+                    ThemeModeCard()
                 }
                 // Lede: E-ink has no colours, so its colour choices are hidden (not just greyed out).
                 // Brief You (Lede, owner, 6 Dec evening): every colour in one card: Lede, Wallpaper 1–3, then
                 // Custom and the ten fixed colours. E-ink has no colours, so the card is hidden.
-                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item {
-                    me.ash.reader.brief.ui.style.ColourCard(
+                if (!BriefStyle.paper) item {
+                    ColourCard(
                         wallpaper = if (wallpaperTonalPalettes.size > 5) wallpaperTonalPalettes.subList(5, wallpaperTonalPalettes.size) else emptyList(),
                     )
                 }
                 // Brief You (Lede): colour scheme style and contrast moved to Advanced settings (owner, 5 Dec)
                 item { // Lede: glass has its own page; here, one row with its switch
                     val ctx = LocalContext.current
-                    val g = me.ash.reader.brief.ui.glass.BriefGlass
+                    val g = BriefGlass
                     g.init(ctx)
-                    val glassOn = me.ash.reader.brief.ui.style.BriefStyle.glass
-                    val style = me.ash.reader.brief.ui.style.BriefStyle
+                    val glassOn = BriefStyle.glass
+                    val style = BriefStyle
                     // Lede: glass is a layer on Classic and Expressive; E-ink (a design of its own, picked above) has none.
                     val glassOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Glass looks and fine-tuning"))
                     // Lede (owner, 9 Dec): hold the word "Surfaces" for the glass looks and fine-tuning
                     // Lede (owner, 21 Dec, note 16): the glass looks only matter with Glass on, so only then can it be held.
-                    androidx.compose.runtime.LaunchedEffect(glassOn) { if (!glassOn) glassOpen.value = false }
+                    LaunchedEffect(glassOn) { if (!glassOn) glassOpen.value = false }
                     if (style.paper || !glassOn) Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Surfaces")
-                    else me.ash.reader.brief.ui.RevealSubtitle("Surfaces", open = glassOpen.value, onToggle = { glassOpen.value = !glassOpen.value })
-                    me.ash.reader.brief.ui.SettingGroup {
+                    else RevealSubtitle("Surfaces", open = glassOpen.value, onToggle = { glassOpen.value = !glassOpen.value })
+                    SettingGroup {
                         if (!style.paper) SettingItem(
                             title = stringResource(R.string.glass_effect_title),
                             enabled = !style.paper,
@@ -196,17 +213,17 @@ fun ColorAndStylePage(
                                 glassOn -> "On · " + (g.currentLook()?.label ?: "Custom")
                                 else -> "Off · frosted, see-through bars"
                             },
-                            onClick = { if (!style.paper) me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) },
+                            onClick = { if (!style.paper) BriefStyle.setGlass(ctx, !glassOn) },
                         ) {
-                            RYSwitch(activated = glassOn && !style.paper, enable = !style.paper) { me.ash.reader.brief.ui.style.BriefStyle.setGlass(ctx, !glassOn) }
+                            RYSwitch(activated = glassOn && !style.paper, enable = !style.paper) { BriefStyle.setGlass(ctx, !glassOn) }
                         }
                     }
-                    if (!style.paper && glassOn) me.ash.reader.brief.ui.HoldOptions(glassOpen.value, "Glass") { me.ash.reader.brief.ui.style.GlassHoldOptions() }
+                    if (!style.paper && glassOn) HoldOptions(glassOpen.value, "Glass") { GlassHoldOptions() }
                     // Brief You (Lede, owner, 7 Dec): with glass on, the four looks as one slider, as on the Glass page.
                     androidx.compose.animation.AnimatedVisibility(visible = glassOn && !style.paper) {
-                        androidx.compose.foundation.layout.Column { Spacer(Modifier.height(8.dp)); me.ash.reader.brief.ui.style.GlassLookSlider() }
+                        Column { Spacer(Modifier.height(8.dp)); GlassLookSlider() }
                     }
-                    if (style.paper) me.ash.reader.brief.ui.SettingGroup {
+                    if (style.paper) SettingGroup {
                         SettingItem( // Lede: E-ink's pictures
                             title = "Grey pictures",
                             desc = "Show pictures in shades of grey, like a printed page",
@@ -219,7 +236,7 @@ fun ColorAndStylePage(
                 item { Spacer(modifier = Modifier.height(24.dp)) }
                 item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Pages and text") // Lede: the pages with their own settings, last (owner, 7 Dec: rows again)
-                    me.ash.reader.brief.ui.SettingGroup {
+                    SettingGroup {
                         SettingItem(
                             title = stringResource(R.string.basic_fonts),
                             desc = fonts.toDesc(context),
@@ -255,7 +272,7 @@ fun ColorAndStylePage(
                 exit = fadeOut() + androidx.compose.animation.slideOutVertically { -it / 2 },
             ) {
                 Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface).padding(bottom = 8.dp)) {
-                    me.ash.reader.brief.ui.style.DesignSlimStrip()
+                    DesignSlimStrip()
                 }
             }
             } // Lede: the fading box
@@ -320,7 +337,7 @@ fun Palettes(
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth()
                 .height(80.dp)
-                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small))
+                .clip(RoundedCornerShape(Corner.Small))
                 .background(
                     MaterialTheme.colorScheme.inverseOnSurface
                             onLight MaterialTheme.colorScheme.surfaceContainer,
@@ -396,7 +413,7 @@ fun SelectableMiniPalette(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
+        shape = RoundedCornerShape(Corner.Small),
         color = if (isCustom) {
             MaterialTheme.colorScheme.primaryContainer
                 .copy(0.5f) onDark MaterialTheme.colorScheme.onPrimaryContainer.copy(0.3f)

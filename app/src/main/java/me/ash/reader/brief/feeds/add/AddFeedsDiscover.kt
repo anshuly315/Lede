@@ -101,6 +101,36 @@ import me.ash.reader.infrastructure.rss.RssHelper
 import java.util.concurrent.ConcurrentHashMap
 import me.ash.reader.brief.ui.openOrSay
 import me.ash.reader.brief.backup.ledePrefs
+import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Image
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.ImageBitmap
+import coil3.compose.AsyncImagePainter
+import java.io.File
+import java.net.URI
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import me.ash.reader.brief.data.BriefArticleDao
+import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.RedditKeyDialog
+import me.ash.reader.brief.foryou.ForYouStore
+import me.ash.reader.brief.intel.StoryClusters
+import me.ash.reader.brief.list.ViewSheet
+import me.ash.reader.brief.reading.FeedContent
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.webview.LedeYouTube
+import me.ash.reader.domain.service.AccountService
+import me.ash.reader.ui.component.base.RYAsyncImage
+import me.ash.reader.ui.page.home.flow.ArticleItem
+import org.json.JSONArray
+import org.json.JSONObject
 
 /*
  * Lede (Batch D, 5 Dec): the Add feeds pages, after Inoreader's Discover and NewsBlur's Add + Discover
@@ -221,14 +251,14 @@ object FeedPreview {
     private val gate = Semaphore(6)
     private val img = Regex("""<img[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
     @Volatile private var started = false
-    private var saveJob: kotlinx.coroutines.Job? = null
-    private val io = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private var saveJob: Job? = null
+    private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     /** Bumped when the snapshot or remembered stories arrive, so open pages redraw. */
     var version by mutableIntStateOf(0)
         private set
 
-    private fun previewOf(o: org.json.JSONObject): Preview {
-        val arr = o.optJSONArray("i") ?: org.json.JSONArray()
+    private fun previewOf(o: JSONObject): Preview {
+        val arr = o.optJSONArray("i") ?: JSONArray()
         val items = List(arr.length()) { k ->
             val i = arr.getJSONArray(k)
             Item(i.optString(0), i.optString(1), i.optString(2).takeIf { it.startsWith("http") }, i.optLong(3), i.optString(4))
@@ -236,11 +266,11 @@ object FeedPreview {
         return Preview(o.optString("t"), o.optString("d"), items, o.optInt("w"))
     }
 
-    private fun jsonOf(p: Preview) = org.json.JSONObject().put("t", p.title).put("d", p.desc).put("w", p.perWeek).put(
-        "i", org.json.JSONArray(p.items.map { org.json.JSONArray(listOf(it.title, it.link, it.image ?: "", it.date, it.summary)) }),
+    private fun jsonOf(p: Preview) = JSONObject().put("t", p.title).put("d", p.desc).put("w", p.perWeek).put(
+        "i", JSONArray(p.items.map { JSONArray(listOf(it.title, it.link, it.image ?: "", it.date, it.summary)) }),
     )
 
-    private fun savedFile(context: Context) = java.io.File(context.applicationContext.filesDir, "addfeeds_previews.json")
+    private fun savedFile(context: Context) = File(context.applicationContext.filesDir, "addfeeds_previews.json")
 
     /** Reads the packed snapshot and the stories remembered from earlier visits (once, off the main thread). */
     fun start(context: Context) {
@@ -250,11 +280,11 @@ object FeedPreview {
         io.launch {
             runCatching {
                 val text = packedAsset(app, "feed_snapshot.json") // Lede (8 Dec): the build drops the .gz ending
-                val feeds = org.json.JSONObject(text).getJSONObject("feeds")
+                val feeds = JSONObject(text).getJSONObject("feeds")
                 feeds.keys().forEach { k -> known.putIfAbsent(k, previewOf(feeds.getJSONObject(k))) }
             }
             runCatching {
-                val saved = org.json.JSONObject(savedFile(app).readText())
+                val saved = JSONObject(savedFile(app).readText())
                 saved.keys().forEach { k -> known[k] = previewOf(saved.getJSONObject(k)) } // newer than the snapshot
             }
             withContext(Dispatchers.Main) { version++ }
@@ -269,7 +299,7 @@ object FeedPreview {
             kotlinx.coroutines.delay(3_000) // one write after a burst of fetches
             runCatching {
                 val file = savedFile(app)
-                val saved = runCatching { org.json.JSONObject(file.readText()) }.getOrDefault(org.json.JSONObject())
+                val saved = runCatching { JSONObject(file.readText()) }.getOrDefault(JSONObject())
                 cache.forEach { (k, v) -> saved.put(k, jsonOf(v)) }
                 file.writeText(saved.toString())
             }
@@ -281,7 +311,7 @@ object FeedPreview {
         saveJob?.cancel()
         runCatching {
             val file = savedFile(context)
-            val saved = runCatching { org.json.JSONObject(file.readText()) }.getOrDefault(org.json.JSONObject())
+            val saved = runCatching { JSONObject(file.readText()) }.getOrDefault(JSONObject())
             cache.forEach { (k, v) -> saved.put(k, jsonOf(v)) }
             file.writeText(saved.toString())
         }
@@ -312,7 +342,7 @@ object FeedPreview {
                         Item(
                             title = e.title?.trim().orEmpty().ifBlank { "(no title)" },
                             link = e.link ?: e.uri ?: "",
-                            image = image?.takeIf { it.startsWith("http") } ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(e.link), // YouTube: the video's picture
+                            image = image?.takeIf { it.startsWith("http") } ?: LedeYouTube.thumbnail(e.link), // YouTube: the video's picture
                             date = (e.publishedDate ?: e.updatedDate)?.time ?: 0L,
                             summary = html.replace(Regex("<[^>]+>"), " ").replace(Regex("&[a-z#0-9]+;"), " ").replace(Regex("\\s+"), " ").trim().take(220),
                         )
@@ -335,7 +365,7 @@ object FeedPreview {
             m < 60 -> "${m.coerceAtLeast(1)}m"
             m < 60 * 24 -> "${m / 60}h"
             m < 60 * 24 * 7 -> "${m / (60 * 24)}d"
-            else -> java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(ms))
+            else -> SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(ms))
         }
     }
 
@@ -376,7 +406,7 @@ private fun orderedTopics(context: Context, followed: Set<String>): List<FeedCat
             all.sortedWith(compareByDescending<FeedCatalogue.Category> { score[it] ?: 0 }.thenByDescending { if (it.section in sections) 1 else 0 })
         }
         TopicOrder.FromDiscover -> {
-            val words = runCatching { me.ash.reader.brief.foryou.ForYouStore.topics(context) }.getOrDefault(emptyList()).joinToString(" ").lowercase()
+            val words = runCatching { ForYouStore.topics(context) }.getOrDefault(emptyList()).joinToString(" ").lowercase()
             all.sortedByDescending { c -> if (c.id in words || c.name.lowercase() in words) 1 else 0 }
         }
     }
@@ -476,7 +506,7 @@ internal fun ProblemCard(title: String, sub: String, action: String? = null, onA
             Text(title, style = MaterialTheme.typography.bodyMedium)
             Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (action != null && onAction != null) androidx.compose.material3.OutlinedButton(onClick = onAction, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(action) }
+        if (action != null && onAction != null) OutlinedButton(onClick = onAction, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(action) }
     }
 }
 
@@ -487,17 +517,17 @@ internal fun SourceProblem(label: String, problem: String, onRetry: () -> Unit) 
     if (problem.contains("app key", ignoreCase = true)) ProblemCard("Reddit needs an app key", "Lemmy still works", "Add a key") { keyOpen = true }
     else if (problem.startsWith("Nothing found")) ProblemCard(problem, "Try fewer or other words")
     else ProblemCard("$label didn't answer", problem, "Retry", onRetry)
-    if (keyOpen) me.ash.reader.brief.discover.RedditKeyDialog { keyOpen = false }
+    if (keyOpen) RedditKeyDialog { keyOpen = false }
 }
 
 /**
  * Lede (owner, 19 Dec, step 2): web results (from the owner's SearXNG) turned into followable sites: each
  * site's home page is checked for a feed, as Describe does with the AI's picks; sites without one are dropped.
  */
-internal suspend fun feedsOnSites(context: Context, results: List<me.ash.reader.brief.discover.OwnServices.WebResult>, max: Int = 8): List<FeedCatalogue.Entry> = coroutineScope {
-    results.distinctBy { runCatching { java.net.URI(it.url).host.removePrefix("www.") }.getOrDefault(it.url) }.take(max + 4).map { r ->
+internal suspend fun feedsOnSites(context: Context, results: List<OwnServices.WebResult>, max: Int = 8): List<FeedCatalogue.Entry> = coroutineScope {
+    results.distinctBy { runCatching { URI(it.url).host.removePrefix("www.") }.getOrDefault(it.url) }.take(max + 4).map { r ->
         async {
-            val host = runCatching { java.net.URI(r.url).host }.getOrNull() ?: return@async null
+            val host = runCatching { URI(r.url).host }.getOrNull() ?: return@async null
             FeedSourceResolver.candidates("https://$host/").take(6).firstNotNullOfOrNull { feed ->
                 FeedPreview.load(context, feed)?.let { FeedCatalogue.Entry(r.title.ifBlank { host }.take(80), feed, host.removePrefix("www.") + if (r.text.isNotBlank()) " · " + r.text.take(90) else "", FeedCatalogue.Category.World, "", "") }
             }
@@ -552,8 +582,8 @@ enum class TrendingSource(val label: String, val desc: String) {
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface TrendingDependencies {
-    fun briefArticleDao(): me.ash.reader.brief.data.BriefArticleDao
-    fun accountService(): me.ash.reader.domain.service.AccountService
+    fun briefArticleDao(): BriefArticleDao
+    fun accountService(): AccountService
 }
 
 private val trendingCache = mutableStateOf<Pair<TrendingSource, List<Trend>>?>(null)
@@ -561,11 +591,11 @@ private val trendingCache = mutableStateOf<Pair<TrendingSource, List<Trend>>?>(n
 /** Groups stories about the same thing; the most-covered first. */
 private fun clusterTrends(items: List<Triple<FeedPreview.Item, String, String>>): List<Trend> {
     val recent = items.filter { it.first.date > System.currentTimeMillis() - 7L * 86_400_000 }
-    val toks = recent.map { me.ash.reader.brief.intel.StoryClusters.tokens(it.first.title) }
+    val toks = recent.map { StoryClusters.tokens(it.first.title) }
     val parent = IntArray(recent.size) { it }
     fun find(x: Int): Int { var r = x; while (parent[r] != r) r = parent[r]; return r }
     for (i in recent.indices) for (j in i + 1 until recent.size) {
-        if (find(i) != find(j) && me.ash.reader.brief.intel.StoryClusters.similar(toks[i], toks[j])) parent[find(i)] = find(j)
+        if (find(i) != find(j) && StoryClusters.similar(toks[i], toks[j])) parent[find(i)] = find(j)
     }
     return recent.indices.groupBy { find(it) }.values.map { idx ->
         val group = idx.map { recent[it] }
@@ -578,10 +608,10 @@ private fun clusterTrends(items: List<Triple<FeedPreview.Item, String, String>>)
 private suspend fun myFeedStories(context: Context): List<Triple<FeedPreview.Item, String, String>> = withContext(Dispatchers.IO) {
     runCatching {
         val deps = EntryPointAccessors.fromApplication(context.applicationContext, TrendingDependencies::class.java)
-        val since = java.util.Date(System.currentTimeMillis() - 3L * 86_400_000)
+        val since = Date(System.currentTimeMillis() - 3L * 86_400_000)
         deps.briefArticleDao().queryRecentForFilters(deps.accountService().getCurrentAccountId(), since, 600).map { a ->
             Triple(
-                FeedPreview.Item(a.article.title, a.article.link, me.ash.reader.brief.reading.FeedContent.listImage(a.article.img, a.article.link), a.article.date.time, a.article.shortDescription.take(220)),
+                FeedPreview.Item(a.article.title, a.article.link, FeedContent.listImage(a.article.img, a.article.link), a.article.date.time, a.article.shortDescription.take(220)),
                 a.feed.name, a.feed.url,
             )
         }
@@ -624,7 +654,7 @@ private fun TrendingRow(t: Trend, a: AddFeedsActions, divider: Boolean = true) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().clickable { openLink(context, t.item.link) }.padding(vertical = 10.dp)) {
         if (t.item.image != null) {
-            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.size(64.dp).clip(AddLook.r(8)), data = t.item.image, contentScale = ContentScale.Crop)
+            RYAsyncImage(modifier = Modifier.size(64.dp).clip(AddLook.r(8)), data = t.item.image, contentScale = ContentScale.Crop)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -648,7 +678,7 @@ private fun TrendingRow(t: Trend, a: AddFeedsActions, divider: Boolean = true) {
 @Composable
 internal fun StoryRow(item: FeedPreview.Item, site: String) {
     val context = LocalContext.current
-    me.ash.reader.ui.page.home.flow.ArticleItem(
+    ArticleItem(
         feedName = site,
         title = item.title,
         shortDescription = item.summary,
@@ -664,7 +694,7 @@ internal fun StoryRow(item: FeedPreview.Item, site: String) {
 internal fun ViewButton() {
     var open by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "View") }
-    if (open) me.ash.reader.brief.list.ViewSheet(listKey = null, listName = "All lists") { open = false }
+    if (open) ViewSheet(listKey = null, listName = "All lists") { open = false }
 }
 
 /** The Trending page: Hot (12 h), Top today, Top this week; stories in the feed lists' rows. */
@@ -687,7 +717,7 @@ fun TrendingPage(a: AddFeedsActions) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     val list = rememberTrending(hours)
     Column(Modifier.fillMaxWidth().padding(horizontal = 0.dp).then(Modifier.pinchToResizeList())) {
-        if (list == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+        if (list == null) BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
         else if (list.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_yet_for_this_window), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
         else list.take(40).forEach { t -> StoryRow(t.item, t.source + if (t.sources > 1) " · ${t.sources} sites" else "") }
     }
@@ -707,19 +737,19 @@ internal fun FollowPill(e: FeedCatalogue.Entry, a: AddFeedsActions, onUnfollow: 
     val followed = FollowKey.isFollowed(e.url, LocalFollowed.current)
     val busy = e.url in LocalFollowing.current
     // Lede (8 Dec motion batch): + turns into the spinner and then the tick with a small pop (TKSubmitTransition's feel).
-    androidx.compose.animation.AnimatedContent(
+    AnimatedContent(
         targetState = when { busy -> 1; followed -> 2; else -> 0 },
         transitionSpec = { (androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.6f)) togetherWith androidx.compose.animation.fadeOut() },
         label = "followPill",
     ) { state ->
     when (state) {
-        1 -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(6.dp).size(24.dp), strokeWidth = 2.5.dp)
+        1 -> BriefCircularProgress(modifier = Modifier.padding(6.dp).size(24.dp), strokeWidth = 2.5.dp)
         // Lede (owner, 9 Dec): tapping the tick asks before unfollowing (it never unfollows straight away).
         // Lede (12 Dec): the follow buttons are nearly square in E-ink (Corner.Pill).
-        2 -> Box(Modifier.size(36.dp).clip(me.ash.reader.brief.ui.Corner.Pill).border(1.5.dp, MaterialTheme.colorScheme.outline, me.ash.reader.brief.ui.Corner.Pill).clickable(onClickLabel = "Unfollow") { onUnfollow() }, contentAlignment = Alignment.Center) {
+        2 -> Box(Modifier.size(36.dp).clip(Corner.Pill).border(1.5.dp, MaterialTheme.colorScheme.outline, Corner.Pill).clickable(onClickLabel = "Unfollow") { onUnfollow() }, contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Check, contentDescription = "Following", modifier = Modifier.size(18.dp))
         }
-        else -> Box(Modifier.size(36.dp).clip(me.ash.reader.brief.ui.Corner.Pill).background(MaterialTheme.colorScheme.primary).clickable { a.follow(e.url, e.title) }, contentAlignment = Alignment.Center) {
+        else -> Box(Modifier.size(36.dp).clip(Corner.Pill).background(MaterialTheme.colorScheme.primary).clickable { a.follow(e.url, e.title) }, contentAlignment = Alignment.Center) {
             Icon(Icons.Outlined.Add, contentDescription = "Follow", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
         }
     }
@@ -741,42 +771,42 @@ internal fun rememberArtwork(e: FeedCatalogue.Entry): String? {
 internal fun Avatar(title: String, size: Int = 40, url: String? = null, image: String? = null) {
     val context = LocalContext.current
     if (image != null) { // Lede (6 Dec): artwork or an avatar from a live search
-        me.ash.reader.ui.component.base.RYAsyncImage(
+        RYAsyncImage(
             modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)),
             data = image,
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            contentScale = ContentScale.Crop,
         )
         return
     }
     val icon = remember(url) { url?.let { SiteIcons.get(context, it) } }
     if (icon != null) {
-        androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)))
+        Image(icon, contentDescription = null, modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)))
         return
     }
     // Lede (owner, 8 Dec): no packed icon (the 65,000 NewsBlur feeds, newer sites): the site's own icon is
     // fetched by its address, over the letter, which stays if there is none.
     val host = remember(url) { url?.let { u -> runCatching { Uri.parse(if ("://" in u) u else "https://$u").host.orEmpty().lowercase().removePrefix("www.") }.getOrDefault("") }.orEmpty() }
     val painter = coil3.compose.rememberAsyncImagePainter(model = me.ash.reader.brief.feeds.rememberDirectSiteIcon(host.ifEmpty { null })) // Lede (9 Dec): from the site itself, not DuckDuckGo
-    val got = painter.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success
+    val got = painter.state.collectAsState().value is AsyncImagePainter.State.Success
     Box(Modifier.size(size.dp).clip(if (got) RoundedCornerShape((size / 4).dp) else CircleShape).background(if (got) Color.White else MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
         if (!got) Text(title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-        androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.size((size * 0.8f).dp), contentScale = ContentScale.Fit)
+        Image(painter, contentDescription = null, modifier = Modifier.size((size * 0.8f).dp), contentScale = ContentScale.Fit)
     }
 }
 
 /** Lede: the packed site icons, read once each. */
 object SiteIcons {
-    private val cache = ConcurrentHashMap<String, androidx.compose.ui.graphics.ImageBitmap>()
+    private val cache = ConcurrentHashMap<String, ImageBitmap>()
     private val missing = ConcurrentHashMap.newKeySet<String>()
     private var have: Set<String>? = null
 
-    fun get(context: Context, url: String): androidx.compose.ui.graphics.ImageBitmap? {
+    fun get(context: Context, url: String): ImageBitmap? {
         val host = runCatching { Uri.parse(if ("://" in url) url else "https://$url").host.orEmpty().lowercase().removePrefix("www.") }.getOrDefault("")
         if (host.isEmpty() || host in missing) return null
         cache[host]?.let { return it }
         val names = have ?: (runCatching { context.assets.list("site_icons")?.toSet() }.getOrNull() ?: emptySet()).also { have = it }
         val bmp = if ("$host.webp" in names) runCatching {
-            context.assets.open("site_icons/$host.webp").use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap()
+            context.assets.open("site_icons/$host.webp").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
         }.getOrNull() else null
         if (bmp == null) missing += host else cache[host] = bmp
         return bmp

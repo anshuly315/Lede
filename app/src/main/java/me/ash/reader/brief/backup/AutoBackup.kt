@@ -49,6 +49,10 @@ import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.page.settings.SettingItem
+import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeCardButton
+import me.ash.reader.brief.ui.LedeValuePill
 
 /**
  * Automatic backups: the same full backup file as "Back up everything", saved into a folder the
@@ -236,7 +240,7 @@ private fun AutoBackup.Frequency.label(): Int =
 @Composable
 fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     var frequency by remember { mutableStateOf(AutoBackup.frequency(context)) }
     var folder by remember { mutableStateOf(AutoBackup.folder(context)) }
     var keep by remember { mutableStateOf(AutoBackup.keep(context)) }
@@ -263,15 +267,15 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
         }
 
     // Lede (owner, 12 Dec): each row is a card of Backup & move → Everything; same actions as before.
-    me.ash.reader.brief.ui.LedeActionCard(
+    LedeActionCard(
         icon = Icons.Outlined.Schedule,
         title = stringResource(R.string.auto_backup_title),
         desc = "A fresh backup file on its own",
         tint = MaterialTheme.colorScheme.tertiary,
         onClick = { frequencyDialog = true },
-    ) { me.ash.reader.brief.ui.LedeValuePill(stringResource(frequency.label())) { frequencyDialog = true } }
+    ) { LedeValuePill(stringResource(frequency.label())) { frequencyDialog = true } }
     if (frequency != AutoBackup.Frequency.Off) {
-        me.ash.reader.brief.ui.LedeActionCard(
+        LedeActionCard(
             icon = Icons.Outlined.FolderOpen,
             title = stringResource(R.string.auto_backup_folder),
             desc =
@@ -282,14 +286,14 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
                     },
             tint = MaterialTheme.colorScheme.tertiary,
             onClick = { picker.launch(folder) },
-        ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.FolderOpen, "Choose folder", { picker.launch(folder) }) }
-        me.ash.reader.brief.ui.LedeActionCard(
+        ) { LedeCardButton(Icons.Outlined.FolderOpen, "Choose folder", { picker.launch(folder) }) }
+        LedeActionCard(
             icon = Icons.Outlined.Inventory2,
             title = stringResource(R.string.auto_backup_keep),
             desc = "Older backups are removed",
             tint = MaterialTheme.colorScheme.tertiary,
             onClick = { keepSheet = true },
-        ) { me.ash.reader.brief.ui.LedeValuePill(pluralStringResource(R.plurals.auto_backup_keep_n, keep, keep)) { keepSheet = true } }
+        ) { LedeValuePill(pluralStringResource(R.plurals.auto_backup_keep_n, keep, keep)) { keepSheet = true } }
         val backupNow = {
             if (folder == null && !CloudBackup.anyConnected(context)) picker.launch(null)
             else if (!running) {
@@ -304,7 +308,7 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
                 }
             }
         }
-        me.ash.reader.brief.ui.LedeActionCard(
+        LedeActionCard(
             icon = Icons.Outlined.CloudUpload,
             title = stringResource(R.string.auto_backup_now),
             desc =
@@ -326,7 +330,7 @@ fun AutoBackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltView
                 } ?: stringResource(R.string.auto_backup_none),
             tint = MaterialTheme.colorScheme.tertiary,
             onClick = backupNow,
-        ) { me.ash.reader.brief.ui.LedeCardButton(Icons.Outlined.Download, "Back up now", backupNow, enabled = !running) }
+        ) { LedeCardButton(Icons.Outlined.Download, "Back up now", backupNow, enabled = !running) }
     }
 
     RadioDialog(

@@ -51,6 +51,9 @@ import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.domain.data.FilterState
+import androidx.compose.animation.EnterExitState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.IntSize
 
 /**
  * Lede (owner, 12 Dec, "Brief You ideas" phase 2): the gist card at the top of the Unread list. It grows
@@ -69,7 +72,7 @@ fun GistCard(
     triageCount: Int = 0,
 ) {
     val instant = BriefStyle.paper || LedeMotion.factor <= 0f
-    val spec = spring<androidx.compose.ui.unit.IntSize>(dampingRatio = LedeMotion.bounce(0.8f), stiffness = Spring.StiffnessMediumLow)
+    val spec = spring<IntSize>(dampingRatio = LedeMotion.bounce(0.8f), stiffness = Spring.StiffnessMediumLow)
     val fromSpark = TransformOrigin(1f, 0f) // the spark sits at the top bar's end
     AnimatedVisibility(
         visible = visible,
@@ -83,7 +86,7 @@ fun GistCard(
     ) {
         // The corners start as the spark's circle and settle into the card's.
         val corner by animateDpAsState(
-            if (transition.targetState == androidx.compose.animation.EnterExitState.Visible) Corner.Card else 40.dp,
+            if (transition.targetState == EnterExitState.Visible) Corner.Card else 40.dp,
             if (instant) androidx.compose.animation.core.snap() else spring(dampingRatio = LedeMotion.bounce(0.8f), stiffness = Spring.StiffnessMediumLow),
             label = "gistCorner",
         )
@@ -135,7 +138,7 @@ private fun GistCardBody(
             when (val l = line) {
                 GistLine.NeedsModel -> {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_ai_model_is_set_up), style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = onAiSettings, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_set_up_ai)) }
+                    TextButton(onClick = onAiSettings, contentPadding = PaddingValues(0.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_set_up_ai)) }
                 }
                 is GistLine.Error -> Text(l.message, style = MaterialTheme.typography.bodyLarge, color = scheme.error)
                 is GistLine.Ready -> Text(

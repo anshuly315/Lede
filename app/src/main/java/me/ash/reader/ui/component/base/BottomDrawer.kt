@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.compose.material.ModalBottomSheetLayout
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -27,7 +28,7 @@ fun BottomDrawer(
     sheetContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable () -> Unit = {},
 ) {
-    androidx.compose.material.ModalBottomSheetLayout(
+    ModalBottomSheetLayout(
         modifier = modifier,
         sheetShape = RoundedCornerShape(
             topStart = 28.0.dp,

@@ -56,6 +56,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import me.ash.reader.R
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
  * Change a feed's or group's icon: pick a Material icon, type any emoji, choose an image, or go
@@ -74,7 +76,7 @@ fun FeedIconDialog(
     current: String? = null,
     // A group's dialog: "Folder icon" in place of the website's icon.
     resetLabel: String? = null,
-    resetIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Outlined.Public,
+    resetIcon: ImageVector = Icons.Outlined.Public,
     /** The feed's own picture, when it has one: then "Feed's picture" | "Website icon" (see [IconSourceButtons]). */
     feedPicture: String? = null,
     onFeedPicture: ((String) -> Unit)? = null,
@@ -257,7 +259,7 @@ private fun Modifier.fadingEdges(state: LazyGridState): Modifier =
             if (state.canScrollForward) {
                 drawRect(
                     Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - edge, endY = size.height),
-                    topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - edge),
+                    topLeft = Offset(0f, size.height - edge),
                     blendMode = BlendMode.DstIn,
                     size = size.copy(height = edge),
                 )

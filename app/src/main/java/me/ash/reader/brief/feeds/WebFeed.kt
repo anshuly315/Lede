@@ -10,6 +10,13 @@ import java.util.Date
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.net.URLDecoder
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.util.Locale
+import me.ash.reader.brief.discover.TelegramFeed
 
 /**
  * Lede (owner, 6 Dec, after NewsBlur's "Web Feed"): follow a page that has no RSS. The phone reads the
@@ -29,7 +36,7 @@ object WebFeed {
         val base = page.trim().substringBefore('#').let { if (it.startsWith("http", true)) it else "https://$it" }
         // Lede (19 Dec, step 8): leave-out words ride along as "-word" after the rest.
         val all = (listOf(which.trim()) + leaveOut.map { it.trim().removePrefix("-") }.filter { it.isNotBlank() }.map { "-$it" }).filter { it.isNotBlank() }.joinToString(" ")
-        return if (all.isBlank()) base + MARK else base + MARK + "=" + java.net.URLEncoder.encode(all, "UTF-8")
+        return if (all.isBlank()) base + MARK else base + MARK + "=" + URLEncoder.encode(all, "UTF-8")
     }
 
     /** Lede (19 Dec, step 8): words, comma or space separated, as a clean list. */
@@ -44,7 +51,7 @@ object WebFeed {
 
     fun pageOf(url: String) = url.substringBefore('#')
 
-    private fun hintOf(url: String) = url.substringAfter("$MARK=", "").let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
+    private fun hintOf(url: String) = url.substringAfter("$MARK=", "").let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
 
     /** The feed for [url] (a web-feed address) from the page's HTML. */
     fun build(url: String, html: String): SyndFeed {
@@ -67,7 +74,7 @@ object WebFeed {
      * Lede (owner, 8 Dec): the posts of a public Telegram channel's page (t.me/s/name), newest first:
      * the text (its first line as the title), the picture, the date and the post's link.
      */
-    private fun telegram(doc: Document): List<SyndEntry> = me.ash.reader.brief.discover.TelegramFeed.entries(doc) // Lede (19 Dec): albums, videos, polls, forwards
+    private fun telegram(doc: Document): List<SyndEntry> = TelegramFeed.entries(doc) // Lede (19 Dec): albums, videos, polls, forwards
 
     /**
      * Lede (owner, 8 Dec): from the stories the reader kept and the ones they unticked, a part of the
@@ -194,7 +201,7 @@ object WebFeed {
     private fun container(a: Element): Element? =
         a.parents().take(5).firstOrNull { p -> p.tagName() in setOf("article", "li") || p.select("a[href]").size in 1..4 && p.text().length > a.text().length + 30 }
 
-    private fun parseDate(s: String): Date? = runCatching { Date.from(java.time.OffsetDateTime.parse(s).toInstant()) }.getOrNull()
-        ?: runCatching { Date.from(java.time.Instant.parse(s)) }.getOrNull()
-        ?: runCatching { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).parse(s.take(10)) }.getOrNull()
+    private fun parseDate(s: String): Date? = runCatching { Date.from(OffsetDateTime.parse(s).toInstant()) }.getOrNull()
+        ?: runCatching { Date.from(Instant.parse(s)) }.getOrNull()
+        ?: runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(s.take(10)) }.getOrNull()
 }

@@ -43,6 +43,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ash.reader.R
+import me.ash.reader.brief.motion.ConfettiFall
+import me.ash.reader.brief.motion.MotionExtras
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /**
  * Inbox zero: when the Unread list empties, a check on an Expressive cookie shape pops in with
@@ -61,18 +66,18 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
     LaunchedEffect(Unit) {
         // Lede (9 Dec): follows the app's own App animations setting, not only Android's scale
         // (with Android's scale at 0 but Lede on Full, the celebration and its confetti never showed).
-        val animationScale = me.ash.reader.brief.ui.style.LedeMotion.factor
+        val animationScale = LedeMotion.factor
         if (animationScale == 0f) {
             onFinished()
             return@LaunchedEffect
         }
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         coroutineScope {
-            launch { badge.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = 380f)) }
+            launch { badge.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.45f), stiffness = 380f)) }
             launch { burst.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
         }
-        delay(if (me.ash.reader.brief.motion.MotionExtras.confetti) 1900 else 700) // Lede (8 Dec motion batch): longer with confetti
-        fade.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = LinearEasing))
+        delay(if (MotionExtras.confetti) 1900 else 700) // Lede (8 Dec motion batch): longer with confetti
+        fade.animateTo(0f, tween(LedeDuration.Standard, easing = LinearEasing))
         onFinished()
     }
 
@@ -81,14 +86,14 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
         contentAlignment = Alignment.Center,
     ) {
         // Lede (8 Dec motion batch): confetti over the whole screen, if chosen in Advanced settings (SAConfettiView).
-        if (me.ash.reader.brief.motion.MotionExtras.confetti) me.ash.reader.brief.motion.ConfettiFall(
+        if (MotionExtras.confetti) ConfettiFall(
             listOf(Color(0xFF2D7FF9), Color(0xFFF25200), Color(0xFFFFC107), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           // The burst comes out of the tick itself.
           // Lede (owner, 24 Dec): the look's own badge: the cookie in Expressive, a circle in Classic, a square tile in E-ink (which does not spin or glow).
           val cookie = ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape())
-          val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+          val paper = BriefStyle.paper
           Box(contentAlignment = Alignment.Center) {
             CelebrationBurst(progress = { burst.value })
             Box(

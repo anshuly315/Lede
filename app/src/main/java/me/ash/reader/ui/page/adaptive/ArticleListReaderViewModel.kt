@@ -51,6 +51,17 @@ import me.ash.reader.infrastructure.preference.PullToLoadNextFeedPreference
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.infrastructure.rss.ReaderCacheHelper
 import timber.log.Timber
+import android.os.SystemClock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import me.ash.reader.brief.media.ArticleMedia
+import me.ash.reader.brief.motion.LedeToast
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.reading.EmailContent
+import me.ash.reader.brief.reading.FullArticleChoice
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.brief.readlater.SavedReload
+import me.ash.reader.domain.service.GoogleReaderRssService
 
 private const val TAG = "FlowViewModel"
 
@@ -201,8 +212,8 @@ constructor(
                 isUnread = isUnread,
             )
             if (wereUnread.isNotEmpty()) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    me.ash.reader.brief.motion.LedeToast.showWithAction(
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    LedeToast.showWithAction(
                         if (wereUnread.size == 1) "1 story marked as read" else "${wereUnread.size} stories marked as read", "Undo",
                     ) {
                         applicationScope.launch(ioDispatcher) {
@@ -266,8 +277,8 @@ constructor(
             val wereUnread = items.filter { diffMapHolder.checkIfUnread(it) }
             diffMapHolder.updateDiff(articleWithFeed = items.toTypedArray(), isUnread = false)
             if (wereUnread.isNotEmpty()) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    me.ash.reader.brief.motion.LedeToast.showWithAction(
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    LedeToast.showWithAction(
                         if (wereUnread.size == 1) "1 story marked as read" else "${wereUnread.size} stories marked as read", "Undo",
                     ) { diffMapHolder.updateDiff(articleWithFeed = wereUnread.toTypedArray(), isUnread = true) }
                 }
@@ -297,7 +308,7 @@ constructor(
                         groupId = filterState.group?.id,
                     )
 
-                is me.ash.reader.domain.service.GoogleReaderRssService ->
+                is GoogleReaderRssService ->
                     service.doSyncOneTime(
                         feedId = filterState.feed?.id,
                         groupId = filterState.group?.id,
@@ -345,9 +356,9 @@ constructor(
      * article the page has it in its first frame (it was started a few frames later, once the
      * page was there, from the page itself).
      */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun openNow(articleId: String, listIndex: Int?) {
-        openNowAt = android.os.SystemClock.uptimeMillis() // Nightly stutter log
+        openNowAt = SystemClock.uptimeMillis() // Nightly stutter log
         // Prepared on the press and ready: shown right here, so the page has it when it is made.
         val ready =
             preparedArticle?.takeIf { it.first == articleId }?.second
@@ -357,7 +368,7 @@ constructor(
         if (ready != null && readyContent != null) {
             preparedArticle = null
             showPrepared(ready.first, readyContent)
-            me.ash.reader.brief.perf.PerfLog.note("open: prepared article shown on the tap") // Nightly stutter log
+            PerfLog.note("open: prepared article shown on the tap") // Nightly stutter log
         } else {
             load(articleId, listIndex)
         }
@@ -376,7 +387,7 @@ constructor(
                     articleId = item.article.id,
                     feedName = item.feed.name,
                     title = item.article.title,
-                    author = me.ash.reader.brief.reading.EmailContent.readableAuthor(item.article.author),
+                    author = EmailContent.readableAuthor(item.article.author),
                     link = item.article.link,
                     publishedDate = item.article.date,
                 )
@@ -419,12 +430,12 @@ constructor(
             val targetId = listItem?.article?.id ?: articleId // Brief You
             val ready = preparedArticle?.takeIf { it.first == targetId }?.second // Brief You
             preparedArticle = null // Brief You
-            val waitFrom = android.os.SystemClock.uptimeMillis() // Brief You: Nightly stutter log
-            if (openNowAt > 0) me.ash.reader.brief.perf.PerfLog.note("open: started ${waitFrom - openNowAt} ms after the tap") // Brief You: Nightly stutter log
+            val waitFrom = SystemClock.uptimeMillis() // Brief You: Nightly stutter log
+            if (openNowAt > 0) PerfLog.note("open: started ${waitFrom - openNowAt} ms after the tap") // Brief You: Nightly stutter log
             openNowAt = 0L // Brief You
             val wasReady = ready?.isCompleted == true // Brief You
             val readyArticle = ready?.let { runCatching { it.await() }.getOrNull() } // Brief You
-            me.ash.reader.brief.perf.PerfLog.note( // Brief You: Nightly stutter log
+            PerfLog.note( // Brief You: Nightly stutter log
                 when { // Brief You
                     ready == null -> "open: not prepared, reading it now" // Brief You
                     wasReady -> "open: prepared article ready" // Brief You
@@ -445,7 +456,7 @@ constructor(
                             articleId = article.id,
                             feedName = feed.name,
                             title = article.title,
-                            author = me.ash.reader.brief.reading.EmailContent.readableAuthor(article.author), // Brief You: no "delivery_…@bounce" senders
+                            author = EmailContent.readableAuthor(article.author), // Brief You: no "delivery_…@bounce" senders
                             link = article.link,
                             publishedDate = article.date,
                         )
@@ -453,7 +464,7 @@ constructor(
                         .let { state -> // Brief You: the text tidied on the press when it was
                             readyArticle?.second?.let { state.copy(content = it) } ?: state.renderContent(this)
                         }
-                        .also { me.ash.reader.brief.perf.PerfLog.note("open: article on the page (${if (it.content is ReaderState.Loading) "text still loading" else "with its text"})") } // Brief You: Nightly stutter log
+                        .also { PerfLog.note("open: article on the page (${if (it.content is ReaderState.Loading) "text still loading" else "with its text"})") } // Brief You: Nightly stutter log
                 }
             }
         }
@@ -474,11 +485,11 @@ constructor(
         preparedArticle =
             id to
                 viewModelScope.async {
-                    val started = android.os.SystemClock.uptimeMillis()
+                    val started = SystemClock.uptimeMillis()
                     val item = rssService.get().findArticleById(id) ?: listItem
-                    val read = android.os.SystemClock.uptimeMillis()
+                    val read = SystemClock.uptimeMillis()
                     val content =
-                        if (item.feed.isFullContent || (me.ash.reader.brief.reading.FullArticleChoice.has(id) && !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(item.feed))) { // Brief You (Lede): or opened in full before; not a saved page (21 Dec)
+                        if (item.feed.isFullContent || (FullArticleChoice.has(id) && !ReadLater.isSavedFeed(item.feed))) { // Brief You (Lede): or opened in full before; not a saved page (21 Dec)
                             // Only a full text already kept; one still to fetch is fetched on opening.
                             readerCacheHelper.readFullContent(id).getOrNull()?.let {
                                 ReaderState.FullContent(FeedContent.forReaderInBackground(it, item.article.link, item.article.title))
@@ -486,7 +497,7 @@ constructor(
                         } else {
                             ReaderState.Description(FeedContent.forReaderInBackground(item.article.rawDescription, item.article.link, item.article.title))
                         }
-                    me.ash.reader.brief.perf.PerfLog.note(
+                    PerfLog.note(
                         "prepared: read in ${read - started} ms, text tidied in ${android.os.SystemClock.uptimeMillis() - read} ms" +
                             if (content == null) " (full text still to fetch)" else ""
                     ) // Nightly stutter log
@@ -507,7 +518,7 @@ constructor(
             viewModelScope.async {
                 val item = rssService.get().findArticleById(id) ?: throw IllegalStateException("article $id not found")
                 val content =
-                    if (item.feed.isFullContent || (me.ash.reader.brief.reading.FullArticleChoice.has(item.article.id) && !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(item.feed))) { // Brief You (Lede)
+                    if (item.feed.isFullContent || (FullArticleChoice.has(item.article.id) && !ReadLater.isSavedFeed(item.feed))) { // Brief You (Lede)
                         readerCacheHelper.readOrFetchFullContent(item.article).getOrNull()?.let {
                             ReaderState.FullContent(FeedContent.forReaderInBackground(it, item.article.link, item.article.title))
                         }
@@ -583,7 +594,7 @@ constructor(
 
     suspend fun ReaderState.renderContent(articleWithFeed: ArticleWithFeed): ReaderState {
         val contentState =
-            if (articleWithFeed.feed.isFullContent || (me.ash.reader.brief.reading.FullArticleChoice.has(articleWithFeed.article.id) && !me.ash.reader.brief.readlater.ReadLater.isSavedFeed(articleWithFeed.feed))) { // Brief You (Lede): opened in full before
+            if (articleWithFeed.feed.isFullContent || (FullArticleChoice.has(articleWithFeed.article.id) && !ReadLater.isSavedFeed(articleWithFeed.feed))) { // Brief You (Lede): opened in full before
                 val fullContent =
                     readerCacheHelper.readFullContent(articleWithFeed.article.id).getOrNull()
                 if (fullContent != null) ReaderState.FullContent(FeedContent.forReaderInBackground(fullContent, articleWithFeed.article.link, articleWithFeed.article.title)) // Brief You: tidied, off the main thread
@@ -597,7 +608,7 @@ constructor(
     }
 
     fun renderDescriptionContent() {
-        me.ash.reader.brief.reading.FullArticleChoice.set(currentArticle?.id, false) // Brief You (Lede)
+        FullArticleChoice.set(currentArticle?.id, false) // Brief You (Lede)
         // Brief You: tidied off the main thread (it was done where the button was tapped)
         viewModelScope.launch {
             val tidied = FeedContent.forReaderInBackground(currentArticle?.rawDescription ?: "", currentArticle?.link, currentArticle?.title)
@@ -609,12 +620,12 @@ constructor(
         // Lede (owner, 21 Dec, the NYT story): a saved page's full article is the saved text itself. The old plain fetch
         // gave an empty page for sites that only show the story to a browser, and that empty copy then opened every
         // time. The button now loads the page again through the hidden browser (as Smart RSS's "Scrape Web" does).
-        _readingUiState.value.articleWithFeed?.takeIf { it.article.id == currentArticle?.id && me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it.feed) }?.let {
-            me.ash.reader.brief.reading.FullArticleChoice.set(it.article.id, false)
-            me.ash.reader.brief.readlater.SavedReload.ask(it.article.id)
+        _readingUiState.value.articleWithFeed?.takeIf { it.article.id == currentArticle?.id && ReadLater.isSavedFeed(it.feed) }?.let {
+            FullArticleChoice.set(it.article.id, false)
+            SavedReload.ask(it.article.id)
             return
         }
-        me.ash.reader.brief.reading.FullArticleChoice.set(currentArticle?.id, true) // Brief You (Lede): opens in full next time too
+        FullArticleChoice.set(currentArticle?.id, true) // Brief You (Lede): opens in full next time too
         val fetchJob =
             viewModelScope.launch {
                 readerCacheHelper
@@ -645,7 +656,7 @@ constructor(
      */
     private fun markOpened(item: ArticleWithFeed) {
         viewModelScope.launch {
-            if (me.ash.reader.brief.media.ArticleMedia.keepsUnread(item.article.id, item.article.img)) {
+            if (ArticleMedia.keepsUnread(item.article.id, item.article.img)) {
                 _readingUiState.update {
                     if (it.articleWithFeed?.article?.id == item.article.id) it.copy(isUnread = diffMapHolder.checkIfUnread(item)) else it
                 }

@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.unit.dp
+import me.ash.reader.ui.component.base.RYAsyncImage
 
 /**
  * Lede (owner, 21 Dec): card pictures fill their frame, but a picture that would lose much of itself to the crop (a
@@ -33,7 +34,7 @@ object GentleCrop : ContentScale {
  */
 @Composable
 fun GentleBackdrop(data: Any?, modifier: Modifier = Modifier) {
-    me.ash.reader.ui.component.base.RYAsyncImage(
+    RYAsyncImage(
         modifier = modifier.fillMaxSize().blur(24.dp),
         data = data,
         contentScale = ContentScale.Crop,

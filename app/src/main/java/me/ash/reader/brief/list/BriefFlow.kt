@@ -40,6 +40,20 @@ import androidx.compose.ui.unit.Dp
 import me.ash.reader.infrastructure.preference.FlowFilterBarStylePreference
 import me.ash.reader.brief.ui.FloatingBarGap
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
+import android.os.SystemClock
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.TransformOrigin
+import me.ash.reader.brief.filters.WatchedWords
+import me.ash.reader.brief.motion.HoldMenu
+import me.ash.reader.brief.reading.OpenMode
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.adaptive.LocalDeskLines
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.domain.model.article.ArticleWithFeed
 
 /*
  * Brief You's additions to Read You's article list (FlowPage), kept here so Read You's file only
@@ -107,7 +121,7 @@ fun rememberBriefFlowState(filterUiState: FilterState): BriefFlowState {
     LaunchedEffect(filterUiState.copy(searchContent = null)) {
         state.fabHiddenByFinger = false
         // Lede (14 Dec): a new list folds the gist card, unless the Feeds top card has just asked for it.
-        state.gistCardOpen = android.os.SystemClock.uptimeMillis() - me.ash.reader.brief.app.BriefShortcuts.gistCardAskedAt < 3000L && filterUiState.filter.isUnread()
+        state.gistCardOpen = SystemClock.uptimeMillis() - BriefShortcuts.gistCardAskedAt < 3000L && filterUiState.filter.isUnread()
     }
     return state
 }
@@ -160,8 +174,8 @@ fun BriefFlowFab(
         // padding.
         modifier = Modifier.offset(y = 16.dp - FloatingBarGap), // Lede (owner, 7 Dec): a clear gap above the bar while not scrolling
         // Only in Unread, and not while searching.
-        visible = filterUiState.filter.isUnread() && !searching && !empty && !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort && !me.ash.reader.brief.ui.adaptive.LocalDeskLines.current && (!state.fabHiddenByFinger || me.ash.reader.brief.motion.HoldMenu.enabled), // Lede (phone test, 10 Dec): not on a phone on its side, where it sat over the stories // Lede: nothing to gist or triage on an empty list
-        docked = state.fabHiddenByFinger || me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort, // Lede (owner, 10 Dec): a phone on its side keeps it docked, off the first story // Lede (Batch E): docks onto the bar while scrolling down (hides instead when motion is off)
+        visible = filterUiState.filter.isUnread() && !searching && !empty && !LocalLedeWindow.current.isShort && !LocalDeskLines.current && (!state.fabHiddenByFinger || HoldMenu.enabled), // Lede (phone test, 10 Dec): not on a phone on its side, where it sat over the stories // Lede: nothing to gist or triage on an empty list
+        docked = state.fabHiddenByFinger || LocalLedeWindow.current.isShort, // Lede (owner, 10 Dec): a phone on its side keeps it docked, off the first story // Lede (Batch E): docks onto the bar while scrolling down (hides instead when motion is off)
         onGist = { state.gistCardOpen = true }, // Lede (owner, 14 Dec): the card first, so the AI waits for Write the gist
         onTriage = {
             // A new run each time the button is pressed.
@@ -266,14 +280,14 @@ fun BriefFlowOverlays(
         // article): Expressive grows it out of the gist card with a small bounce, Classic glides it up, E-ink
         // (or motion off) shows it at once.
         val fresh = remember { briefViewModel.triageSession == null }
-        val motion = me.ash.reader.brief.ui.style.LedeMotion
+        val motion = LedeMotion
         val moves = fresh && motion.factor > 0f
-        val arrive = remember { androidx.compose.animation.core.Animatable(if (moves) 0f else 1f) }
+        val arrive = remember { Animatable(if (moves) 0f else 1f) }
         LaunchedEffect(Unit) {
             if (moves) arrive.animateTo(
                 1f,
-                if (motion.bouncy) androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)
-                else androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                if (motion.bouncy) androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+                else androidx.compose.animation.core.tween(LedeDuration.Standard, easing = FastOutSlowInEasing),
             )
         }
         val bouncyArrive = motion.bouncy
@@ -306,12 +320,12 @@ fun BriefFlowOverlays(
                         briefViewModel.triageSession = it
                     }
         }
-        androidx.compose.foundation.layout.Box(
-            androidx.compose.ui.Modifier.graphicsLayer {
+        Box(
+            Modifier.graphicsLayer {
                 val t = arrive.value
                 alpha = t.coerceIn(0f, 1f)
                 if (bouncyArrive) {
-                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.12f) // the gist card sits at the top
+                    transformOrigin = TransformOrigin(0.5f, 0.12f) // the gist card sits at the top
                     scaleX = 0.88f + 0.12f * t; scaleY = 0.88f + 0.12f * t
                 } else {
                     translationY = (1f - t) * 48.dp.toPx()
@@ -326,7 +340,7 @@ fun BriefFlowOverlays(
                 viewModel.updateStarredStatus(articleId = article.article.id, isStarred = starred)
             },
             onOpen = { articleWithFeed ->
-                if (me.ash.reader.brief.reading.OpenMode.of(articleWithFeed.feed) == me.ash.reader.brief.reading.OpenMode.Mode.Browser) { // Lede (21 Dec): the app's or the feed's open mode
+                if (OpenMode.of(articleWithFeed.feed) == OpenMode.Mode.Browser) { // Lede (21 Dec): the app's or the feed's open mode
                     // Triage stays open underneath; you return to it from the browser.
                     viewModel.diffMapHolder.updateDiff(articleWithFeed, isUnread = false)
                     uriHandler.openUri(articleWithFeed.article.link)
@@ -392,14 +406,14 @@ val briefPullToLoadInsets: WindowInsets
  * Lede (12 Dec fixes): the cards a new Triage run starts with: the list's unread articles, once each,
  * watched words first. The gist card's "Triage N" counts the same list, so the two always agree.
  */
-internal fun triageCards(pagingItems: LazyPagingItems<ArticleFlowItem>, viewModel: ArticleListReaderViewModel): List<me.ash.reader.domain.model.article.ArticleWithFeed> =
+internal fun triageCards(pagingItems: LazyPagingItems<ArticleFlowItem>, viewModel: ArticleListReaderViewModel): List<ArticleWithFeed> =
     pagingItems.itemSnapshotList
         .filterIsInstance<ArticleFlowItem.Article>()
         .map { it.articleWithFeed }
         .filter { viewModel.diffMapHolder.checkIfUnread(it) }
         .distinctBy { it.article.id }
         // Watched words first.
-        .let { list -> me.ash.reader.brief.filters.WatchedWords.watchedFirst(list) { it.article.title } }
+        .let { list -> WatchedWords.watchedFirst(list) { it.article.title } }
 
 /** Lede (12 Dec fixes): the header's place name when a run covers everything: the list's filter (Unread, All, Starred). */
 internal fun triageScopeLabel(filterUiState: FilterState): String = when {

@@ -39,6 +39,10 @@ import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.ui.page.settings.SettingItem
 
 /**
  * Lede (owner, 10 Dec): the privacy policy, in Help & info. Kept in the app (not a web page) so it
@@ -147,7 +151,7 @@ object PrivacyPolicy {
 @Composable
 fun PrivacyPolicyPage(onBack: () -> Unit) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
@@ -168,7 +172,7 @@ fun PrivacyPolicyPage(onBack: () -> Unit) {
                     // The short version first, in the app's card colour.
                     Surface(
                         modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-                        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                        shape = RoundedCornerShape(Corner.Card),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
@@ -198,8 +202,8 @@ fun PrivacyPolicyPage(onBack: () -> Unit) {
                 }
                 item {
                     Column(Modifier.padding(top = 20.dp)) {
-                        me.ash.reader.brief.ui.SettingGroup {
-                            me.ash.reader.ui.page.settings.SettingItem(
+                        SettingGroup {
+                            SettingItem(
                                 title = "Questions about privacy",
                                 desc = "Ask on Lede's GitHub issue page",
                                 icon = Icons.Outlined.BugReport,

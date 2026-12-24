@@ -79,6 +79,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.backup.ledePrefs
+import android.os.Handler
+import android.os.Looper
+import me.ash.reader.brief.brand.LogoAnchor
+import me.ash.reader.brief.looks.NotificationAsk
 
 /**
  * Lede: the what's-new tour (roadmap item 20; owner's pick, 28 Nov). Full-screen pages: story-style
@@ -152,7 +156,7 @@ object LedeTour {
         if (firstRunTour) {
             firstRunTour = false
             // The notification request was held back for this tour; it comes a moment after the tour has gone.
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ me.ash.reader.brief.looks.NotificationAsk.ask() }, 1500L)
+            Handler(Looper.getMainLooper()).postDelayed({ NotificationAsk.ask() }, 1500L)
         }
     }
 
@@ -199,7 +203,7 @@ object LedeTour {
 @Composable
 fun LedeTourHost() {
     // Lede (8 Dec, seen on the phone): not over the first-run pages (an install whose data was cleared counted as an update).
-    val cards = if (me.ash.reader.brief.brand.LogoAnchor.away) emptyList() else LedeTour.cards
+    val cards = if (LogoAnchor.away) emptyList() else LedeTour.cards
     AnimatedVisibility(
         visible = cards.isNotEmpty(),
         enter = fadeIn() + slideInVertically { it / 12 },

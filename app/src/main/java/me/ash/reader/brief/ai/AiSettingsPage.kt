@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.ai
 
@@ -86,6 +86,25 @@ import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.vector.ImageVector
+import me.ash.reader.brief.ui.BriefDropdownMenu
+import me.ash.reader.brief.ui.HoldOptions
+import me.ash.reader.brief.ui.LedeFold
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.LedeSwitches
+import me.ash.reader.brief.ui.LocalBackStack
+import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.style.AiHoldOptions
+import me.ash.reader.ui.component.base.RYSwitch
+import me.ash.reader.ui.component.base.RadioDialog
+import me.ash.reader.ui.component.base.RadioDialogOption
+import me.ash.reader.ui.page.nav3.key.Route
+import me.ash.reader.ui.page.settings.SettingItem
 
 private enum class PromptKind {
     Article,
@@ -100,7 +119,7 @@ fun AiSettingsPage(
     only: String? = null,
     viewModel: AiSettingsViewModel = hiltViewModel(),
 ) {
-    val backStack = me.ash.reader.brief.ui.LocalBackStack.current
+    val backStack = LocalBackStack.current
     val context = LocalContext.current
     val model = viewModel.modelState.collectAsStateValue()
     val articlePrompt = viewModel.articlePrompt.collectAsStateValue()
@@ -140,7 +159,7 @@ fun AiSettingsPage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Lede (owner, 6 Dec evening): fills the page; scrolls only if it must
+            LedeSettingsPage(gap = 6.dp) { // Lede (owner, 6 Dec evening): fills the page; scrolls only if it must
                 if (only == "prompts") item {
                     DisplayText(text = stringResource(R.string.ai_settings_instructions), desc = "")
                 }
@@ -159,38 +178,38 @@ fun AiSettingsPage(
                     )
                 }
                 if (only == null) item { // Lede (from Brief You): load the on-phone model at start, or when first used
-                    val switchCtx = androidx.compose.ui.platform.LocalContext.current
-                    me.ash.reader.brief.ui.LedeSwitches.init(switchCtx)
+                    val switchCtx = LocalContext.current
+                    LedeSwitches.init(switchCtx)
                     val aiOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Where the AI summary shows", "Pocket AI look", "Plain headlines"))
-                    me.ash.reader.brief.ui.RevealSubtitle("At start", open = aiOpen.value, onToggle = { aiOpen.value = !aiOpen.value }) // Lede (owner, 9 Dec): hold "At start" for the summary and Pocket AI options
-                    me.ash.reader.brief.ui.SettingGroup {
-                        me.ash.reader.ui.page.settings.SettingItem(
+                    RevealSubtitle("At start", open = aiOpen.value, onToggle = { aiOpen.value = !aiOpen.value }) // Lede (owner, 9 Dec): hold "At start" for the summary and Pocket AI options
+                    SettingGroup {
+                        SettingItem(
                             title = "Prepare the model at start",
                             desc = "Loads the model when the app opens, so the first summary is quick. Off, it loads when first used and saves memory.",
-                            onClick = { me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi) },
+                            onClick = { LedeSwitches.setPrepareAi(switchCtx, !LedeSwitches.prepareAi) },
                         ) {
-                            me.ash.reader.ui.component.base.RYSwitch(activated = me.ash.reader.brief.ui.LedeSwitches.prepareAi) {
-                                me.ash.reader.brief.ui.LedeSwitches.setPrepareAi(switchCtx, !me.ash.reader.brief.ui.LedeSwitches.prepareAi)
+                            RYSwitch(activated = LedeSwitches.prepareAi) {
+                                LedeSwitches.setPrepareAi(switchCtx, !LedeSwitches.prepareAi)
                             }
                         }
                         // Lede (owner, 12 Dec): the length and style switch, visible without a hold
-                        me.ash.reader.brief.ai.SummaryBox.init(switchCtx)
-                        me.ash.reader.ui.page.settings.SettingItem(
+                        SummaryBox.init(switchCtx)
+                        SettingItem(
                             title = "Summary length and style",
                             desc = "Off: always Short and Normal, no choices shown. On: a length and style pill in the summary box and style chips in the full sheet. Holding the AI label in the box also switches it",
                             icon = Icons.Outlined.Tune,
-                            onClick = { me.ash.reader.brief.ai.SummaryBox.setShowPill(switchCtx, !me.ash.reader.brief.ai.SummaryBox.showPill) },
+                            onClick = { SummaryBox.setShowPill(switchCtx, !SummaryBox.showPill) },
                         ) {
-                            me.ash.reader.ui.component.base.RYSwitch(activated = me.ash.reader.brief.ai.SummaryBox.showPill) {
-                                me.ash.reader.brief.ai.SummaryBox.setShowPill(switchCtx, !me.ash.reader.brief.ai.SummaryBox.showPill)
+                            RYSwitch(activated = SummaryBox.showPill) {
+                                SummaryBox.setShowPill(switchCtx, !SummaryBox.showPill)
                             }
                         }
                     }
-                    me.ash.reader.brief.ui.HoldOptions(aiOpen.value, "Summaries and Pocket AI") { me.ash.reader.brief.ui.style.AiHoldOptions() }
+                    HoldOptions(aiOpen.value, "Summaries and Pocket AI") { AiHoldOptions() }
                     Spacer(modifier = Modifier.height(20.dp))
                 }
                 if (only == null) item { // Lede: optional online providers, folded (owner, 6 Dec evening)
-                    me.ash.reader.brief.ui.LedeFold(
+                    LedeFold(
                         icon = Icons.Outlined.Cloud, title = "Online AI",
                         summary = "Optional providers, used only when you choose them",
                         keys = listOf("Online AI"),
@@ -199,21 +218,21 @@ fun AiSettingsPage(
                 // Lede: AI actions and Briefing prompts each have their own page.
                 if (only == null) item {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your instructions")
-                    me.ash.reader.brief.ui.SettingGroup {
+                    SettingGroup {
                         // Lede: which language summaries, gists, answers and actions are written in
-                        me.ash.reader.ui.page.settings.SettingItem(
+                        SettingItem(
                             title = "AI writes in", // Lede (20 Dec): the same setting and name as on Languages
                             desc = summaryLanguage.ifBlank { "Same as the article" },
                             icon = Icons.Outlined.Translate,
                             onClick = { languageDialog = true },
                         ) {}
-                        me.ash.reader.ui.page.settings.SettingItem(
+                        SettingItem(
                             title = "AI actions",
                             desc = "Your own buttons under a summary, such as Keywords or Explain simply",
                             icon = Icons.Outlined.AutoAwesome,
                             onClick = {
                                 @Suppress("UNCHECKED_CAST")
-                                (backStack as? MutableList<Any>)?.add(me.ash.reader.ui.page.nav3.key.Route.AiActions)
+                                (backStack as? MutableList<Any>)?.add(Route.AiActions)
                             },
                         ) {}
                         // Lede: how the AI writes (its instructions) is in Hidden settings
@@ -290,28 +309,28 @@ fun AiSettingsPage(
         },
     )
 
-    me.ash.reader.ui.component.base.RadioDialog( // Lede
+    RadioDialog( // Lede
         visible = languageDialog,
         title = "AI writes in", // Lede (20 Dec): the same setting and name as on Languages
         options = (
             listOf("" to "Same as the article") +
                 LedeLanguages.SHORT.map { LedeLanguages.englishName(it) to LedeLanguages.label(it) }
             ).map { (value, label) ->
-                me.ash.reader.ui.component.base.RadioDialogOption(text = label, selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
+                RadioDialogOption(text = label, selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
             } + listOfNotNull(
                 // A language chosen from the long list stays visible here.
                 summaryLanguage.takeIf { it.isNotBlank() && LedeLanguages.tagOf(it)?.let(LedeLanguages::isShort) != true }?.let {
-                    me.ash.reader.ui.component.base.RadioDialogOption(text = it, selected = true) {}
+                    RadioDialogOption(text = it, selected = true) {}
                 },
-                me.ash.reader.ui.component.base.RadioDialogOption(text = "All languages…", desc = "More languages the AI can write in") { allLanguagesDialog = true },
+                RadioDialogOption(text = "All languages…", desc = "More languages the AI can write in") { allLanguagesDialog = true },
             ),
     ) { languageDialog = false }
-    me.ash.reader.ui.component.base.RadioDialog( // Lede: the long list
+    RadioDialog( // Lede: the long list
         visible = allLanguagesDialog,
         title = "All languages",
         options = LedeLanguages.ALL.map { tag ->
             val value = LedeLanguages.englishName(tag)
-            me.ash.reader.ui.component.base.RadioDialogOption(text = LedeLanguages.label(tag), selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
+            RadioDialogOption(text = LedeLanguages.label(tag), selected = summaryLanguage == value) { viewModel.setSummaryLanguage(value) }
         },
     ) { allLanguagesDialog = false }
 
@@ -416,7 +435,7 @@ private fun ModelHero(
                     modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(scheme.error.copy(alpha = 0.12f)),
                 ) {
                     Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = scheme.error, modifier = Modifier.size(26.dp))
-                } else me.ash.reader.brief.ai.AiBrainBadge(
+                } else AiBrainBadge(
                     progress = (model as? ModelState.Importing)?.progress,
                     ready = model is ModelState.Ready,
                 )
@@ -462,48 +481,48 @@ private fun ModelHero(
                 }
                 when (model) {
                     ModelState.Missing, is ModelState.ImportFailed ->
-                        FilledTonalButton(onClick = onDownload, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)) {
+                        FilledTonalButton(onClick = onDownload, contentPadding = PaddingValues(horizontal = 14.dp)) {
                             Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.ai_model_download), maxLines = 1)
                         }
                     is ModelState.Importing ->
                         if (model.downloading) {
-                            androidx.compose.material3.IconButton(onClick = onCancelDownload) {
+                            IconButton(onClick = onCancelDownload) {
                                 Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.ai_download_cancel))
                             }
                         }
                     is ModelState.Ready -> {}
                 }
                 if (model !is ModelState.Importing) Box {
-                    androidx.compose.material3.IconButton(onClick = { menu = true }) {
+                    IconButton(onClick = { menu = true }) {
                         Icon(Icons.Outlined.MoreVert, contentDescription = "Model options")
                     }
-                    me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
+                    BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
                         if (model is ModelState.Ready) { // Lede (owner, 12 Dec): pick another size
-                            androidx.compose.material3.DropdownMenuItem(
+                            DropdownMenuItem(
                                 text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_change_size)) },
                                 leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
                                 onClick = { menu = false; onChangeSize() },
                             )
                         }
-                        androidx.compose.material3.DropdownMenuItem(
+                        DropdownMenuItem(
                             text = { Text(stringResource(if (model is ModelState.Ready) R.string.ai_model_replace else R.string.ai_model_import)) },
                             leadingIcon = { Icon(Icons.Outlined.FileOpen, contentDescription = null) },
                             onClick = { menu = false; onImport() },
                         )
                         if (model is ModelState.Ready) {
-                            androidx.compose.material3.DropdownMenuItem(
+                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.ai_settings_remove), color = scheme.error) },
                                 leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = scheme.error) },
                                 onClick = { menu = false; onRemove() },
                             )
                         }
-                        androidx.compose.material3.HorizontalDivider()
+                        HorizontalDivider()
                         // Credit for the model; opens its page. Lede: follows the size on the phone.
                         val onPhone = (model as? ModelState.Ready)?.let { ModelSize.ofFile(it.sizeBytes) }
                         val credited = onPhone ?: ModelSize.Standard
-                        androidx.compose.material3.DropdownMenuItem(
+                        DropdownMenuItem(
                             text = {
                                 Column {
                                     Text(
@@ -539,7 +558,7 @@ private fun ModelHero(
 /** One of the AI's instructions: its name, whether it's yours or the default, and a preview. */
 @Composable
 private fun PromptCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     title: String,
     text: String,
     edited: Boolean,

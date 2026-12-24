@@ -45,13 +45,21 @@ import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import me.ash.reader.brief.search.SettingsLazyColumn
+import me.ash.reader.brief.ui.BriefingFromFeeds
+import me.ash.reader.brief.ui.ForYouFromFeeds
+import me.ash.reader.brief.ui.HapticsSettingsSection
+import me.ash.reader.brief.ui.LedeButtons
+import me.ash.reader.brief.ui.LedeGestures
+import me.ash.reader.brief.ui.PullAction
+import me.ash.reader.brief.ui.SettingGroup
 
 @Composable
 fun InteractionPage(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    me.ash.reader.brief.ui.LedeGestures.init(context) // Lede
+    LedeGestures.init(context) // Lede
     var ledePullDialog by remember { mutableStateOf<String?>(null) } // Lede
     var ledeBriefingDialog by remember { mutableStateOf(false) } // Lede
     var ledeForYouDialog by remember { mutableStateOf(false) }
@@ -86,7 +94,7 @@ fun InteractionPage(
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = "Gestures", desc = "") // Lede: named as in Settings
                     Spacer(modifier = Modifier.height(16.dp))
@@ -96,7 +104,7 @@ fun InteractionPage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = "In a list", // Lede (owner, 21 Dec, note 17): groups by where the gesture is made
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.swipe_to_start),
                         desc = swipeToStartAction.desc,
@@ -136,15 +144,15 @@ fun InteractionPage(
                     } // list group
                     Spacer(modifier = Modifier.height(24.dp))
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "On the Feeds page")
-                    me.ash.reader.brief.ui.SettingGroup {
+                    SettingGroup {
                     SettingItem( // Lede: Briefing from the end of the Feeds list
                         title = "Open Front page from Feeds",
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideBriefing) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
+                        desc = if (LedeGestures.hideBriefing) "Hidden (Advanced settings)" else LedeGestures.briefingFromFeeds.let { it.label + " · " + it.desc },
                         onClick = { ledeBriefingDialog = true },
                     ) {}
                     SettingItem( // Lede: For you from the Feeds page
                         title = "Open Discover",
-                        desc = if (me.ash.reader.brief.ui.LedeGestures.hideForYou) "Hidden (Advanced settings)" else me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds.let { it.label + " · " + it.desc },
+                        desc = if (LedeGestures.hideForYou) "Hidden (Advanced settings)" else LedeGestures.forYouFromFeeds.let { it.label + " · " + it.desc },
                         onClick = { ledeForYouDialog = true },
                     ) {}
                     } // Brief You
@@ -155,37 +163,37 @@ fun InteractionPage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = "In an article", // Lede
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     // Lede (owner, 12 Dec): each sideways swipe has its own action; Nothing turns it off.
                     SettingItem(
                         title = "Swipe left",
-                        desc = me.ash.reader.brief.ui.LedeGestures.swipeLeft.let { if (it == me.ash.reader.brief.ui.PullAction.Article) "Next article" else it.label },
+                        desc = LedeGestures.swipeLeft.let { if (it == PullAction.Article) "Next article" else it.label },
                         onClick = { ledePullDialog = "left" },
                     ) {}
                     SettingItem(
                         title = "Swipe right",
-                        desc = me.ash.reader.brief.ui.LedeGestures.swipeRight.let { if (it == me.ash.reader.brief.ui.PullAction.Article) "Previous article" else it.label },
+                        desc = LedeGestures.swipeRight.let { if (it == PullAction.Article) "Previous article" else it.label },
                         onClick = { ledePullDialog = "right" },
                     ) {}
                     // Lede (owner, 13 Dec): Day ↔ Night without a button in the reading bar.
                     SettingItem(
                         title = "Two-finger swipe down",
                         desc = "Switch between Day and Night while reading",
-                        onClick = { me.ash.reader.brief.ui.LedeGestures.let { it.setTwoFingerTheme(context, !it.twoFingerTheme) } },
+                        onClick = { LedeGestures.let { it.setTwoFingerTheme(context, !it.twoFingerTheme) } },
                     ) {
-                        RYSwitch(activated = me.ash.reader.brief.ui.LedeGestures.twoFingerTheme) {
-                            me.ash.reader.brief.ui.LedeGestures.let { it.setTwoFingerTheme(context, !it.twoFingerTheme) }
+                        RYSwitch(activated = LedeGestures.twoFingerTheme) {
+                            LedeGestures.let { it.setTwoFingerTheme(context, !it.twoFingerTheme) }
                         }
                     }
                     // Lede (owner, 17-19 Dec): pinch on the article for text size (the menu's size row is gone).
-                    me.ash.reader.brief.ui.LedeButtons.init(context)
+                    LedeButtons.init(context)
                     SettingItem(
                         title = "Pinch to change text size",
                         desc = "Two fingers apart for bigger text, together for smaller",
-                        onClick = { me.ash.reader.brief.ui.LedeButtons.let { it.setPinchText(context, !it.pinchText) } },
+                        onClick = { LedeButtons.let { it.setPinchText(context, !it.pinchText) } },
                     ) {
-                        RYSwitch(activated = me.ash.reader.brief.ui.LedeButtons.pinchText) {
-                            me.ash.reader.brief.ui.LedeButtons.let { it.setPinchText(context, !it.pinchText) }
+                        RYSwitch(activated = LedeButtons.pinchText) {
+                            LedeButtons.let { it.setPinchText(context, !it.pinchText) }
                         }
                     }
                     SettingItem(
@@ -199,12 +207,12 @@ fun InteractionPage(
                     if (pullToSwitchArticle.value) {
                         SettingItem(
                             title = "Pull down at the top",
-                            desc = me.ash.reader.brief.ui.LedeGestures.pullDown.label,
+                            desc = LedeGestures.pullDown.label,
                             onClick = { ledePullDialog = "down" },
                         ) {}
                         SettingItem(
                             title = "Pull up at the end",
-                            desc = me.ash.reader.brief.ui.LedeGestures.pullUp.label,
+                            desc = LedeGestures.pullUp.label,
                             onClick = { ledePullDialog = "up" },
                         ) {}
                     }
@@ -214,7 +222,7 @@ fun InteractionPage(
                     // Lede: YouTube, audio and video, external links and sharing are in Hidden settings now
                     // Lede (owner, 7 Dec): Triage's settings are on the Start & Feeds page
                 }
-                item { me.ash.reader.brief.ui.HapticsSettingsSection() } // Lede (owner, 21 Dec, note 17): Haptics last, after the gestures
+                item { HapticsSettingsSection() } // Lede (owner, 21 Dec, note 17): Haptics last, after the gestures
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -225,17 +233,17 @@ fun InteractionPage(
 
     // Lede: what each swipe and pull does (12 Dec: changing article is for the swipes only).
     run {
-        val g = me.ash.reader.brief.ui.LedeGestures
+        val g = LedeGestures
         val which = ledePullDialog
         val sideways = which == "left" || which == "right"
-        val choices = if (sideways) me.ash.reader.brief.ui.PullAction.entries else me.ash.reader.brief.ui.PullAction.forPulls
+        val choices = if (sideways) PullAction.entries else PullAction.forPulls
         val current = when (which) { "left" -> g.swipeLeft; "right" -> g.swipeRight; "down" -> g.pullDown; else -> g.pullUp }
         RadioDialog(
             visible = which != null,
             title = when (which) { "left" -> "Swipe left"; "right" -> "Swipe right"; "down" -> "Pull down at the top"; else -> "Pull up at the end" },
             options = choices.map { a ->
                 RadioDialogOption(
-                    text = if (a == me.ash.reader.brief.ui.PullAction.Article) (if (which == "left") "Next article" else "Previous article") else a.label,
+                    text = if (a == PullAction.Article) (if (which == "left") "Next article" else "Previous article") else a.label,
                     selected = a == current,
                 ) {
                     when (which) {
@@ -251,18 +259,18 @@ fun InteractionPage(
     RadioDialog(
         visible = ledeBriefingDialog,
         title = "Open Front page from Feeds",
-        options = me.ash.reader.brief.ui.BriefingFromFeeds.entries.map { b ->
-            RadioDialogOption(text = b.label, selected = b == me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds) {
-                me.ash.reader.brief.ui.LedeGestures.setBriefingFromFeeds(context, b)
+        options = BriefingFromFeeds.entries.map { b ->
+            RadioDialogOption(text = b.label, selected = b == LedeGestures.briefingFromFeeds) {
+                LedeGestures.setBriefingFromFeeds(context, b)
             }
         },
     ) { ledeBriefingDialog = false }
     RadioDialog(
         visible = ledeForYouDialog,
         title = "Open Discover",
-        options = me.ash.reader.brief.ui.ForYouFromFeeds.entries.map { b ->
-            RadioDialogOption(text = b.label, selected = b == me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds) {
-                me.ash.reader.brief.ui.LedeGestures.setForYouFromFeeds(context, b)
+        options = ForYouFromFeeds.entries.map { b ->
+            RadioDialogOption(text = b.label, selected = b == LedeGestures.forYouFromFeeds) {
+                LedeGestures.setForYouFromFeeds(context, b)
             }
         },
     ) { ledeForYouDialog = false }

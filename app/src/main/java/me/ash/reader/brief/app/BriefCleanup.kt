@@ -18,6 +18,8 @@ import me.ash.reader.brief.player.BriefPlayer
 import me.ash.reader.domain.service.AccountService
 import me.ash.reader.infrastructure.preference.KeepArchivedPreference
 import me.ash.reader.brief.backup.ledePrefs
+import java.security.MessageDigest
+import me.ash.reader.brief.feeds.GroupColours
 
 /**
  * Brief You's tidy-up of its own notes about things that are gone. Most are cleared when the thing
@@ -67,7 +69,7 @@ constructor(
         runCatching { feedIconOverrides.sweep(articles.allFeedIds()) }
         runCatching { FeedPictures.sweep(context, articles.allFeedUrls()) }
         runCatching { GroupIcons.sweep(context, articles.allGroupIds()) }
-        runCatching { me.ash.reader.brief.feeds.GroupColours.sweep(context, articles.allGroupIds()) } // Lede: folder colours
+        runCatching { GroupColours.sweep(context, articles.allGroupIds()) } // Lede: folder colours
         runCatching { IconLookups.sweep(context) }
         runCatching { sweepAccounts() }
     }
@@ -103,7 +105,7 @@ constructor(
                     return@forEach
                 }
                 val id = dir.name.toIntOrNull() ?: return@forEach
-                val sha = java.security.MessageDigest.getInstance("SHA-256")
+                val sha = MessageDigest.getInstance("SHA-256")
                 val keep = articles.articleIds(id).mapTo(HashSet()) { pageName(sha, it) }
                 dir.listFiles()?.forEach { if (it.name !in keep && it.lastModified() < settled) it.delete() }
             }
@@ -115,7 +117,7 @@ constructor(
         }
 
     /** The file name ReaderCacheHelper gives an article's page. */
-    private fun pageName(sha: java.security.MessageDigest, articleId: String): String {
+    private fun pageName(sha: MessageDigest, articleId: String): String {
         val digest = sha.digest(articleId.toByteArray())
         val out = CharArray(digest.size * 2)
         digest.forEachIndexed { i, b ->

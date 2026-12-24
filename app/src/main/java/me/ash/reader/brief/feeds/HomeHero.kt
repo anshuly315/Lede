@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.feeds
 
@@ -93,6 +93,37 @@ import me.ash.reader.domain.model.general.Filter
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Date
+import android.content.Context
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Job
+import me.ash.reader.brief.app.SyncStatus
+import me.ash.reader.brief.looks.StartStyle
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.infrastructure.preference.LocalDarkTheme
+import me.ash.reader.infrastructure.preference.LocalSyncInterval
 
 /*
  * Lede (owner, 19 Dec: "get the exact one from Brief You, which animates"): Brief You's hero card
@@ -152,7 +183,7 @@ fun HomeHero(
     onGist: (() -> Unit)? = null,
 ) {
     // Lede: Brief You read its SyncStatus (progress, failed feeds) and watched-word hits here; Lede has only "the last sync failed".
-    val sync = HeroSync(if (me.ash.reader.brief.app.SyncStatus.failed) HeroProblem.Failed else HeroProblem.None)
+    val sync = HeroSync(if (SyncStatus.failed) HeroProblem.Failed else HeroProblem.None)
     val progressDone = sync.done
     val progressTotal = sync.total
     val failedFeeds = sync.failedFeeds
@@ -162,38 +193,38 @@ fun HomeHero(
     // Lede (owner, 19 Dec): the card follows the design style. Expressive is Brief You's card as it is. Classic is the
     // same card made quiet: flat colour, smaller corners, a plain circle, still shapes, no squeeze, turn or pulse.
     // E-ink is a paper card: an ink outline, no shapes and no motion at all.
-    val style = me.ash.reader.brief.looks.StartStyle.current()
-    val eink = style == me.ash.reader.brief.looks.StartStyle.Eink
-    val expressive = style == me.ash.reader.brief.looks.StartStyle.Expressive
+    val style = StartStyle.current()
+    val eink = style == StartStyle.Eink
+    val expressive = style == StartStyle.Expressive
     // Lede (owner, 20 Dec): with Glass on the card frosts like the Lede art card: see-through fill, a pale rim, the glass light.
-    val glass = !eink && me.ash.reader.brief.ui.style.BriefStyle.glass
+    val glass = !eink && BriefStyle.glass
     var glassTaps by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val classic = !eink && !expressive
     // Lede (owner, 20 Dec): Classic moves a little: the line under the name draws once when the card appears and after a sync.
-    val lineDraw = remember { androidx.compose.animation.core.Animatable(1f) }
+    val lineDraw = remember { Animatable(1f) }
     LaunchedEffect(classic) {
-        if (classic && me.ash.reader.brief.ui.style.LedeMotion.factor > 0f) { lineDraw.snapTo(0f); lineDraw.animateTo(1f, tween(450, delayMillis = 150)) }
+        if (classic && LedeMotion.factor > 0f) { lineDraw.snapTo(0f); lineDraw.animateTo(1f, tween(450, delayMillis = 150)) }
     }
     val container = if (eink) MaterialTheme.colorScheme.surface else bannerContainer()
     val ink = if (eink) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.contentColorFor(container)
     // As on Trainable's membership card: the colour runs diagonally into a deeper tone.
     val gradientEnd =
-        if (me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()) {
+        if (LocalDarkTheme.current.isDarkTheme()) {
             androidx.compose.ui.graphics.lerp(container, MaterialTheme.colorScheme.surface, 0.35f)
         } else {
             androidx.compose.ui.graphics.lerp(container, MaterialTheme.colorScheme.primary, 0.22f)
         }
-    val cardCorner = me.ash.reader.brief.ui.Corner.Card
+    val cardCorner = Corner.Card
     val press = if (expressive) rememberPressFeel(rest = 32.dp, held = 18.dp, bumps = 9, squeezeTo = 0.98f)
         else rememberPressFeel(rest = cardCorner, held = cardCorner, bumps = 0, squeezeTo = 1f)
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
 
     val noFeeds = hasFeeds == false
     // The time, refreshed each minute while the screen is in front, so "2m ago" and the greeting don't go stale.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
-        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 now = System.currentTimeMillis()
                 kotlinx.coroutines.delay(60_000L)
@@ -346,14 +377,14 @@ fun HomeHero(
     val number = remember(count) { NumberFormat.getIntegerInstance().format(count) }
     // The number in the cookie rolls to its new value, digit by digit (see HeroDigits); when a sync
     // finishes the cookie gives one small spring pulse.
-    val pulse = remember { androidx.compose.animation.core.Animatable(1f) }
+    val pulse = remember { Animatable(1f) }
     var wasSyncing by remember { mutableStateOf(syncing) }
     val syncedClean = problem == HeroProblem.None && online
     val syncedCleanNow by androidx.compose.runtime.rememberUpdatedState(syncedClean)
     LaunchedEffect(syncing) {
-        if (classic && wasSyncing && !syncing && me.ash.reader.brief.ui.style.LedeMotion.factor > 0f) { lineDraw.snapTo(0f); lineDraw.animateTo(1f, tween(450)) }
+        if (classic && wasSyncing && !syncing && LedeMotion.factor > 0f) { lineDraw.snapTo(0f); lineDraw.animateTo(1f, tween(450)) }
         if (expressive && wasSyncing && !syncing && syncedCleanNow) {
-            pulse.animateTo(1.14f, androidx.compose.animation.core.tween(110, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            pulse.animateTo(1.14f, androidx.compose.animation.core.tween(110, easing = FastOutSlowInEasing))
             pulse.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.32f, stiffness = 380f))
         }
         wasSyncing = syncing
@@ -370,7 +401,7 @@ fun HomeHero(
             else -> stringResource(R.string.hero_days_ago, (age / (24 * 60)).toInt())
         }
     // Old = more than two sync intervals late (at least an hour); on manual sync it is never old.
-    val interval = me.ash.reader.infrastructure.preference.LocalSyncInterval.current.value
+    val interval = LocalSyncInterval.current.value
     val stale = age != null && interval > 0L && age >= maxOf(60L, 2 * interval)
     val signInProblem = problem == HeroProblem.SignIn
     // "mark old as read" asks for a second tap, and forgets the first after four seconds.
@@ -386,25 +417,25 @@ fun HomeHero(
     // it flips, and the tap that would follow on release is left out.
     var held by remember { mutableStateOf(false) }
     val holdSwallow = remember { booleanArrayOf(false) }
-    val holdMs = androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis
+    val holdMs = LocalViewConfiguration.current.longPressTimeoutMillis
     val canHold = onGist != null && !noFeeds
-    androidx.compose.runtime.LaunchedEffect(press.interaction, canHold) {
+    LaunchedEffect(press.interaction, canHold) {
         if (!canHold) { held = false; return@LaunchedEffect }
-        var waiting: kotlinx.coroutines.Job? = null
+        var waiting: Job? = null
         press.interaction.interactions.collect { i ->
             when (i) {
-                is androidx.compose.foundation.interaction.PressInteraction.Press -> {
+                is PressInteraction.Press -> {
                     holdSwallow[0] = false
                     waiting?.cancel()
                     waiting = launch {
                         kotlinx.coroutines.delay(holdMs)
                         holdSwallow[0] = true
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         held = !held
                     }
                 }
-                is androidx.compose.foundation.interaction.PressInteraction.Release,
-                is androidx.compose.foundation.interaction.PressInteraction.Cancel -> waiting?.cancel()
+                is PressInteraction.Release,
+                is PressInteraction.Cancel -> waiting?.cancel()
             }
         }
     }
@@ -445,18 +476,18 @@ fun HomeHero(
         modifier = with(press) { modifier.padding(horizontal = 16.dp).squeeze().fillMaxWidth() },
         color = Color.Transparent,
         shape = RoundedCornerShape(press.corner),
-        border = if (eink) androidx.compose.foundation.BorderStroke(1.5.dp, ink) else if (glass) me.ash.reader.brief.ui.lookCardFill(container).second else null,
+        border = if (eink) BorderStroke(1.5.dp, ink) else if (glass) me.ash.reader.brief.ui.lookCardFill(container).second else null,
         contentColor = ink,
         interactionSource = press.interaction,
         onClick = click@{
             if (holdSwallow[0]) { holdSwallow[0] = false; return@click } // Lede (23 Dec): that press was a hold
             view.playSoundEffect(SoundEffectConstants.CLICK)
-            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
             glassTaps++
             if (noFeeds) onAddFeed() else onClick()
         },
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalPressFeel provides press) {
+        CompositionLocalProvider(LocalPressFeel provides press) {
             val frost = if (glass) 0.55f else 1f
             Box(if (expressive) Modifier.background(Brush.linearGradient(listOf(container.copy(alpha = frost), gradientEnd.copy(alpha = frost)))) else Modifier.background(container.copy(alpha = frost))) {
                 if (!eink) FaintCookies(animateBackground && expressive, Modifier.matchParentSize())
@@ -468,7 +499,7 @@ fun HomeHero(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         // The greeting (and its icon) fades into the next one as the day moves on.
-                        androidx.compose.animation.AnimatedContent(
+                        AnimatedContent(
                             targetState = greeting to greetingIcon,
                             transitionSpec = {
                                 androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)) togetherWith
@@ -524,7 +555,7 @@ fun HomeHero(
                                     .drawBehind {
                                         // How far the sync is: the chip fills from the left, like a progress pill.
                                         if (syncing && progressTotal > 0) {
-                                            drawRect(ink.copy(alpha = 0.32f), size = androidx.compose.ui.geometry.Size(size.width * fill, size.height))
+                                            drawRect(ink.copy(alpha = 0.32f), size = Size(size.width * fill, size.height))
                                         }
                                     }
                                     .then(if (shownChip.action != null) Modifier.clickable { shownChip.action.invoke() } else Modifier)
@@ -534,12 +565,12 @@ fun HomeHero(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 // Icon and text change together: one fades into the next while the pill's width glides.
-                                androidx.compose.animation.AnimatedContent(
+                                AnimatedContent(
                                     targetState = shownChip.icon to (if (syncing && progressTotal > 0) "" else shownChip.text),
                                     transitionSpec = {
                                         androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60)) togetherWith
                                             androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) using
-                                            androidx.compose.animation.SizeTransform(clip = false) { _, _ ->
+                                            SizeTransform(clip = false) { _, _ ->
                                                 androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f)
                                             }
                                     },
@@ -579,11 +610,11 @@ fun HomeHero(
                             Box(
                                 Modifier.matchParentSize()
                                     .graphicsLayer { rotationZ = if (expressive) press.turn else 0f }
-                                    .clip(if (expressive) MaterialShapes.Cookie9Sided.toShape() else if (eink) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else CircleShape)
+                                    .clip(if (expressive) MaterialShapes.Cookie9Sided.toShape() else if (eink) RoundedCornerShape(Corner.Inner) else CircleShape)
                                     .background(ink)
                             )
                             // An icon (caught up, no stars) and the number fade into each other.
-                            androidx.compose.animation.AnimatedContent(
+                            AnimatedContent(
                                 targetState = cookieIcon,
                                 contentAlignment = Alignment.Center,
                                 transitionSpec = {
@@ -596,7 +627,7 @@ fun HomeHero(
                                     Icon(icon, contentDescription = null, tint = container, modifier = Modifier.size(44.dp))
                                 } else {
                                 if (loading || firstSync) {
-                                    androidx.compose.foundation.text.BasicText(
+                                    BasicText(
                                         text = "…",
                                         color = { container },
                                         maxLines = 1,
@@ -609,7 +640,7 @@ fun HomeHero(
                             }
                         }
                         // "new" turning into "unread" (or the sentence changing) fades over, it doesn't jump.
-                        androidx.compose.animation.AnimatedContent(
+                        AnimatedContent(
                             targetState = Triple(big, sentence, name),
                             modifier = Modifier.weight(1f),
                             transitionSpec = {
@@ -646,11 +677,11 @@ fun HomeHero(
  * [number], so nothing resizes while it rolls.
  */
 @Composable
-private fun HeroDigits(value: Int, number: String, color: Color, available: androidx.compose.ui.unit.Dp, roll: Boolean = true) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
+private fun HeroDigits(value: Int, number: String, color: Color, available: Dp, roll: Boolean = true) {
+    val density = LocalDensity.current
     val last = remember { androidx.compose.runtime.mutableIntStateOf(value) }
     val up = value >= last.intValue
-    androidx.compose.runtime.SideEffect { last.intValue = value }
+    SideEffect { last.intValue = value }
     val top = when { number.length <= 1 -> 46f; number.length == 2 -> 40f; else -> 34f }
     val em = number.sumOf { (if (it.isDigit()) 0.6 else 0.32) }.toFloat().coerceAtLeast(0.6f)
     val size = minOf(top, available.value / em / fontScaleOf(density)).coerceAtLeast(12f)
@@ -663,32 +694,32 @@ private fun HeroDigits(value: Int, number: String, color: Color, available: andr
             fontFeatureSettings = "tnum",
         )
     if (!roll) { // Lede: E-ink sets the new count at once, no rolling
-        androidx.compose.foundation.text.BasicText(text = number, color = { color }, maxLines = 1, softWrap = false, style = style)
+        BasicText(text = number, color = { color }, maxLines = 1, softWrap = false, style = style)
         return
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         number.forEachIndexed { i, ch ->
             androidx.compose.runtime.key(number.length - i) {
-            androidx.compose.animation.AnimatedContent(
+            AnimatedContent(
                 targetState = ch,
                 transitionSpec = {
                     val d = with(density) { (size * 0.55f).sp.roundToPx() }
-                    (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { if (up) d else -d } +
+                    (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260, easing = FastOutSlowInEasing)) { if (up) d else -d } +
                         androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 60)) togetherWith
-                        androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { if (up) -d else d } +
+                        androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(260, easing = FastOutSlowInEasing)) { if (up) -d else d } +
                         androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))) using
-                        androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() }
+                        SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.snap() }
                 },
                 label = "heroDigit",
             ) { c ->
-                androidx.compose.foundation.text.BasicText(text = c.toString(), color = { color }, maxLines = 1, softWrap = false, style = style)
+                BasicText(text = c.toString(), color = { color }, maxLines = 1, softWrap = false, style = style)
             }
             }
         }
     }
 }
 
-private fun fontScaleOf(density: androidx.compose.ui.unit.Density): Float = density.fontScale.coerceAtLeast(1f)
+private fun fontScaleOf(density: Density): Float = density.fontScale.coerceAtLeast(1f)
 
 /** The card's sentence: numbers in bold, and a group's name under a wavy line. */
 @Composable
@@ -696,8 +727,8 @@ private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boole
     // The wavy line drifts sideways, one wave per 1.6 s, only while the screen is in front and motion is allowed.
     // It is drawn in a small layer of its own over the text, from a path built once, so the text is not
     // redrawn with it and nothing is allocated per frame.
-    val resumed = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-        .currentStateFlow.collectAsState().value.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    val resumed = LocalLifecycleOwner.current.lifecycle
+        .currentStateFlow.collectAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     val wave = rememberWavePhase(animate && resumed && rememberMotionAllowed(resumed))
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val start = if (name.isNullOrEmpty()) -1 else text.indexOf(name)
@@ -736,7 +767,7 @@ private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boole
                         val end = (start + name!!.length).coerceAtMost(text.length)
                         val half = 3.dp.toPx()
                         val amp = 1.6.dp.toPx()
-                        val bend = if (me.ash.reader.brief.ui.style.BriefStyle.paper || straight) 0f else amp // Lede: a straight rule in E-ink and Classic
+                        val bend = if (BriefStyle.paper || straight) 0f else amp // Lede: a straight rule in E-ink and Classic
                         val stroke = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
                         // One wavy line under each line of the name: its span, and the wave drawn once from just left of it.
                         class Underline(val from: Float, val to: Float, val y: Float, val path: Path)
@@ -777,7 +808,7 @@ private fun HeroSentence(text: String, name: String?, ink: Color, animate: Boole
 /** The wavy line's phase, 0 to 1 once per 1.6 s while [running]; it stays where it is when not. */
 @Composable
 private fun rememberWavePhase(running: Boolean): State<Float> {
-    val phase = remember { androidx.compose.animation.core.Animatable(0f) }
+    val phase = remember { Animatable(0f) }
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
         while (true) {
@@ -794,10 +825,10 @@ private fun rememberWavePhase(running: Boolean): State<Float> {
  */
 @Composable
 private fun rememberMotionAllowed(resumed: Boolean): Boolean {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     return remember(resumed) {
-        val scale = android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        val saving = (context.getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager)?.isPowerSaveMode == true
+        val scale = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        val saving = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
         scale > 0f && !saving
     }
 }
@@ -815,13 +846,13 @@ internal fun FaintCookies(animate: Boolean, modifier: Modifier = Modifier) {
     val pill = MaterialShapes.Pill.toPath()
     val square = MaterialShapes.Square.toPath()
     // Turning only while the screen is in front and nothing is opening over it.
-    val resumed = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-        .currentStateFlow.collectAsState().value.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    val resumed = LocalLifecycleOwner.current.lifecycle
+        .currentStateFlow.collectAsState().value.isAtLeast(Lifecycle.State.RESUMED)
     val running = animate && resumed && rememberMotionAllowed(resumed)
     val cookieTurn = rememberSlowTurn(running, 36_000, 1f)
     val pillTurn = rememberSlowTurn(running, 28_000, -1f)
     val squareTurn = rememberSlowTurn(running, 44_000, 1f)
-    val dark = me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()
+    val dark = LocalDarkTheme.current.isDarkTheme()
     val light = Color.White.copy(alpha = if (dark) 0.11f else 0.34f) // lighter than the card, so it needs more on a light card
     val shade = Color.Black.copy(alpha = if (dark) 0.12f else 0.08f)
     Box(modifier) {
@@ -834,7 +865,7 @@ internal fun FaintCookies(animate: Boolean, modifier: Modifier = Modifier) {
 /** An angle that keeps turning ([direction] 1 or -1, one turn in [millis]) while [running], and stays where it is when not. */
 @Composable
 private fun rememberTurn(running: Boolean, millis: Int, direction: Float): State<Float> {
-    val angle = remember { androidx.compose.animation.core.Animatable(0f) }
+    val angle = remember { Animatable(0f) }
     LaunchedEffect(running) {
         while (running) {
             angle.animateTo(angle.value + 360f * direction, tween(millis, easing = LinearEasing))

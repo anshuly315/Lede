@@ -41,6 +41,14 @@ import me.ash.reader.brief.ui.style.BriefStyle // Brief You
 import me.ash.reader.brief.ui.style.DesignStyle // Brief You
 import me.ash.reader.ui.page.home.reading.PullToLoadDefaults
 import me.ash.reader.ui.page.home.reading.PullToLoadState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import me.ash.reader.brief.app.SyncStatus
+import me.ash.reader.brief.motion.GestureHaptics
+import me.ash.reader.brief.ui.style.LedeMotion
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -67,14 +75,14 @@ fun BoxScope.PullToSyncIndicator(
     val offsetSpec = remember {
         spring<Float>(
             stiffness = Spring.StiffnessMedium,
-            dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy)
+            dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy)
         )
     }
 
     val scaleSpec = remember {
         spring<Float>(
             stiffness = Spring.StiffnessMedium,
-            dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy)
+            dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy)
         )
     }
 
@@ -131,7 +139,7 @@ fun BoxScope.PullToSyncIndicator(
 
     // Brief You (Lede, 9 Dec, #35): ticks that tighten as the pull nears the point where it syncs.
     LaunchedEffect(progressFlow) { // Brief You
-        progressFlow.collect { if (!showIndeterminateIndicator) me.ash.reader.brief.motion.GestureHaptics.resist(it) } // Brief You
+        progressFlow.collect { if (!showIndeterminateIndicator) GestureHaptics.resist(it) } // Brief You
     } // Brief You
 
     val fraction by remember { derivedStateOf { animateOffsetFraction.value } }
@@ -141,7 +149,7 @@ fun BoxScope.PullToSyncIndicator(
     // Lede: on the article lists (Unread, All, Starred) the indicator follows the look: a turning
     // Expressive shape, a plain Material circle on Classic, a frosted disc with glass, and a still,
     // stepped ring on e-ink (no motion to smear the screen). The Feeds page keeps the Lede logo.
-    val failed = me.ash.reader.brief.app.SyncStatus.failed
+    val failed = SyncStatus.failed
     val place = modifier
         .statusBarsPadding()
         .padding(top = 72.dp)
@@ -159,8 +167,8 @@ fun BoxScope.PullToSyncIndicator(
         // Lede (owner, 9 Dec): the Elastic pull is gone; every look uses its own pull below.
         BriefStyle.paper -> Box(
             place.size(40.dp)
-                .background(colours.surface, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
-                .border(1.5.dp, colours.onSurface, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
+                .background(colours.surface, RoundedCornerShape(4.dp))
+                .border(1.5.dp, colours.onSurface, RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center,
         ) {
             // Eight ticks, filled with the pull and stepping round once a second while it syncs.
@@ -168,7 +176,7 @@ fun BoxScope.PullToSyncIndicator(
             LaunchedEffect(showIndeterminateIndicator) {
                 while (showIndeterminateIndicator) { kotlinx.coroutines.delay(1000); step = (step + 1) % 8 }
             }
-            androidx.compose.foundation.Canvas(Modifier.size(26.dp)) {
+            Canvas(Modifier.size(26.dp)) {
                 val filled = if (showIndeterminateIndicator) -1 else (pull() * 8).toInt()
                 for (i in 0 until 8) {
                     val on = if (showIndeterminateIndicator) i == step || i == (step + 7) % 8 else i < filled
@@ -178,8 +186,8 @@ fun BoxScope.PullToSyncIndicator(
                     val c = center
                     drawLine(
                         if (on) colours.onSurface else colours.onSurface.copy(alpha = 0.25f),
-                        androidx.compose.ui.geometry.Offset(c.x + r1 * Math.cos(a).toFloat(), c.y + r1 * Math.sin(a).toFloat()),
-                        androidx.compose.ui.geometry.Offset(c.x + r2 * Math.cos(a).toFloat(), c.y + r2 * Math.sin(a).toFloat()),
+                        Offset(c.x + r1 * Math.cos(a).toFloat(), c.y + r1 * Math.sin(a).toFloat()),
+                        Offset(c.x + r2 * Math.cos(a).toFloat(), c.y + r2 * Math.sin(a).toFloat()),
                         strokeWidth = 3.dp.toPx(),
                     )
                 }
@@ -189,7 +197,7 @@ fun BoxScope.PullToSyncIndicator(
             modifier = place.size(44.dp),
             shape = CircleShape,
             color = colours.surface.copy(alpha = 0.55f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
             shadowElevation = 6.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {

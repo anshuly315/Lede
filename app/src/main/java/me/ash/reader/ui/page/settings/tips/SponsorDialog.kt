@@ -30,12 +30,13 @@ import me.ash.reader.brief.ui.groupShape // Brief You
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.ext.openURL
+import me.ash.reader.brief.motion.SheetDepth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SponsorDialog(modifier: Modifier = Modifier, onDismissRequest: () -> Unit) {
     // Brief You: the app's sheet design (title with a muted line, divider, a joined group), opening fully.
-    me.ash.reader.brief.motion.SheetDepth.Track() // Brief You (Lede, 8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Brief You (Lede, 8 Dec motion batch): the page steps back
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismissRequest,

@@ -56,6 +56,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.flow.collectLatest
+import me.ash.reader.brief.perf.PerfLog
 
 /*
  * The predictive back gesture of every screen except Triage (which keeps its pull and toss), made
@@ -410,10 +411,10 @@ fun BackPreviewPage(key: Any, content: @Composable () -> Unit) {
     val transition = LocalNavAnimatedContentScope.current.transition
     val moving = transition.currentState != transition.targetState
     SideEffect { s.composed[key] = moving }
-    if (me.ash.reader.brief.perf.PerfLog.enabled) {
+    if (PerfLog.enabled) {
         // Nightly stutter log: when each screen's slide starts and ends.
         LaunchedEffect(moving) {
-            me.ash.reader.brief.perf.PerfLog.note("${key::class.simpleName}: " + if (moving) "slide" else "slide done")
+            PerfLog.note("${key::class.simpleName}: " + if (moving) "slide" else "slide done")
         }
     }
     DisposableEffect(key) {

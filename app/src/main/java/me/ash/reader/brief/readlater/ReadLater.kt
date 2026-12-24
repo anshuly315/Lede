@@ -24,6 +24,14 @@ import okhttp3.coroutines.executeAsync // Brief You: its package in OkHttp 5
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Entities
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.net.URI
+import me.ash.reader.domain.model.group.Group
+import me.ash.reader.domain.repository.GroupDao
+import me.ash.reader.ui.component.SAVED_ARTICLES_ICON
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Read later: a web page shared to Brief You from another app is saved as a starred article, with
@@ -40,10 +48,10 @@ constructor(
     private val accountService: AccountService,
     private val feedDao: FeedDao,
     private val articleDao: ArticleDao,
-    private val groupDao: me.ash.reader.domain.repository.GroupDao, // Lede: the "Saved" group
+    private val groupDao: GroupDao, // Lede: the "Saved" group
     private val okHttpClient: OkHttpClient,
     @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
-    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context, // Lede: HiddenPage
+    @param:ApplicationContext private val context: Context, // Lede: HiddenPage
 ) {
 
     /** A saved page, for the confirmation sheet. */
@@ -164,7 +172,7 @@ constructor(
             sharedTitle?.trim()?.takeIf { it.isNotEmpty() && it != url }
                 ?: words.firstOrNull()?.takeIf { it.length in 8..200 }
                 ?: linkTitle(url)
-                ?: runCatching { java.net.URI(url).let { it.host.removePrefix("www.") + it.path.trimEnd('/') } }.getOrNull()
+                ?: runCatching { URI(url).let { it.host.removePrefix("www.") + it.path.trimEnd('/') } }.getOrNull()
                 ?: url
         val now = Date()
         val article =
@@ -203,7 +211,7 @@ constructor(
      */
     private suspend fun savedGroupId(accountId: Int): String {
         groupDao.queryAll(accountId).firstOrNull { it.name.equals(SAVED_GROUP_NAME, ignoreCase = true) }?.let { return it.id }
-        val group = me.ash.reader.domain.model.group.Group(
+        val group = Group(
             id = accountId.spacerDollar(SAVED_GROUP), name = SAVED_GROUP_NAME, accountId = accountId)
         groupDao.insert(group)
         return group.id
@@ -365,16 +373,16 @@ constructor(
         var best: String? = null
         fun look(any: Any?) {
             when (any) {
-                is org.json.JSONObject -> {
+                is JSONObject -> {
                     any.optString("articleBody").takeIf { it.length > (best?.length ?: 0) }?.let { best = it }
                     any.keys().forEach { look(any.opt(it)) }
                 }
-                is org.json.JSONArray -> for (i in 0 until any.length()) look(any.opt(i))
+                is JSONArray -> for (i in 0 until any.length()) look(any.opt(i))
             }
         }
         for (s in page.select("script[type=application/ld+json]")) {
             val text = s.data().trim()
-            runCatching { look(if (text.startsWith("[")) org.json.JSONArray(text) else org.json.JSONObject(text)) }
+            runCatching { look(if (text.startsWith("[")) JSONArray(text) else JSONObject(text)) }
         }
         // The text keeps its line breaks (paragraphs); any markup in it is dropped.
         return best?.let { b -> b.split('\n').joinToString("\n") { Jsoup.parse(it).text() } }?.trim()?.takeIf { it.isNotEmpty() }
@@ -393,7 +401,7 @@ constructor(
 
     private fun siteName(page: Document?, url: String): String =
         page?.let { meta(it, "og:site_name") }
-            ?: runCatching { java.net.URI(url).host.removePrefix("www.") }.getOrNull()
+            ?: runCatching { URI(url).host.removePrefix("www.") }.getOrNull()
             ?: url
 
     companion object {
@@ -404,7 +412,7 @@ constructor(
         private const val MAX_PAGE_BYTES = 5L * 1024 * 1024
         private const val SAVED_FEED_NAME = "Saved Articles"
         /** A bookmark icon, drawn by FeedIcon. */
-        private const val SAVED_FEED_ICON = me.ash.reader.ui.component.SAVED_ARTICLES_ICON
+        private const val SAVED_FEED_ICON = SAVED_ARTICLES_ICON
 
         /** The emoji icon the feed had in a test build, replaced by the bookmark icon. */
         private const val OLD_SAVED_FEED_ICON = "emoji:\uD83D\uDD16"
@@ -439,7 +447,7 @@ constructor(
         fun readableAuthor(author: String?): String? {
             val a = author?.trim()?.takeIf { it.isNotEmpty() } ?: return author
             if (!a.startsWith("http://") && !a.startsWith("https://")) return a
-            val last = runCatching { java.net.URI(a).path }.getOrNull().orEmpty().trimEnd('/').substringAfterLast('/')
+            val last = runCatching { URI(a).path }.getOrNull().orEmpty().trimEnd('/').substringAfterLast('/')
             val words = last.split('-', '_', '+', '.').filter { w -> w.isNotEmpty() && w.any { it.isLetter() } }
             if (words.isEmpty()) return null
             return words.joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
@@ -459,7 +467,7 @@ constructor(
          * Lede (owner, 21 Dec, board 4 item 2): a saved page whose site refused the fetch (the New York Times, for one),
          * so only its link was kept (see saveLinkOnly: the short text is the address itself). It opens as the page.
          */
-        fun isLinkOnly(feed: Feed, article: me.ash.reader.domain.model.article.Article): Boolean =
+        fun isLinkOnly(feed: Feed, article: Article): Boolean =
             isSavedFeed(feed) && article.link.isNotBlank() && article.shortDescription == article.link
 
         /**
@@ -468,7 +476,7 @@ constructor(
          * words ("Eisenkot violent protests netanyahu"). Null when the address has no worded part.
          */
         fun linkTitle(url: String): String? = runCatching {
-            val slug = java.net.URI(url).path.orEmpty().trimEnd('/').split('/')
+            val slug = URI(url).path.orEmpty().trimEnd('/').split('/')
                 .map { it.substringBeforeLast('.').replace(Regex("^article\\d+$"), "") }
                 .lastOrNull { part -> part.count { it == '-' || it == '_' } >= 2 && part.any { it.isLetter() } } ?: return@runCatching null
             val words = slug.split('-', '_').filter { it.isNotBlank() && !(it.length >= 6 && it.all { ch -> ch.isDigit() }) }
@@ -477,7 +485,7 @@ constructor(
         }.getOrNull()
 
         /** The site a link is on, without "www." ("nytimes.com"). */
-        fun linkSite(url: String): String? = runCatching { java.net.URI(url).host?.removePrefix("www.") }.getOrNull()
+        fun linkSite(url: String): String? = runCatching { URI(url).host?.removePrefix("www.") }.getOrNull()
 
         /** Whether [feed] holds stories saved from For you (Starred tags them). */
         fun isForYouFeed(feed: Feed): Boolean = feed.url == FOR_YOU_URL

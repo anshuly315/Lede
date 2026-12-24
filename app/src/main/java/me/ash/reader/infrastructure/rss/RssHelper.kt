@@ -35,6 +35,20 @@ import okhttp3.Request
 import okhttp3.coroutines.executeAsync // Brief You: its package in OkHttp 5
 import okio.IOException
 import org.jsoup.Jsoup
+import kotlinx.coroutines.CancellationException
+import me.ash.reader.brief.discover.VirtualFeeds
+import me.ash.reader.brief.feeds.FeedHealth
+import me.ash.reader.brief.feeds.FeedPictures
+import me.ash.reader.brief.feeds.JsonFeed
+import me.ash.reader.brief.feeds.SiteIconFinder
+import me.ash.reader.brief.feeds.WebFeed
+import me.ash.reader.brief.media.ArticleMedia
+import me.ash.reader.brief.media.FeedMedia
+import me.ash.reader.brief.media.MediaFiles
+import me.ash.reader.brief.media.PodcastExtras
+import me.ash.reader.brief.reading.EmailContent
+import me.ash.reader.brief.readlater.BrowserSites
+import okhttp3.Response
 
 val enclosureRegex = """<enclosure\s+url="([^"]+)"\s+type=".*"\s*/>""".toRegex()
 val imgRegex = """img.*?src=(["'])((?!data).*?)\1""".toRegex(RegexOption.DOT_MATCHES_ALL)
@@ -56,24 +70,24 @@ constructor(
     @Throws(Exception::class)
     suspend fun searchFeed(feedLink: String): SearchFeedResult {
         return withContext(ioDispatcher) {
-            me.ash.reader.brief.discover.VirtualFeeds.find(feedLink)?.let { source -> // Lede (19 Dec): a feed Lede builds itself
+            VirtualFeeds.find(feedLink)?.let { source -> // Lede (19 Dec): a feed Lede builds itself
                 val feed = source.build(okHttpClient, feedLink)
                 if (feed.entries.isEmpty()) throw IOException("Nothing found there yet")
                 feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = source.siteOf(feedLink) ?: feed.link); url = link }
                 return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
             }
-            if (me.ash.reader.brief.feeds.WebFeed.isWeb(feedLink)) { // Lede (6 Dec): a page without RSS, read as a feed
-                val page = response(okHttpClient, me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink))
+            if (WebFeed.isWeb(feedLink)) { // Lede (6 Dec): a page without RSS, read as a feed
+                val page = response(okHttpClient, WebFeed.pageOf(feedLink))
                 if (!page.isSuccessful) throw IOException(page.message) // Brief You
-                val feed = me.ash.reader.brief.feeds.WebFeed.build(feedLink, page.body.string())
+                val feed = WebFeed.build(feedLink, page.body.string())
                 if (feed.entries.isEmpty()) throw IOException("No list of stories found on that page")
-                feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink)); url = link } // Brief You (Lede): the page's site
+                feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = WebFeed.pageOf(feedLink)); url = link } // Brief You (Lede): the page's site
                 return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
             }
             val directResponse = response(okHttpClient, feedLink)
             if (!directResponse.isSuccessful) { // Brief You
                 // Lede (19 Dec): a YouTube channel whose RSS is down for the moment is read from its Videos tab.
-                me.ash.reader.brief.discover.VirtualFeeds.fallbackFor(feedLink)?.let { fallback ->
+                VirtualFeeds.fallbackFor(feedLink)?.let { fallback ->
                     runCatching { fallback.build(okHttpClient, feedLink) }.getOrNull()?.takeIf { it.entries.isNotEmpty() }?.let { feed ->
                         feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = fallback.siteOf(feedLink)); url = link }
                         return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
@@ -111,7 +125,7 @@ constructor(
             }
 
             feed.also {
-                me.ash.reader.brief.feeds.FeedPictures.foundForAdding(resolvedFeedLink, it) // Brief You: its own picture, before the website's icon replaces it (kept on subscribe)
+                FeedPictures.foundForAdding(resolvedFeedLink, it) // Brief You: its own picture, before the website's icon replaces it (kept on subscribe)
                 it.icon = SyndImageImpl()
                 it.icon.link = queryRssIconLink(resolvedFeedLink, siteLink = it.link ?: resolvedFeedLink) // Brief You (Lede): the website's icon
                 it.icon.url = it.icon.link
@@ -132,7 +146,7 @@ constructor(
         } ?: "text/xml; charset=UTF-8"
 
     private fun parseFeed(body: ByteArray, httpContentType: String): SyndFeed =
-        if (me.ash.reader.brief.feeds.JsonFeed.looksLike(body, httpContentType)) me.ash.reader.brief.feeds.JsonFeed.build(String(body, Charsets.UTF_8)) // Lede (8 Dec): JSON Feed
+        if (JsonFeed.looksLike(body, httpContentType)) JsonFeed.build(String(body, Charsets.UTF_8)) // Lede (8 Dec): JSON Feed
         else ByteArrayInputStream(body).use { inputStream ->
             SyndFeedInput().build(XmlReader(inputStream, httpContentType))
         }
@@ -156,8 +170,8 @@ constructor(
     suspend fun parseFullContent(link: String, title: String): String {
         return withContext(ioDispatcher) {
             // Lede (owner, 21 Dec): a story's page is asked for as the phone's browser would (feeds themselves are not).
-            me.ash.reader.brief.readlater.BrowserSites.init(context)
-            val response = okHttpClient.newCall(me.ash.reader.brief.readlater.BrowserSites.pageRequest(link)).executeAsync()
+            BrowserSites.init(context)
+            val response = okHttpClient.newCall(BrowserSites.pageRequest(link)).executeAsync()
             if (response.isSuccessful) { // Brief You
                 val responseBody = response.body
                 val charset = responseBody.contentType()?.charset()
@@ -212,15 +226,15 @@ constructor(
     ): List<Article> =
         try {
             val accountId = context.currentAccountId
-            val virtual = me.ash.reader.brief.discover.VirtualFeeds.find(feed.url) // Lede (19 Dec): a feed Lede builds itself
+            val virtual = VirtualFeeds.find(feed.url) // Lede (19 Dec): a feed Lede builds itself
             if (virtual != null) {
                 virtual.build(okHttpClient, feed.url).entries.asSequence()
                     .takeWhile { latestLink == null || latestLink != it.link }
                     .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
                     .toList()
-            } else if (me.ash.reader.brief.feeds.WebFeed.isWeb(feed.url)) { // Lede (6 Dec): a web feed is the page itself, read again
-                val page = response(okHttpClient, me.ash.reader.brief.feeds.WebFeed.pageOf(feed.url))
-                me.ash.reader.brief.feeds.WebFeed.build(feed.url, page.body.string()).entries.asSequence()
+            } else if (WebFeed.isWeb(feed.url)) { // Lede (6 Dec): a web feed is the page itself, read again
+                val page = response(okHttpClient, WebFeed.pageOf(feed.url))
+                WebFeed.build(feed.url, page.body.string()).entries.asSequence()
                     .takeWhile { latestLink == null || latestLink != it.link }
                     .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
                     .toList()
@@ -235,12 +249,12 @@ constructor(
                 } ?: "text/xml; charset=UTF-8"
 
             val bytes = response.body.bytes()
-            java.io.ByteArrayInputStream(bytes).use { inputStream ->
-                (if (me.ash.reader.brief.feeds.JsonFeed.looksLike(bytes, contentType)) me.ash.reader.brief.feeds.JsonFeed.build(String(bytes, Charsets.UTF_8)) // Lede (8 Dec): JSON Feed
+            ByteArrayInputStream(bytes).use { inputStream ->
+                (if (JsonFeed.looksLike(bytes, contentType)) JsonFeed.build(String(bytes, Charsets.UTF_8)) // Lede (8 Dec): JSON Feed
                 else SyndFeedInput()
                     .apply { isPreserveWireFeed = true }
                     .build(XmlReader(inputStream, httpContentType)))
-                    .also { me.ash.reader.brief.feeds.FeedPictures.found(context, feed.url, it) } // Brief You: its own picture
+                    .also { FeedPictures.found(context, feed.url, it) } // Brief You: its own picture
                     .entries
                     .asSequence()
                     .takeWhile { latestLink == null || latestLink != it.link }
@@ -248,12 +262,12 @@ constructor(
                     .toList()
             }
             } // Lede: end of the web-feed branch
-                .also { me.ash.reader.brief.feeds.FeedHealth.worked(context, feed.id) } // Lede (8 Dec)
+                .also { FeedHealth.worked(context, feed.id) } // Lede (8 Dec)
         } catch (e: Exception) {
             e.printStackTrace()
             Log.e("RLog", "queryRssXml[${feed.name}]: ${e.message}")
             // Lede (19 Dec): a second way to read some feeds when their own address fails (YouTube channel RSS 404s).
-            val rescued = if (e is kotlinx.coroutines.CancellationException) null else me.ash.reader.brief.discover.VirtualFeeds.fallbackFor(feed.url)?.let { fallback ->
+            val rescued = if (e is CancellationException) null else VirtualFeeds.fallbackFor(feed.url)?.let { fallback ->
                 runCatching {
                     val accountId = context.currentAccountId
                     fallback.build(okHttpClient, feed.url).entries.asSequence()
@@ -263,10 +277,10 @@ constructor(
                 }.onFailure { Log.e("RLog", "queryRssXml[${feed.name}] fallback: ${it.message}") }.getOrNull()
             }
             if (rescued != null) {
-                me.ash.reader.brief.feeds.FeedHealth.worked(context, feed.id)
+                FeedHealth.worked(context, feed.id)
                 rescued
             } else {
-                if (e !is kotlinx.coroutines.CancellationException) me.ash.reader.brief.feeds.FeedHealth.failed(context, feed.id, feed.name) // Lede (8 Dec)
+                if (e !is CancellationException) FeedHealth.failed(context, feed.id, feed.name) // Lede (8 Dec)
                 listOf()
             }
         }
@@ -314,15 +328,15 @@ constructor(
                 ),
             link = itemLink ?: "", // Brief You
             updateAt = preDate,
-        ).let { me.ash.reader.brief.reading.EmailContent.adjust(it) } // Brief You: newsletters read as feeds
-            .also { me.ash.reader.brief.media.ArticleMedia.found(listOf(me.ash.reader.brief.media.FeedMedia.fromSyndEntry(it.id, syndEntry, itemLink))) }
-            .also { me.ash.reader.brief.media.PodcastExtras.found(context, it.id, syndEntry) } // Lede (8 Dec): chapters and transcript // Brief You: its episode, video and comments
+        ).let { EmailContent.adjust(it) } // Brief You: newsletters read as feeds
+            .also { ArticleMedia.found(listOf(FeedMedia.fromSyndEntry(it.id, syndEntry, itemLink))) }
+            .also { PodcastExtras.found(context, it.id, syndEntry) } // Lede (8 Dec): chapters and transcript // Brief You: its episode, video and comments
     }
 
     fun findThumbnail(syndEntry: SyndEntry): String? {
         // Brief You: only a picture attachment; a podcast's MP3 (or a video) was taken as the
         // list's picture, which then failed to load.
-        syndEntry.enclosures?.firstOrNull { it.url != null && me.ash.reader.brief.media.MediaFiles.kindOf(it.url, it.type) == null }?.let { // Brief You
+        syndEntry.enclosures?.firstOrNull { it.url != null && MediaFiles.kindOf(it.url, it.type) == null }?.let { // Brief You
             return it.url // Brief You
         } // Brief You
 
@@ -359,7 +373,7 @@ constructor(
     fun findThumbnail(text: String?): String? {
         text ?: return null
         val enclosure = enclosureRegex.find(text)?.groupValues?.get(1)
-        if (enclosure?.isNotBlank() == true && !me.ash.reader.brief.media.MediaFiles.isMedia(enclosure)) { // Brief You: pictures only
+        if (enclosure?.isNotBlank() == true && !MediaFiles.isMedia(enclosure)) { // Brief You: pictures only
             return enclosure
         }
         // From https://gitlab.com/spacecowboy/Feeder
@@ -377,7 +391,7 @@ constructor(
      */
     suspend fun queryRssIconLink(feedLink: String?, force: Boolean = false, siteLink: String? = null): String? { // Brief You: force
         if (feedLink.isNullOrEmpty()) return null
-        val iconFinder = me.ash.reader.brief.feeds.SiteIconFinder(okHttpClient) // Brief You: the sharpest square icon (was BestIconFinder)
+        val iconFinder = SiteIconFinder(okHttpClient) // Brief You: the sharpest square icon (was BestIconFinder)
         // Brief You: a site whose icon wasn't found is searched again once a week, not every sync
         val site = feedLink.extractDomain() ?: feedLink
         if (!force && !IconLookups.shouldTry(context, site)) return null
@@ -393,8 +407,8 @@ constructor(
     private suspend fun websiteOf(feedLink: String): String? =
         withContext(ioDispatcher) {
             runCatching {
-                me.ash.reader.brief.discover.VirtualFeeds.find(feedLink)?.let { return@runCatching it.siteOf(feedLink) } // Lede (19 Dec)
-                if (me.ash.reader.brief.feeds.WebFeed.isWeb(feedLink)) return@runCatching me.ash.reader.brief.feeds.WebFeed.pageOf(feedLink)
+                VirtualFeeds.find(feedLink)?.let { return@runCatching it.siteOf(feedLink) } // Lede (19 Dec)
+                if (WebFeed.isWeb(feedLink)) return@runCatching WebFeed.pageOf(feedLink)
                 response(okHttpClient, feedLink).use { r ->
                     if (!r.isSuccessful) return@use null
                     parseFeed(r.body.bytes(), toHttpContentType(r.header("Content-Type"))).link
@@ -406,6 +420,6 @@ constructor(
         feedDao.update(feed.copy(icon = iconLink))
     }
 
-    private suspend fun response(client: OkHttpClient, url: String): okhttp3.Response =
+    private suspend fun response(client: OkHttpClient, url: String): Response =
         client.newCall(Request.Builder().url(url).build()).executeAsync()
 }

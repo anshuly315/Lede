@@ -7,6 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.feeds.add.FeedCatalogue
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+import me.ash.reader.brief.net.LedeHttp
+import org.json.JSONArray
 
 /**
  * Lede (19 Dec, owner's pick "Try Reddit direct, add Lemmy"): Lemmy is an open, Reddit-like network
@@ -34,11 +37,11 @@ object LemmyProvider : DiscoveryProvider {
      */
     private val others = listOf("https://lemmy.ml", "https://sh.itjust.works", "https://programming.dev")
     @Volatile private var answered: String? = null
-    private val lastGood = java.util.concurrent.ConcurrentHashMap<String, List<FeedCatalogue.Entry>>()
+    private val lastGood = ConcurrentHashMap<String, List<FeedCatalogue.Entry>>()
 
     // Short timeouts, so the next server is tried while the person still waits.
     private fun get(url: String): String? =
-        me.ash.reader.brief.net.LedeHttp.text(url, connectMs = 7_000, readMs = 9_000, headers = mapOf("Accept" to "application/json"))
+        LedeHttp.text(url, connectMs = 7_000, readMs = 9_000, headers = mapOf("Accept" to "application/json"))
 
     /** The RSS feed of a community called [name] whose home is [host] (no scheme). */
     fun feedOf(host: String, name: String) = "https://$host/feeds/c/$name.xml?sort=New"
@@ -48,7 +51,7 @@ object LemmyProvider : DiscoveryProvider {
         if (term.isBlank()) return@withContext emptyList()
         val key = term.lowercase()
         val order = (listOfNotNull(answered) + searchInstance + others).distinct()
-        var list: org.json.JSONArray? = null
+        var list: JSONArray? = null
         for (server in order) {
             val body = get("$server/api/v3/search?type_=Communities&listing_type=All&sort=TopAll&limit=20&q=" + URLEncoder.encode(term, "UTF-8")) ?: continue
             list = runCatching { JSONObject(body).optJSONArray("communities") }.getOrNull() ?: continue

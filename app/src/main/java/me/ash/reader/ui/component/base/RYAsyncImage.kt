@@ -28,11 +28,16 @@ import coil3.size.Precision // Brief You: Coil 3
 import coil3.size.Scale // Brief You: Coil 3
 import coil3.size.Size // Brief You: Coil 3
 import me.ash.reader.ui.ext.extractDomain
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorMatrix
+import coil3.compose.AsyncImagePainter
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 val SIZE_1000 = Size(1000, 1000)
 
 /** Lede: no colour, for the E-ink design. */
-val EinkGrey = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+val EinkGrey = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
  * Lede: what sits behind a picture (seen while it loads, or when it has none), in the current look:
@@ -42,13 +47,13 @@ val EinkGrey = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.com
 @Composable
 private fun imageBackdrop(empty: Boolean): Modifier {
     val scheme = MaterialTheme.colorScheme
-    val style = me.ash.reader.brief.ui.style.BriefStyle
+    val style = BriefStyle
     return when {
         style.paper -> if (empty) Modifier.border(0.8.dp, scheme.onSurface.copy(alpha = 0.35f)) else Modifier
         me.ash.reader.brief.ui.glass.glassActive() ->
-            if (empty) Modifier.background(androidx.compose.ui.graphics.Color.White.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.08f else 0.4f))
+            if (empty) Modifier.background(Color.White.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.08f else 0.4f))
             else Modifier
-        style.design == me.ash.reader.brief.ui.style.DesignStyle.Classic -> Modifier.background(scheme.surfaceContainer)
+        style.design == DesignStyle.Classic -> Modifier.background(scheme.surfaceContainer)
         else -> Modifier.background(scheme.surfaceContainerHigh)
     }
 }
@@ -70,7 +75,7 @@ fun RYAsyncImage(
     val context = LocalContext.current // Brief You
     // Brief You: the request is made once per picture, not again on every recomposition of a row.
     // Lede: E-ink pictures appear at once (a fade on an e-ink screen only leaves ghosts).
-    val fade = !me.ash.reader.brief.ui.style.BriefStyle.paper
+    val fade = !BriefStyle.paper
     val request =
         androidx.compose.runtime.remember(context, data, placeholder, error, scale, precision, size, fade) { // Brief You
                 ImageRequest.Builder(context) // Brief You
@@ -95,8 +100,8 @@ fun RYAsyncImage(
         contentDescription = contentDescription,
         contentScale = contentScale,
         // Lede: E-ink shows pictures in shades of grey, like a printed page.
-        colorFilter = if (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.BriefStyle.paperGreyPictures) EinkGrey else null,
-        modifier = modifier.then(if (backdrop) imageBackdrop(painter.state.collectAsState().value !is coil3.compose.AsyncImagePainter.State.Success) else Modifier), // Brief You: Coil 3
+        colorFilter = if (BriefStyle.paper && BriefStyle.paperGreyPictures) EinkGrey else null,
+        modifier = modifier.then(if (backdrop) imageBackdrop(painter.state.collectAsState().value !is AsyncImagePainter.State.Success) else Modifier), // Brief You: Coil 3
     )
 
     //    coil3.compose.AsyncImage( // Brief You: Coil 3

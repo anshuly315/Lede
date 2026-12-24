@@ -18,6 +18,20 @@ import me.ash.reader.ui.ext.restart
 import me.ash.reader.brief.ui.GoogleSansFontFamily // Brief You
 import me.ash.reader.brief.ui.SystemTypography // Brief You
 import me.ash.reader.brief.ui.applyFontFamily // Brief You
+import me.ash.reader.brief.ui.AtkinsonFontFamily
+import me.ash.reader.brief.ui.InterFontFamily
+import me.ash.reader.brief.ui.JostFontFamily
+import me.ash.reader.brief.ui.LatoFontFamily
+import me.ash.reader.brief.ui.ManropeFontFamily
+import me.ash.reader.brief.ui.NotoSansFontFamily
+import me.ash.reader.brief.ui.NunitoSansFontFamily
+import me.ash.reader.brief.ui.PlexSansFontFamily
+import me.ash.reader.brief.ui.PoppinsFontFamily
+import me.ash.reader.brief.ui.RobotoFontFamily
+import me.ash.reader.brief.ui.UbuntuFontFamily
+import me.ash.reader.brief.ui.VollkornFontFamily
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 val LocalBasicFonts = compositionLocalOf<BasicFontsPreference> { BasicFontsPreference.default }
 
 sealed class BasicFontsPreference(val value: Int) : Preference() {
@@ -47,10 +61,10 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
     object ByLook : BasicFontsPreference(20)
 
     fun resolved(): BasicFontsPreference =
-        if (this != ByLook) this else me.ash.reader.brief.ui.style.BriefStyle.let {
+        if (this != ByLook) this else BriefStyle.let {
             when {
                 it.paper -> NotoSans
-                it.design == me.ash.reader.brief.ui.style.DesignStyle.Classic -> Roboto
+                it.design == DesignStyle.Classic -> Roboto
                 else -> GoogleSans
             }
         }
@@ -112,18 +126,18 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
             External ->
                 ExternalFonts.loadBasicTypography(context).displayLarge.fontFamily
                     ?: FontFamily.Default
-            Atkinson -> me.ash.reader.brief.ui.AtkinsonFontFamily // Brief You
-            Inter -> me.ash.reader.brief.ui.InterFontFamily // Brief You
-            Jost -> me.ash.reader.brief.ui.JostFontFamily // Brief You
-            Poppins -> me.ash.reader.brief.ui.PoppinsFontFamily // Brief You
-            Vollkorn -> me.ash.reader.brief.ui.VollkornFontFamily // Brief You
-            Manrope -> me.ash.reader.brief.ui.ManropeFontFamily // Brief You
-            NunitoSans -> me.ash.reader.brief.ui.NunitoSansFontFamily // Brief You
-            Roboto -> me.ash.reader.brief.ui.RobotoFontFamily
-            NotoSans -> me.ash.reader.brief.ui.NotoSansFontFamily
-            Ubuntu -> me.ash.reader.brief.ui.UbuntuFontFamily
-            PlexSans -> me.ash.reader.brief.ui.PlexSansFontFamily
-            Lato -> me.ash.reader.brief.ui.LatoFontFamily
+            Atkinson -> AtkinsonFontFamily // Brief You
+            Inter -> InterFontFamily // Brief You
+            Jost -> JostFontFamily // Brief You
+            Poppins -> PoppinsFontFamily // Brief You
+            Vollkorn -> VollkornFontFamily // Brief You
+            Manrope -> ManropeFontFamily // Brief You
+            NunitoSans -> NunitoSansFontFamily // Brief You
+            Roboto -> RobotoFontFamily
+            NotoSans -> NotoSansFontFamily
+            Ubuntu -> UbuntuFontFamily
+            PlexSans -> PlexSansFontFamily
+            Lato -> LatoFontFamily
             ByLook -> resolved().asFontFamily(context)
         }
 

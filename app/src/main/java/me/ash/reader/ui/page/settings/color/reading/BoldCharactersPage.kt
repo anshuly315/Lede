@@ -36,6 +36,8 @@ import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.brief.webview.RYWebView // Brief You
 import me.ash.reader.ui.theme.palette.onLight
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeSettingsPage
 
 @Composable
 fun BoldCharactersPage(
@@ -59,7 +61,7 @@ fun BoldCharactersPage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.bold_characters), desc = "")
                 }
@@ -72,7 +74,7 @@ fun BoldCharactersPage(
                             .padding(horizontal = 24.dp, vertical = 24.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
+                                shape = RoundedCornerShape(Corner.Card)
                             )
                             .padding(vertical = 48.dp),
                         horizontalArrangement = Arrangement.Center,

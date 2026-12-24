@@ -13,6 +13,7 @@ import me.ash.reader.brief.media.MediaFiles
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.service.AbstractRssRepository
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.domain.model.article.Article
 
 /** Lede: where Watch & listen sits on the Feeds page. */
 enum class WatchListenPlace(val label: String) { Top("Top"), Bottom("Bottom") }
@@ -114,7 +115,7 @@ object MediaFolders {
      * Once after the update: YouTube channels and podcasts already followed move into their folders. A
      * podcast is known by the episodes in its newest articles (as the auto Cards layout decides it).
      */
-    suspend fun moveOnce(context: Context, repo: AbstractRssRepository, latest: suspend (feedId: String) -> List<me.ash.reader.domain.model.article.Article>) {
+    suspend fun moveOnce(context: Context, repo: AbstractRssRepository, latest: suspend (feedId: String) -> List<Article>) {
         init(context)
         val p = prefs(context)
         if (p.getBoolean("moved_once", false)) return

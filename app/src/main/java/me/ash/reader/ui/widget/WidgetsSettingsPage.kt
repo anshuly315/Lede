@@ -84,6 +84,12 @@ import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
+import android.content.Context
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (10 Dec, owner): Settings → Widgets. One look for all of Lede's widgets (day, night or the
@@ -142,7 +148,7 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) {
+            LedeSettingsPage(gap = 6.dp) {
                 item { DisplayText(text = "Widgets", desc = "") }
                 // The preview stays at the top while the choices below scroll.
                 stickyHeader { WidgetPreview(style) }
@@ -161,10 +167,10 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
                                     onClick = { reconfigure(context, w.appWidgetId) },
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        androidx.compose.material3.TextButton(
+                                        TextButton(
                                             onClick = { scope.launch { forget(context, w.appWidgetId); refresh++ } },
                                         ) { Text("Forget", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                        androidx.compose.material3.TextButton(
+                                        TextButton(
                                             onClick = { reconfigure(context, w.appWidgetId) },
                                         ) { Text("Change") }
                                     }
@@ -285,8 +291,8 @@ private fun WidgetPreview(style: WidgetStyle) {
     val font = if (style.serif) FontFamily.Serif else FontFamily.SansSerif
     // Lede (owner, 12 Dec): in E-ink the stand-in wallpaper is plain paper in a 1 dp ink frame and the widget is
     // drawn nearly square (E-ink's card corner); its colours stay the widget's own, as on the home screen.
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    val frame = if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card) else RoundedCornerShape(Group.Outer)
+    val paper = BriefStyle.paper
+    val frame = if (paper) RoundedCornerShape(Corner.Card) else RoundedCornerShape(Group.Outer)
     Box(
         Modifier
             .padding(horizontal = 16.dp)
@@ -302,7 +308,7 @@ private fun WidgetPreview(style: WidgetStyle) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(if (paper) me.ash.reader.brief.ui.Corner.Card else 20.dp))
+                .clip(RoundedCornerShape(if (paper) Corner.Card else 20.dp))
                 .background(surface)
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -327,7 +333,7 @@ private fun WidgetPreview(style: WidgetStyle) {
 }
 
 @Composable
-private fun PreviewStory(title: String, meta: String, sources: Int, scheme: androidx.compose.material3.ColorScheme, font: FontFamily) {
+private fun PreviewStory(title: String, meta: String, sources: Int, scheme: ColorScheme, font: FontFamily) {
     Column {
         Text(
             title,
@@ -365,7 +371,7 @@ private fun LedeWidgetKind.icon(): ImageVector =
 /** Lede (11 Dec): a widget on the home screen whose feed or folder can be picked. */
 private class PlacedWidget(val appWidgetId: Int, val kind: LedeWidgetKind, val title: String, val source: String)
 
-private suspend fun placedWidgets(context: android.content.Context): List<PlacedWidget> =
+private suspend fun placedWidgets(context: Context): List<PlacedWidget> =
     withContext(Dispatchers.IO) {
         runCatching {
             val manager = AppWidgetManager.getInstance(context)
@@ -394,17 +400,17 @@ private suspend fun placedWidgets(context: android.content.Context): List<Placed
 
 private val FORGOTTEN = androidx.datastore.preferences.core.stringSetPreferencesKey("lede_forgotten_widgets")
 
-private suspend fun forgottenIds(context: android.content.Context): Set<Int> =
+private suspend fun forgottenIds(context: Context): Set<Int> =
     context.widgetDataStore.data.first()[FORGOTTEN].orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
 
 /** Lede (13 Dec): takes a widget off "Widgets you added" and drops its feed-or-folder choice. */
-private suspend fun forget(context: android.content.Context, appWidgetId: Int) {
+private suspend fun forget(context: Context, appWidgetId: Int) {
     context.widgetDataStore.edit { it[FORGOTTEN] = it[FORGOTTEN].orEmpty() + appWidgetId.toString() }
     WidgetRepository.get(context).clearConfig(intArrayOf(appWidgetId))
 }
 
 /** Opens the feed-or-folder picker for a widget already on the home screen. */
-private fun reconfigure(context: android.content.Context, appWidgetId: Int) {
+private fun reconfigure(context: Context, appWidgetId: Int) {
     context.startActivity(
         Intent(context, WidgetConfigActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
     )
@@ -424,7 +430,7 @@ private val widgetList = listOf(
 )
 
 /** Asks the launcher to place the widget (Android 8+ launchers that allow it); otherwise says how. */
-private fun pin(context: android.content.Context, receiver: Class<*>) {
+private fun pin(context: Context, receiver: Class<*>) {
     val manager = AppWidgetManager.getInstance(context)
     val ok = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported &&
         runCatching { manager.requestPinAppWidget(ComponentName(context, receiver), null, null) }.getOrDefault(false)

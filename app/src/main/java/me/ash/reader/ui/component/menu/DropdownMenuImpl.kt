@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import me.ash.reader.domain.model.constant.ElevationTokens
+import androidx.compose.foundation.BorderStroke
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 private const val TAG = "DropdownMenuImpl"
 
@@ -142,7 +145,7 @@ fun DropdownMenuContent(
 
     val isInspecting = LocalInspectionMode.current
     // Brief You: Classic is flat with a thin outline; glass makes the menu see-through.
-    val classicMenu = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classicMenu = BriefStyle.design == DesignStyle.Classic
     val glassMenu = me.ash.reader.brief.ui.glass.glassActive()
 
     Surface(
@@ -160,7 +163,7 @@ fun DropdownMenuContent(
         },
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerHigh, // Brief You (Lede, owner 6 Dec): solid, always readable
-        border = if (classicMenu || glassMenu) androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null, // Brief You
+        border = if (classicMenu || glassMenu) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant) else null, // Brief You
         shadowElevation = if (classicMenu) 0.dp else ElevationTokens.Level1.dp // Brief You
     ) {
         Column(

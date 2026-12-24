@@ -122,19 +122,36 @@ import me.ash.reader.infrastructure.preference.LocalSortUnreadArticles
 import me.ash.reader.infrastructure.preference.SortUnreadArticlesPreference
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.nav3.key.Route
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.ui.BriefSlider
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.webview.LedeYouTube
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from ViewMenu.kt, which had grown to 1130 lines.
 
 /** Lede (owner, 10 Dec): the colour line part: a thick bar in the app colour beside three short lines. */
 @Composable
-internal fun colourLineIcon(): androidx.compose.ui.graphics.vector.ImageVector {
+internal fun colourLineIcon(): ImageVector {
     val bar = MaterialTheme.colorScheme.primary
     val lines = MaterialTheme.colorScheme.onSurfaceVariant
     return remember(bar, lines) {
-        androidx.compose.ui.graphics.vector.ImageVector.Builder("ColourLine", 24.dp, 24.dp, 24f, 24f).apply {
-            addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString("M4 4h3.5v16H4z").toNodes(), fill = androidx.compose.ui.graphics.SolidColor(bar))
-            addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString("M11 7h9M11 12h9M11 17h6").toNodes(),
-                stroke = androidx.compose.ui.graphics.SolidColor(lines), strokeLineWidth = 2f, strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round)
+        ImageVector.Builder("ColourLine", 24.dp, 24.dp, 24f, 24f).apply {
+            addPath(PathParser().parsePathString("M4 4h3.5v16H4z").toNodes(), fill = SolidColor(bar))
+            addPath(PathParser().parsePathString("M11 7h9M11 12h9M11 17h6").toNodes(),
+                stroke = SolidColor(lines), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round)
         }.build()
     }
 }
@@ -146,7 +163,7 @@ fun ShowFilterPill() {
     if (f == ShowFilter.Everything) return
     Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 104.dp), contentAlignment = Alignment.BottomCenter) {
         Surface(
-            shape = me.ash.reader.brief.ui.Corner.Pill,
+            shape = Corner.Pill,
             color = MaterialTheme.colorScheme.inverseSurface,
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
             shadowElevation = if (viewPaper) 0.dp else 4.dp,
@@ -177,7 +194,7 @@ fun AutoCardsCheck(feedId: String?, pagingItems: LazyPagingItems<ArticleFlowItem
         }.first { it.size >= 6 || (it.isNotEmpty() && pagingItems.itemCount <= 12) }
         var media = 0
         for (a in first) {
-            val yes = MediaFiles.isMedia(a.img) || me.ash.reader.brief.webview.LedeYouTube.videoId(a.link) != null ||
+            val yes = MediaFiles.isMedia(a.img) || LedeYouTube.videoId(a.link) != null ||
                 ArticleMedia.of(a.id, a.img)?.let { it.isAudio || it.isVideo } == true
             if (yes) media++
         }
@@ -203,10 +220,10 @@ internal fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, o
     Column {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_margins), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_tap_a_gap_then_slide), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
+            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_tap_a_gap_then_slide), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
             ValuePill("${names[pick]} · ${values[pick].toInt()} dp")
         }
-        androidx.compose.foundation.Canvas(
+        Canvas(
             Modifier.fillMaxWidth().height(84.dp).padding(vertical = 4.dp).viewSample(viewCorner(12.dp), scheme.surfaceContainerHighest)
                 .pointerInput(Unit) {
                     detectTapGestures { o ->
@@ -226,20 +243,20 @@ internal fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, o
             val hi = scheme.primary
             for (r in 0..1) {
                 val top = r * (rowH + g)
-                drawRoundRect(scheme.surface, topLeft = Offset(s, top), size = androidx.compose.ui.geometry.Size(size.width - 2 * s, rowH), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()))
+                drawRoundRect(scheme.surface, topLeft = Offset(s, top), size = Size(size.width - 2 * s, rowH), cornerRadius = CornerRadius(8.dp.toPx()))
                 // the content inside the row: a picture and two lines
                 val cx = s + ph; val cy = top + pv
                 val ih = (rowH - 2 * pv).coerceAtLeast(4f)
-                drawRoundRect(scheme.primaryContainer, topLeft = Offset(cx, cy), size = androidx.compose.ui.geometry.Size(ih, ih), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
-                drawRoundRect(scheme.onSurfaceVariant.copy(alpha = 0.5f), topLeft = Offset(cx + ih + 6.dp.toPx(), cy + ih * 0.15f), size = androidx.compose.ui.geometry.Size((size.width - 2 * s - 2 * ph - ih - 6.dp.toPx()) * 0.8f, 5.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
-                drawRoundRect(scheme.onSurfaceVariant.copy(alpha = 0.3f), topLeft = Offset(cx + ih + 6.dp.toPx(), cy + ih * 0.55f), size = androidx.compose.ui.geometry.Size((size.width - 2 * s - 2 * ph - ih - 6.dp.toPx()) * 0.5f, 5.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+                drawRoundRect(scheme.primaryContainer, topLeft = Offset(cx, cy), size = Size(ih, ih), cornerRadius = CornerRadius(4.dp.toPx()))
+                drawRoundRect(scheme.onSurfaceVariant.copy(alpha = 0.5f), topLeft = Offset(cx + ih + 6.dp.toPx(), cy + ih * 0.15f), size = Size((size.width - 2 * s - 2 * ph - ih - 6.dp.toPx()) * 0.8f, 5.dp.toPx()), cornerRadius = CornerRadius(3.dp.toPx()))
+                drawRoundRect(scheme.onSurfaceVariant.copy(alpha = 0.3f), topLeft = Offset(cx + ih + 6.dp.toPx(), cy + ih * 0.55f), size = Size((size.width - 2 * s - 2 * ph - ih - 6.dp.toPx()) * 0.5f, 5.dp.toPx()), cornerRadius = CornerRadius(3.dp.toPx()))
             }
             // the chosen gap, lit in the accent colour
             when (pick) {
-                0 -> { drawRect(hi.copy(alpha = 0.35f), size = androidx.compose.ui.geometry.Size(s.coerceAtLeast(2f), size.height)); drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(size.width - s.coerceAtLeast(2f), 0f), size = androidx.compose.ui.geometry.Size(s.coerceAtLeast(2f), size.height)) }
-                1 -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(0f, rowH), size = androidx.compose.ui.geometry.Size(size.width, g.coerceAtLeast(2f)))
-                2 -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(s, 0f), size = androidx.compose.ui.geometry.Size(ph.coerceAtLeast(2f), rowH))
-                else -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(s, 0f), size = androidx.compose.ui.geometry.Size(size.width - 2 * s, pv.coerceAtLeast(2f)))
+                0 -> { drawRect(hi.copy(alpha = 0.35f), size = Size(s.coerceAtLeast(2f), size.height)); drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(size.width - s.coerceAtLeast(2f), 0f), size = Size(s.coerceAtLeast(2f), size.height)) }
+                1 -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(0f, rowH), size = Size(size.width, g.coerceAtLeast(2f)))
+                2 -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(s, 0f), size = Size(ph.coerceAtLeast(2f), rowH))
+                else -> drawRect(hi.copy(alpha = 0.35f), topLeft = Offset(s, 0f), size = Size(size.width - 2 * s, pv.coerceAtLeast(2f)))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -247,14 +264,14 @@ internal fun MarginsPicture(side: Float, gap: Float, padH: Float, padV: Float, o
                 // Lede (owner, 12 Dec): "Between" was cut off (bold when chosen); the name now shrinks a little only when it doesn't fit.
                 FilterChip(selected = pick == i, onClick = { pick = i }, label = {
                     Text(n, maxLines = 1, softWrap = false,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp))
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp))
                 }, modifier = Modifier.weight(1f))
             }
         }
         // Lede (11 Dec): lined up with the Text size and Line spacing sliders (same 28 dp ends).
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(28.dp))
-            me.ash.reader.brief.ui.BriefSlider( // Lede (7 Dec): the app's own slider, per design
+            BriefSlider( // Lede (7 Dec): the app's own slider, per design
                 value = values[pick].coerceIn(0f, maxes[pick]),
                 onValueChange = { sets[pick](kotlin.math.round(it)) },
                 valueRange = 0f..maxes[pick],
@@ -273,14 +290,14 @@ internal fun TextSlider(name: String, hint: String, valueText: String, value: Fl
         // Lede (owner, 10 Dec): name, a short hint, and the value in a small pill, on one line.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
+            Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp))
             ValuePill(valueText)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) { start() }
             // Lede (owner, 11 Dec): the app's own slider, as Margins uses, so all three match in every look
             // (Material's dotted Expressive slider looked different). BriefSlider gives the haptic tick per stop.
-            me.ash.reader.brief.ui.BriefSlider(
+            BriefSlider(
                 value = value.coerceIn(range),
                 onValueChange = { raw ->
                     val v = (Math.round((raw - range.start) / step) * step + range.start).coerceIn(range)
@@ -299,8 +316,8 @@ internal fun TextSlider(name: String, hint: String, valueText: String, value: Fl
 @Composable
 private fun ValuePill(text: String) {
     val scheme = MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    val classic = !paper && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val paper = BriefStyle.paper
+    val classic = !paper && BriefStyle.design == DesignStyle.Classic
     val shape = RoundedCornerShape(if (paper) 2.dp else if (classic) 6.dp else 10.dp)
     Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1,
         color = if (paper || classic) scheme.onSurface else scheme.onSecondaryContainer,
@@ -316,9 +333,9 @@ private fun ValuePill(text: String) {
 @Composable
 internal fun ResetLookPill(onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val glass = !paper && me.ash.reader.brief.ui.glass.glassActive()
-    val classic = !paper && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classic = !paper && BriefStyle.design == DesignStyle.Classic
     val shape = RoundedCornerShape(if (paper) 2.dp else if (classic) 6.dp else 16.dp)
     val light = scheme.surface.luminance() > 0.5f
     val tint = if (paper) scheme.onSurface else scheme.primary
@@ -331,7 +348,7 @@ internal fun ResetLookPill(onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Icon(androidx.compose.material.icons.Icons.Outlined.Restore, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Icon(Icons.Outlined.Restore, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
         Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_all_lists_look), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
     }
 }
@@ -355,7 +372,7 @@ internal fun ViewTextSample(fontPct: Float, linePct: Float, font: ListFont, show
     val headlines = mode == ListMode.Headlines
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).viewSample(viewCorner(16.dp), scheme.surfaceContainerHigh)
-            .height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 12.dp, vertical = 10.dp),
+            .height(IntrinsicSize.Min).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Box(Modifier.fillMaxHeight().width(3.dp).clip(RoundedCornerShape(2.dp)).background(scheme.primary))
         Spacer(Modifier.width(10.dp))
@@ -365,9 +382,9 @@ internal fun ViewTextSample(fontPct: Float, linePct: Float, font: ListFont, show
                 Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_verge_2_h), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
             }
             Text(SAMPLE_TITLE, style = (if (headlines) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium.merge(lineHeight = 22.sp)).sized(),
-                maxLines = if (headlines) 1 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                maxLines = if (headlines) 1 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             if (showDesc && !headlines) Text(SAMPLE_DESC, style = MaterialTheme.typography.bodySmall.sized(), color = scheme.onSurfaceVariant, maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -399,8 +416,8 @@ internal fun LayoutPreview(mode: ListMode, p: StoryParts) {
     fun Modifier.part(on: Boolean, id: String) = this
         .graphicsLayer { alpha = if (on) 1f else 0.15f }
         .clip(RoundedCornerShape(4.dp))
-        .clickable { me.ash.reader.brief.ui.LedeHaptics.tick(); p.toggle(id) }
-    @Composable fun Thumb(m: Modifier) = Box(m.part(p.image, "image").clip(RoundedCornerShape(if (viewPaper) me.ash.reader.brief.ui.Corner.Inner else 10.dp)).background(
+        .clickable { LedeHaptics.tick(); p.toggle(id) }
+    @Composable fun Thumb(m: Modifier) = Box(m.part(p.image, "image").clip(RoundedCornerShape(if (viewPaper) Corner.Inner else 10.dp)).background(
         Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer))))
     @Composable fun Meta() = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.part(p.icon, "icon").size(16.dp).background(scheme.tertiary, RoundedCornerShape(4.dp)))
@@ -409,12 +426,12 @@ internal fun LayoutPreview(mode: ListMode, p: StoryParts) {
         Spacer(Modifier.weight(1f))
         Text("2 h", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.part(p.time, "time"))
     }
-    @Composable fun Title(lines: Int) = Text(SAMPLE_TITLE, style = MaterialTheme.typography.titleSmall, maxLines = lines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    @Composable fun Title(lines: Int) = Text(SAMPLE_TITLE, style = MaterialTheme.typography.titleSmall, maxLines = lines, overflow = TextOverflow.Ellipsis)
     @Composable fun Desc() = Text(SAMPLE_DESC, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.part(p.desc, "desc"))
+        overflow = TextOverflow.Ellipsis, modifier = Modifier.part(p.desc, "desc"))
     Row(
         Modifier.fillMaxWidth().viewSample(viewCorner(16.dp), scheme.surfaceContainerHighest)
-            .height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(10.dp),
+            .height(IntrinsicSize.Min).padding(10.dp),
     ) {
         Box(Modifier.part(p.line, "line").fillMaxHeight().width(8.dp), contentAlignment = Alignment.CenterStart) {
             Box(Modifier.fillMaxHeight().width(3.dp).background(scheme.primary, RoundedCornerShape(2.dp)))
@@ -444,13 +461,13 @@ internal fun LayoutPreview(mode: ListMode, p: StoryParts) {
 
 // Lede (owner, 13 Dec): E-ink draws this sheet's pills, cards and samples nearly square, flat paper with a thin ink
 // line; the other looks keep their rounded, tinted ones.
-internal val viewPaper: Boolean get() = me.ash.reader.brief.ui.style.BriefStyle.paper
+internal val viewPaper: Boolean get() = BriefStyle.paper
 
 /** [dp] corners, or E-ink's [me.ash.reader.brief.ui.Corner.Small]. */
-internal fun viewCorner(dp: androidx.compose.ui.unit.Dp) = RoundedCornerShape(if (viewPaper) me.ash.reader.brief.ui.Corner.Small else dp)
+internal fun viewCorner(dp: Dp) = RoundedCornerShape(if (viewPaper) Corner.Small else dp)
 
 /** A sample's background: the tinted fill, or in E-ink flat paper inside a 1 dp ink hairline. */
 @Composable
-internal fun Modifier.viewSample(shape: androidx.compose.ui.graphics.Shape, tint: Color): Modifier =
+internal fun Modifier.viewSample(shape: Shape, tint: Color): Modifier =
     if (viewPaper) clip(shape).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.onSurface, shape)
     else clip(shape).background(tint)

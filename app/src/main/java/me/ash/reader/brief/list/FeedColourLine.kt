@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.feeds.FeedAccent
 import me.ash.reader.brief.feeds.rememberFeedAccent
+import me.ash.reader.brief.feeds.GroupColours
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /*
  * Lede (owner, 9 Dec, from NewsBlur): a thin rounded line at the start of each story in its feed's
@@ -35,10 +37,10 @@ private fun nameColour(name: String): Int {
 @Composable
 fun rememberFeedLineColour(feedName: String, iconUrl: String?, unread: Boolean, groupId: String? = null): Color? {
     val scheme = MaterialTheme.colorScheme
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return if (unread) scheme.onSurface else null
+    if (BriefStyle.paper) return if (unread) scheme.onSurface else null
     // Lede (13 Dec): a folder set to "Colour its stories too" gives its stories its own colour.
-    if (me.ash.reader.brief.feeds.GroupColours.storiesOn(groupId)) {
-        me.ash.reader.brief.feeds.GroupColours.colourOf(groupId)?.let { return if (unread) it else it.copy(alpha = 0.3f) }
+    if (GroupColours.storiesOn(groupId)) {
+        GroupColours.colourOf(groupId)?.let { return if (unread) it else it.copy(alpha = 0.3f) }
     }
     val accent = rememberFeedAccent(iconUrl)
     val primary = scheme.primary

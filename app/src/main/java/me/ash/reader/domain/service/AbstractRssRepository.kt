@@ -28,6 +28,7 @@ import me.ash.reader.infrastructure.preference.SyncIntervalPreference
 import me.ash.reader.infrastructure.rss.RssHelper
 import me.ash.reader.ui.ext.decodeHTML
 import me.ash.reader.ui.ext.spacerDollar
+import me.ash.reader.domain.model.account.AccountType
 
 abstract class AbstractRssRepository(
     private val articleDao: ArticleDao,
@@ -174,7 +175,7 @@ abstract class AbstractRssRepository(
                 )
             articleDao.delete(*archivedArticles.toTypedArray())
             return archivedArticles.also {
-                if (currentAccount.type.id != me.ash.reader.domain.model.account.AccountType.Local.id) return@also // Brief You: only local feeds read these notes
+                if (currentAccount.type.id != AccountType.Local.id) return@also // Brief You: only local feeds read these notes
                 feedDao.insertArchivedArticles(
                     it.map { ArchivedArticle(feedId = it.feedId, link = it.link) }
                 )

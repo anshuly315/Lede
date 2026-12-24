@@ -85,6 +85,13 @@ import me.ash.reader.ui.ext.toString
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.page.settings.accounts.connection.AccountConnection
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.offline.OfflineSettingsItem
+import me.ash.reader.brief.settings.SyncStatusCard
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.domain.model.account.Account
 
 @OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -98,7 +105,7 @@ fun AccountDetailsPage(
     val uiState = viewModel.accountUiState.collectAsStateValue()
     val accountCount = viewModel.accounts.collectAsStateValue(initial = emptyList()).size // Lede (8 Dec)
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
 
     val selectedAccount = uiState.selectedAccount.collectAsStateValue(initial = null)
 
@@ -137,14 +144,14 @@ fun AccountDetailsPage(
                 shapes = ButtonDefaults.shapes(),
                 // Lede (owner, 12 Dec): E-ink: an ink outline on paper (the Classic button underneath is already square).
                 colors =
-                    if (me.ash.reader.brief.ui.style.BriefStyle.paper) ButtonDefaults.buttonColors(
-                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    if (BriefStyle.paper) ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ) else ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primaryFixedDim,
                         contentColor = MaterialTheme.colorScheme.onPrimaryFixedVariant,
                     ),
-                border = if (me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
+                border = if (BriefStyle.paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
             ) {
                 Text(stringResource(R.string.done))
             }
@@ -158,14 +165,14 @@ fun AccountDetailsPage(
                     DisplayText(text = "Refresh & accounts", // Lede (owner, 12 Dec): Feeds & sync split; backups are on Backup & move
                         desc = if (accountCount > 1) selectedAccount?.name.orEmpty() else "")
                     Spacer(modifier = Modifier.height(16.dp))
-                    me.ash.reader.brief.settings.SyncStatusCard() // Lede (round 7): from Troubleshooting
+                    SyncStatusCard() // Lede (round 7): from Troubleshooting
                 }
                 // Lede (round 8): no Display / Name: Lede has one local account.
                 if (selectedAccount != null) {
                     item { AccountConnection(account = selectedAccount) }
                 }
                 item {
-                    fun toggle(pref: (me.ash.reader.domain.model.account.Account) -> Unit) { selectedAccount?.let(pref) }
+                    fun toggle(pref: (Account) -> Unit) { selectedAccount?.let(pref) }
                     val wifi = { toggle { a -> a.id?.let { (!a.syncOnlyOnWiFi).put(it, viewModel) } } }
                     val charging = { toggle { a -> a.id?.let { (!a.syncOnlyWhenCharging).put(it, viewModel) } } }
                     val onStart = { toggle { a -> a.id?.let { (!a.syncOnStart).put(it, viewModel) } } }
@@ -214,7 +221,7 @@ fun AccountDetailsPage(
                             desc = "Older read, unstarred articles are removed",
                             onClick = { keepArchivedDialogVisible = true },
                         ) { LedeValuePill(selectedAccount?.keepArchived?.toDesc(context).orEmpty()) { keepArchivedDialogVisible = true } }
-                        me.ash.reader.brief.offline.OfflineSettingsItem() // Brief You
+                        OfflineSettingsItem() // Brief You
                     }
                     if (navigateToAddAccount != null) {
                         LedeCardSection("Accounts", "Read feeds from your own server or a reader service")

@@ -27,6 +27,21 @@ import me.ash.reader.ui.page.settings.languages.LanguagesPage
 import me.ash.reader.ui.page.settings.tips.LicenseListPage
 import me.ash.reader.ui.page.settings.tips.TipsAndSupportPage
 import me.ash.reader.ui.page.settings.troubleshooting.TroubleshootingPage
+import androidx.compose.runtime.LaunchedEffect
+import me.ash.reader.brief.about.PrivacyPolicyPage
+import me.ash.reader.brief.ai.AiActionsPage
+import me.ash.reader.brief.ai.SavedWordsPage
+import me.ash.reader.brief.notifications.AlertsPage
+import me.ash.reader.brief.notifications.NotificationsPage
+import me.ash.reader.brief.readaloud.ReadAloudSettingsPage
+import me.ash.reader.brief.splash.OpeningPage
+import me.ash.reader.brief.stats.ReadingStatsPage
+import me.ash.reader.brief.triage.TriageSettingsPage
+import me.ash.reader.brief.ui.style.BottomBarPage
+import me.ash.reader.brief.ui.style.GlassPage
+import me.ash.reader.brief.ui.style.HiddenSettingsPage
+import me.ash.reader.ui.page.settings.accounts.BackupMovePage
+import me.ash.reader.ui.widget.WidgetsSettingsPage
 
 /*
  * Lede (adaptive UI, phase 3): the settings pages of AppEntry's screen list, moved here unchanged so
@@ -59,7 +74,7 @@ fun settingsEntry(
                 val accountList = accountsVm.accounts.collectAsStateValue(initial = null)
                 val only = accountList?.singleOrNull()
                 if (only != null) {
-                    androidx.compose.runtime.LaunchedEffect(only.id) { only.id?.let { accountsVm.initData(it) } }
+                    LaunchedEffect(only.id) { only.id?.let { accountsVm.initData(it) } }
                     AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = nav.toFeeds, navigateToAddAccount = { nav.add(Route.AddAccounts) })
                 } else if (accountList != null) AccountsPage(
                     onBack = onBack,
@@ -75,7 +90,7 @@ fun settingsEntry(
                     navigateToFeeds = nav.toFeeds,
                 )
             }
-        Route.BackupMove -> entry(key) { me.ash.reader.ui.page.settings.accounts.BackupMovePage(onBack = onBack) } // Lede (owner, 12 Dec)
+        Route.BackupMove -> entry(key) { BackupMovePage(onBack = onBack) } // Lede (owner, 12 Dec)
         Route.AddAccounts ->
             entry(key) {
                 AddAccountsPage(onBack = onBack, navigateToAccountDetails = { nav.add(Route.AccountDetails(it)) })
@@ -94,7 +109,7 @@ fun settingsEntry(
         Route.DarkTheme -> entry(key) { DarkThemePage(onBack = onBack) }
         Route.FeedsPageStyle -> entry(key) { FeedsPageStylePage(onBack = onBack) }
         Route.FlowPageStyle -> entry(key) { FlowPageStylePage(onBack = onBack) }
-        Route.BottomBar -> entry(key) { me.ash.reader.brief.ui.style.BottomBarPage(onBack = onBack) } // Brief You
+        Route.BottomBar -> entry(key) { BottomBarPage(onBack = onBack) } // Brief You
         Route.ReadingPageStyle ->
             entry(key) {
                 ReadingStylePage(
@@ -112,21 +127,21 @@ fun settingsEntry(
         Route.ReadingPageImage -> entry(key) { ReadingImagePage(onBack = onBack) }
         Route.ReadingPageVideo -> entry(key) { ReadingVideoPage(onBack = onBack) }
         Route.Interaction -> entry(key) { InteractionPage(onBack = onBack) }
-        Route.ReadAloud -> entry(key) { me.ash.reader.brief.readaloud.ReadAloudSettingsPage(onBack = onBack) } // Lede
-        Route.Widgets -> entry(key) { me.ash.reader.ui.widget.WidgetsSettingsPage(onBack = onBack) } // Lede (10 Dec)
-        Route.Notifications -> entry(key) { me.ash.reader.brief.notifications.NotificationsPage(onBack = onBack, onOpenNotifications = { nav.add(Route.NotificationAlerts) }, onOpenTriage = { nav.add(Route.TriageSettings) }) } // Brief You (Lede)
-        Route.NotificationAlerts -> entry(key) { me.ash.reader.brief.notifications.AlertsPage(onBack = onBack) } // Lede (12 Dec)
-        Route.TriageSettings -> entry(key) { me.ash.reader.brief.triage.TriageSettingsPage(onBack = onBack) } // Lede (24 Dec, pick 13)
-        Route.AiActions -> entry(key) { me.ash.reader.brief.ai.AiActionsPage(onBack = onBack) } // Lede
+        Route.ReadAloud -> entry(key) { ReadAloudSettingsPage(onBack = onBack) } // Lede
+        Route.Widgets -> entry(key) { WidgetsSettingsPage(onBack = onBack) } // Lede (10 Dec)
+        Route.Notifications -> entry(key) { NotificationsPage(onBack = onBack, onOpenNotifications = { nav.add(Route.NotificationAlerts) }, onOpenTriage = { nav.add(Route.TriageSettings) }) } // Brief You (Lede)
+        Route.NotificationAlerts -> entry(key) { AlertsPage(onBack = onBack) } // Lede (12 Dec)
+        Route.TriageSettings -> entry(key) { TriageSettingsPage(onBack = onBack) } // Lede (24 Dec, pick 13)
+        Route.AiActions -> entry(key) { AiActionsPage(onBack = onBack) } // Lede
         Route.BriefingPrompts -> entry(key) { AiSettingsPage(onBack = onBack, only = "prompts") } // Lede
-        Route.Glass -> entry(key) { me.ash.reader.brief.ui.style.GlassPage(onBack = onBack) } // Lede
-        Route.Opening -> entry(key) { me.ash.reader.brief.splash.OpeningPage(onBack = onBack) } // Lede
-        Route.HiddenSettings -> entry(key) { me.ash.reader.brief.ui.style.HiddenSettingsPage(onBack = onBack) } // Lede
-        Route.SavedWords -> entry(key) { me.ash.reader.brief.ai.SavedWordsPage(onBack = onBack) } // Lede
+        Route.Glass -> entry(key) { GlassPage(onBack = onBack) } // Lede
+        Route.Opening -> entry(key) { OpeningPage(onBack = onBack) } // Lede
+        Route.HiddenSettings -> entry(key) { HiddenSettingsPage(onBack = onBack) } // Lede
+        Route.SavedWords -> entry(key) { SavedWordsPage(onBack = onBack) } // Lede
         Route.Languages -> entry(key) { LanguagesPage(onBack = onBack) }
         Route.AiModel -> entry(key) { AiSettingsPage(onBack = onBack) } // Brief You
         Route.Filters -> entry(key) { FiltersPage(onBack = onBack) } // Brief You
-        Route.ReadingStats -> entry(key) { me.ash.reader.brief.stats.ReadingStatsPage(onBack = onBack) } // Brief You
+        Route.ReadingStats -> entry(key) { ReadingStatsPage(onBack = onBack) } // Brief You
         Route.Troubleshooting -> entry(key) { TroubleshootingPage(onBack = onBack) }
         Route.TipsAndSupport ->
             entry(key) {
@@ -139,7 +154,7 @@ fun settingsEntry(
                 )
             }
         Route.LicenseList -> entry(key) { LicenseListPage(onBack = onBack) }
-        Route.PrivacyPolicy -> entry(key) { me.ash.reader.brief.about.PrivacyPolicyPage(onBack = onBack) } // Lede
+        Route.PrivacyPolicy -> entry(key) { PrivacyPolicyPage(onBack = onBack) } // Lede
         else -> null
     }
 }

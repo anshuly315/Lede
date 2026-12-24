@@ -10,6 +10,8 @@ import dagger.hilt.components.SingletonComponent
 import java.util.Date
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.infrastructure.db.AndroidDatabase
+import kotlinx.coroutines.flow.Flow
+import me.ash.reader.domain.model.article.Article
 
 /**
  * Brief You's own article queries (kept out of Read You's ArticleDao): recent articles for the
@@ -42,7 +44,7 @@ interface BriefArticleDao {
 
     /** The starred articles' ids as they change, to keep their offline copies in step. */
     @Query("SELECT id FROM article WHERE isStarred = 1")
-    fun starredIdsFlow(): kotlinx.coroutines.flow.Flow<List<String>>
+    fun starredIdsFlow(): Flow<List<String>>
 
     /**
      * One article's text, to work out its reading time once (the lists leave the text out; see
@@ -79,11 +81,11 @@ interface BriefArticleDao {
 
     /** Lede: a feed's newest articles (to tell a podcast by its episodes). */
     @Query("SELECT * FROM article WHERE feedId = :feedId ORDER BY date DESC LIMIT :limit")
-    suspend fun latestOfFeed(feedId: String, limit: Int): List<me.ash.reader.domain.model.article.Article>
+    suspend fun latestOfFeed(feedId: String, limit: Int): List<Article>
 
     /** Lede (6 Dec evening): an article already in Lede with this address (Discover's Trending opens it in Lede). */
     @Query("SELECT * FROM article WHERE link = :link ORDER BY date DESC LIMIT 1")
-    suspend fun byLink(link: String): me.ash.reader.domain.model.article.Article?
+    suspend fun byLink(link: String): Article?
 
     /** Every article id, so the filters' log can drop entries whose article is gone. */
     @Query("SELECT id FROM article")
@@ -201,7 +203,7 @@ interface BriefArticleDao {
         WHERE a.accountId = :accountId AND a.isUnread = 1
         """
     )
-    fun unreadTitles(accountId: Int): kotlinx.coroutines.flow.Flow<List<UnreadTitle>>
+    fun unreadTitles(accountId: Int): Flow<List<UnreadTitle>>
 
     /** Which of [ids] are still articles (for the tidy-up of Brief You's own notes). */
     @Query("SELECT id FROM article WHERE id IN (:ids)")

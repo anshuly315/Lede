@@ -23,6 +23,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import me.ash.reader.brief.ui.ThemeColorSource
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (10 Dec, owner): one look for all of Lede's widgets, set in Settings → Widgets: day, night or
@@ -73,42 +77,42 @@ object LedeWidgetStyle {
 
     /** The light and dark schemes for [style] (before day/night is applied). */
     fun schemes(context: Context, style: WidgetStyle): Pair<ColorScheme, ColorScheme> {
-        val source: me.ash.reader.brief.ui.ThemeColorSource =
+        val source: ThemeColorSource =
             when (style.colours) {
                 WidgetColours.Wallpaper ->
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) me.ash.reader.brief.ui.ThemeColorSource.System
-                    else me.ash.reader.brief.ui.ThemeColorSource.Lede
-                WidgetColours.Lede -> me.ash.reader.brief.ui.ThemeColorSource.Lede
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ThemeColorSource.System
+                    else ThemeColorSource.Lede
+                WidgetColours.Lede -> ThemeColorSource.Lede
                 WidgetColours.App -> appSource(style.appColour)
             }
-        if (source == me.ash.reader.brief.ui.ThemeColorSource.System && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (source == ThemeColorSource.System && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return dynamicLightColorScheme(context) to dynamicDarkColorScheme(context)
         }
-        val st = me.ash.reader.brief.ui.style.BriefStyle.scheme.style
-        val contrast = me.ash.reader.brief.ui.style.BriefStyle.contrast.value
+        val st = BriefStyle.scheme.style
+        val contrast = BriefStyle.contrast.value
         return runCatching {
             me.ash.reader.brief.ui.previewColorScheme(context, source, false, st, contrast) to
                 me.ash.reader.brief.ui.previewColorScheme(context, source, true, st, contrast)
         }.getOrElse { androidx.compose.material3.lightColorScheme() to androidx.compose.material3.darkColorScheme() }
     }
 
-    private fun appSource(value: String): me.ash.reader.brief.ui.ThemeColorSource =
+    private fun appSource(value: String): ThemeColorSource =
         when (value) {
-            "system" -> me.ash.reader.brief.ui.ThemeColorSource.System
-            "lede", "" -> me.ash.reader.brief.ui.ThemeColorSource.Lede
+            "system" -> ThemeColorSource.System
+            "lede", "" -> ThemeColorSource.Lede
             else -> value.colourLook()
-                ?.let { me.ash.reader.brief.ui.ThemeColorSource.Look(it) } // Lede (12 Dec): a colour look
-                ?: value.toLongOrNull()?.let { me.ash.reader.brief.ui.ThemeColorSource.Seed(Color(it.toInt())) }
-                ?: me.ash.reader.brief.ui.ThemeColorSource.Lede
+                ?.let { ThemeColorSource.Look(it) } // Lede (12 Dec): a colour look
+                ?: value.toLongOrNull()?.let { ThemeColorSource.Seed(Color(it.toInt())) }
+                ?: ThemeColorSource.Lede
         }
 
     /** How the app's colour choice is kept for the widgets. */
-    fun appColourValue(source: me.ash.reader.brief.ui.ThemeColorSource): String =
+    fun appColourValue(source: ThemeColorSource): String =
         when (source) {
-            is me.ash.reader.brief.ui.ThemeColorSource.Seed -> source.color.toArgb().toString()
-            me.ash.reader.brief.ui.ThemeColorSource.System -> "system"
-            me.ash.reader.brief.ui.ThemeColorSource.Lede -> "lede"
-            is me.ash.reader.brief.ui.ThemeColorSource.Look -> source.look.key // Lede (12 Dec)
+            is ThemeColorSource.Seed -> source.color.toArgb().toString()
+            ThemeColorSource.System -> "system"
+            ThemeColorSource.Lede -> "lede"
+            is ThemeColorSource.Look -> source.look.key // Lede (12 Dec)
         }
 }
 
@@ -120,9 +124,9 @@ object LedeWidgetStyle {
  */
 @Composable
 fun WidgetColourSync() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val appColour = LedeWidgetStyle.appColourValue(me.ash.reader.brief.ui.currentThemeColorSource())
-    androidx.compose.runtime.LaunchedEffect(appColour) {
+    LaunchedEffect(appColour) {
         runCatching {
             val style = LedeWidgetStyle.get(context)
             if (style.colours == WidgetColours.App && style.appColour != appColour) {

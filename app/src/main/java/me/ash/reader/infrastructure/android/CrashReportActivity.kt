@@ -54,6 +54,7 @@ import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.theme.AppTheme
 import javax.inject.Inject
+import android.content.ClipData
 
 @AndroidEntryPoint
 class CrashReportActivity : AppCompatActivity() {
@@ -88,7 +89,7 @@ class CrashReportActivity : AppCompatActivity() {
                         // Brief You: the newer clipboard API (the old one is deprecated).
                         scope.launch {
                             clipboard.setClipEntry(
-                                android.content.ClipData.newPlainText("Crash report", prefix + stacktraceBlock)
+                                ClipData.newPlainText("Crash report", prefix + stacktraceBlock)
                                     .toClipEntry()
                             )
                         }

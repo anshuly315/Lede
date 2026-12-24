@@ -97,6 +97,12 @@ import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.nav3.key.Route
 import me.ash.reader.ui.page.settings.SelectableSettingGroupItem
 import me.ash.reader.ui.theme.palette.onLight
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.search.SettingsLazyColumn
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.LedeSwitches
+import me.ash.reader.brief.ui.adaptive.LedeWidth
+import me.ash.reader.ui.component.base.RYSwitch
 
 /** Reading stats in the Settings list. Read You's SettingsPage shows it with a single line. */
 @Composable
@@ -122,7 +128,7 @@ fun ReadingStatsSettingsItem() {
  */
 @Composable
 fun ReadingStatsPage(onBack: () -> Unit) {
-    LaunchedEffect(Unit) { me.ash.reader.brief.perf.PerfLog.action("Open Reading stats", windowMs = 5_000) } // Nightly stutter log
+    LaunchedEffect(Unit) { PerfLog.action("Open Reading stats", windowMs = 5_000) } // Nightly stutter log
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         ReadingStats.load(context)
@@ -183,7 +189,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
     // pages still use it), so this page looks like the others.
     @Suppress("DEPRECATION")
     RYScaffold(
-        contentMaxWidth = me.ash.reader.brief.ui.adaptive.LedeWidth.List, // Lede (adaptive UI, phase 3)
+        contentMaxWidth = LedeWidth.List, // Lede (adaptive UI, phase 3)
         containerColor =
             MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
         navigationIcon = {
@@ -195,7 +201,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
             )
         },
         content = {
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.stats_title), desc = "")
                     Spacer(Modifier.height(8.dp))
@@ -340,11 +346,11 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                     Spacer(Modifier.height(28.dp))
                     PastMonths(data)
                     // Lede (from Brief You): counting on or off (what is kept stays; Reset below clears it).
-                    me.ash.reader.brief.ui.LedeSwitches.init(context)
+                    LedeSwitches.init(context)
                     Row(
                         modifier =
                             Modifier.fillMaxWidth()
-                                .clickable { me.ash.reader.brief.ui.LedeSwitches.setCollectStats(context, !me.ash.reader.brief.ui.LedeSwitches.collectStats) }
+                                .clickable { LedeSwitches.setCollectStats(context, !LedeSwitches.collectStats) }
                                 .padding(horizontal = 24.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -356,10 +362,10 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        me.ash.reader.ui.component.base.RYSwitch(
-                            activated = me.ash.reader.brief.ui.LedeSwitches.collectStats,
+                        RYSwitch(
+                            activated = LedeSwitches.collectStats,
                             label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_collect_reading_stats),
-                            onClick = { me.ash.reader.brief.ui.LedeSwitches.setCollectStats(context, !me.ash.reader.brief.ui.LedeSwitches.collectStats) },
+                            onClick = { LedeSwitches.setCollectStats(context, !LedeSwitches.collectStats) },
                         )
                     }
                     // Last month's recap on home too (the first week of a month).
@@ -381,7 +387,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        me.ash.reader.ui.component.base.RYSwitch(
+                        RYSwitch(
                             activated = ReadingStats.recapOnHome,
                             label = stringResource(R.string.recap_on_home),
                             onClick = { ReadingStats.setRecapOnHome(context, !ReadingStats.recapOnHome) },
@@ -499,7 +505,7 @@ private fun HeroCard(minutes: Long, daysRead: Int) {
                 )
             }
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(104.dp)) {
-                me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
+                BriefCircularProgress( // Lede: in the current look
                     progress = { ring.value },
                     modifier = Modifier.size(104.dp),
                     color = MaterialTheme.colorScheme.primary,

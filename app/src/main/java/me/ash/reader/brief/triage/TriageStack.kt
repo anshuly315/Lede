@@ -1,6 +1,6 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
 )
 
 package me.ash.reader.brief.triage
@@ -197,6 +197,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import me.ash.reader.brief.ui.rowTitle
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.graphics.TransformOrigin
+import me.ash.reader.brief.motion.GestureHaptics
+import me.ash.reader.brief.motion.MotionExtras
+import me.ash.reader.brief.motion.TriageDeck
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.brief.ui.glass.GlassOrSurface
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from TriageScreen.kt, which had grown to 3387 lines.
 
@@ -271,7 +283,7 @@ internal fun TriageStack(
             launch { dragY.animateTo(0f, returnSpec) }
         }
         busy = false
-        me.ash.reader.brief.motion.GestureHaptics.land() // Lede (9 Dec, #37): the card lands back with a thud
+        GestureHaptics.land() // Lede (9 Dec, #37): the card lands back with a thud
         onReturned()
     }
 
@@ -295,7 +307,7 @@ internal fun TriageStack(
 
             suspend fun settle(action: TriageAction?, feedback: Boolean = true) {
                 if (action == null) {
-                    val spec = spring<Float>(me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), Spring.StiffnessMedium)
+                    val spec = spring<Float>(LedeMotion.bounce(Spring.DampingRatioMediumBouncy), Spring.StiffnessMedium)
                     coroutineScope {
                         launch { dragX.animateTo(0f, spec) }
                         launch { dragY.animateTo(0f, spec) }
@@ -311,8 +323,8 @@ internal fun TriageStack(
                             TriageAction.Skip -> dragX.value to heightPx * 1.2f
                         }
                     coroutineScope {
-                        launch { dragX.animateTo(tx, tween(me.ash.reader.brief.ui.LedeDuration.Standard)) }
-                        launch { dragY.animateTo(ty, tween(me.ash.reader.brief.ui.LedeDuration.Standard)) }
+                        launch { dragX.animateTo(tx, tween(LedeDuration.Standard)) }
+                        launch { dragY.animateTo(ty, tween(LedeDuration.Standard)) }
                     }
                     onDecide(action)
                 }
@@ -333,8 +345,8 @@ internal fun TriageStack(
                             }
                         // A short nudge so the overlay shows what is about to happen.
                         coroutineScope {
-                            launch { dragX.animateTo(px, tween(me.ash.reader.brief.ui.LedeDuration.Quick)) }
-                            launch { dragY.animateTo(py, tween(me.ash.reader.brief.ui.LedeDuration.Quick)) }
+                            launch { dragX.animateTo(px, tween(LedeDuration.Quick)) }
+                            launch { dragY.animateTo(py, tween(LedeDuration.Quick)) }
                         }
                         settle(action, feedback = false)
                     }
@@ -357,7 +369,7 @@ internal fun TriageStack(
                         tween((longPressMs - CHARGE_DELAY_MS.toInt()).coerceAtLeast(120), easing = LinearEasing),
                     )
                 } else {
-                    charge.animateTo(0f, spring(me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), Spring.StiffnessMedium))
+                    charge.animateTo(0f, spring(LedeMotion.bounce(Spring.DampingRatioMediumBouncy), Spring.StiffnessMedium))
                 }
             }
             LaunchedEffect(touching, autoSeconds) { onHeldChange(touching && autoSeconds > 0) }
@@ -405,22 +417,22 @@ internal fun TriageStack(
                 // Above the buttons below it, so a card dragged down passes over them, not under.
                 Box(modifier = Modifier.weight(1f).fillMaxWidth().zIndex(1f)) {
                     // Lede (9 Dec, Yalantis Koloda): the Deck look in Advanced settings → Motion.
-                    val deck = me.ash.reader.brief.motion.MotionExtras.deck == me.ash.reader.brief.motion.TriageDeck.Deck
+                    val deck = MotionExtras.deck == TriageDeck.Deck
                     // Lede (12 Dec fixes): at rest the Deck is visibly a stack: the cards are drawn a little shorter
                     // and the next card and one blank card peek out below the top one, each narrower and lower,
                     // scaled from their bottom edge so the peek shows. They move up one place as you drag.
                     // E-ink: the blank card is a plain ink outline.
                     val deckRoom = if (deck && next != null) Modifier.padding(bottom = DECK_PEEK * 2) else Modifier
                     if (deck && next != null) {
-                        val paperDeck = me.ash.reader.brief.ui.style.BriefStyle.paper
+                        val paperDeck = BriefStyle.paper
                         for (k in 1 downTo 1) {
                             Surface(
                                 shape = RoundedCornerShape(CARD_CORNER),
                                 color = if (paperDeck) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                border = if (paperDeck) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
+                                border = if (paperDeck) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
                                 shadowElevation = if (paperDeck) 0.dp else 2.dp,
                                 modifier = Modifier.fillMaxSize().then(deckRoom).graphicsLayer {
-                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                                    transformOrigin = TransformOrigin(0.5f, 1f)
                                     val s = 1f - 0.06f * (k + 1) + 0.06f * progress
                                     scaleX = s
                                     scaleY = s
@@ -434,7 +446,7 @@ internal fun TriageStack(
                         Modifier.fillMaxSize().then(deckRoom).graphicsLayer {
                             // The next card waits behind and grows as you drag.
                             if (deck) {
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                                transformOrigin = TransformOrigin(0.5f, 1f)
                                 val s = 0.94f + 0.06f * progress
                                 scaleX = s
                                 scaleY = s
@@ -453,7 +465,7 @@ internal fun TriageStack(
                                 translationY = dragY.value
                                 rotationZ = (dragX.value / widthPx) * 12f
                                 // Lede (Koloda): in the Deck look the card tilts from a point below it, like a card in hand.
-                                if (deck) transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1.4f)
+                                if (deck) transformOrigin = TransformOrigin(0.5f, 1.4f)
                                 // Sinks a little while held for a summary.
                                 val press = 1f - 0.04f * charge.value
                                 scaleX = press
@@ -544,11 +556,11 @@ internal fun TriageStack(
                 // Lede (owner, 12 Dec): the buttons are one dock (glass when glass is on): Save, Skip,
                 // Open, Read (the only filled one, biggest), and Undo.
                 Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
-                me.ash.reader.brief.ui.glass.GlassOrSurface(
-                    shape = RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.brief.ui.Corner.Card else 36.dp),
+                GlassOrSurface(
+                    shape = RoundedCornerShape(if (BriefStyle.paper) Corner.Card else 36.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass,
+                    enabled = BriefGlass.fabGlass,
                 ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -619,9 +631,9 @@ private fun ActionButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val size = if (big) 64.dp else 48.dp // Lede (12 Dec): sized for the dock
-    val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
+    val bounce = spring<Float>(dampingRatio = LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
     val roundness by animateFloatAsState(if (pressed) 0.55f else 1f, bounce, label = "press shape")
-    val squeeze by animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.94f else 1f, bounce, label = "press size") // Lede (polish 12)
+    val squeeze by animateFloatAsState(if (pressed && !BriefStyle.paper) 0.94f else 1f, bounce, label = "press size") // Lede (polish 12)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         FilledIconButton(
             onClick = onClick,

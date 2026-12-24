@@ -55,6 +55,29 @@ import me.ash.reader.ui.page.adaptive.NavigationAction
 import me.ash.reader.ui.page.home.reading.ReadingPage
 import me.ash.reader.ui.page.adaptive.ReaderState
 import me.ash.reader.ui.page.adaptive.ReadingUiState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import me.ash.reader.brief.ai.AiActions
+import me.ash.reader.brief.ai.LearnScreen
+import me.ash.reader.brief.ai.SummaryBox
+import me.ash.reader.brief.ai.TranslateLanguageSheet
+import me.ash.reader.brief.ai.TranslationState
+import me.ash.reader.brief.list.LedePaper
+import me.ash.reader.brief.list.ListLook
+import me.ash.reader.brief.media.ArticleMedia
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.readaloud.LocalReadAloudActiveColor
+import me.ash.reader.brief.readaloud.LocalReadAloudButtonSize
+import me.ash.reader.brief.share.LocalNewspaperMaker
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.domain.model.article.ArticleWithFeed
 
 /*
  * Brief You's additions to Read You's reading page (ReadingPage), kept here so Read You's file
@@ -83,14 +106,14 @@ fun BriefReadingTheme(viewModel: ArticleListReaderViewModel, content: @Composabl
         remember(article?.id, article?.img, html) {
             FeedContent.listImage(article?.img, article?.link)?.takeIf { it.isNotBlank() }
                 ?: html?.let { FeedContent.prepared(it).hero }
-        }.takeIf { me.ash.reader.brief.ui.style.BriefStyle.pictureColors && !me.ash.reader.brief.ui.style.BriefStyle.paper } // Lede: off (and E-ink) keeps the app's colours
+        }.takeIf { BriefStyle.pictureColors && !BriefStyle.paper } // Lede: off (and E-ink) keeps the app's colours
     // Known already (worked out when the row was pressed, or earlier): used from the first frame,
     // without fading to it. Only a colour that is still being worked out fades in when it arrives.
     val known = remember(pictureUrl) { pictureUrl?.let { FeedAccent.knownPictureColor(it) } }
     val instant = known?.first == true
     var seed by remember(pictureUrl) { mutableStateOf(known?.second?.let { Color(it) }) }
     LaunchedEffect(pictureUrl) {
-        me.ash.reader.brief.perf.PerfLog.note( // Nightly stutter log
+        PerfLog.note( // Nightly stutter log
             when {
                 pictureUrl == null -> "reading colours: no picture (app colours; article ${if (article == null) "not there yet" else "there"}, text ${html?.length ?: "not there yet"})"
                 instant -> "reading colours: picture colour known, used at once"
@@ -105,29 +128,29 @@ fun BriefReadingTheme(viewModel: ArticleListReaderViewModel, content: @Composabl
     val pictureSeed = seed
     // Lede: the article's day look (Warm / Gray): its feed's own (View menu), else the app's.
     val ledeFeed = readingUiState.articleWithFeed?.feed
-    me.ash.reader.brief.list.ListLook.init(context)
-    @Suppress("UNUSED_VARIABLE") val ledeLookVersion = me.ash.reader.brief.list.ListLook.version
-    val articleTheme = me.ash.reader.brief.list.ListLook.themeForArticle(ledeFeed?.id, ledeFeed?.groupId)
-    me.ash.reader.brief.list.LedePaper.reading = articleTheme
+    ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val ledeLookVersion = ListLook.version
+    val articleTheme = ListLook.themeForArticle(ledeFeed?.id, ledeFeed?.groupId)
+    LedePaper.reading = articleTheme
     val scheme =
         remember(pictureSeed, isDark, isAmoled, articleTheme) {
             pictureSeed?.let { pictureColorScheme(it, isDark, isAmoled) }
         }
     val appScheme = MaterialTheme.colorScheme
     val ownScheme = // Lede: the feed's own theme differs from the app's
-        remember(articleTheme, me.ash.reader.brief.list.LedePaper.untinted, isDark) {
-            val base = me.ash.reader.brief.list.LedePaper.untinted
-            if (base == null || isDark || me.ash.reader.brief.ui.style.BriefStyle.paper || articleTheme == me.ash.reader.brief.list.ListLook.theme(null)) null
-            else with(me.ash.reader.brief.list.LedePaper) { base.tinted(articleTheme) }
+        remember(articleTheme, LedePaper.untinted, isDark) {
+            val base = LedePaper.untinted
+            if (base == null || isDark || BriefStyle.paper || articleTheme == ListLook.theme(null)) null
+            else with(LedePaper) { base.tinted(articleTheme) }
         }
     val target = scheme ?: ownScheme ?: appScheme
     // A picture colour arriving after the article was handed to its web view: the screen around
     // the article still fades into it, but the article itself keeps the colours it opened with.
     // Restyling it made the web view repaint the whole article (100-240 ms frames on long ones).
-    val pageScheme = remember(article?.id, pictureUrl, isDark, isAmoled) { arrayOfNulls<androidx.compose.material3.ColorScheme>(1) }
+    val pageScheme = remember(article?.id, pictureUrl, isDark, isAmoled) { arrayOfNulls<ColorScheme>(1) }
     if (pageScheme[0] == null && html != null && pictureUrl != null && !instant && pictureSeed == null) {
         pageScheme[0] = target
-        me.ash.reader.brief.perf.PerfLog.note("reading colours: article keeps the colours it opened with") // Nightly stutter log
+        PerfLog.note("reading colours: article keeps the colours it opened with") // Nightly stutter log
     }
     CompositionLocalProvider(LocalWebViewColorScheme provides (pageScheme[0] ?: target)) {
         MaterialTheme(colorScheme = if (instant) target else animateColorScheme(target), content = content)
@@ -157,7 +180,7 @@ class BriefReadingState internal constructor() {
     var autoDoneFor: String? = null
 
     /** Translating the article being read (see [TranslationState]). */
-    val translation = me.ash.reader.brief.ai.TranslationState()
+    val translation = TranslationState()
     internal var showSpeedSheet by mutableStateOf(false)
 }
 
@@ -194,7 +217,7 @@ fun rememberBriefReadingState(
             kotlinx.coroutines.withTimeoutOrNull(2_000) {
                 viewModel.readingUiState.first { it.articleWithFeed?.article?.id == articleId }
             }?.articleWithFeed?.article?.img
-        state.extras = me.ash.reader.brief.media.ArticleMedia.of(articleId, picture)
+        state.extras = ArticleMedia.of(articleId, picture)
     }
     TrackReadingStats(articleId, readerState.feedName)
     return state
@@ -208,14 +231,14 @@ fun rememberBriefReadingState(
 private fun TrackReadingStats(articleId: String?, feedName: String) {
     if (articleId == null) return
     val context = LocalContext.current
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(articleId) {
         ReadingStats.articleOpened(context, articleId, feedName)
         var pending = 0L
         try {
             while (true) {
                 kotlinx.coroutines.delay(1_000)
-                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                     pending++
                 }
                 if (pending >= ReadingStats.FLUSH_SECONDS) {
@@ -303,7 +326,7 @@ fun BriefReadingBar(
     onNavigateToAiSettings: () -> Unit,
 ) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val coroutineScope = rememberCoroutineScope()
     // Opens links the way chosen in the settings ("open links in").
     val uriHandler = LocalUriHandler.current
@@ -351,7 +374,7 @@ fun BriefReadingBar(
             if (it) viewModel.renderFullContent() else viewModel.renderDescriptionContent()
         },
         onBoldCharacters = { (!boldCharacters).put(context, coroutineScope) },
-        onSummarize = { if (!me.ash.reader.brief.ai.SummaryBox.toggle(context, readerState.articleId)) state.showSummary = true }, // Lede: the box under the headline, like Smart RSS
+        onSummarize = { if (!SummaryBox.toggle(context, readerState.articleId)) state.showSummary = true }, // Lede: the box under the headline, like Smart RSS
         onReadAloud = startReadAloud,
     )
 }
@@ -380,18 +403,18 @@ fun BriefReadAloudButton(
     val ledeTts = tts.stateFlow.collectAsStateValue()
     val ledeActive = tts.sourceKey == readerState.articleId &&
         (ledeTts is TextToSpeechManager.State.Reading || ledeTts is TextToSpeechManager.State.Paused || ledeTts == TextToSpeechManager.State.Preparing)
-    androidx.compose.foundation.layout.Box(
-        modifier = androidx.compose.ui.Modifier
+    Box(
+        modifier = Modifier
             .padding(horizontal = 8.dp)
             .size(40.dp)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .then(if (ledeActive) androidx.compose.ui.Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else androidx.compose.ui.Modifier),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+            .clip(CircleShape)
+            .then(if (ledeActive) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier),
+        contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-            me.ash.reader.brief.readaloud.LocalReadAloudActiveColor provides MaterialTheme.colorScheme.primary,
-            me.ash.reader.brief.readaloud.LocalReadAloudButtonSize provides 40.dp,
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+            LocalReadAloudActiveColor provides MaterialTheme.colorScheme.primary,
+            LocalReadAloudButtonSize provides 40.dp,
         ) {
             // Only this article's reading: a summary being read aloud shows as not reading here,
             // and tapping starts the article instead.
@@ -431,15 +454,15 @@ fun BriefReadingSheets(
 ) {
     val summaryArticleId = readerState.articleId
     // Lede: Auto AI action. Once the article's text is in, open the summary (and run the chosen action).
-    val autoContext = androidx.compose.ui.platform.LocalContext.current
+    val autoContext = LocalContext.current
     val hasText = !readerState.content.text.isNullOrBlank()
-    androidx.compose.runtime.LaunchedEffect(summaryArticleId, hasText) {
+    LaunchedEffect(summaryArticleId, hasText) {
         if (summaryArticleId == null || !hasText || state.autoDoneFor == summaryArticleId) return@LaunchedEffect
         state.autoDoneFor = summaryArticleId
-        val auto = me.ash.reader.brief.ai.AiActions.autoAction(autoContext)
+        val auto = AiActions.autoAction(autoContext)
         if (auto.isEmpty()) return@LaunchedEffect
-        me.ash.reader.brief.ai.AiActions.init(autoContext)
-        state.autoAction = me.ash.reader.brief.ai.AiActions.list.value.firstOrNull { it.id == auto }
+        AiActions.init(autoContext)
+        state.autoAction = AiActions.list.value.firstOrNull { it.id == auto }
         state.showSummary = true
     }
     if (state.showSummary && summaryArticleId != null) {
@@ -460,10 +483,10 @@ fun BriefReadingSheets(
     if (state.showTranslateSheet) {
         val translate =
             me.ash.reader.brief.ai.rememberTranslateController(state.translation, { readerState.title }, { readerState.content.text })
-        me.ash.reader.brief.ai.TranslateLanguageSheet(translate) { state.showTranslateSheet = false }
+        TranslateLanguageSheet(translate) { state.showTranslateSheet = false }
     }
     if (state.showLearn) { // Lede
-        me.ash.reader.brief.ai.LearnScreen(
+        LearnScreen(
             articleTitle = readerState.title,
             html = readerState.content.text ?: "",
             onDismiss = { state.showLearn = false },
@@ -517,10 +540,10 @@ fun BriefReadingPage(
 /** Share's long press on the reading page: the article (as shown) as a newspaper. */
 @Composable
 fun briefNewspaper(
-    item: me.ash.reader.domain.model.article.ArticleWithFeed?,
+    item: ArticleWithFeed?,
     html: String?,
 ): (() -> Unit)? {
-    val maker = me.ash.reader.brief.share.LocalNewspaperMaker.current ?: return null
+    val maker = LocalNewspaperMaker.current ?: return null
     if (item == null) return null
     return { maker.make(item, html) }
 }

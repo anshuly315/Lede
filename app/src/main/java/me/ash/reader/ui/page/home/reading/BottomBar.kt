@@ -40,6 +40,7 @@ import me.ash.reader.infrastructure.preference.ReadingPageTonalElevationPreferen
 import me.ash.reader.infrastructure.preference.ReadingRendererPreference
 import me.ash.reader.ui.component.base.CanBeDisabledIconButton
 import me.ash.reader.ui.component.webview.BoldCharactersIcon
+import me.ash.reader.brief.ui.LedeHaptics
 
 private val sizeSpec = spring<IntSize>(stiffness = 700f)
 
@@ -109,7 +110,7 @@ fun BottomBar(
                                 MaterialTheme.colorScheme.outline
                             },
                         ) {
-                            me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                            LedeHaptics.tap() // Brief You (Lede): its own haptics
                             onUnread(!isUnread)
                         }
                         CanBeDisabledIconButton(
@@ -127,7 +128,7 @@ fun BottomBar(
                                 MaterialTheme.colorScheme.outline
                             },
                         ) {
-                            me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                            LedeHaptics.tap() // Brief You (Lede): its own haptics
                             onStarred(!isStarred)
                         }
                         CanBeDisabledIconButton(
@@ -137,7 +138,7 @@ fun BottomBar(
                             contentDescription = "Next Article",
                             tint = MaterialTheme.colorScheme.outline,
                         ) {
-                            me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                            LedeHaptics.tap() // Brief You (Lede): its own haptics
                             onNextArticle()
                         }
                         ttsButton()
@@ -156,7 +157,7 @@ fun BottomBar(
                                 MaterialTheme.colorScheme.outline
                             },
                         ) {
-                            me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                            LedeHaptics.tap() // Brief You (Lede): its own haptics
                             onFullContent(!isFullContent)
                         }
                     }

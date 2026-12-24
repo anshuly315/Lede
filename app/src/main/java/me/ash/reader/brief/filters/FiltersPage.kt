@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.filters
 
@@ -101,6 +101,11 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import java.time.LocalDate
+import java.time.YearMonth
+import me.ash.reader.brief.ai.FewerTopicsCard
+import me.ash.reader.brief.search.SettingsLazyColumn
 
 @HiltViewModel
 class FiltersViewModel
@@ -195,7 +200,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
         },
         content = {
             // One list: the header (title, tiles, tabs), then the chosen tab's part.
-            me.ash.reader.brief.search.SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
+            SettingsLazyColumn { // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.filters_settings), desc = "")
                     Spacer(Modifier.height(8.dp))
@@ -361,7 +366,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                         )
                     }
                     val watchedDays = watchedLog.groupBy { dayOf(it.at) }
-                    val todayDay = java.time.LocalDate.now().toEpochDay()
+                    val todayDay = LocalDate.now().toEpochDay()
                     watchedDays[todayDay]?.let { rows ->
                         item(key = "watched-day-$todayDay") {
                             Text(
@@ -554,7 +559,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                         }
                       }
                     }
-                    me.ash.reader.brief.ai.FewerTopicsCard() // Lede: "See fewer on this topic", with Undo
+                    FewerTopicsCard() // Lede: "See fewer on this topic", with Undo
                     Spacer(Modifier.height(if (undoneCount > 0) 12.dp else 24.dp))
                     // Articles brought back with Undo are skipped from then on; this lets the
                     // filters catch them again.
@@ -673,7 +678,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                         }
                     }
                 }
-                val today = java.time.LocalDate.now().toEpochDay()
+                val today = LocalDate.now().toEpochDay()
                 val earlier = days.filterKeys { it != today }
                 val todayRows = days[today]
                 if (todayRows != null) {
@@ -690,7 +695,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                 }
                 // Earlier days: a row per month (closed to start), opening to a row per day, and a
                 // day opening to its articles. Neighbouring closed rows join into one group. // Brief You
-                val months = earlier.entries.groupBy { java.time.YearMonth.from(java.time.LocalDate.ofEpochDay(it.key)) }.entries.toList()
+                val months = earlier.entries.groupBy { YearMonth.from(LocalDate.ofEpochDay(it.key)) }.entries.toList()
                 if (months.isNotEmpty()) {
                     item(key = "earlier-label") {
                         Text(
@@ -733,7 +738,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                                     open = dayOpen,
                                     shape = if (dayOpen) groupShape(0, 1) else groupShape(di, monthDays.size),
                                     raised = true,
-                                    label = java.time.LocalDate.ofEpochDay(day).dayOfMonth.toString(),
+                                    label = LocalDate.ofEpochDay(day).dayOfMonth.toString(),
                                     modifier = Modifier.animateItem(),
                                     onClick = {
                                         openGroups = if (dayOpen) openGroups - dayKey else openGroups + dayKey

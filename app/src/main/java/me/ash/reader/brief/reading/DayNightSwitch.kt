@@ -39,6 +39,20 @@ import me.ash.reader.infrastructure.preference.AmoledDarkThemePreference
 import me.ash.reader.infrastructure.preference.DarkThemePreference
 import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalView
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeButtons
+import me.ash.reader.brief.ui.LedeGestures
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.infrastructure.preference.LocalCustomPrimaryColor
+import me.ash.reader.infrastructure.preference.LocalReadingTextFontSize
+import me.ash.reader.infrastructure.preference.LocalThemeIndex
+import me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference
+import me.ash.reader.ui.component.base.RYSwitch
 
 /**
  * Lede (owner, 11 Dec): Day / Night from the reading page, as the top row of its ⋮ menu, so no new
@@ -57,9 +71,9 @@ fun DayNightMenuRow() {
     val followPhone = mode == DarkThemePreference.UseDeviceTheme
     val ink = BriefStyle.paper
     // Lede (review, 13 Dec): the app's corner tokens: E-ink and Classic get the small Badge corner, Expressive a pill.
-    val corner: androidx.compose.ui.graphics.Shape =
-        if (ink || BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Badge)
-        else me.ash.reader.brief.ui.Corner.Full
+    val corner: Shape =
+        if (ink || BriefStyle.design == DesignStyle.Classic) RoundedCornerShape(Corner.Badge)
+        else Corner.Full
 
     Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
         Surface(
@@ -87,8 +101,8 @@ fun DayNightMenuRow() {
                     }
                 } else {
                     // Lede (owner, 15 Dec): with a colour look on, Day and Night switch within its pair and name each half.
-                    val pair = if (me.ash.reader.infrastructure.preference.LocalThemeIndex.current == 4)
-                        me.ash.reader.infrastructure.preference.LocalCustomPrimaryColor.current.colourLook()
+                    val pair = if (LocalThemeIndex.current == 4)
+                        LocalCustomPrimaryColor.current.colourLook()
                     else null
                     Segment("Day", Icons.Outlined.LightMode, !dark, corner, Modifier.weight(1f), sub = pair?.forDark(false)?.label) { DarkThemePreference.OFF.put(context, scope) }
                     Segment("Night", Icons.Outlined.DarkMode, dark, corner, Modifier.weight(1f), sub = pair?.forDark(true)?.label) { DarkThemePreference.ON.put(context, scope) }
@@ -103,7 +117,7 @@ fun DayNightMenuRow() {
                 modifier = Modifier.weight(1f),
             )
             // Lede (review, 13 Dec): the app's own switch, so E-ink draws its square one here too.
-            me.ash.reader.ui.component.base.RYSwitch(
+            RYSwitch(
                 activated = followPhone,
                 label = "Follow phone",
                 modifier = Modifier.scale(0.75f),
@@ -118,13 +132,13 @@ fun DayNightMenuRow() {
 }
 
 @Composable
-private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner: androidx.compose.ui.graphics.Shape, modifier: Modifier, sub: String? = null, onClick: () -> Unit) {
+private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner: Shape, modifier: Modifier, sub: String? = null, onClick: () -> Unit) {
     val ink = BriefStyle.paper
     Surface(
         onClick = onClick,
         shape = corner,
         color = when {
-            !selected -> androidx.compose.ui.graphics.Color.Transparent
+            !selected -> Color.Transparent
             ink -> MaterialTheme.colorScheme.onSurface
             else -> MaterialTheme.colorScheme.secondaryContainer
         },
@@ -166,10 +180,10 @@ private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner
  * touch so the article doesn't also scroll; one-finger scrolling, page turns and links are untouched.
  */
 fun Modifier.articleTwoFingerTheme(): Modifier = composed {
-    if (!me.ash.reader.brief.ui.LedeGestures.twoFingerTheme) return@composed Modifier
+    if (!LedeGestures.twoFingerTheme) return@composed Modifier
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val view = androidx.compose.ui.platform.LocalView.current
+    val view = LocalView.current
     val darkNow by androidx.compose.runtime.rememberUpdatedState(LocalDarkTheme.current.isDarkTheme())
     Modifier.pointerInput(Unit) {
         val pass = PointerEventPass.Initial
@@ -195,7 +209,7 @@ fun Modifier.articleTwoFingerTheme(): Modifier = composed {
                             done = true
                             val night = !darkNow
                             (if (night) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
-                            if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.confirm() // Lede (polish 12): through Lede's haptics, so it follows the strength setting
+                            if (LedeGestures.haptics) LedeHaptics.confirm() // Lede (polish 12): through Lede's haptics, so it follows the strength setting
                             me.ash.reader.brief.motion.ledeToast(context, if (night) "Night" else "Day")
                         }
                     }
@@ -217,16 +231,16 @@ fun Modifier.articleTwoFingerTheme(): Modifier = composed {
  * Settings → Gestures → "Pinch to change text size" (on by default).
  */
 fun Modifier.articlePinchText(): Modifier = composed {
-    if (!me.ash.reader.brief.ui.LedeButtons.pinchText) return@composed Modifier
+    if (!LedeButtons.pinchText) return@composed Modifier
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val size by androidx.compose.runtime.rememberUpdatedState(me.ash.reader.infrastructure.preference.LocalReadingTextFontSize.current)
+    val size by androidx.compose.runtime.rememberUpdatedState(LocalReadingTextFontSize.current)
     Modifier.pointerInput(Unit) {
         val pass = PointerEventPass.Initial
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false, pass = pass)
             var startGap = Float.NaN
-            var startMid = androidx.compose.ui.geometry.Offset.Zero
+            var startMid = Offset.Zero
             var pinching = false
             var baseSize = size
             var lastSize = size
@@ -255,8 +269,8 @@ fun Modifier.articlePinchText(): Modifier = composed {
                             val target = (baseSize + steps).coerceIn(12, 32)
                             if (target != lastSize) {
                                 lastSize = target
-                                me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference.put(context, scope, target)
-                                if (me.ash.reader.brief.ui.LedeGestures.haptics) me.ash.reader.brief.ui.LedeHaptics.tick()
+                                ReadingTextFontSizePreference.put(context, scope, target)
+                                if (LedeGestures.haptics) LedeHaptics.tick()
                             }
                         }
                     }

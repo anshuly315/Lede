@@ -49,6 +49,27 @@ import androidx.core.content.edit
 import kotlinx.coroutines.delay
 import me.ash.reader.R
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import me.ash.reader.brief.ai.GemmaSummarizer
+import me.ash.reader.brief.ai.ModelState
+import me.ash.reader.brief.ui.LedeBrand
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /** Where a hint sits: above what it points at, or inside it near the bottom. */
 enum class HintPlacement { Above, InsideBottom, Below } // Lede (21 Dec, note 12): Below, for things at the top of a page
@@ -127,21 +148,21 @@ object BriefHints {
 fun HintLine(key: String, text: AnnotatedString, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val context = LocalContext.current
     val seen = BriefHints.seen(context, key)
-    val still = me.ash.reader.brief.ui.style.LedeMotion.still
+    val still = LedeMotion.still
     androidx.compose.animation.AnimatedVisibility(
         visible = enabled && !seen,
-        enter = if (still) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
-        exit = if (still) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+        enter = if (still) EnterTransition.None else androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+        exit = if (still) ExitTransition.None else androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
     ) {
         val scheme = MaterialTheme.colorScheme
-        val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+        val paper = BriefStyle.paper
         val shape = RoundedCornerShape(
-            if (paper) 0.dp else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive) 14.dp else 6.dp
+            if (paper) 0.dp else if (BriefStyle.design == DesignStyle.Expressive) 14.dp else 6.dp
         )
-        androidx.compose.foundation.layout.Row(
+        Row(
             modifier
                 .fillMaxWidth()
-                .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                .height(IntrinsicSize.Min)
                 .clip(shape)
                 .then(
                     if (paper) Modifier.border(1.5.dp, scheme.onSurface, shape)
@@ -149,8 +170,8 @@ fun HintLine(key: String, text: AnnotatedString, modifier: Modifier = Modifier, 
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            androidx.compose.foundation.layout.Box(
-                Modifier.width(if (paper) 4.dp else 3.dp).fillMaxHeight().background(me.ash.reader.brief.ui.LedeBrand.Orange)
+            Box(
+                Modifier.width(if (paper) 4.dp else 3.dp).fillMaxHeight().background(LedeBrand.Orange)
             )
             Text(
                 text,
@@ -158,15 +179,15 @@ fun HintLine(key: String, text: AnnotatedString, modifier: Modifier = Modifier, 
                 color = scheme.onSurface,
                 modifier = Modifier.weight(1f).padding(start = 12.dp, top = 9.dp, bottom = 9.dp),
             )
-            androidx.compose.foundation.layout.Box(
+            Box(
                 Modifier
                     .size(40.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { BriefHints.markSeen(context, key) },
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { BriefHints.markSeen(context, key) },
                 contentAlignment = Alignment.Center,
             ) {
-                androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Rounded.Close,
+                Icon(
+                    Icons.Rounded.Close,
                     contentDescription = "Close this tip",
                     tint = scheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
@@ -179,17 +200,17 @@ fun HintLine(key: String, text: AnnotatedString, modifier: Modifier = Modifier, 
 /** "**Bold** rest": the hint's first words in bold, the way the bubbles read. */
 fun hintText(bold: String, rest: String): AnnotatedString =
     androidx.compose.ui.text.buildAnnotatedString {
-        pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+        pushStyle(SpanStyle(fontWeight = FontWeight.SemiBold))
         append(bold)
         pop()
         append(' ')
         append(rest)
     }
 
-@dagger.hilt.EntryPoint
-@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+@EntryPoint
+@InstallIn(SingletonComponent::class)
 internal interface HintDependencies {
-    fun summarizer(): me.ash.reader.brief.ai.GemmaSummarizer
+    fun summarizer(): GemmaSummarizer
 }
 
 /** Whether the AI model is ready, for hints about AI features. */
@@ -198,11 +219,11 @@ fun rememberHasModel(): Boolean {
     val context = LocalContext.current
     val summarizer =
         remember {
-            dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, HintDependencies::class.java)
+            EntryPointAccessors.fromApplication(context.applicationContext, HintDependencies::class.java)
                 .summarizer()
         }
     val state by summarizer.modelState.collectAsState()
-    return state is me.ash.reader.brief.ai.ModelState.Ready
+    return state is ModelState.Ready
 }
 
 /**

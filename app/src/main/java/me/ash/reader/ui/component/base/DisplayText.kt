@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.ui.interaction.alphaIndicationClickable
 import me.ash.reader.brief.ui.GoogleSansWideFontFamily // Brief You
+import androidx.compose.foundation.layout.Spacer
+import me.ash.reader.brief.ui.LocalCollapsingTitle
+import me.ash.reader.brief.ui.ReportsPlainTitle
 @Composable
 fun DisplayText(
     modifier: Modifier = Modifier,
@@ -26,8 +29,8 @@ fun DisplayText(
 ) {
     // Lede (owner, 21 Dec, mock-ups B and D): in Classic and E-ink the title sits in the top bar instead. The Feeds
     // page's title (the account name, tapped to switch accounts) keeps its big heading.
-    if (me.ash.reader.brief.ui.plainTitles && onTextClick == null && me.ash.reader.brief.ui.LocalCollapsingTitle.current?.barShowsTitle == true) {
-        me.ash.reader.brief.ui.ReportsPlainTitle(text)
+    if (me.ash.reader.brief.ui.plainTitles && onTextClick == null && LocalCollapsingTitle.current?.barShowsTitle == true) {
+        ReportsPlainTitle(text)
         if (desc.isNotEmpty()) Text(
             text = desc,
             style = MaterialTheme.typography.labelMedium,
@@ -35,7 +38,7 @@ fun DisplayText(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 8.dp),
-        ) else androidx.compose.foundation.layout.Spacer(modifier.height(8.dp))
+        ) else Spacer(modifier.height(8.dp))
         return
     }
     Column(

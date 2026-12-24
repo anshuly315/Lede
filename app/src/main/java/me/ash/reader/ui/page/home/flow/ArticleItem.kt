@@ -103,6 +103,59 @@ import me.ash.reader.ui.ext.surfaceColorAtElevation
 import me.ash.reader.ui.page.settings.color.flow.generateArticleWithFeedPreview
 import me.ash.reader.brief.ui.applyTextDirection // Brief You
 import me.ash.reader.ui.theme.palette.onDark
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import coil3.size.Size
+import me.ash.reader.brief.ai.AiTitleMark
+import me.ash.reader.brief.ai.AiTitles
+import me.ash.reader.brief.ai.LedeAiMenuItems
+import me.ash.reader.brief.eink.PaperList
+import me.ash.reader.brief.feeds.MediaFolders
+import me.ash.reader.brief.filters.WatchedChip
+import me.ash.reader.brief.list.AudioRow
+import me.ash.reader.brief.list.GentleBackdrop
+import me.ash.reader.brief.list.GentleCrop
+import me.ash.reader.brief.list.HeadlineRow
+import me.ash.reader.brief.list.InlineMore
+import me.ash.reader.brief.list.ListFont
+import me.ash.reader.brief.list.ListLook
+import me.ash.reader.brief.list.ListVideo
+import me.ash.reader.brief.list.ListVideoFrame
+import me.ash.reader.brief.list.LocalFlipPicture
+import me.ash.reader.brief.list.LocalListKey
+import me.ash.reader.brief.list.LongerText
+import me.ash.reader.brief.list.PictureTile
+import me.ash.reader.brief.list.SocialRow
+import me.ash.reader.brief.list.TallVideoRow
+import me.ash.reader.brief.list.TextWithMore
+import me.ash.reader.brief.motion.HoldMenu
+import me.ash.reader.brief.motion.ListMotion
+import me.ash.reader.brief.motion.PictureFlight
+import me.ash.reader.brief.motion.TapOrigin
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.reading.ArticlePress
+import me.ash.reader.brief.reading.ListReadingTime
+import me.ash.reader.brief.reading.StarGold
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.brief.share.NewspaperMenuItem
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeAlpha
+import me.ash.reader.brief.ui.LedeBrand
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.LedeText
+import me.ash.reader.brief.ui.WordCutText
+import me.ash.reader.brief.ui.adaptive.LedeListAlone
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefLook
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.ListMode
+import me.ash.reader.brief.webview.LedeYouTube
+import me.ash.reader.brief.webview.VideoPlayMark
 
 private const val TAG = "ArticleItem"
 
@@ -119,23 +172,23 @@ fun ArticleItem(
 ) {
     val feed = articleWithFeed.feed
     val article = articleWithFeed.article
-    val plainContext = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.LaunchedEffect(article.id, me.ash.reader.brief.ai.AiTitles.stamp) { me.ash.reader.brief.ai.AiTitles.auto(plainContext, articleWithFeed) } // Lede (8 Dec): Plain headlines
+    val plainContext = LocalContext.current
+    LaunchedEffect(article.id, AiTitles.stamp) { AiTitles.auto(plainContext, articleWithFeed) } // Lede (8 Dec): Plain headlines
 
     ArticleItem(
         modifier = modifier,
         feedName = feed.name,
         feedIconUrl = feed.icon,
         groupId = feed.groupId, // Lede (13 Dec): for a folder's colour on its stories' line
-        title = me.ash.reader.brief.ai.AiTitles.run { init(androidx.compose.ui.platform.LocalContext.current); get(article.id) } ?: article.title, // Brief You (Lede): a rewritten clickbait title
-        shortDescription = if (me.ash.reader.brief.readlater.ReadLater.isLinkOnly(feed, article)) (me.ash.reader.brief.readlater.ReadLater.linkSite(article.link)?.let { "$it · saved link, opens the page" } ?: "Saved link · opens the page") else article.shortDescription, // Lede (21 Dec)
+        title = AiTitles.run { init(LocalContext.current); get(article.id) } ?: article.title, // Brief You (Lede): a rewritten clickbait title
+        shortDescription = if (ReadLater.isLinkOnly(feed, article)) (ReadLater.linkSite(article.link)?.let { "$it · saved link, opens the page" } ?: "Saved link · opens the page") else article.shortDescription, // Lede (21 Dec)
         timeString = article.dateString,
-        imgData = FeedContent.listImage(article.img, article.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(article.link), // Brief You: better pictures (Lede: YouTube thumbnails)
-        videoCard = me.ash.reader.brief.webview.LedeYouTube.videoId(article.link) != null &&
-            me.ash.reader.brief.webview.LedeYouTube.cards(androidx.compose.ui.platform.LocalContext.current), // Lede
+        imgData = FeedContent.listImage(article.img, article.link) ?: LedeYouTube.thumbnail(article.link), // Brief You: better pictures (Lede: YouTube thumbnails)
+        videoCard = LedeYouTube.videoId(article.link) != null &&
+            LedeYouTube.cards(LocalContext.current), // Lede
         isStarred = article.isStarred,
         isUnread = isUnread,
-        readingMinutes = remember(article.id) { me.ash.reader.brief.reading.ListReadingTime.of(article.id) }, // Brief You: worked out in the background
+        readingMinutes = remember(article.id) { ListReadingTime.of(article.id) }, // Brief You: worked out in the background
         author = article.author, // Brief You (Lede): View menu → Show author
         articleId = article.id, // Brief You (Lede): Audio / Video layouts
         rawImg = article.img, // Brief You (Lede)
@@ -171,7 +224,7 @@ fun ArticleItem(
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
-    if (me.ash.reader.brief.perf.PerfLog.enabled) androidx.compose.runtime.SideEffect { me.ash.reader.brief.perf.PerfLog.note("row built") } // Brief You: Nightly stutter log
+    if (PerfLog.enabled) SideEffect { PerfLog.note("row built") } // Brief You: Nightly stutter log
     val articleListFeedIcon = LocalFlowArticleListFeedIcon.current
     val articleListFeedName = LocalFlowArticleListFeedName.current
     val articleListImage = LocalFlowArticleListImage.current
@@ -179,24 +232,24 @@ fun ArticleItem(
     val articleListDate = LocalFlowArticleListTime.current
     val articleListReadIndicator = LocalFlowArticleListReadIndicator.current
     // Brief You: view mode, density, picture size and corners (Flow page settings).
-    me.ash.reader.brief.ui.style.BriefLook.init(androidx.compose.ui.platform.LocalContext.current) // Brief You
+    BriefLook.init(LocalContext.current) // Brief You
     val leadCard = LocalLeadStoryCard.current // Lede
-    val pictureLeft = me.ash.reader.brief.ui.style.BriefLook.imageLeft != me.ash.reader.brief.list.LocalFlipPicture.current // Lede (9 Dec, 2B): the rhythm flips every sixth row
-    val look = me.ash.reader.brief.list.ListLook.current() // Brief You (Lede): the View menu's choices for this list
+    val pictureLeft = BriefLook.imageLeft != LocalFlipPicture.current // Lede (9 Dec, 2B): the rhythm flips every sixth row
+    val look = ListLook.current() // Brief You (Lede): the View menu's choices for this list
     // Lede (9 Dec): the story's text ends with "more", which opens it out with more of the article's own text.
-    me.ash.reader.brief.list.InlineMore.init(androidx.compose.ui.platform.LocalContext.current)
-    val inlineMore = me.ash.reader.brief.list.InlineMore.on && articleId != null && look.showDesc
-    val openedOut = inlineMore && me.ash.reader.brief.list.InlineMore.isOpen(articleId)
-    val longer = if (openedOut) remember(articleId) { me.ash.reader.brief.list.InlineMore.excerpt(articleId!!, rawHtml, shortDescription) } else ""
+    InlineMore.init(LocalContext.current)
+    val inlineMore = InlineMore.on && articleId != null && look.showDesc
+    val openedOut = inlineMore && InlineMore.isOpen(articleId)
+    val longer = if (openedOut) remember(articleId) { InlineMore.excerpt(articleId!!, rawHtml, shortDescription) } else ""
     // Lede (owner, 23 Dec): a story from the Podcasts folder is an audio row (cover, play, length) wherever it shows,
     // as a video is always a card, until its own list picks a layout in the View menu.
-    val lookMode = if (groupId != null && articleId != null && me.ash.reader.brief.feeds.MediaFolders.isAudioFolder(groupId) &&
-        me.ash.reader.brief.list.ListLook.modeUnpicked(me.ash.reader.brief.list.LocalListKey.current)) me.ash.reader.brief.ui.style.ListMode.Audio else look.mode // Brief You (Lede)
-    val wideVideo = videoCard || (lookMode == me.ash.reader.brief.ui.style.ListMode.Video && imgData != null) // Brief You (Lede): the Video layout shows every picture wide
-    val lookCards = wideVideo || leadCard || lookMode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic // Brief You: no cards in Classic (Lede: videos are always cards)
-    val lookMagazine = !wideVideo && !leadCard && (lookMode == me.ash.reader.brief.ui.style.ListMode.Magazine || (lookMode == me.ash.reader.brief.ui.style.ListMode.Cards && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic)) // Brief You
-    val lookCorner = me.ash.reader.brief.ui.style.BriefLook.corner.dp // Brief You
-    val lookImage = me.ash.reader.brief.ui.style.BriefLook.imageSize.dp // Brief You
+    val lookMode = if (groupId != null && articleId != null && MediaFolders.isAudioFolder(groupId) &&
+        ListLook.modeUnpicked(LocalListKey.current)) ListMode.Audio else look.mode // Brief You (Lede)
+    val wideVideo = videoCard || (lookMode == ListMode.Video && imgData != null) // Brief You (Lede): the Video layout shows every picture wide
+    val lookCards = wideVideo || leadCard || lookMode == ListMode.Cards && BriefStyle.design != DesignStyle.Classic // Brief You: no cards in Classic (Lede: videos are always cards)
+    val lookMagazine = !wideVideo && !leadCard && (lookMode == ListMode.Magazine || (lookMode == ListMode.Cards && BriefStyle.design == DesignStyle.Classic)) // Brief You
+    val lookCorner = BriefLook.corner.dp // Brief You
+    val lookImage = BriefLook.imageSize.dp // Brief You
     // Brief You: reading time next to the time ("4 min · 2h").
     val readingLabel = readingMinutes?.let { stringResource(R.string.reading_time_min, it) }
     val timeLabel = listOfNotNull(readingLabel, timeString?.takeIf { it.isNotBlank() })
@@ -214,13 +267,13 @@ fun ArticleItem(
     val rowLongClick = onLongClick // Brief You
     // Lede: when pinching changes the view (text, magazine, cards), the rows fade in. A row that is
     // just scrolling into view starts already in the current view, so it does not fade.
-    val fade = remember { androidx.compose.animation.core.Animatable(1f) }
+    val fade = remember { Animatable(1f) }
     var shownMode by remember { mutableStateOf(lookMode) } // Brief You (Lede): View menu
-    androidx.compose.runtime.LaunchedEffect(lookMode) {
+    LaunchedEffect(lookMode) {
         if (shownMode != lookMode) {
             shownMode = lookMode
             fade.snapTo(0.3f)
-            fade.animateTo(1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard))
+            fade.animateTo(1f, androidx.compose.animation.core.tween(LedeDuration.Standard))
         }
     }
 
@@ -228,20 +281,20 @@ fun ArticleItem(
     val lineColour = if (look.colourLine) me.ash.reader.brief.list.rememberFeedLineColour(feedName, feedIconUrl, isUnread, groupId) else null
     // Brief You (Lede): the layouts with a shape of their own (View menu → Layout).
     if (!leadCard) when (lookMode) {
-        me.ash.reader.brief.ui.style.ListMode.Headlines -> {
-            me.ash.reader.brief.list.HeadlineRow(look, feedName, feedIconUrl, title, timeLabel, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp, inset = 4.dp))
+        ListMode.Headlines -> {
+            HeadlineRow(look, feedName, feedIconUrl, title, timeLabel, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp, inset = 4.dp))
             return
         }
-        me.ash.reader.brief.ui.style.ListMode.Social -> {
-            me.ash.reader.brief.list.SocialRow(look, feedName, author, feedIconUrl, title, shortDescription, timeLabel, imgData, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp))
+        ListMode.Social -> {
+            SocialRow(look, feedName, author, feedIconUrl, title, shortDescription, timeLabel, imgData, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp))
             return
         }
-        me.ash.reader.brief.ui.style.ListMode.Audio -> if (articleId != null) {
-            me.ash.reader.brief.list.AudioRow(look, articleId, rawImg, feedName, feedIconUrl, title, timeLabel, imgData, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp))
+        ListMode.Audio -> if (articleId != null) {
+            AudioRow(look, articleId, rawImg, feedName, feedIconUrl, title, timeLabel, imgData, isStarred, onClick, onLongClick, modifier.graphicsLayer { alpha = fade.value }.feedLineInGutter(lineColour, look.sideMargin.dp, look.gap.dp))
             return
         }
-        me.ash.reader.brief.ui.style.ListMode.Pictures -> {
-            me.ash.reader.brief.list.PictureTile(look, title, feedName, imgData, isUnread, onClick, modifier.padding(horizontal = look.sideMargin.dp))
+        ListMode.Pictures -> {
+            PictureTile(look, title, feedName, imgData, isUnread, onClick, modifier.padding(horizontal = look.sideMargin.dp))
             return
         }
         else -> {}
@@ -250,10 +303,10 @@ fun ArticleItem(
     if (wideVideo && imgData != null && tallVideo) { // Lede (owner, 9 Dec): an upright video on its own: the upright picture with the title beside it (21 Dec, note 24: also as the lead story, which drew a Short landscape)
         val readAlpha = when (articleListReadIndicator) { // Lede
             FlowArticleReadIndicatorPreference.None -> 1f // Lede
-            FlowArticleReadIndicatorPreference.AllRead -> if (isUnread) 1f else me.ash.reader.brief.ui.LedeAlpha.Read // Lede
-            FlowArticleReadIndicatorPreference.ExcludingStarred -> if (isUnread || isStarred) 1f else me.ash.reader.brief.ui.LedeAlpha.Read // Lede
+            FlowArticleReadIndicatorPreference.AllRead -> if (isUnread) 1f else LedeAlpha.Read // Lede
+            FlowArticleReadIndicatorPreference.ExcludingStarred -> if (isUnread || isStarred) 1f else LedeAlpha.Read // Lede
         } // Lede
-        me.ash.reader.brief.list.TallVideoRow( // Lede
+        TallVideoRow( // Lede
             look, feedName, feedIconUrl, title, timeLabel, imgData, me.ash.reader.brief.list.rememberVideoLength(articleId, rawImg), // Lede
             lookCorner, lookImage, onClick, onLongClick, // Lede
             articleId = articleId, link = link, // Lede (12 Dec): plays in the list
@@ -276,11 +329,11 @@ fun ArticleItem(
                 .padding(horizontal = look.sideMargin.dp) // Brief You (Lede): View menu → side margin
                 .padding(bottom = look.gap.dp) // Brief You (Lede): gap between stories
                 .graphicsLayer { alpha = fade.value } // Lede
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(if (lookCards) lookCorner else me.ash.reader.brief.ui.Corner.row(20.dp))) // Brief You: cards use the corner setting; Lede: rows follow Classic and E-ink
+                .clip(RoundedCornerShape(if (lookCards) lookCorner else Corner.row(20.dp))) // Brief You: cards use the corner setting; Lede: rows follow Classic and E-ink
                 .then(if (lookCards) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow) else Modifier) // Brief You
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = look.padH.dp, vertical = look.padV.dp) // Brief You: density (Lede: View menu → inside)
-                .alpha(if (readLook) me.ash.reader.brief.ui.LedeAlpha.Read else 1f) // Lede (design round 2): was 0.5, which put a read story's small text under 4.5:1
+                .alpha(if (readLook) LedeAlpha.Read else 1f) // Lede (design round 2): was 0.5, which put a read story's small text under 4.5:1
                 .clearAndSetSemantics { // Brief You
                     contentDescription = rowDescription // Brief You
                     this.onClick(label = null) { rowClick(); true } // Brief You
@@ -301,7 +354,7 @@ fun ArticleItem(
                 }
                 // Brief You: the feed name, then a watched word's chip right after it.
                 Row(modifier = Modifier.weight(1f).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                me.ash.reader.brief.ui.WordCutText( // Lede (21 Dec, note 29): cut after a whole word
+                WordCutText( // Lede (21 Dec, note 29): cut after a whole word
                     modifier = Modifier.weight(1f, fill = false),
                     text = if (look.showAuthor && !author.isNullOrBlank()) "$feedName · $author" else feedName, // Brief You (Lede): Show author
                     // Brief You: a muted accent taken from the feed's icon.
@@ -317,10 +370,10 @@ fun ArticleItem(
                 if (look.showTime && timeLabel.isNotBlank()) Text( // Brief You (Lede): View menu
                     text = " · $timeLabel", // Brief You
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium.merge(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
+                    style = MaterialTheme.typography.labelMedium.merge(fontWeight = FontWeight.Normal),
                     maxLines = 1,
                 )
-                me.ash.reader.brief.filters.WatchedChip(title, isUnread) // Brief You: watched words
+                WatchedChip(title, isUnread) // Brief You: watched words
                 } // Brief You
 
                 if (isStarred) StarredIcon()
@@ -344,7 +397,7 @@ fun ArticleItem(
                             StarredIcon()
                         }
                     }
-                    me.ash.reader.brief.filters.WatchedChip(title, isUnread) // Brief You: watched words
+                    WatchedChip(title, isUnread) // Brief You: watched words
                 }
             }
 
@@ -355,9 +408,9 @@ fun ArticleItem(
         // Brief You: a card's picture, above the title (its height follows the picture size setting)
         if (wideVideo && imgData != null) { // Brief You (Lede): View menu
             // Lede: a YouTube video: the whole 16:9 picture with a play mark.
-            me.ash.reader.brief.list.ListVideoFrame( // Lede (12 Dec): a tap on the picture plays a YouTube video right here
+            ListVideoFrame( // Lede (12 Dec): a tap on the picture plays a YouTube video right here
                 articleId = articleId.takeIf { videoCard }, link = link, onLongClick = onLongClick,
-                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData), // Lede (round 10): a video's picture flies too
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData), // Lede (round 10): a video's picture flies too
             ) {
                 RYAsyncImage(
                     modifier = Modifier.matchParentSize(),
@@ -368,14 +421,14 @@ fun ArticleItem(
                 )
                 // Lede (round 11): in the Video layout, a play mark only on stories that are videos (a blog's pictures aren't).
                 val isVideo = videoCard || me.ash.reader.brief.list.rememberIsVideo(articleId, rawImg)
-                if (isVideo) me.ash.reader.brief.webview.VideoPlayMark()
+                if (isVideo) VideoPlayMark()
                 if (videoLength != null) { // Brief You (Lede): the Video layout's length
                     Text(
                         me.ash.reader.brief.list.clockLabel(videoLength),
                         style = MaterialTheme.typography.labelSmall,
-                        color = androidx.compose.ui.graphics.Color.White,
+                        color = Color.White,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f), me.ash.reader.brief.ui.Corner.Full) // Lede (design system): a pill
+                            .background(Color.Black.copy(alpha = 0.72f), Corner.Full) // Lede (design system): a pill
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
@@ -383,15 +436,15 @@ fun ArticleItem(
         } else if (lookCards && imgData != null && look.showImage) { // Brief You (Lede): View menu
             // Lede (round 8 review, 21 Dec): the frame keeps its shape; a picture that stops short of it has its own
             // blurred copy behind it instead of a grey band.
-            Box(Modifier.padding(top = 8.dp).fillMaxWidth().then(if (me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact && !me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) Modifier.height(lookImage * 2) else Modifier.aspectRatio(361f / (lookImage * 2).value)).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner))) {
-                me.ash.reader.brief.list.GentleBackdrop(imgData)
+            Box(Modifier.padding(top = 8.dp).fillMaxWidth().then(if (LocalLedeWindow.current.isCompact && !LedeListAlone.twoPanes) Modifier.height(lookImage * 2) else Modifier.aspectRatio(361f / (lookImage * 2).value)).clip(RoundedCornerShape(lookCorner))) {
+                GentleBackdrop(imgData)
                 RYAsyncImage(
                     modifier = Modifier.matchParentSize().pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
                     data = imgData,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
-                    size = with(androidx.compose.ui.platform.LocalDensity.current) { coil3.size.Size(720.dp.roundToPx(), (lookImage * 2).roundToPx()) }, // Brief You: Coil 3
-                    contentScale = me.ash.reader.brief.list.GentleCrop, // Lede (owner, 21 Dec): no heavy crops
+                    size = with(LocalDensity.current) { Size(720.dp.roundToPx(), (lookImage * 2).roundToPx()) }, // Brief You: Coil 3
+                    contentScale = GentleCrop, // Lede (owner, 21 Dec): no heavy crops
                     backdrop = false,
                 )
             }
@@ -403,11 +456,11 @@ fun ArticleItem(
             // Lede: Magazine picture on the left (Lists → Picture on the left).
             if (imgData != null && look.showImage && lookMagazine && pictureLeft) { // Lede (9 Dec): was BriefLook.imageLeft // Brief You (Lede): View menu
                 RYAsyncImage(
-                    modifier = Modifier.padding(end = 12.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
+                    modifier = Modifier.padding(end = 12.dp).size(lookImage).clip(RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You (Lede): flies into the article
                     data = imgData,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
-                    size = with(androidx.compose.ui.platform.LocalDensity.current) { lookImage.roundToPx() }.let { coil3.size.Size(it, it) }, // Brief You: Coil 3
+                    size = with(LocalDensity.current) { lookImage.roundToPx() }.let { Size(it, it) }, // Brief You: Coil 3
                     contentScale = ContentScale.Crop,
                 )
             }
@@ -424,21 +477,21 @@ fun ArticleItem(
                                 .applyTextDirection(title.requiresBidi())
                                 // Lede (design round 2, 20 Dec, approved mock-up): with the app font, Classic sets headlines in
                                 // the serif its folder names use, a step larger; a read story's headline drops to regular weight.
-                                .let { s -> if (look.font == me.ash.reader.brief.list.ListFont.App) me.ash.reader.brief.feeds.folderNameFont()?.let { s.merge(fontFamily = it, fontSize = me.ash.reader.brief.ui.LedeText.Headline, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium) } ?: s else s }
-                                .merge(lineHeight = if (look.font == me.ash.reader.brief.list.ListFont.App && me.ash.reader.brief.feeds.folderNameFont() != null) 24.sp else 22.sp)
-                                .let { s -> if (readLook) s.merge(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal) else s }
+                                .let { s -> if (look.font == ListFont.App) me.ash.reader.brief.feeds.folderNameFont()?.let { s.merge(fontFamily = it, fontSize = LedeText.Headline, fontWeight = FontWeight.Medium) } ?: s else s }
+                                .merge(lineHeight = if (look.font == ListFont.App && me.ash.reader.brief.feeds.folderNameFont() != null) 24.sp else 22.sp)
+                                .let { s -> if (readLook) s.merge(fontWeight = FontWeight.Normal) else s }
                                 .forList(look), // Brief You: list text size (Lede: size, line height and font from the View menu)
                         maxLines =
-                            if (me.ash.reader.brief.ui.style.BriefLook.shortenTitles) 2
+                            if (BriefLook.shortenTitles) 2
                             // Lede (owner, 23 Dec): a headline in full on a video card, in Classic's newspaper list and in E-ink's columns
-                            else if (wideVideo || me.ash.reader.brief.eink.PaperList.calm(lookMode) || (me.ash.reader.brief.eink.PaperList.on && !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact)) Int.MAX_VALUE
+                            else if (wideVideo || PaperList.calm(lookMode) || (PaperList.on && !LocalLedeWindow.current.isCompact)) Int.MAX_VALUE
                             else 3, // Brief You: shorten titles (Lede, design round 2: three lines beside a description; owner, 24 Dec, pick 9: three without one too, four made the rows uneven)
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                     // Brief You (Lede): "AI title" on a rewritten title (tap: the original), "Rewriting…" meanwhile.
-                    if (articleId != null && (me.ash.reader.brief.ai.AiTitles.has(articleId) || me.ash.reader.brief.ai.AiTitles.working[articleId] == true)) {
-                        me.ash.reader.brief.ai.AiTitleMark(articleId)
+                    if (articleId != null && (AiTitles.has(articleId) || AiTitles.working[articleId] == true)) {
+                        AiTitleMark(articleId)
                     }
                     if (!look.showName && !look.showTime) {
                         if (isStarred) {
@@ -451,15 +504,15 @@ fun ArticleItem(
 
                 // Description
                 if (inlineMore && !openedOut && shortDescription.isNotBlank()) { // Lede (9 Dec): ends with "more"
-                    me.ash.reader.brief.list.TextWithMore(
+                    TextWithMore(
                         text = shortDescription,
                         style = MaterialTheme.typography.bodySmall.applyTextDirection(shortDescription.requiresBidi()).forList(look),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = if (articleListDesc == FlowArticleListDescPreference.LONG) 4 else 2,
                         onMore = {
                             // Nothing more in the feed than the list shows: "more" opens the article.
-                            if (me.ash.reader.brief.list.InlineMore.excerpt(articleId!!, rawHtml, shortDescription).isBlank()) onClick()
-                            else me.ash.reader.brief.list.InlineMore.open(articleId)
+                            if (InlineMore.excerpt(articleId!!, rawHtml, shortDescription).isBlank()) onClick()
+                            else InlineMore.open(articleId)
                         },
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -489,20 +542,20 @@ fun ArticleItem(
             // Image
             if (imgData != null && look.showImage && lookMagazine && !pictureLeft) { // Lede (9 Dec): was !BriefLook.imageLeft // Brief You: only in the Magazine view (Lede: on the right unless set to the left)
                 RYAsyncImage(
-                    modifier = Modifier.padding(start = 10.dp).size(lookImage).clip(androidx.compose.foundation.shape.RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You: size and corners from the settings (80 dp, 16 dp by default); Lede: flies into the article
+                    modifier = Modifier.padding(start = 10.dp).size(lookImage).clip(RoundedCornerShape(lookCorner)).pictureSource(articleId, imgData).listParallax(), // Brief You: size and corners from the settings (80 dp, 16 dp by default); Lede: flies into the article
                     data = imgData,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
                     // Brief You: decoded at the size shown (80 dp), not 1000 px, so scrolling keeps
                     // more thumbnails in memory and decodes less
-                    size = with(androidx.compose.ui.platform.LocalDensity.current) { lookImage.roundToPx() }.let { coil3.size.Size(it, it) }, // Brief You: Coil 3
+                    size = with(LocalDensity.current) { lookImage.roundToPx() }.let { Size(it, it) }, // Brief You: Coil 3
                     contentScale = ContentScale.Crop,
                 )
             }
         }
         // Lede (9 Dec): opened out with "more": a longer part of the article's own text, then "Read full story".
         if (openedOut && longer.isNotBlank()) {
-            me.ash.reader.brief.list.LongerText(
+            LongerText(
                 text = longer,
                 style = MaterialTheme.typography.bodyMedium.applyTextDirection(longer.requiresBidi()).forList(look),
                 color = MaterialTheme.colorScheme.onSurface,
@@ -524,7 +577,7 @@ fun StarredIcon(modifier: Modifier = Modifier) {
             .padding(end = 2.dp),
         imageVector = Icons.Filled.Star,
         contentDescription = stringResource(R.string.starred),
-        tint = me.ash.reader.brief.reading.StarGold, // Lede: gold, as on the reading bar
+        tint = StarGold, // Lede: gold, as on the reading bar
     )
 }
 
@@ -546,7 +599,7 @@ fun SwipeableArticleItem(
     onShare: ((ArticleWithFeed) -> Unit)? = null,
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
-    val pressContext = androidx.compose.ui.platform.LocalContext.current // Brief You
+    val pressContext = LocalContext.current // Brief You
     val pressedArticle by androidx.compose.runtime.rememberUpdatedState(articleWithFeed) // Brief You
     // Brief You: the menu is only built once it is first opened (every row built it, closed, as the
     // list appeared), and kept after that so it can animate closed.
@@ -556,7 +609,7 @@ fun SwipeableArticleItem(
     val onLongClick =
         if (isMenuEnabled) {
             {
-                if (me.ash.reader.brief.motion.HoldMenu.enabled) { // Brief You (Lede): the row lifts, the page blurs, the menu grows from it
+                if (HoldMenu.enabled) { // Brief You (Lede): the row lifts, the page blurs, the menu grows from it
                     val a = articleWithFeed
                     me.ash.reader.brief.motion.openHoldMenu(rowCapture, onTap = { onClick(a) }) { close ->
                         ArticleItemMenuContent(
@@ -595,7 +648,7 @@ fun SwipeableArticleItem(
                             while (true) {
                                 awaitFirstDown(requireUnconsumed = false).let {
                                     menuOffset = it.position.round()
-                                    me.ash.reader.brief.reading.ArticlePress.pressed(pressContext, pressedArticle) // Brief You: the article is prepared on the press
+                                    ArticlePress.pressed(pressContext, pressedArticle) // Brief You: the article is prepared on the press
                                 }
                             }
                         }
@@ -611,7 +664,7 @@ fun SwipeableArticleItem(
             ArticleItem(
                 articleWithFeed = articleWithFeed,
                 isUnread = isUnread,
-                onClick = { a -> me.ash.reader.brief.list.ListVideo.stop(); rowCapture.noteOrigin(); me.ash.reader.brief.motion.PictureFlight.launch(a.article.id); me.ash.reader.brief.motion.TapOrigin.position?.let { me.ash.reader.brief.motion.ListMotion.partAround(it.y) }; onClick(a) }, // Brief You (Lede): the article grows from this row, its picture flies in, the others part
+                onClick = { a -> ListVideo.stop(); rowCapture.noteOrigin(); PictureFlight.launch(a.article.id); TapOrigin.position?.let { ListMotion.partAround(it.y) }; onClick(a) }, // Brief You (Lede): the article grows from this row, its picture flies in, the others part
                 onLongClick = onLongClick,
             )
             with(articleWithFeed.article) {
@@ -925,9 +978,9 @@ fun ArticleItemMenuContent(
                 )
             },
         )
-        me.ash.reader.brief.share.NewspaperMenuItem(articleWithFeed, iconSize, onItemClick) // Brief You
+        NewspaperMenuItem(articleWithFeed, iconSize, onItemClick) // Brief You
     }
-    me.ash.reader.brief.ai.LedeAiMenuItems(articleWithFeed, iconSize, onItemClick) // Brief You (Lede): clickbait title, see fewer
+    LedeAiMenuItems(articleWithFeed, iconSize, onItemClick) // Brief You (Lede): clickbait title, see fewer
 }
 
 @Preview
@@ -975,8 +1028,8 @@ private fun swipeActionColors(): SwipeColors {
     val dark = scheme.surface.red * 0.2126f + scheme.surface.green * 0.7152f + scheme.surface.blue * 0.0722f < 0.5f
     val read = SwipeColor(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.primary)
     val star =
-        if (me.ash.reader.brief.ui.style.BriefStyle.paper) SwipeColor(scheme.surfaceContainerHigh, scheme.onSurface, scheme.onSurface) // Lede (design system): ink, no yellow on E-ink
-        else if (dark) SwipeColor(Color(0xFF5C4300), Color(0xFFFFE08A), me.ash.reader.brief.ui.LedeBrand.StarGold) // Lede: the star's own gold
+        if (BriefStyle.paper) SwipeColor(scheme.surfaceContainerHigh, scheme.onSurface, scheme.onSurface) // Lede (design system): ink, no yellow on E-ink
+        else if (dark) SwipeColor(Color(0xFF5C4300), Color(0xFFFFE08A), LedeBrand.StarGold) // Lede: the star's own gold
         else SwipeColor(Color(0xFFFFE08A), Color(0xFF3D2E00), Color(0xFFB8860B)) // darker gold, readable on the pale container
     return SwipeColors(read, star)
 }

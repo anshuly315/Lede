@@ -1,6 +1,6 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
 )
 
 package me.ash.reader.brief.triage
@@ -197,6 +197,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import me.ash.reader.brief.ui.rowTitle
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.unit.Velocity
+import me.ash.reader.brief.feeds.GroupIcons
+import me.ash.reader.brief.feeds.SymbolIcons
+import me.ash.reader.brief.readaloud.ReadAloudRing
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.InWindowModalSheet
+import me.ash.reader.brief.ui.SheetActions
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from TriageScreen.kt, which had grown to 3387 lines.
 
@@ -206,7 +217,7 @@ import me.ash.reader.brief.ui.rowTitle
  */
 @Composable
 internal fun AutoRing(progress: () -> Float, playing: Boolean, alpha: () -> Float) {
-    me.ash.reader.brief.readaloud.ReadAloudRing(
+    ReadAloudRing(
         progress = progress(),
         playing = playing,
         modifier = Modifier.size(40.dp).graphicsLayer { this.alpha = alpha() },
@@ -278,7 +289,7 @@ internal fun AutoDelayMenu(
  * you're in is highlighted with the cards left, the rest show their unread count. Tap one to go
  * there now (the cards left here stay unread), or skip to the next.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TriagePlacesSheet(
     places: List<TriageNext>,
@@ -304,19 +315,19 @@ internal fun TriagePlacesSheet(
 ) {
     val sheetState = me.ash.reader.brief.ui.rememberFullSheetState()
     val sheetScope = rememberCoroutineScope()
-    val iconContext = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { me.ash.reader.brief.feeds.GroupIcons.load(iconContext) } // groups' chosen icons
+    val iconContext = LocalContext.current
+    LaunchedEffect(Unit) { GroupIcons.load(iconContext) } // groups' chosen icons
     // Buttons slide the sheet down first, like a swipe down does, instead of it vanishing.
     fun close(then: () -> Unit) {
         sheetScope.launch { sheetState.hide() }.invokeOnCompletion { then() }
     }
     // In the app's own window (Material's opens its own, and making and tearing it down stuttered).
-    me.ash.reader.brief.ui.InWindowModalSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    InWindowModalSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         // The app's sheet design: title, muted subtitle, divider, 24 dp sides, a connected list.
         val feedsByGroup = remember(places, isFeeds, visited) { if (isFeeds) emptyMap() else places.associate { it.id to feedsOf(it.id, if (inFeedRun) visited else emptySet()) } } // Brief You
         // Brief You: with many rows the sheet nearly fills the screen anyway, so it gets that height from the
         // start. (Sized by its rows, it opened about 50 dp too low and then rose as it settled.)
-        val screenDp = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+        val screenDp = LocalConfiguration.current.screenHeightDp
         val tall = places.size * 56 + 230 > screenDp * 0.8f
         Column(
             modifier =
@@ -373,19 +384,19 @@ internal fun TriagePlacesSheet(
             // Brief You: what the list can't scroll up any more is not passed on to the sheet. The sheet
             // is already at its top, and its springy settle overshot upward and bounced back and forth.
             val keepSheetStill = remember {
-                object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+                object : NestedScrollConnection {
                     override fun onPostScroll(
                         consumed: Offset,
                         available: Offset,
-                        source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
+                        source: NestedScrollSource,
                     ): Offset = if (available.y < 0f) Offset(0f, available.y) else Offset.Zero
 
                     override suspend fun onPostFling(
-                        consumed: androidx.compose.ui.unit.Velocity,
-                        available: androidx.compose.ui.unit.Velocity,
-                    ): androidx.compose.ui.unit.Velocity =
-                        if (available.y < 0f) androidx.compose.ui.unit.Velocity(0f, available.y)
-                        else androidx.compose.ui.unit.Velocity.Zero
+                        consumed: Velocity,
+                        available: Velocity,
+                    ): Velocity =
+                        if (available.y < 0f) Velocity(0f, available.y)
+                        else Velocity.Zero
                 }
             }
             LazyColumn(
@@ -400,7 +411,7 @@ internal fun TriagePlacesSheet(
                                 collapsedPx?.let { Modifier.height(with(density) { it.toDp() }) }
                                     ?: Modifier.weight(1f, fill = false)
                             )),
-                verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap),
+                verticalArrangement = Arrangement.spacedBy(Group.Gap),
             ) {
                 itemsIndexed(places, key = { _, it -> it.id }) { index, place ->
                     val here = place.id == currentId
@@ -434,8 +445,8 @@ internal fun TriagePlacesSheet(
                         ) {
                             // The group's icon tile (36 dp, rounded square) like the Feeds page: the
                             // chosen icon, a folder, or a tick once done; the one you're in is lit.
-                            val chosen = if (!isFeeds) me.ash.reader.brief.feeds.GroupIcons.icons[place.id] else null
-                            val symbol = me.ash.reader.brief.feeds.SymbolIcons.of(chosen)
+                            val chosen = if (!isFeeds) GroupIcons.icons[place.id] else null
+                            val symbol = SymbolIcons.of(chosen)
                             val lit = here || doneHere
                             Box(
                                 modifier =
@@ -603,7 +614,7 @@ internal fun TriagePlacesSheet(
             val mark = onMarkRead?.let { stringResource(R.string.triage_mark_place_read) to { close { it() } } }
             val first = skip ?: mark
             val second = if (skip != null) mark else null
-            if (first != null) me.ash.reader.brief.ui.SheetActions(first, second, dangerSecond = false) // Brief You
+            if (first != null) SheetActions(first, second, dangerSecond = false) // Brief You
         }
     }
 }

@@ -64,6 +64,9 @@ import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.theme.AppTheme
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.Button
+import androidx.glance.appwidget.GlanceAppWidget
 
 @AndroidEntryPoint
 class WidgetConfigActivity : ComponentActivity() {
@@ -113,15 +116,15 @@ class WidgetConfigActivity : ComponentActivity() {
                         // space), so the list ends above it and no row is ever under the button; a floating
                         // Done covered the middle of the last row.
                         bottomBar = {
-                            androidx.compose.material3.Surface(
+                            Surface(
                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                androidx.compose.material3.Button(
+                                Button(
                                     onClick = { updateWidget(config, glanceId, appWidgetId, kind) },
                                     modifier =
                                         Modifier.fillMaxWidth()
-                                            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars)
+                                            .windowInsetsPadding(WindowInsets.navigationBars)
                                             .padding(horizontal = 24.dp, vertical = 12.dp)
                                             .height(48.dp),
                                 ) {
@@ -223,7 +226,7 @@ enum class LedeWidgetKind(val title: String) {
     Worth("Worth reading"),
     ReadLater("Read later");
 
-    fun widget(): androidx.glance.appwidget.GlanceAppWidget =
+    fun widget(): GlanceAppWidget =
         when (this) {
             Headlines -> ArticleListWidget()
             Card -> ArticleCardWidget()

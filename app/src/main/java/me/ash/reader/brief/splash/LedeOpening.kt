@@ -100,6 +100,35 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import me.ash.reader.brief.backup.ledePrefs
+import android.graphics.Bitmap
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.graphics.Typeface
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.core.content.res.ResourcesCompat
+import me.ash.reader.brief.looks.StartStyle
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeFillColumn
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.ui.component.base.DisplayText
+import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.component.base.RYScaffold
 
 // ---- Settings (Advanced settings → Motion → Opening animation) ----
 
@@ -239,7 +268,7 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         // Let the app's first heavy frames pass before the clock starts (as Classic Signal does).
         withFrameNanos { }
         withFrameNanos { }
-        if (preview && me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f) { clock.snapTo(T * 1000f); return@LaunchedEffect } // Lede (polish 11): the finished picture with Motion off
+        if (preview && LedeMotion.factor <= 0f) { clock.snapTo(T * 1000f); return@LaunchedEffect } // Lede (polish 11): the finished picture with Motion off
         if (preview) {
             // Lede (6 Dec evening): the Opening animation page's small preview plays on a loop.
             while (true) {
@@ -472,7 +501,7 @@ private fun shapePath(type: Int, cx: Float, cy: Float, r: Float, rot: Float): Pa
             }
             p.close()
         }
-        2 -> p.addRoundRect(androidx.compose.ui.geometry.RoundRect(-r * .82f, -r * .82f, r * .82f, r * .82f, r * .38f, r * .38f))
+        2 -> p.addRoundRect(RoundRect(-r * .82f, -r * .82f, r * .82f, r * .82f, r * .38f, r * .38f))
         3 -> {
             for (i in 0 until 3) {
                 val a = (-PI / 2 + i * 2 * PI / 3).toFloat()
@@ -488,7 +517,7 @@ private fun shapePath(type: Int, cx: Float, cy: Float, r: Float, rot: Float): Pa
             }
             p.close()
         }
-        else -> p.addRoundRect(androidx.compose.ui.geometry.RoundRect(-r, -r * .55f, r, r * .55f, r * .55f, r * .55f))
+        else -> p.addRoundRect(RoundRect(-r, -r * .55f, r, r * .55f, r * .55f, r * .55f))
     }
     p.transform(Matrix().apply { translate(cx, cy); rotateZ(rot * 180f / PI.toFloat()) })
     p.fillType = PathFillType.NonZero
@@ -599,19 +628,19 @@ private val HEADS = listOf(
 )
 
 /** Invented clippings, headlines and halftone photos on old paper, drawn once at the screen's size. */
-private fun makeCollage(context: Context, w: Int, h: Int): android.graphics.Bitmap {
-    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+private fun makeCollage(context: Context, w: Int, h: Int): Bitmap {
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val cv = android.graphics.Canvas(bmp)
     var sd = 11L
     fun r(): Float { sd = (sd * 16807L) % 2147483647L; return sd / 2147483647f }
-    val serif = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.opening_oldstandard_bold) }.getOrNull() ?: android.graphics.Typeface.SERIF
-    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    val serif = runCatching { ResourcesCompat.getFont(context, R.font.opening_oldstandard_bold) }.getOrNull() ?: Typeface.SERIF
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     val ink = 0xFF2A2318.toInt()
     fun bars(l: Float, t: Float, ww: Float, b: Float, cols: Int, gap: Float) {
         val gw = (ww - (cols - 1) * gap) / cols
         val lh = max(2.4f, ww * .03f)
         paint.color = 0x6B2A2318
-        paint.style = android.graphics.Paint.Style.FILL
+        paint.style = Paint.Style.FILL
         for (c in 0 until cols) {
             var yy = t
             while (yy < b - lh) {
@@ -677,7 +706,7 @@ private fun makeCollage(context: Context, w: Int, h: Int): android.graphics.Bitm
     }
     for (i in 0 until 7) {
         val sx = r() * w; val sy = r() * h; val sr = w * (.1f + r() * .25f)
-        paint.shader = android.graphics.RadialGradient(sx, sy, sr, 0x2E78551E, 0x0078551E, android.graphics.Shader.TileMode.CLAMP)
+        paint.shader = RadialGradient(sx, sy, sr, 0x2E78551E, 0x0078551E, Shader.TileMode.CLAMP)
         cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         paint.shader = null
     }
@@ -696,10 +725,10 @@ fun OpeningPage(onBack: () -> Unit) {
     OpeningPrefs.init(context)
     val p = OpeningPrefs
     @Suppress("DEPRECATION")
-    me.ash.reader.ui.component.base.RYScaffold(
+    RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         navigationIcon = {
-            me.ash.reader.ui.component.base.FeedbackIconButton(
+            FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = androidx.compose.ui.res.stringResource(R.string.back),
                 tint = MaterialTheme.colorScheme.onSurface,
@@ -707,23 +736,23 @@ fun OpeningPage(onBack: () -> Unit) {
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeFillColumn(
+            LedeFillColumn(
                 Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 12.dp),
                 gap = 10.dp, grow = 1, growMin = 160.dp,
             ) {
-                me.ash.reader.ui.component.base.DisplayText(text = androidx.compose.ui.res.stringResource(R.string.opening_animation), desc = "")
-                androidx.compose.foundation.layout.Box(
+                DisplayText(text = androidx.compose.ui.res.stringResource(R.string.opening_animation), desc = "")
+                Box(
                     Modifier.padding(horizontal = 16.dp).fillMaxSize()
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)),
+                        .clip(RoundedCornerShape(Corner.Card)),
                 ) {
                     // Lede (startup v2): only Expressive's opening has choices; Classic and E-ink have their own.
                     // Lede (owner, 19 Dec): the Icon opening is the default; "By style" brings back each style's own.
                     androidx.compose.runtime.key(p.kind, p.ring, p.reveal, p.background) {
-                        if (p.kind == OpeningKind.Icon) IconOpening(onFinished = {}, preview = true, signal = me.ash.reader.brief.looks.StartStyle.current() == me.ash.reader.brief.looks.StartStyle.Classic, paper = me.ash.reader.brief.ui.style.BriefStyle.paper) else LedeOpening(onFinished = {}, preview = true)
+                        if (p.kind == OpeningKind.Icon) IconOpening(onFinished = {}, preview = true, signal = StartStyle.current() == StartStyle.Classic, paper = BriefStyle.paper) else LedeOpening(onFinished = {}, preview = true)
                     }
                 }
                 OpeningChoices("Opening", OpeningKind.entries.map { k -> Triple(k.label, if (k == OpeningKind.Icon) Icons.Outlined.Newspaper else Icons.Outlined.Category, k == p.kind) }) { p.setKind(context, OpeningKind.entries[it]) }
-                androidx.compose.material3.Text(
+                Text(
                     if (p.kind == OpeningKind.Icon) "The app icon builds itself, then glides into the Feeds bar. In Classic the name, the blue swish and \"News, understood.\" join it in the middle. In E-ink it turns to ink on paper and steps to the bar."
                     else "Each style plays its own: the choices below are for Expressive. Classic plays Classic Signal and E-ink prints its masthead, the icon leading the name.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -735,14 +764,14 @@ fun OpeningPage(onBack: () -> Unit) {
                 OpeningChoices("Reveal", OpeningReveal.entries.map { r -> Triple(r.label, if (r == OpeningReveal.Lens) Icons.Outlined.Camera else Icons.Outlined.Category, r == p.reveal) }) { p.setReveal(context, OpeningReveal.entries[it]) }
                 OpeningChoices("Background", OpeningBackground.entries.map { b -> Triple(when (b) { OpeningBackground.None -> "None"; OpeningBackground.Ticker -> "Ticker"; OpeningBackground.Newspaper -> "Newspaper" }, when (b) { OpeningBackground.None -> Icons.Outlined.CropSquare; OpeningBackground.Ticker -> Icons.Outlined.ViewStream; OpeningBackground.Newspaper -> Icons.Outlined.Newspaper }, b == p.background) }) { p.setBackground(context, OpeningBackground.entries[it]) }
                 }
-                androidx.compose.material3.Button(
+                Button(
                     shape = me.ash.reader.brief.ui.ledeButtonShape(),
                     onClick = { p.playExpressiveOnce() },
                     modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
                 ) {
                     androidx.compose.material3.Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
-                    androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_play_full_screen))
+                    Spacer(Modifier.size(8.dp))
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_play_full_screen))
                 }
             }
         },
@@ -750,29 +779,29 @@ fun OpeningPage(onBack: () -> Unit) {
 }
 
 @Composable
-private fun OpeningChoices(title: String, options: List<Triple<String, androidx.compose.ui.graphics.vector.ImageVector, Boolean>>, tints: List<Color?> = emptyList(), compact: Boolean = false, onPick: (Int) -> Unit) {
+private fun OpeningChoices(title: String, options: List<Triple<String, ImageVector, Boolean>>, tints: List<Color?> = emptyList(), compact: Boolean = false, onPick: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp)) {
-        androidx.compose.material3.Text(title, style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
-        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp, bottom = 6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEachIndexed { i, (label, icon, on) ->
-                androidx.compose.material3.Surface(
+                Surface(
                     onClick = { onPick(i) },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                    color = if (on) me.ash.reader.brief.ui.SelectedLook.fill(true) else me.ash.reader.brief.ui.lookCardFill().first, // Lede (owner, 9 Dec): the shared selected look
-                    border = if (on) androidx.compose.foundation.BorderStroke(me.ash.reader.brief.ui.SelectedLook.Ring, me.ash.reader.brief.ui.SelectedLook.ring(true)) else null,
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (on) SelectedLook.fill(true) else me.ash.reader.brief.ui.lookCardFill().first, // Lede (owner, 9 Dec): the shared selected look
+                    border = if (on) BorderStroke(SelectedLook.Ring, SelectedLook.ring(true)) else null,
                     modifier = Modifier.weight(1f),
                 ) {
-                    androidx.compose.foundation.layout.Row(
+                    Row(
                         Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (!compact) {
                             androidx.compose.material3.Icon(icon, contentDescription = null, tint = tints.getOrNull(i) ?: if (on) scheme.primary else scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                            Spacer(Modifier.size(6.dp))
                         }
-                        androidx.compose.material3.Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = SelectedLook.weight(on)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

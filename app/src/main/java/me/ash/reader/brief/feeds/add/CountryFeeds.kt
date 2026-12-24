@@ -31,6 +31,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import android.net.Uri
+import android.telephony.TelephonyManager
+import java.util.Locale
+import java.util.TimeZone
+import me.ash.reader.brief.ui.BriefDropdownMenu
 
 /**
  * Lede (owner, 8 Dec): news sources by country (25 countries; India has English, Hindi, Gujarati and
@@ -50,7 +55,7 @@ object CountryFeeds {
                 val f = c.getJSONArray("feeds")
                 Country(c.getString("name"), List(f.length()) { k ->
                     val e = f.getJSONArray(k)
-                    val host = runCatching { android.net.Uri.parse(e.getString(1)).host.orEmpty().removePrefix("www.") }.getOrDefault("")
+                    val host = runCatching { Uri.parse(e.getString(1)).host.orEmpty().removePrefix("www.") }.getOrDefault("")
                     FeedCatalogue.Entry(title = e.getString(0), url = e.getString(1), desc = e.optString(2).ifBlank { host }, category = FeedCatalogue.Category.World, region = c.getString("name"), language = e.optString(3)) // Lede (19 Dec): each paper's language
                 })
             }.sortedBy { it.name }
@@ -60,10 +65,10 @@ object CountryFeeds {
     /** The phone's own country, if the list has it. */
     fun mine(context: Context, list: List<Country>): String? {
         // The SIM's or network's country first (a phone set to English (United States) is often not in the US), then the time zone, then the language setting.
-        val phone = runCatching { context.getSystemService(android.telephony.TelephonyManager::class.java) }.getOrNull()
-        val zone = java.util.TimeZone.getDefault().id
+        val phone = runCatching { context.getSystemService(TelephonyManager::class.java) }.getOrNull()
+        val zone = TimeZone.getDefault().id
         val code = phone?.simCountryIso?.takeIf { it.isNotBlank() }?.uppercase() ?: phone?.networkCountryIso?.takeIf { it.isNotBlank() }?.uppercase()
-            ?: (if (zone == "Asia/Kolkata" || zone == "Asia/Calcutta") "IN" else null) ?: java.util.Locale.getDefault().country
+            ?: (if (zone == "Asia/Kolkata" || zone == "Asia/Calcutta") "IN" else null) ?: Locale.getDefault().country
         val name = mapOf("IN" to "India", "US" to "United States", "GB" to "United Kingdom", "AU" to "Australia", "CA" to "Canada", "DE" to "Germany",
             "FR" to "France", "ES" to "Spain", "IT" to "Italy", "JP" to "Japan", "BR" to "Brazil", "MX" to "Mexico", "IE" to "Ireland", "PK" to "Pakistan",
             "BD" to "Bangladesh", "ID" to "Indonesia", "PH" to "Philippines", "NG" to "Nigeria", "ZA" to "South Africa", "PL" to "Poland", "UA" to "Ukraine",
@@ -91,7 +96,7 @@ fun CountriesPane(a: AddFeedsActions) {
                 Text(country.name, style = MaterialTheme.typography.labelLarge)
                 Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Choose a country", modifier = Modifier.size(20.dp))
             }
-            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 list.forEach { c -> DropdownMenuItem(text = { Text(c.name) }, onClick = { chosen = c.name; open = false }) }
             }
         }

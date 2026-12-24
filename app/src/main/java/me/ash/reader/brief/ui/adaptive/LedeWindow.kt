@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalContext
 
 /*
  * Lede (adaptive UI, phase 2): one description of the window the app is drawn in, read from the
@@ -102,7 +104,7 @@ fun rememberLedeWindow(): LedeWindow {
     }
     // A phone on its side (about 880 x 405 dp) is Expanded too, and gets the tablet layout (owner, 10 Dec); its short
     // height only slims the bars (see LedeShortWindow).
-    androidx.compose.runtime.SideEffect { LedeShortWindow.on = heightDp.value < LedeWindow.HEIGHT_MEDIUM_DP }
+    SideEffect { LedeShortWindow.on = heightDp.value < LedeWindow.HEIGHT_MEDIUM_DP }
     return LedeWindow(
         width = LedeWindow.widthClassOf(widthDp),
         height = LedeWindow.heightClassOf(heightDp),
@@ -116,7 +118,7 @@ fun rememberLedeWindow(): LedeWindow {
 /** Gives the app the window's description. */
 @Composable
 fun ProvideLedeWindow(content: @Composable () -> Unit) {
-    LedeAdaptivePrefs.init(androidx.compose.ui.platform.LocalContext.current) // phase 3: the wide-screen switches
+    LedeAdaptivePrefs.init(LocalContext.current) // phase 3: the wide-screen switches
     CompositionLocalProvider(LocalLedeWindow provides rememberLedeWindow(), content = content)
 }
 

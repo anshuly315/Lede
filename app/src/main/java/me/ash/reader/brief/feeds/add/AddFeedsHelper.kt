@@ -45,6 +45,11 @@ import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.Group
 import me.ash.reader.brief.ui.groupShape
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
+import me.ash.reader.brief.ui.BriefCircularProgress
 
 /*
  * Lede (owner, 9 Dec): the Add feeds search helper. Tapping the box used to fold everything below it
@@ -193,13 +198,13 @@ fun SearchHelper(
  * leaving out sites already followed), so the space above the keyboard always has something to tap.
  */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 internal fun PopularBelow(onTopic: (FeedCatalogue.Category) -> Unit, onFollow: (FeedCatalogue.Entry) -> Unit, onOptions: (String) -> Unit) {
     val context = LocalContext.current
     val topics = remember { ExploreTrending.order(context).take(8) }
     if (topics.isNotEmpty()) {
         HelperLabel("POPULAR TOPICS")
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             topics.forEach { c ->
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -232,7 +237,7 @@ internal fun PopularBelow(onTopic: (FeedCatalogue.Category) -> Unit, onFollow: (
                 ) {
                     Row(Modifier.padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                            Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(e.title.take(1).uppercase(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -246,10 +251,10 @@ internal fun PopularBelow(onTopic: (FeedCatalogue.Category) -> Unit, onFollow: (
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
+                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                if (busy) me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
-                                else Icon(androidx.compose.material.icons.Icons.Outlined.Add, contentDescription = "Follow ${e.title}", tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                                if (busy) BriefCircularProgress(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                                else Icon(Icons.Outlined.Add, contentDescription = "Follow ${e.title}", tint = MaterialTheme.colorScheme.onSecondaryContainer)
                             }
                         }
                     }

@@ -21,6 +21,10 @@ import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.ui.ext.getDefaultGroupId
 import me.ash.reader.brief.backup.ledePrefs
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 
 /**
  * Lede (owner, 10 Dec): AI sorts feeds into folders. Nothing moves without the review sheet
@@ -285,11 +289,11 @@ fun Feed.label(): String =
     name.ifBlank { url.removePrefix("https://").removePrefix("http://").removePrefix("www.").substringBefore('/') }
 
 /** For places that aren't screens with a view model (Add feeds' follow, the Feeds page card). */
-@dagger.hilt.EntryPoint
-@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+@EntryPoint
+@InstallIn(SingletonComponent::class)
 interface AiFolderSortEntryPoint {
     fun aiFolderSorter(): AiFolderSorter
 }
 
 fun aiFolderSorter(context: Context): AiFolderSorter =
-    dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, AiFolderSortEntryPoint::class.java).aiFolderSorter()
+    EntryPointAccessors.fromApplication(context.applicationContext, AiFolderSortEntryPoint::class.java).aiFolderSorter()

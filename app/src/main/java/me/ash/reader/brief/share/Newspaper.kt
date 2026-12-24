@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, androidx.compose.ui.text.ExperimentalTextApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalTextApi::class)
 
 package me.ash.reader.brief.share
 
@@ -111,6 +111,20 @@ import me.ash.reader.brief.ui.OffscreenPictureAt
 import me.ash.reader.brief.ui.sharePicture
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import org.jsoup.Jsoup
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.Button
 
 /** The steps of making a newspaper; the ones that don't apply are left out. */
 enum class PressStep { FullText, Brief, Page }
@@ -311,7 +325,7 @@ class NewspaperMaker internal constructor(
             val width = 900
             val height = (width * src.height / src.width.toFloat()).toInt().coerceIn(1, 1400)
             val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val canvas = android.graphics.Canvas(out)
+            val canvas = Canvas(out)
             canvas.drawColor(Paper.toArgb())
             // Grey (with 15% more contrast) mapped from ink (black) to paper (white), in one step.
             val contrast = 1.15f
@@ -331,7 +345,7 @@ class NewspaperMaker internal constructor(
                     channel(Ink.blue * 255, Paper.blue * 255) +
                     floatArrayOf(0f, 0f, 0f, 1f, 0f)
             val photo = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-                colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(matrix))
+                colorFilter = ColorMatrixColorFilter(ColorMatrix(matrix))
             }
             val scaled = src.scale(width, height, filter = true)
             canvas.drawBitmap(scaled, 0f, 0f, photo)
@@ -391,7 +405,7 @@ fun NewspaperHost(maker: NewspaperMaker) {
     }
     val run = maker.run ?: return
     if (!run.visible) return
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = maker::cancel,
         sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),
@@ -414,7 +428,7 @@ private fun PressSheet(run: PressRun, onCancel: () -> Unit, onRetry: () -> Unit)
             modifier = Modifier.padding(top = 2.dp),
         )
         Spacer(Modifier.height(12.dp))
-        androidx.compose.material3.HorizontalDivider(color = scheme.outlineVariant)
+        HorizontalDivider(color = scheme.outlineVariant)
         Spacer(Modifier.height(14.dp))
         run.steps.forEachIndexed { i, step ->
             val failed = run.failed == step
@@ -439,7 +453,7 @@ private fun PressSheet(run: PressRun, onCancel: () -> Unit, onRetry: () -> Unit)
                             Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Outlined.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
                             }
-                        now -> me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(26.dp)) // Lede: in the current look
+                        now -> BriefCircularProgress(modifier = Modifier.size(26.dp)) // Lede: in the current look
                         else -> Box(Modifier.size(26.dp).clip(CircleShape).background(scheme.outlineVariant))
                     }
                 }
@@ -467,7 +481,7 @@ private fun PressSheet(run: PressRun, onCancel: () -> Unit, onRetry: () -> Unit)
         if (run.failed != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
-                me.ash.reader.brief.ui.Button(onClick = onRetry, modifier = Modifier.weight(1f)) {
+                Button(onClick = onRetry, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.newspaper_retry))
                 }
             }
@@ -643,17 +657,17 @@ private fun split(text: String): Pair<String, String> {
 
 /** A page edge cut in a zig-zag at the top and bottom (teeth 12 dp wide, 6 dp deep). */
 private val ZigZagEdges =
-    object : androidx.compose.ui.graphics.Shape {
+    object : Shape {
         override fun createOutline(
-            size: androidx.compose.ui.geometry.Size,
-            layoutDirection: androidx.compose.ui.unit.LayoutDirection,
-            density: androidx.compose.ui.unit.Density,
-        ): androidx.compose.ui.graphics.Outline {
+            size: Size,
+            layoutDirection: LayoutDirection,
+            density: Density,
+        ): Outline {
             val depth = with(density) { 6.dp.toPx() }
             val teeth = (size.width / with(density) { 12.dp.toPx() }).toInt().coerceAtLeast(1)
             val tooth = size.width / teeth
             val path =
-                androidx.compose.ui.graphics.Path().apply {
+                Path().apply {
                     moveTo(0f, depth)
                     for (i in 0 until teeth) {
                         lineTo(i * tooth + tooth / 2, 0f)
@@ -666,6 +680,6 @@ private val ZigZagEdges =
                     }
                     close()
                 }
-            return androidx.compose.ui.graphics.Outline.Generic(path)
+            return Outline.Generic(path)
         }
     }

@@ -52,6 +52,28 @@ import me.ash.reader.ui.page.home.flow.FlowPage
 import me.ash.reader.ui.page.home.reading.ReadingPage
 import timber.log.Timber
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.res.Configuration
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import me.ash.reader.brief.app.LedeOverlay
+import me.ash.reader.brief.motion.PictureFlight
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.reading.ArticleOrigin
+import me.ash.reader.brief.ui.adaptive.DeskReaderPage
+import me.ash.reader.brief.ui.adaptive.LedeListAlone
+import me.ash.reader.brief.ui.adaptive.LedeWideList
+import me.ash.reader.brief.ui.adaptive.LocalDeskOpenId
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.adaptive.ProvidePaneWidth
+import me.ash.reader.brief.ui.adaptive.TabletLayout
 
 @Parcelize data class ArticleData(val articleId: String, val listIndex: Int? = null) : Parcelable
 
@@ -74,17 +96,17 @@ fun ArticleListReaderPage(
     // a new one was handed down each time the list pane recomposed (each tap, slide and back step),
     // which rebuilt every visible row (a new value for the whole list) and left a thread behind.
     val textMeasureExecutor = remember { Executors.newSingleThreadExecutor() } // Brief You
-    androidx.compose.runtime.DisposableEffect(textMeasureExecutor) { onDispose { textMeasureExecutor.shutdown() } } // Brief You
+    DisposableEffect(textMeasureExecutor) { onDispose { textMeasureExecutor.shutdown() } } // Brief You
     // Lede (adaptive UI, owner 9 Dec): Sidebar + cards and List above, story below, on tablets (see LedeDesk).
     val ledeDesk = me.ash.reader.brief.ui.adaptive.ledeDeskLayout() // Lede
-    if (ledeDesk == me.ash.reader.brief.ui.adaptive.TabletLayout.SidebarCards || ledeDesk == me.ash.reader.brief.ui.adaptive.TabletLayout.ListAbove) { // Lede
-        me.ash.reader.brief.ui.adaptive.DeskReaderPage(ledeDesk, navigator, sharedTransitionScope, animatedVisibilityScope, viewModel, textMeasureExecutor, onBack, onNavigateToStylePage, onNavigateToAiSettings) // Lede
+    if (ledeDesk == TabletLayout.SidebarCards || ledeDesk == TabletLayout.ListAbove) { // Lede
+        DeskReaderPage(ledeDesk, navigator, sharedTransitionScope, animatedVisibilityScope, viewModel, textMeasureExecutor, onBack, onNavigateToStylePage, onNavigateToAiSettings) // Lede
         return // Lede
     } // Lede
 
     // Lede (adaptive UI): on Expanded windows Back from a story goes to the list (shown on its own, see AppEntry),
     // not past it to Feeds; phones and Medium windows as before.
-    val ledeExpanded = me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded // Lede
+    val ledeExpanded = LocalLedeWindow.current.isExpanded // Lede
     val backBehavior = if (ledeExpanded) BackNavigationBehavior.PopUntilCurrentDestinationChange else BackNavigationBehavior.PopUntilScaffoldValueChange // Lede
     // Lede (adaptive UI): the lists whose first story was already opened by itself (one per feed and filter).
     var ledeAutoOpened by rememberSaveable { androidx.compose.runtime.mutableStateOf("") } // Lede
@@ -105,10 +127,10 @@ fun ArticleListReaderPage(
             PaneExpansionAnchor.Offset.fromEnd(0.dp),
         )
     }
-    val ledeCtx = androidx.compose.ui.platform.LocalContext.current
+    val ledeCtx = LocalContext.current
     val ledeSplitPrefs = remember { ledeCtx.ledePrefs("lede_panes") }
     // Lede (owner, 21 Dec): the split is remembered apart for the tablet upright and on its side.
-    val ledeSplitKey = if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) "split_land" else "split_port"
+    val ledeSplitKey = if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) "split_land" else "split_port"
     val paneExpansionState =
         androidx.compose.runtime.key(scaffoldDirective.maxHorizontalPartitions) { // Lede (emulator test, 9 Dec): made afresh when the list-alone pane becomes two panes, so the list opens out instead of staying hidden
         rememberPaneExpansionState(
@@ -164,27 +186,27 @@ fun ArticleListReaderPage(
         if (i in 1..4) ledeSplitPrefs.edit().putInt(ledeSplitKey, i).apply()
     }
     val ledeListHidden = isTwoPane && listAlpha == 0f // Lede (owner, 13 Dec): the story widened over the list
-    androidx.compose.runtime.SideEffect { me.ash.reader.brief.ui.adaptive.LedeListAlone.listHidden = ledeListHidden } // Lede: its filter bar hides with it
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { me.ash.reader.brief.ui.adaptive.LedeListAlone.listHidden = false } } // Lede
+    SideEffect { LedeListAlone.listHidden = ledeListHidden } // Lede: its filter bar hides with it
+    DisposableEffect(Unit) { onDispose { LedeListAlone.listHidden = false } } // Lede
     val animatedListAlpha by animateFloatAsState(listAlpha)
 
-    androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.adaptive.LocalDeskOpenId provides navigator.currentDestination?.takeIf { it.pane == ListDetailPaneScaffoldRole.Detail && isTwoPane }?.contentKey?.articleId) { // Lede (owner, 10 Dec): the open story's row is marked in the list beside it
+    CompositionLocalProvider(LocalDeskOpenId provides navigator.currentDestination?.takeIf { it.pane == ListDetailPaneScaffoldRole.Detail && isTwoPane }?.contentKey?.articleId) { // Lede (owner, 10 Dec): the open story's row is marked in the list beside it
     NavigableListDetailPaneScaffold(
         navigator = navigator,
         modifier = modifier,
         defaultBackBehavior = backBehavior,
         // Lede (owner, 21 Dec): the hairline between the panes is a handle now: drag it to resize, to either edge for one pane full width.
         paneExpansionDragHandle = { state ->
-            val ledeDrag = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            androidx.compose.foundation.layout.Box(
+            val ledeDrag = remember { MutableInteractionSource() }
+            Box(
                 Modifier.fillMaxHeight().width(24.dp)
-                    .paneExpansionDraggable(state, androidx.compose.material3.LocalMinimumInteractiveComponentSize.current, ledeDrag),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
+                    .paneExpansionDraggable(state, LocalMinimumInteractiveComponentSize.current, ledeDrag),
+                contentAlignment = Alignment.Center,
             ) {
-                androidx.compose.foundation.layout.Box(Modifier.width(1.dp).fillMaxHeight().background(androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant))
-                androidx.compose.foundation.layout.Box(
+                Box(Modifier.width(1.dp).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
+                Box(
                     Modifier.width(4.dp).height(40.dp)
-                        .background(androidx.compose.material3.MaterialTheme.colorScheme.outline, androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp))
                 )
             }
         },
@@ -196,13 +218,13 @@ fun ArticleListReaderPage(
                     scope.launch { paneExpansionState.animateTo(expandedAnchor) }
                 }
             }
-            val ledeDensity = androidx.compose.ui.platform.LocalDensity.current
+            val ledeDensity = LocalDensity.current
             AnimatedPane(
                 // Brief You: no dark flash between the list and an article (see PaneTransitions)
                 enterTransition = motionDataProvider.briefEnterTransition(paneRole, !isTwoPane),
                 exitTransition = motionDataProvider.briefExitTransition(paneRole, !isTwoPane),
                 // Lede (emulator, 21 Dec): the list's bar takes the pane's width after a drag of the divider.
-                modifier = Modifier.onSizeChanged { me.ash.reader.brief.ui.adaptive.LedeListAlone.listWidth = with(ledeDensity) { it.width.toDp() } },
+                modifier = Modifier.onSizeChanged { LedeListAlone.listWidth = with(ledeDensity) { it.width.toDp() } },
             ) {
                 CompositionLocalProvider(
                     LocalBackgroundTextMeasurementExecutor provides textMeasureExecutor // Brief You: made once (above)
@@ -210,10 +232,10 @@ fun ArticleListReaderPage(
                     Box(modifier = Modifier.alpha(animatedListAlpha)) {
                         // Lede (adaptive UI, phase 3): beside an article, the list sees its own pane's width (one
                         // call either way, so the list keeps its place when the window changes between them).
-                        val ledeWideAlone = !isTwoPane && me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp >= 600.dp // Lede
-                        androidx.compose.runtime.SideEffect { if (me.ash.reader.brief.ui.adaptive.LedeWideList.alone != ledeWideAlone) me.ash.reader.brief.ui.adaptive.LedeWideList.alone = ledeWideAlone } // Lede: Cards by default there
-                        me.ash.reader.brief.ui.adaptive.ProvidePaneWidth( // Lede
-                            if (isTwoPane) scaffoldDirective.defaultPanePreferredWidth else me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp, // Lede
+                        val ledeWideAlone = !isTwoPane && LocalLedeWindow.current.widthDp >= 600.dp // Lede
+                        SideEffect { if (LedeWideList.alone != ledeWideAlone) LedeWideList.alone = ledeWideAlone } // Lede: Cards by default there
+                        ProvidePaneWidth( // Lede
+                            if (isTwoPane) scaffoldDirective.defaultPanePreferredWidth else LocalLedeWindow.current.widthDp, // Lede
                         ) { // Lede
                         FlowPage(
                             sharedTransitionScope = sharedTransitionScope,
@@ -228,7 +250,7 @@ fun ArticleListReaderPage(
                             navigateToArticle = { id, index ->
                                 viewModel.openNow(id, index) // Brief You: started on the tap
                                 scope.launch {
-                                    me.ash.reader.brief.ui.adaptive.LedeListAlone.leave() // Lede (emulator test, 9 Dec): two panes first, then the story
+                                    LedeListAlone.leave() // Lede (emulator test, 9 Dec): two panes first, then the story
                                     navigator.navigateTo(
                                         pane = ListDetailPaneScaffoldRole.Detail,
                                         contentKey = ArticleData(articleId = id, listIndex = index),
@@ -239,7 +261,7 @@ fun ArticleListReaderPage(
                                 // Lede (owner, 21 Dec): a story opens only when tapped; the list is no longer opened with its first story.
                                 val open = false && ledeExpanded && listKey != ledeAutoOpened && // Lede
                                     navigator.currentDestination?.pane != ListDetailPaneScaffoldRole.Detail && // Lede
-                                    !me.ash.reader.brief.app.LedeOverlay.articleFromPage // Lede
+                                    !LedeOverlay.articleFromPage // Lede
                                 ledeAutoOpened = listKey // Lede
                                 open // Lede
                             }, // Lede
@@ -255,9 +277,9 @@ fun ArticleListReaderPage(
                 enterTransition = motionDataProvider.briefEnterTransition(paneRole, !isTwoPane, quickFade = true), // Brief You: see quickFade
                 exitTransition = motionDataProvider.briefExitTransition(paneRole, !isTwoPane),
             ) {
-                if (me.ash.reader.brief.perf.PerfLog.enabled) { // Brief You: Nightly stutter log
+                if (PerfLog.enabled) { // Brief You: Nightly stutter log
                     val paneMoving = transition.currentState != transition.targetState // Brief You
-                    LaunchedEffect(paneMoving) { me.ash.reader.brief.perf.PerfLog.note(if (paneMoving) "article pane: slide" else "article pane: slide done") } // Brief You
+                    LaunchedEffect(paneMoving) { PerfLog.note(if (paneMoving) "article pane: slide" else "article pane: slide done") } // Brief You
                 } // Brief You
                 val contentKey = navigator.currentDestination?.contentKey
                 // Lede (round 8, owner): closing a story sends its top picture back into its row (phones; not beside the list).
@@ -265,7 +287,7 @@ fun ArticleListReaderPage(
                 LaunchedEffect(contentKey) {
                     val closed = ledeLastOpen.value
                     ledeLastOpen.value = contentKey?.articleId
-                    if (contentKey == null && closed != null && !isTwoPane) me.ash.reader.brief.motion.PictureFlight.launchBack(closed)
+                    if (contentKey == null && closed != null && !isTwoPane) PictureFlight.launchBack(closed)
                     if (contentKey == null) {
                         delay(100L)
                         viewModel.clearReadingData()
@@ -278,13 +300,13 @@ fun ArticleListReaderPage(
                 }
 
                 // Brief You (Lede): opened from Discover or the Front page, Back goes straight back there.
-                if (me.ash.reader.brief.app.LedeOverlay.articleFromPage) BackHandler { onBack() } // Brief You
+                if (LedeOverlay.articleFromPage) BackHandler { onBack() } // Brief You
                 CompositionLocalProvider(LocalTextContentWidth provides animatedContentWidth) {
                     BriefReadingPage( // Brief You: in the picture's colours
                         viewModel = viewModel,
                         navigationAction = navigationAction,
                         onLoadArticle = { id, index ->
-                            me.ash.reader.brief.reading.ArticleOrigin.y = null // Brief You (Lede): not from a row
+                            ArticleOrigin.y = null // Brief You (Lede): not from a row
                             scope.launch {
                                 navigator.navigateTo(
                                     pane = ListDetailPaneScaffoldRole.Detail,
@@ -295,7 +317,7 @@ fun ArticleListReaderPage(
                         onNavAction = {
                             when (it) {
                                 NavigationAction.Close -> {
-                                    if (!me.ash.reader.brief.app.LedeOverlay.articleFromPage && navigator.canNavigateBack(backBehavior)) { // Brief You (Lede)
+                                    if (!LedeOverlay.articleFromPage && navigator.canNavigateBack(backBehavior)) { // Brief You (Lede)
                                         scope
                                             .launch { navigator.navigateBack(backBehavior) }
                                             .invokeOnCompletion { viewModel.clearReadingData() }

@@ -16,6 +16,7 @@ import me.ash.reader.brief.accounts.ChooserBanner
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.compose.ui.graphics.Matrix
 
 // Lede (startup v2, owner 14 Dec; redrawn 23 Dec to the approved mock-up, which the owner asked to have back):
 // "Where do your feeds live?" drawn per style on the first start. The chooser and its choices are today's; only its
@@ -37,7 +38,7 @@ private const val GRID_H = 196f
 
 /** A path given on the 360 x 196 grid, stretched to this banner. */
 private fun DrawScope.grid(d: String): Path = PathParser().parsePathString(d).toPath().apply {
-    transform(androidx.compose.ui.graphics.Matrix().apply { scale(size.width / GRID_W, size.height / GRID_H) })
+    transform(Matrix().apply { scale(size.width / GRID_W, size.height / GRID_H) })
 }
 
 private fun DrawScope.above(edge: Path): Path = Path().apply { addPath(edge); lineTo(size.width, 0f); lineTo(0f, 0f); close() }

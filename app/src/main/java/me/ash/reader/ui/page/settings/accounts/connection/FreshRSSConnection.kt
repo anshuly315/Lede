@@ -20,6 +20,7 @@ import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.ext.mask
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
+import me.ash.reader.brief.ui.SettingGroup
 
 @Composable
 fun FreshRSSConnection(
@@ -42,7 +43,7 @@ fun FreshRSSConnection(
 
     LaunchedEffect(securityKey.password) { passwordMask = securityKey.password?.mask() }
 
-    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+    SettingGroup { // Brief You: the section as one joined card
     SettingItem(
         title = stringResource(R.string.server_url),
         desc = securityKey.serverUrl ?: "",

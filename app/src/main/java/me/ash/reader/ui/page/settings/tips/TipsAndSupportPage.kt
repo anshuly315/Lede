@@ -93,6 +93,45 @@ import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.graphics.MorphPolygonShape
 import me.ash.reader.ui.theme.palette.alwaysLight
 import me.ash.reader.ui.theme.palette.onLight
+import android.text.format.Formatter
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import me.ash.reader.brief.ai.SummaryCache
+import me.ash.reader.brief.brand.LedeOrange
+import me.ash.reader.brief.brand.LedeWordmark
+import me.ash.reader.brief.tour.BriefHints
+import me.ash.reader.brief.tour.BriefTourDialog
+import me.ash.reader.brief.tour.LedeTour
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeAdvanced
+import me.ash.reader.brief.ui.LedeFillColumn
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.update.UpdateCheckSetting
+import me.ash.reader.domain.model.general.Version
+import me.ash.reader.infrastructure.preference.LocalNewVersionNumber
+import me.ash.reader.ui.component.base.DisplayText
+import me.ash.reader.ui.component.base.Subtitle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private val ShapeGacha by lazy {
@@ -119,15 +158,15 @@ fun TipsAndSupportPage(
     navigateToPrivacy: () -> Unit = {}, // Lede (owner, 10 Dec): Privacy policy
 ) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     var currentVersion by remember { mutableStateOf("") }
     var showSponsorDialog by remember { mutableStateOf(false) }
     var showTour by remember { mutableStateOf(false) } // Brief You
     var versionTaps by remember { mutableStateOf(0) } // Lede: seven taps unlock Hidden settings
-    var versionToast by remember { mutableStateOf<android.widget.Toast?>(null) }
-    me.ash.reader.brief.ui.style.BriefStyle.init(context)
+    var versionToast by remember { mutableStateOf<Toast?>(null) }
+    BriefStyle.init(context)
 
     val morphProgress = remember { Animatable(0f) }
 
@@ -181,21 +220,21 @@ fun TipsAndSupportPage(
             // Privacy, Storage as two bars, and the GPL footer. Seven taps on the version still unlock
             // Advanced settings, and the update check stays.
             var cacheBytes by remember { mutableStateOf(context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }) }
-            var summaries by remember { mutableStateOf(me.ash.reader.brief.ai.SummaryCache.usage(context)) }
+            var summaries by remember { mutableStateOf(SummaryCache.usage(context)) }
             var updateFound by remember { mutableStateOf<Boolean?>(null) }
-            me.ash.reader.brief.ui.LedeAdvanced.init(context)
-            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-            val classic = !paper && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
-            val newVersion = me.ash.reader.infrastructure.preference.LocalNewVersionNumber.current
+            LedeAdvanced.init(context)
+            val paper = BriefStyle.paper
+            val classic = !paper && BriefStyle.design == DesignStyle.Classic
+            val newVersion = LocalNewVersionNumber.current
             val status = when {
                 !me.ash.reader.ui.ext.isGitHub || currentVersion.isEmpty() -> null
                 updateFound == true -> "update available"
                 updateFound == false -> "up to date"
-                newVersion > me.ash.reader.domain.model.general.Version(currentVersion) -> "update available"
+                newVersion > Version(currentVersion) -> "update available"
                 else -> "up to date"
             }
             val checkUpdate: () -> Unit = {
-                me.ash.reader.brief.ui.LedeHaptics.tap()
+                LedeHaptics.tap()
                 updateViewModel.checkUpdate(
                     { context.showToast(localResources.getString(R.string.checking_updates)); context.dataStore.put(DataStoreKey.skipVersionNumber, "") },
                     { updateFound = it; if (!it) context.showToast(localResources.getString(R.string.is_latest_version)) },
@@ -204,17 +243,17 @@ fun TipsAndSupportPage(
             // Brief You (Lede): seven taps on the version show Advanced settings, like Android's developer options.
             val versionTap: () -> Unit = tap@{
                 versionToast?.cancel()
-                if (me.ash.reader.brief.ui.LedeAdvanced.unlocked) {
+                if (LedeAdvanced.unlocked) {
                     me.ash.reader.brief.motion.ledeToast(context, "Advanced settings are already in Settings") // Lede (polish 6)
                     return@tap
                 }
                 versionTaps++
                 val left = 7 - versionTaps
                 // Lede (9 Dec): a tick per counted tap, a reveal when Advanced opens
-                if (left <= 0) me.ash.reader.brief.ui.LedeHaptics.reveal() else if (left <= 4) me.ash.reader.brief.ui.LedeHaptics.tick()
+                if (left <= 0) LedeHaptics.reveal() else if (left <= 4) LedeHaptics.tick()
                 // Lede (polish 6): Lede's own message card (each one replaces the last, so no cancelling needed).
                 when {
-                    left <= 0 -> { me.ash.reader.brief.ui.LedeAdvanced.set(context, true); versionTaps = 0
+                    left <= 0 -> { LedeAdvanced.set(context, true); versionTaps = 0
                         me.ash.reader.brief.motion.ledeToast(context, "Advanced settings are now in Settings \u2192 Help") }
                     left <= 4 -> me.ash.reader.brief.motion.ledeToast(context, "$left more ${if (left == 1) "tap" else "taps"} to show Advanced settings")
                     else -> {}
@@ -222,14 +261,14 @@ fun TipsAndSupportPage(
             }
             val openSource: () -> Unit = { context.openURL(localResources.getString(R.string.github_link), OpenLinkPreference.AutoPreferCustomTabs) }
             val variant = when { paper -> AboutVariant.Ink; classic -> AboutVariant.Classic; else -> AboutVariant.Expressive }
-            me.ash.reader.brief.ui.LedeFillColumn(Modifier.fillMaxSize().navigationBarsPadding(), gap = 14.dp) { // Brief You (Lede, owner, 7 Dec): relaxed, nothing cut off; scrolls a little if needed
-                me.ash.reader.ui.component.base.DisplayText(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.tips_and_support), desc = "")
+            LedeFillColumn(Modifier.fillMaxSize().navigationBarsPadding(), gap = 14.dp) { // Brief You (Lede, owner, 7 Dec): relaxed, nothing cut off; scrolls a little if needed
+                DisplayText(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.tips_and_support), desc = "")
                 when (variant) {
                     // Lede (owner, 19 Dec, Help board): Expressive's top card is one row (it took most of the first screen).
                     AboutVariant.Expressive -> Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
-                        androidx.compose.material3.Surface(
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+                            shape = RoundedCornerShape(Corner.Tile),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -253,7 +292,7 @@ fun TipsAndSupportPage(
                                             modifier = Modifier.matchParentSize(),
                                             painter = painterResource(R.drawable.lede_hero_art),
                                             contentDescription = "Lede: check for updates",
-                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                            contentScale = ContentScale.Crop,
                                         )
                                     }
                                     Spacer(Modifier.width(14.dp))
@@ -275,10 +314,10 @@ fun TipsAndSupportPage(
                     AboutVariant.Classic -> Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // The icon card: the flat launcher icon, not the sparkle picture.
-                            androidx.compose.material3.Surface(
-                                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                            Surface(
+                                shape = RoundedCornerShape(Corner.Card),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 onClick = checkUpdate,
                             ) {
                                 Image(painterResource(R.drawable.ic_launcher_pure), contentDescription = "Lede: check for updates", modifier = Modifier.padding(4.dp).size(52.dp))
@@ -286,7 +325,7 @@ fun TipsAndSupportPage(
                             Spacer(Modifier.width(18.dp))
                             Column {
                                 // Lede (owner, 19 Dec, Help board): sans like the rest of Classic (the serif name and its rule are gone).
-                                Text("Lede", style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                Text("Lede", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                 Text(
                                     "Version $currentVersion" + (status?.let { " \u00b7 $it" } ?: ""),
                                     style = MaterialTheme.typography.bodyMedium,
@@ -314,18 +353,18 @@ fun TipsAndSupportPage(
                                 modifier = Modifier.size(52.dp).clickable(onClick = checkUpdate),
                             )
                             Spacer(Modifier.width(10.dp))
-                            me.ash.reader.brief.brand.LedeWordmark(height = 40.dp, swish = false, showTag = false)
+                            LedeWordmark(height = 40.dp, swish = false, showTag = false)
                         }
                         Box(Modifier.fillMaxWidth().height(2.dp).background(ink))
                         Spacer(Modifier.height(2.dp))
                         Box(Modifier.fillMaxWidth().height(1.dp).background(ink))
-                        val today = remember { java.text.SimpleDateFormat("EEE d MMM yyyy", java.util.Locale.UK).format(java.util.Date()).uppercase(java.util.Locale.UK) }
+                        val today = remember { SimpleDateFormat("EEE d MMM yyyy", Locale.UK).format(Date()).uppercase(Locale.UK) }
                         Text(
                             "$today \u00b7 VERSION $currentVersion \u00b7 FREE \u00b7 GPL-3.0",
-                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)),
+                            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = TextUnit(1.2f, TextUnitType.Sp)),
                             color = ink,
                             maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 8.dp).clickable(onClick = versionTap).padding(vertical = 2.dp),
                         )
                         Spacer(Modifier.height(10.dp))
@@ -341,22 +380,22 @@ fun TipsAndSupportPage(
                 // Lede (owner, 21 Dec, note 20): rows with a line each, grouped by why you came (Learn Lede, Help), in
                 // each design's own group (AppGroup), then Updates & storage.
                 Column(Modifier.fillMaxWidth()) {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Learn Lede")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Learn Lede")
                     HelpRows(
                         variant,
                         listOf(
                             AboutTileItem(Icons.Outlined.Explore, "Quick tour", "Two minutes: topics, a look, holding things") { showTour = true },
-                            AboutTileItem(Icons.Outlined.StarOutline, "What's new", "Changes in $currentVersion") { me.ash.reader.brief.tour.LedeTour.showWhatsNew() },
-                            AboutTileItem(Icons.Outlined.AutoAwesome, "Everything Lede does", "A short tour, one page per feature") { me.ash.reader.brief.tour.LedeTour.showFeatures() },
+                            AboutTileItem(Icons.Outlined.StarOutline, "What's new", "Changes in $currentVersion") { LedeTour.showWhatsNew() },
+                            AboutTileItem(Icons.Outlined.AutoAwesome, "Everything Lede does", "A short tour, one page per feature") { LedeTour.showFeatures() },
                             AboutTileItem(Icons.Outlined.Lightbulb, "Show hints again", "The first-time tips come back once") {
-                                me.ash.reader.brief.tour.BriefHints.reset(context)
+                                BriefHints.reset(context)
                                 context.showToast(localResources.getString(R.string.hint_reset_done))
                             },
                         ),
                     )
                 }
                 Column(Modifier.fillMaxWidth()) {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Help")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Help")
                     HelpRows(
                         variant,
                         listOf(
@@ -368,17 +407,17 @@ fun TipsAndSupportPage(
                     )
                 }
                 Column(Modifier.fillMaxWidth()) {
-                    me.ash.reader.ui.component.base.Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates & storage")
+                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Updates & storage")
                     val total = (cacheBytes + summaries.second).coerceAtLeast(1L)
                     AppGroup(variant) {
                         if (me.ash.reader.ui.ext.isGitHub) {
-                            me.ash.reader.brief.update.UpdateCheckSetting()
+                            UpdateCheckSetting()
                             AppDivider(variant)
                         }
                         StorageBar(
                             variant,
                             title = "Cache",
-                            value = android.text.format.Formatter.formatShortFileSize(context, cacheBytes),
+                            value = Formatter.formatShortFileSize(context, cacheBytes),
                             line = "Pictures and pages; feeds and saved articles stay",
                             share = cacheBytes.toFloat() / total,
                         ) {
@@ -390,12 +429,12 @@ fun TipsAndSupportPage(
                         StorageBar(
                             variant,
                             title = "Saved AI summaries", // Lede (20 Dec): one name, one place (it was also in Troubleshooting)
-                            value = "${summaries.first} \u00b7 " + android.text.format.Formatter.formatShortFileSize(context, summaries.second),
+                            value = "${summaries.first} \u00b7 " + Formatter.formatShortFileSize(context, summaries.second),
                             line = "Kept so they open at once",
                             share = summaries.second.toFloat() / total,
                         ) {
-                            me.ash.reader.brief.ai.SummaryCache.clear(context)
-                            summaries = me.ash.reader.brief.ai.SummaryCache.usage(context)
+                            SummaryCache.clear(context)
+                            summaries = SummaryCache.usage(context)
                             context.showToast("Saved summaries cleared")
                         }
                     }
@@ -404,11 +443,11 @@ fun TipsAndSupportPage(
                     Text(
                         "Built on Read You and Brief You \u00b7 free under the GPL-3.0",
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                            fontFamily = FontFamily.Serif,
+                            fontStyle = FontStyle.Italic,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                     )
                     Spacer(Modifier.height(16.dp)) // Lede (owner, 19 Dec): Copy stutter log moved to Advanced settings → For testing
@@ -422,7 +461,7 @@ fun TipsAndSupportPage(
         SponsorDialog { showSponsorDialog = false }
     }
     if (showTour) { // Brief You
-        me.ash.reader.brief.tour.BriefTourDialog(onDismiss = { showTour = false }, onSetUpAi = navigateToAiModel)
+        BriefTourDialog(onDismiss = { showTour = false }, onSetUpAi = navigateToAiModel)
     }
 }
 
@@ -433,21 +472,21 @@ private class AboutTileItem(val icon: ImageVector, val title: String, val line: 
 
 /** Lede (12 Dec): a small chip under the About header (version, Source, Licences, Check). */
 @Composable
-private fun AboutChip(variant: AboutVariant, text: String, icon: androidx.compose.ui.graphics.painter.Painter?, onClick: () -> Unit) {
+private fun AboutChip(variant: AboutVariant, text: String, icon: Painter?, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = when (variant) {
         AboutVariant.Ink -> RoundedCornerShape(0.dp)
-        AboutVariant.Classic -> RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
+        AboutVariant.Classic -> RoundedCornerShape(Corner.Card)
         AboutVariant.Expressive -> CircleShape
     }
-    androidx.compose.material3.Surface(
+    Surface(
         onClick = onClick,
         shape = shape,
         color = if (variant == AboutVariant.Expressive) scheme.secondaryContainer else Color.Transparent,
         contentColor = if (variant == AboutVariant.Expressive) scheme.onSecondaryContainer else scheme.onSurface,
         border = when (variant) {
-            AboutVariant.Ink -> androidx.compose.foundation.BorderStroke(1.dp, scheme.onSurface)
-            AboutVariant.Classic -> androidx.compose.foundation.BorderStroke(1.dp, scheme.outline)
+            AboutVariant.Ink -> BorderStroke(1.dp, scheme.onSurface)
+            AboutVariant.Classic -> BorderStroke(1.dp, scheme.outline)
             AboutVariant.Expressive -> null
         },
     ) {
@@ -466,15 +505,15 @@ private fun AboutChip(variant: AboutVariant, text: String, icon: androidx.compos
  * an icon tile. Classic: no cards, a hairline grid, plain orange outline icons and serif titles. E-ink:
  * outlined in ink with square corners.
  */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
     // Lede (owner, 19 Dec, Help board): six equal tiles, three by two, title only; a long hold shows the tile's line.
     // Classic: a hairline grid, orange icons, sans titles. E-ink: one box ruled in ink. Expressive: tonal tiles.
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val tap: (AboutTileItem) -> Unit = { me.ash.reader.brief.ui.LedeHaptics.tap(); it.onClick() }
-    val hold: (AboutTileItem) -> Unit = { me.ash.reader.brief.ui.LedeHaptics.tick(); me.ash.reader.brief.motion.ledeToast(context, it.line) }
+    val tap: (AboutTileItem) -> Unit = { LedeHaptics.tap(); it.onClick() }
+    val hold: (AboutTileItem) -> Unit = { LedeHaptics.tick(); me.ash.reader.brief.motion.ledeToast(context, it.line) }
     if (variant != AboutVariant.Expressive) {
         val ink = variant == AboutVariant.Ink
         val rule = if (ink) scheme.onSurface else scheme.outlineVariant
@@ -482,23 +521,23 @@ private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
             Modifier.padding(horizontal = 16.dp)
                 .then(if (ink) Modifier.border(1.5.dp, scheme.onSurface) else Modifier),
         ) {
-            if (!ink) androidx.compose.material3.HorizontalDivider(color = rule)
+            if (!ink) HorizontalDivider(color = rule)
             items.chunked(3).forEachIndexed { r, row ->
-                if (r > 0 && ink) androidx.compose.material3.HorizontalDivider(color = rule)
-                Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                if (r > 0 && ink) HorizontalDivider(color = rule)
+                Row(Modifier.height(IntrinsicSize.Min)) {
                     row.forEachIndexed { i, item ->
-                        if (i > 0) androidx.compose.material3.VerticalDivider(color = rule)
+                        if (i > 0) VerticalDivider(color = rule)
                         Column(
                             Modifier.weight(1f).combinedClickable(onClick = { tap(item) }, onLongClick = { hold(item) })
                                 .padding(horizontal = 10.dp, vertical = 12.dp),
                         ) {
-                            Icon(item.icon, contentDescription = null, tint = if (ink) scheme.onSurface else me.ash.reader.brief.brand.LedeOrange, modifier = Modifier.size(22.dp))
+                            Icon(item.icon, contentDescription = null, tint = if (ink) scheme.onSurface else LedeOrange, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.height(8.dp))
-                            Text(item.title, style = MaterialTheme.typography.titleSmall, minLines = 2, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(item.title, style = MaterialTheme.typography.titleSmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                if (!ink) androidx.compose.material3.HorizontalDivider(color = rule)
+                if (!ink) HorizontalDivider(color = rule)
             }
         }
         return
@@ -508,10 +547,10 @@ private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
         items.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { item ->
-                    androidx.compose.material3.Surface(
+                    Surface(
                         color = fill, border = border,
-                        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
-                        modifier = Modifier.weight(1f).height(100.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile))
+                        shape = RoundedCornerShape(Corner.Tile),
+                        modifier = Modifier.weight(1f).height(100.dp).clip(RoundedCornerShape(Corner.Tile))
                             .combinedClickable(onClick = { tap(item) }, onLongClick = { hold(item) }),
                     ) {
                         Column(Modifier.padding(12.dp)) {
@@ -519,7 +558,7 @@ private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
                                 Icon(item.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(19.dp))
                             }
                             Spacer(Modifier.weight(1f))
-                            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -536,7 +575,7 @@ private fun HelpRows(variant: AboutVariant, items: List<AboutTileItem>) {
         items.forEachIndexed { n, item ->
             if (n > 0) AppDivider(variant)
             Row(
-                Modifier.fillMaxWidth().clickable { me.ash.reader.brief.ui.LedeHaptics.tap(); item.onClick() }
+                Modifier.fillMaxWidth().clickable { LedeHaptics.tap(); item.onClick() }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -545,7 +584,7 @@ private fun HelpRows(variant: AboutVariant, items: List<AboutTileItem>) {
                         Icon(item.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
                     }
                     AboutVariant.Classic -> Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                        Icon(item.icon, contentDescription = null, tint = me.ash.reader.brief.brand.LedeOrange, modifier = Modifier.size(22.dp))
+                        Icon(item.icon, contentDescription = null, tint = LedeOrange, modifier = Modifier.size(22.dp))
                     }
                     AboutVariant.Ink -> Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                         Icon(item.icon, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(22.dp))
@@ -568,14 +607,14 @@ private fun AppGroup(variant: AboutVariant, content: @Composable () -> Unit) {
     when (variant) {
         AboutVariant.Expressive -> {
             val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
-            androidx.compose.material3.Surface(color = fill, border = border, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+            Surface(color = fill, border = border, shape = RoundedCornerShape(Corner.Tile),
                 modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()) { Column { content() } }
         }
         AboutVariant.Ink -> Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().border(1.5.dp, scheme.onSurface)) { content() }
         AboutVariant.Classic -> Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
-            androidx.compose.material3.HorizontalDivider(color = scheme.outlineVariant)
+            HorizontalDivider(color = scheme.outlineVariant)
             content()
-            androidx.compose.material3.HorizontalDivider(color = scheme.outlineVariant)
+            HorizontalDivider(color = scheme.outlineVariant)
         }
     }
 }
@@ -583,7 +622,7 @@ private fun AppGroup(variant: AboutVariant, content: @Composable () -> Unit) {
 @Composable
 private fun AppDivider(variant: AboutVariant) {
     val scheme = MaterialTheme.colorScheme
-    androidx.compose.material3.HorizontalDivider(color = when (variant) {
+    HorizontalDivider(color = when (variant) {
         AboutVariant.Ink -> scheme.onSurface
         AboutVariant.Classic -> scheme.outlineVariant
         AboutVariant.Expressive -> scheme.outlineVariant.copy(alpha = 0.5f)
@@ -615,16 +654,16 @@ private fun StorageBar(variant: AboutVariant, title: String, value: String, line
                         Modifier.fillMaxHeight().fillMaxWidth(share.coerceIn(0.02f, 1f)).background(
                             when (variant) {
                                 AboutVariant.Ink -> scheme.onSurface
-                                AboutVariant.Classic -> me.ash.reader.brief.brand.LedeOrange
+                                AboutVariant.Classic -> LedeOrange
                                 AboutVariant.Expressive -> scheme.primary
                             },
                         ),
                     )
                 }
-                Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
-            androidx.compose.material3.TextButton(onClick = onClear, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Clear") }
+            TextButton(onClick = onClear, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Clear") }
         }
     }
     body() // Lede (19 Dec): AppGroup draws the card or the rules around it

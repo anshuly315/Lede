@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
+import java.nio.charset.Charset
 
 /**
  * Lede (owner, 23 Dec): Discover keeps its last list.
@@ -176,7 +177,7 @@ object DiscoverKept {
     fun decodePage(bytes: ByteArray, length: Int, contentType: String?): String {
         val named = contentType?.let { charsetIn.find(it)?.groupValues?.get(1) }
             ?: charsetIn.find(String(bytes, 0, minOf(length, 4_096), Charsets.ISO_8859_1))?.groupValues?.get(1)
-        val charset = named?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
+        val charset = named?.let { runCatching { Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
         return String(bytes, 0, length, charset)
     }
 

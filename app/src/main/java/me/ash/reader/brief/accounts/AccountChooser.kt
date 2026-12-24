@@ -74,6 +74,25 @@ import androidx.compose.ui.unit.sp
 import me.ash.reader.R
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import coil3.compose.AsyncImagePainter
+import me.ash.reader.brief.brand.LedeOrange
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.ui.page.settings.accounts.addition.AddFeverAccountDialog
+import me.ash.reader.ui.page.settings.accounts.addition.AddFreshRSSAccountDialog
+import me.ash.reader.ui.page.settings.accounts.addition.AddGoogleReaderAccountDialog
+import me.ash.reader.ui.page.settings.accounts.addition.AdditionViewModel
 
 /**
  * Lede (owner, 8 Dec): where the feeds are kept, as three tabs: Local (on this phone), Self host (your
@@ -199,7 +218,7 @@ fun AccountChooser(
  * Lede (startup v2): a banner drawn for the first start's style instead of the app's own: its title colour and
  * its drawing. Null everywhere else, so Settings → Accounts keeps today's banner.
  */
-class ChooserBanner(val title: Color, val draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)
+class ChooserBanner(val title: Color, val draw: DrawScope.() -> Unit)
 
 @Composable
 private fun Tile(icon: ImageVector, bg: Color, fg: Color) {
@@ -228,12 +247,12 @@ private fun ChoiceIcon(c: AccountChoice) {
     val scheme = MaterialTheme.colorScheme
     val paper = BriefStyle.paper
     val shape = RoundedCornerShape(if (paper) 4.dp else 12.dp)
-    val grey = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null
+    val grey = if (paper) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null
     // Lede (owner, 9 Dec): a service's icon comes from the service's own site (as other readers show it), not
     // DuckDuckGo; the packed logo or mark shows until it arrives and stays when the site gives none.
     val fetch = c.site
     val painter = coil3.compose.rememberAsyncImagePainter(model = me.ash.reader.brief.feeds.rememberDirectSiteIcon(fetch))
-    val got = fetch != null && painter.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success
+    val got = fetch != null && painter.state.collectAsState().value is AsyncImagePainter.State.Success
     val fill = when {
         got -> Color.White
         c.logo != null -> Color.Transparent
@@ -241,10 +260,10 @@ private fun ChoiceIcon(c: AccountChoice) {
         else -> scheme.secondaryContainer
     }
     Box(Modifier.size(44.dp).clip(shape).background(fill), contentAlignment = Alignment.Center) {
-        if (fetch != null && !got) androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.size(1.dp)) // keeps the fetch going until it arrives
+        if (fetch != null && !got) Image(painter, contentDescription = null, modifier = Modifier.size(1.dp)) // keeps the fetch going until it arrives
         when {
-            got -> androidx.compose.foundation.Image(painter, contentDescription = null, modifier = Modifier.size(32.dp), contentScale = ContentScale.Fit, colorFilter = grey)
-            c.logo != null -> androidx.compose.foundation.Image(painterResource(c.logo), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = grey)
+            got -> Image(painter, contentDescription = null, modifier = Modifier.size(32.dp), contentScale = ContentScale.Fit, colorFilter = grey)
+            c.logo != null -> Image(painterResource(c.logo), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, colorFilter = grey)
             c.drawable != null -> Icon(painterResource(c.drawable), contentDescription = null, tint = if (paper) scheme.surface else Color.White, modifier = Modifier.size(24.dp))
             else -> Icon(c.icon, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
         }
@@ -262,7 +281,7 @@ fun AccountChooserHost(
     onAdded: (Int) -> Unit,
     onBack: (() -> Unit)? = null,
     banner: ChooserBanner? = null,
-    addition: me.ash.reader.ui.page.settings.accounts.addition.AdditionViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
+    addition: AdditionViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel(),
 ) {
     AccountChooser(
         firstRun = firstRun,
@@ -279,19 +298,19 @@ fun AccountChooserHost(
         onBack = onBack,
         banner = banner,
     )
-    me.ash.reader.ui.page.settings.accounts.addition.AddFeverAccountDialog({}, onAdded)
-    me.ash.reader.ui.page.settings.accounts.addition.AddGoogleReaderAccountDialog({}, onAdded)
-    me.ash.reader.ui.page.settings.accounts.addition.AddFreshRSSAccountDialog({}, onAdded)
+    AddFeverAccountDialog({}, onAdded)
+    AddGoogleReaderAccountDialog({}, onAdded)
+    AddFreshRSSAccountDialog({}, onAdded)
 }
 
 
 /** How a card opens and folds: a spring in Expressive, a plain ease in Classic, at once in E-ink or with motion off. */
 @Composable
-private fun <T> chooserSpec(): androidx.compose.animation.core.FiniteAnimationSpec<T> {
-    val f = me.ash.reader.brief.ui.style.LedeMotion.factor
+private fun <T> chooserSpec(): FiniteAnimationSpec<T> {
+    val f = LedeMotion.factor
     return when {
-        BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.still || f <= 0f -> androidx.compose.animation.core.snap()
-        BriefStyle.design == DesignStyle.Classic -> androidx.compose.animation.core.tween((300 * f).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing)
+        BriefStyle.paper || LedeMotion.still || f <= 0f -> androidx.compose.animation.core.snap()
+        BriefStyle.design == DesignStyle.Classic -> androidx.compose.animation.core.tween((300 * f).toInt(), easing = FastOutSlowInEasing)
         else -> androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 380f / f.coerceAtLeast(0.25f))
     }
 }
@@ -299,14 +318,14 @@ private fun <T> chooserSpec(): androidx.compose.animation.core.FiniteAnimationSp
 /** A card that rises 16 dp and fades in, [index] × 60 ms after the page opens (once). */
 @Composable
 private fun Modifier.arrive(index: Int): Modifier {
-    val f = me.ash.reader.brief.ui.style.LedeMotion.factor
-    val instant = BriefStyle.paper || me.ash.reader.brief.ui.style.LedeMotion.still || f <= 0f
+    val f = LedeMotion.factor
+    val instant = BriefStyle.paper || LedeMotion.still || f <= 0f
     val shown = rememberSaveable { mutableStateOf(instant) }
-    val p = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (shown.value) 1f else 0f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    val p = androidx.compose.runtime.remember { Animatable(if (shown.value) 1f else 0f) }
+    LaunchedEffect(Unit) {
         if (!shown.value) {
             kotlinx.coroutines.delay((index * 60 * f).toLong())
-            p.animateTo(1f, androidx.compose.animation.core.tween((320 * f).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            p.animateTo(1f, androidx.compose.animation.core.tween((320 * f).toInt(), easing = FastOutSlowInEasing))
             shown.value = true
         }
     }
@@ -320,8 +339,8 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
     val classic = !paper && BriefStyle.design == DesignStyle.Classic
     val big = RoundedCornerShape(if (paper) 4.dp else if (classic) 14.dp else 26.dp)
     val small = RoundedCornerShape(if (paper) 4.dp else if (classic) 12.dp else 22.dp)
-    fun open(i: Int) { if (opened != i) { me.ash.reader.brief.ui.LedeHaptics.tick(); onOpen(i) } }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(horizontal = 20.dp)) {
+    fun open(i: Int) { if (opened != i) { LedeHaptics.tick(); onOpen(i) } }
+    BoxWithConstraints(Modifier.padding(horizontal = 20.dp)) {
         val wide = maxWidth >= 720.dp
         // 1. On this phone (recommended).
         val phoneOpen = opened == 0 || wide // on a wide window it stays open beside the other two
@@ -334,7 +353,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                     if (paper) Modifier.background(scheme.surface)
                     else Modifier.background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(scheme.primaryContainer, scheme.surface, 0.35f), scheme.secondaryContainer)))
                 )
-                .then(if (phoneOpen) Modifier.border(me.ash.reader.brief.ui.SelectedLook.Ring, if (paper) scheme.onSurface else scheme.primary, big) else Modifier.border(1.dp, if (paper) scheme.onSurface else scheme.outlineVariant.copy(alpha = 0.6f), big))
+                .then(if (phoneOpen) Modifier.border(SelectedLook.Ring, if (paper) scheme.onSurface else scheme.primary, big) else Modifier.border(1.dp, if (paper) scheme.onSurface else scheme.outlineVariant.copy(alpha = 0.6f), big))
                 .drawBehind {
                     if (!paper) drawCircle(Color.White.copy(alpha = 0.18f), radius = size.width * 0.32f, center = Offset(size.width * 0.98f, size.height * 0.02f))
                 }
@@ -402,7 +421,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                         Icon(if (i == 1) Icons.Outlined.Dns else Icons.Outlined.Cloud, contentDescription = null, tint = if (paper) scheme.onSurface else if (on) scheme.onPrimary else scheme.onSecondaryContainer, modifier = Modifier.size(22.dp))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on), color = me.ash.reader.brief.ui.SelectedLook.content(on))
+                        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on))
                         Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     val turn by androidx.compose.animation.core.animateFloatAsState(if (on) 90f else 0f, chooserSpec(), label = "chevron")
@@ -463,7 +482,7 @@ private fun Tick(text: String) {
     val paper = BriefStyle.paper
     Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(22.dp).clip(RoundedCornerShape(50)).background(if (paper) scheme.onSurface else scheme.primary), contentAlignment = Alignment.Center) {
-            Icon(androidx.compose.material.icons.Icons.Rounded.Check, contentDescription = null, tint = if (paper) scheme.surface else scheme.onPrimary, modifier = Modifier.size(15.dp))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = if (paper) scheme.surface else scheme.onPrimary, modifier = Modifier.size(15.dp))
         }
         Text(text, style = MaterialTheme.typography.bodyMedium, color = if (paper) scheme.onSurface else if (classicNight()) scheme.onSurface else scheme.onSecondaryContainer, modifier = Modifier.padding(start = 10.dp))
     }
@@ -486,11 +505,11 @@ private fun PhoneArt(modifier: Modifier) {
     val paper = BriefStyle.paper
     val ink = if (paper) scheme.onSurface else androidx.compose.ui.graphics.lerp(scheme.onSecondaryContainer, Color(0xFF14213D), 0.4f)
     val lines = if (paper) listOf(scheme.onSurface, scheme.onSurface.copy(alpha = 0.6f), scheme.onSurface.copy(alpha = 0.35f))
-        else listOf(scheme.primary, me.ash.reader.brief.brand.LedeOrange, scheme.tertiary)
+        else listOf(scheme.primary, LedeOrange, scheme.tertiary)
     val bar = (if (paper) scheme.onSurface else scheme.onSurfaceVariant).copy(alpha = 0.35f)
     Canvas(modifier.graphicsLayer { rotationZ = -6f }) {
         val w = size.width; val h = size.height
-        val r = androidx.compose.ui.geometry.CornerRadius(w * 0.18f)
+        val r = CornerRadius(w * 0.18f)
         if (!paper) drawRoundRect(Color.Black.copy(alpha = 0.12f), topLeft = Offset(w * 0.06f, h * 0.05f), size = size, cornerRadius = r)
         drawRoundRect(if (paper) scheme.surface else Color.White, cornerRadius = r)
         drawRoundRect(ink, cornerRadius = r, style = Stroke(w * 0.05f))

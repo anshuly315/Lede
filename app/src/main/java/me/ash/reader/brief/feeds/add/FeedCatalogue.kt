@@ -182,15 +182,15 @@ object FollowKey {
  */
 object FollowAliases {
     private const val FILE = "lede_follow_alias"
-    fun put(context: android.content.Context, entryUrl: String, feedUrl: String) {
+    fun put(context: Context, entryUrl: String, feedUrl: String) {
         if (FollowKey.of(entryUrl) == FollowKey.of(feedUrl)) return
         context.applicationContext.ledePrefs(FILE).edit().putString(FollowKey.of(entryUrl), feedUrl).apply()
     }
-    fun all(context: android.content.Context): Map<String, String> =
+    fun all(context: Context): Map<String, String> =
         context.applicationContext.ledePrefs(FILE).all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
 
     /** Catalogue key -> followed feed address: remembered aliases, and (for feeds followed before) a channel, subreddit, show or account of the same name. */
-    fun match(context: android.content.Context, feeds: List<Pair<String, String>>): Map<String, String> {
+    fun match(context: Context, feeds: List<Pair<String, String>>): Map<String, String> {
         val byKey = feeds.associateBy { FollowKey.of(it.first) }
         val out = all(context).filterValues { FollowKey.of(it) in byKey }.toMutableMap()
         val byName = feeds.groupBy { it.second.trim().lowercase() }

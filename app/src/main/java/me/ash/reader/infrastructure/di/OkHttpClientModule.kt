@@ -46,6 +46,8 @@ import javax.inject.Singleton
 import javax.net.ssl.SSLContext
 import javax.net.ssl.X509KeyManager
 import javax.net.ssl.X509TrustManager
+import java.security.KeyStore
+import javax.net.ssl.TrustManagerFactory
 
 /**
  * Provides singleton [OkHttpClient] for the application.
@@ -148,9 +150,9 @@ fun OkHttpClient.Builder.setupSsl(
             }
         } else {
             // Brief You: the phone's own trust manager (OkHttp 5 made its Platform internal).
-            javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm()) // Brief You
-                .apply { init(null as java.security.KeyStore?) } // Brief You
-                .trustManagers.filterIsInstance<javax.net.ssl.X509TrustManager>().first() // Brief You
+            TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()) // Brief You
+                .apply { init(null as KeyStore?) } // Brief You
+                .trustManagers.filterIsInstance<X509TrustManager>().first() // Brief You
         }
 
         val sslContext = SSLContext.getInstance("TLS")

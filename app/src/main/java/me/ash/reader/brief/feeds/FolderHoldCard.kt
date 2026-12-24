@@ -58,6 +58,9 @@ import androidx.compose.ui.unit.sp
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.domain.model.group.Group
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.SelectedLook
 
 /**
  * Lede (owner, 14 Dec): asks the folder options sheet (which owns the icon dialog and its picture picker) to open
@@ -141,7 +144,7 @@ fun ColumnScope.FolderHoldCard(
             Label("Colour")
             val chosen = GroupColours.colours[group.id]
             val dark = scheme.surface.luminance() < 0.5f
-            val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+            val ring = SelectedLook.ring(true)
             val outline = scheme.outline
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Dot("Auto", null, chosen == null, ring, outline) { GroupColours.clear(context, group.id) }
@@ -157,7 +160,7 @@ fun ColumnScope.FolderHoldCard(
         val current = GroupIcons.icons[group.id]
         val quick = listOf("newspaper", "public", "computer", "science")
         val ink = colour ?: scheme.onSurfaceVariant
-        val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+        val ring = SelectedLook.ring(true)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             IconPick("Folder", current == null, ring, { GroupIcons.clear(context, group.id) }) {
                 Icon(FolderClosedIconSmall, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
@@ -207,7 +210,7 @@ private fun Label(text: String, note: String? = null) {
 }
 
 @Composable
-private fun RoundButton(icon: ImageVector, name: String, size: androidx.compose.ui.unit.Dp, tint: Color?, onClick: () -> Unit) {
+private fun RoundButton(icon: ImageVector, name: String, size: Dp, tint: Color?, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val paper = BriefStyle.paper
     val classic = BriefStyle.design == DesignStyle.Classic
@@ -289,7 +292,7 @@ private fun IconPick(name: String, on: Boolean, ring: Color, onClick: () -> Unit
 @Composable
 private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val shape = me.ash.reader.brief.ui.Corner.Pill
+    val shape = Corner.Pill
     Box(
         Modifier.clip(shape)
             .then(if (on) Modifier.background(scheme.primary) else Modifier.border(1.dp, scheme.outlineVariant, shape))

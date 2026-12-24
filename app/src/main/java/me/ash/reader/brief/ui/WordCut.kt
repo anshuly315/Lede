@@ -8,6 +8,10 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Lede (owner, 21 Dec, note 29): a name too long for its space is cut after its last whole word, not in the
@@ -69,13 +73,13 @@ fun WordCutBox(
 fun WordCutText(
     text: String,
     modifier: Modifier = Modifier,
-    style: TextStyle = androidx.compose.material3.LocalTextStyle.current,
-    color: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified,
+    style: TextStyle = LocalTextStyle.current,
+    color: Color = Color.Unspecified,
     maxLines: Int = 1,
-    @Suppress("UNUSED_PARAMETER") overflow: androidx.compose.ui.text.style.TextOverflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+    @Suppress("UNUSED_PARAMETER") overflow: TextOverflow = TextOverflow.Ellipsis,
 ) {
-    val merged = androidx.compose.material3.LocalTextStyle.current.merge(style)
+    val merged = LocalTextStyle.current.merge(style)
     WordCutBox(text, merged, maxLines, modifier) { shown ->
-        androidx.compose.material3.Text(shown, style = merged, color = color, maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(shown, style = merged, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }

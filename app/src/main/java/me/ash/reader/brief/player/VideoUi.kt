@@ -77,6 +77,16 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.ContentFrame
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.RYAsyncImage
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.TopBarAction
+import me.ash.reader.brief.ui.TopBarButtonGroup
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /**
  * Video: in the article (the card), full screen (sideways, edge to edge, a floating toolbar the
@@ -116,7 +126,7 @@ internal fun VideoFrame(
     // Its shape: while loaded, the player's; else the one seen before; else 16:9.
     val saved by
         androidx.compose.runtime.produceState<Float?>(null, now.articleId) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { BriefPlayer.savedAspect(context, now.articleId) }
+            value = kotlinx.coroutines.withContext(Dispatchers.IO) { BriefPlayer.savedAspect(context, now.articleId) }
         }
     val aspect = ((if (current) s.videoAspect else null) ?: saved)?.coerceIn(0.75f, 2.4f) ?: (16f / 9f)
     val shown by androidx.compose.animation.core.animateFloatAsState(aspect, label = "video shape")
@@ -147,7 +157,7 @@ internal fun VideoFrame(
         androidx.compose.animation.AnimatedVisibility(
             visible = !current && duration > 0,
             modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
-            enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) + scaleIn(spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow), initialScale = 0.6f),
+            enter = fadeIn(spring(stiffness = Spring.StiffnessLow)) + scaleIn(spring(dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessLow), initialScale = 0.6f),
             exit = fadeOut(spring(stiffness = Spring.StiffnessMedium)) + scaleOut(spring(stiffness = Spring.StiffnessMedium), targetScale = 0.6f),
         ) {
             Surface(
@@ -167,14 +177,14 @@ internal fun VideoFrame(
         // widens and squeezes the other.
         val pipLabel = stringResource(R.string.player_pip)
         val fullscreenLabel = stringResource(R.string.player_fullscreen)
-        me.ash.reader.brief.ui.TopBarButtonGroup(
+        TopBarButtonGroup(
             actions =
                 listOf(
-                    me.ash.reader.brief.ui.TopBarAction(Icons.Outlined.PictureInPictureAlt, pipLabel) {
+                    TopBarAction(Icons.Outlined.PictureInPictureAlt, pipLabel) {
                         if (!current) onPlay()
                         context.findActivity()?.let { enterPip(it) }
                     },
-                    me.ash.reader.brief.ui.TopBarAction(Icons.Outlined.Fullscreen, fullscreenLabel) {
+                    TopBarAction(Icons.Outlined.Fullscreen, fullscreenLabel) {
                         if (!current) onPlay()
                         VideoWindow.fullscreen = true
                     },
@@ -235,11 +245,11 @@ private fun VideoToolbar(
             // Speed and the sleep timer, as on the card.
             SpeedPill(speed, onSpeed)
             TonalIcon(Icons.Outlined.Bedtime, stringResource(R.string.player_sleep_timer), sleepOn, onSleep)
-            me.ash.reader.brief.ui.TopBarButtonGroup(
+            TopBarButtonGroup(
                 actions =
                     listOf(
-                        me.ash.reader.brief.ui.TopBarAction(Icons.Outlined.PictureInPictureAlt, stringResource(R.string.player_pip), onClick = onPip),
-                        me.ash.reader.brief.ui.TopBarAction(
+                        TopBarAction(Icons.Outlined.PictureInPictureAlt, stringResource(R.string.player_pip), onClick = onPip),
+                        TopBarAction(
                             if (fullscreenIcon) Icons.Outlined.FullscreenExit else Icons.Outlined.Fullscreen,
                             stringResource(if (fullscreenIcon) R.string.player_leave_fullscreen else R.string.player_fullscreen),
                             onClick = onFullscreen,
@@ -279,7 +289,7 @@ fun VideoHost(content: @Composable () -> Unit) {
                 // Closed (✕), the screen ends up stopped; opened back into the app, it ends up
                 // started. Android reports the two in either order, so it's checked a moment later.
                 if (!info.isInPictureInPictureMode) {
-                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                    Handler(Looper.getMainLooper()).postDelayed(
                         {
                             if (activity?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != true &&
                                 BriefPlayer.state.value.now?.isVideo == true
@@ -340,7 +350,7 @@ private fun pipRatio(): Rational {
 
 /** The video sideways and edge to edge, the title at the top and the toolbar along the bottom. */
 @Composable
-@kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun FullscreenVideo(onClose: () -> Unit) {
     val context = LocalContext.current
     val s by BriefPlayer.state.collectAsState()
@@ -349,7 +359,7 @@ private fun FullscreenVideo(onClose: () -> Unit) {
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        val window = (androidx.compose.ui.platform.LocalView.current.parent as? DialogWindowProvider)?.window
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         val activity = context.findActivity()
         // Wide videos turn sideways; tall ones stay upright (also once the shape becomes known).
         val tall = (s.videoAspect ?: (16f / 9f)) < 1f
@@ -396,7 +406,7 @@ private fun FullscreenVideo(onClose: () -> Unit) {
             if (s.error) {
                 Surface(
                     modifier = Modifier.align(Alignment.Center).padding(24.dp).widthIn(max = 420.dp),
-                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+                    shape = RoundedCornerShape(Corner.Tile),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
@@ -404,7 +414,7 @@ private fun FullscreenVideo(onClose: () -> Unit) {
                 }
             }
             // The controls slide in from the edges and back out (tap the video).
-            val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+            val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
             val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
             androidx.compose.animation.AnimatedVisibility(
                 visible = controls,

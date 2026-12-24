@@ -12,6 +12,13 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.domain.model.article.Article
 import me.ash.reader.domain.service.AccountService
 import me.ash.reader.infrastructure.di.IODispatcher
+import dagger.hilt.android.EntryPointAccessors
+import java.io.IOException
+import java.util.Collections
+import me.ash.reader.brief.offline.OfflineCopies
+import me.ash.reader.brief.readlater.BrowserSites
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.brief.readlater.ReadLaterEntryPoint
 
 class ReaderCacheHelper
 @Inject
@@ -56,7 +63,7 @@ constructor(
                 val file = currentCacheDir.resolve(getFileNameFor(articleId))
                 if (!file.exists()) {
                     // Brief You: a starred article's offline copy (kept when the cache is cleared)
-                    me.ash.reader.brief.offline.OfflineCopies.fullText(context, articleId)?.let { return@withContext Result.success(it) } // Brief You
+                    OfflineCopies.fullText(context, articleId)?.let { return@withContext Result.success(it) } // Brief You
                     return@withContext Result.failure(FileNotFoundException())
                 }
                 file.readText()
@@ -65,7 +72,7 @@ constructor(
     }
 
     /** Lede: stories whose page the hidden browser was already tried for, this run (a thin page isn't tried over and over). */
-    private val browserTried = java.util.Collections.synchronizedSet(HashSet<String>())
+    private val browserTried = Collections.synchronizedSet(HashSet<String>())
 
     /**
      * Lede (owner, 21 Dec: "i want those too", as Smart RSS's Scrape Web): when the plain page has no story, the page
@@ -74,21 +81,21 @@ constructor(
      */
     private suspend fun throughBrowser(article: Article, plain: String?): String? {
         if (!browserTried.add(article.id)) return null
-        val seen = plain?.let { me.ash.reader.brief.readlater.ReadLater.seenLength(it) } ?: 0
+        val seen = plain?.let { ReadLater.seenLength(it) } ?: 0
         if (seen >= 500) return null
         return runCatching {
-            dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, me.ash.reader.brief.readlater.ReadLaterEntryPoint::class.java)
+            EntryPointAccessors.fromApplication(context.applicationContext, ReadLaterEntryPoint::class.java)
                 .readLater().browserStory(article.link, article.title)
-        }.getOrNull()?.takeIf { me.ash.reader.brief.readlater.ReadLater.seenLength(it) > seen }
+        }.getOrNull()?.takeIf { ReadLater.seenLength(it) > seen }
     }
 
     private suspend fun fetchFullContentInternal(article: Article, browser: Boolean = false): Result<String> {
         return withContext(ioDispatcher) {
             runCatching {
-                me.ash.reader.brief.readlater.BrowserSites.init(context)
-                val plain = if (browser && me.ash.reader.brief.readlater.BrowserSites.needs(article.link)) null
+                BrowserSites.init(context)
+                val plain = if (browser && BrowserSites.needs(article.link)) null
                     else runCatching { rssHelper.parseFullContent(article.link, article.title) }.getOrNull()
-                val fullContent = (if (browser) throughBrowser(article, plain) else null) ?: plain ?: throw java.io.IOException("The page couldn't be loaded")
+                val fullContent = (if (browser) throughBrowser(article, plain) else null) ?: plain ?: throw IOException("The page couldn't be loaded")
                 if (fullContent.isNotBlank()) {
                     writeContentToCache(fullContent, article.id)
                     fullContent

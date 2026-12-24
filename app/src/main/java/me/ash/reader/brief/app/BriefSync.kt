@@ -8,6 +8,22 @@ import me.ash.reader.brief.feeds.FeedIconOverrides
 import me.ash.reader.brief.filters.BriefFilters
 import me.ash.reader.brief.notifications.NotificationHelper
 import me.ash.reader.domain.model.article.Article
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import androidx.work.ListenableWorker
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import me.ash.reader.brief.data.BriefArticleDao
+import me.ash.reader.brief.feeds.MediaFolders
+import me.ash.reader.brief.feeds.NewSinceRefresh
+import me.ash.reader.brief.intel.FeaturedPicks
+import me.ash.reader.brief.media.ArticleMedia
+import me.ash.reader.brief.media.PictureFinder
+import me.ash.reader.brief.player.BriefPlayer
+import me.ash.reader.domain.service.RssService
 
 /**
  * Brief You's additions to Read You's SyncWorker, kept here so Read You's file only needs two
@@ -18,14 +34,14 @@ import me.ash.reader.domain.model.article.Article
 class BriefSync
 @Inject
 constructor(
-    @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+    @param:ApplicationContext private val context: Context,
     private val briefFilters: BriefFilters,
     private val feedIconOverrides: FeedIconOverrides,
     private val notificationHelper: NotificationHelper,
     private val cleanup: BriefCleanup,
-    private val picks: me.ash.reader.brief.intel.FeaturedPicks, // Lede
-    private val articleDao: me.ash.reader.brief.data.BriefArticleDao, // Lede
-    private val rssService: me.ash.reader.domain.service.RssService, // Lede: Watch & listen folders
+    private val picks: FeaturedPicks, // Lede
+    private val articleDao: BriefArticleDao, // Lede
+    private val rssService: RssService, // Lede: Watch & listen folders
 ) {
     /** Runs a sync; the new-articles notification is posted once, when it's all done. */
     suspend fun <T> duringSync(accountId: Int = -1, block: suspend () -> T): T {
@@ -36,15 +52,15 @@ constructor(
         SyncStatus.failed = !online()
         try {
             return block().also { r ->
-                @android.annotation.SuppressLint("RestrictedApi") // the class is public; only its constructor is meant for the library
-                if (r is androidx.work.ListenableWorker.Result && r !is androidx.work.ListenableWorker.Result.Success) SyncStatus.failed = true
+                @SuppressLint("RestrictedApi") // the class is public; only its constructor is meant for the library
+                if (r is ListenableWorker.Result && r !is ListenableWorker.Result.Success) SyncStatus.failed = true
             }
         } catch (e: Throwable) {
-            if (e !is kotlinx.coroutines.CancellationException) SyncStatus.failed = true
+            if (e !is CancellationException) SyncStatus.failed = true
             throw e
         } finally {
             // Also when the sync was cancelled: otherwise the digest would wait for it forever.
-            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { notificationHelper.syncFinished() }
+            kotlinx.coroutines.withContext(NonCancellable) { notificationHelper.syncFinished() }
         }
     }
 
@@ -59,14 +75,14 @@ constructor(
         heldBefore = null
         runCatching {
             val n = (articleDao.countAll(accountId) - before).coerceAtLeast(0)
-            me.ash.reader.brief.feeds.NewSinceRefresh.set(context, accountId, n)
+            NewSinceRefresh.set(context, accountId, n)
         }
     }
 
     private fun online(): Boolean = runCatching {
-        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val cm = context.getSystemService(ConnectivityManager::class.java)
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-        caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
     }.getOrDefault(true)
 
     /**
@@ -80,17 +96,17 @@ constructor(
         // The player's notes for articles that are gone: attachments, places and video shapes.
         runCatching {
             val ids = removed.map { it.id }
-            me.ash.reader.brief.media.ArticleMedia.forget(ids)
-            me.ash.reader.brief.player.BriefPlayer.forget(context, ids)
+            ArticleMedia.forget(ids)
+            BriefPlayer.forget(context, ids)
         }
         // The rest of Brief You's notes about things that are gone, now and then (see BriefCleanup).
         runCatching { cleanup.sweepIfDue() }
         // Lede: pictures for articles whose feed sends none (Feeder's thumbnails from the article page).
-        me.ash.reader.brief.media.PictureFinder.afterRefresh(context, articleDao, accountId)
+        PictureFinder.afterRefresh(context, articleDao, accountId)
         // Lede: the AI's picks from today (only when switched on).
         picks.afterRefresh(accountId)
         // Lede (owner, 6 Dec): YouTube channels and podcasts followed before move into their folders, once.
-        runCatching { me.ash.reader.brief.feeds.MediaFolders.moveOnce(context, rssService.get()) { id -> articleDao.latestOfFeed(id, 6) } }
+        runCatching { MediaFolders.moveOnce(context, rssService.get()) { id -> articleDao.latestOfFeed(id, 6) } }
     }
 }
 

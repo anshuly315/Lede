@@ -118,6 +118,18 @@ import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.fromJSONStringToDataStore
 import me.ash.reader.ui.ext.put
+import android.content.Context
+import androidx.activity.result.contract.ActivityResultContracts
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.backup.BackupService
+import me.ash.reader.brief.looks.StartTourUi
+import me.ash.reader.brief.looks.TourAgain
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 
 /**
  * Lede (startup v2, 14 Dec): what the tour does, apart from how it looks: Restore (a backup file from Back up
@@ -125,7 +137,7 @@ import me.ash.reader.ui.ext.put
  * pages are drawn by [me.ash.reader.brief.looks.StyleTour] in the app's design style.
  */
 @Composable
-internal fun rememberTourUi(firstRun: Boolean, onRestored: () -> Unit): me.ash.reader.brief.looks.StartTourUi {
+internal fun rememberTourUi(firstRun: Boolean, onRestored: () -> Unit): StartTourUi {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -134,23 +146,23 @@ internal fun rememberTourUi(firstRun: Boolean, onRestored: () -> Unit): me.ash.r
     var restoring by remember { mutableStateOf(false) } // a big backup takes a few seconds
     val restoreLauncher =
         androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+            ActivityResultContracts.OpenDocument()
         ) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             val appContext = context.applicationContext
             restoring = true
             scope.launch {
                 val outcome =
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    kotlinx.coroutines.withContext(Dispatchers.IO) {
                         runCatching {
                                 val bytes =
                                     appContext.contentResolver.openInputStream(uri)!!.use {
-                                        me.ash.reader.brief.backup.BackupService.readBackupFile(it)
+                                        BackupService.readBackupFile(it)
                                     }
                                 if (bytes.size > 1 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
                                     // A zip: the full backup.
                                     val result =
-                                        dagger.hilt.android.EntryPointAccessors.fromApplication(appContext, TourEntryPoint::class.java)
+                                        EntryPointAccessors.fromApplication(appContext, TourEntryPoint::class.java)
                                             .backupService()
                                             .restore(bytes)
                                     check(result.restored.isNotEmpty()) { "nothing restored" }
@@ -177,7 +189,7 @@ internal fun rememberTourUi(firstRun: Boolean, onRestored: () -> Unit): me.ash.r
     var topicsChosen by rememberSaveable { mutableStateOf(setOf<String>()) }
     var feedsUnticked by rememberSaveable { mutableStateOf(setOf<String>()) }
     var topicsApplied by rememberSaveable { mutableStateOf(false) }
-    val subscribe: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    val subscribe: SubscribeViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
     var termsVisible by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     RYDialog(
@@ -197,7 +209,7 @@ internal fun rememberTourUi(firstRun: Boolean, onRestored: () -> Unit): me.ash.r
             TextButton(onClick = { termsVisible = false }) { Text(text = stringResource(R.string.tour_close)) }
         },
     )
-    return me.ash.reader.brief.looks.StartTourUi(
+    return StartTourUi(
         firstRun = firstRun,
         restoring = restoring,
         restored = restored,
@@ -242,25 +254,25 @@ fun BriefTourDialog(onDismiss: () -> Unit, onSetUpAi: () -> Unit) {
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        me.ash.reader.brief.looks.TourAgain(onDone = onDismiss)
+        TourAgain(onDone = onDismiss)
     }
 }
 
 /** A settings backup read into the app's settings; throws if the file isn't one. */
-private suspend fun importSettings(context: android.content.Context, json: String) {
+private suspend fun importSettings(context: Context, json: String) {
     require(json.trimStart().startsWith("{")) { "not a settings backup" }
     json.fromJSONStringToDataStore(context)
 }
 
 /** The backup service, for the tour's Restore (it isn't a screen with a view model). */
-@dagger.hilt.EntryPoint
-@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+@EntryPoint
+@InstallIn(SingletonComponent::class)
 interface TourEntryPoint {
-    fun backupService(): me.ash.reader.brief.backup.BackupService
+    fun backupService(): BackupService
 }
 
 /** Lede (wide screens): how many topic tiles sit in a row: 2 on phones, 3 on an open foldable, 4 on a tablet. */
 internal val LocalTourColumns = androidx.compose.runtime.compositionLocalOf { 2 }
 
 /** The tour's one card surface (also the topic tiles' and the sample list's). */
-internal val TourCardShape @Composable get() = RoundedCornerShape(if (BriefStyle.paper) 6.dp else if (BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 12.dp else 22.dp)
+internal val TourCardShape @Composable get() = RoundedCornerShape(if (BriefStyle.paper) 6.dp else if (BriefStyle.design == DesignStyle.Classic) 12.dp else 22.dp)

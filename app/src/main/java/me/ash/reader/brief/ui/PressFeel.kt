@@ -20,6 +20,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.toShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.infrastructure.preference.LocalDarkTheme
 
 /**
  * The press feel of Triage's Next card and buttons, for any tile: while held it squeezes a little,
@@ -58,20 +70,20 @@ class PressFeel internal constructor(
 @Composable
 fun rememberPressFeel(rest: Dp, held: Dp, bumps: Int = 0, squeezeTo: Float = 0.96f): PressFeel {
     // Brief You: Classic Material 3 has about half the corner size of Expressive on every tile.
-    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classic = BriefStyle.design == DesignStyle.Classic
     val rest = if (classic) rest * 0.35f else rest
     val held = if (classic) held * 0.35f else held
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
-    val scale = animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) squeezeTo else 1f, bounce, label = "press size") // Lede (polish 12): E-ink doesn't shrink
+    val bounce = spring<Float>(dampingRatio = LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
+    val scale = animateFloatAsState(if (pressed && !BriefStyle.paper) squeezeTo else 1f, bounce, label = "press size") // Lede (polish 12): E-ink doesn't shrink
     val corner =
         animateDpAsState(
             if (pressed) held else rest,
-            spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow),
+            spring(dampingRatio = LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow),
             label = "press corner",
         )
-    val turn = animateFloatAsState(if (pressed && bumps > 0 && !me.ash.reader.brief.ui.style.BriefStyle.paper) 360f / bumps else 0f, bounce, label = "press turn")
+    val turn = animateFloatAsState(if (pressed && bumps > 0 && !BriefStyle.paper) 360f / bumps else 0f, bounce, label = "press turn")
     val progress = animateFloatAsState(if (pressed) 1f else 0f, bounce, label = "press progress")
     return remember(interaction) { PressFeel(interaction, corner, turn, scale, progress) }
 }
@@ -83,19 +95,19 @@ val LocalPressFeel = androidx.compose.runtime.compositionLocalOf<PressFeel?> { n
  * A banner's icon on the Filters tiles' cookie (9 bumps, a soft tint of the card's text): it
  * turns by one bump while the banner is held, the icon staying upright.
  */
-@androidx.compose.runtime.Composable
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-fun BannerCookie(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color) {
+@Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+fun BannerCookie(icon: ImageVector, tint: Color) {
     val press = LocalPressFeel.current
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier =
             Modifier.size(40.dp)
                 .graphicsLayer { rotationZ = press?.turn ?: 0f }
-                .clip(me.ash.reader.brief.list.ledeBadgeShape(androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape())) // Brief You: a circle in Classic
+                .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape())) // Brief You: a circle in Classic
                 .background(tint.copy(alpha = 0.12f)),
-        contentAlignment = androidx.compose.ui.Alignment.Center,
+        contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(
+        Icon(
             icon,
             contentDescription = null,
             tint = tint,
@@ -115,10 +127,10 @@ fun Modifier.pressNudge(): Modifier = composed {
  * lavender in light mode; in dark mode the tinted container colour of the app's other cards, so
  * the banner isn't the brightest thing on a dark page.
  */
-@androidx.compose.runtime.Composable
-fun bannerContainer(): androidx.compose.ui.graphics.Color =
-    if (me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()) {
-        androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer
+@Composable
+fun bannerContainer(): Color =
+    if (LocalDarkTheme.current.isDarkTheme()) {
+        MaterialTheme.colorScheme.primaryContainer
     } else {
-        androidx.compose.material3.MaterialTheme.colorScheme.primaryFixed
+        MaterialTheme.colorScheme.primaryFixed
     }

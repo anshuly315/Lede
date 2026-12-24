@@ -70,6 +70,8 @@ import me.ash.reader.R
 import me.ash.reader.brief.ui.BriefYouMark
 import me.ash.reader.brief.ui.OffscreenPicture
 import me.ash.reader.brief.ui.sharePicture
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeDuration
 
 /** How many days into January last year's recap is shown (the same week as a month's). */
 private const val YEAR_RECAP_DAYS = 7
@@ -186,7 +188,7 @@ fun YearRecapCard(
     val t by
         animateFloatAsState(
             if (open) 1f else 0f,
-            animationSpec = tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing),
+            animationSpec = tween(LedeDuration.Long, easing = FastOutSlowInEasing),
             label = "year open",
         )
     // A gentle squeeze and spring when pressed (Triage's press, softer for a big card).
@@ -199,7 +201,7 @@ fun YearRecapCard(
         interactionSource = press.interaction,
         color = scheme.primaryContainer,
         contentColor = scheme.onPrimaryContainer,
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+        shape = RoundedCornerShape(Corner.Tile),
         modifier = with(press) { modifier.squeeze() },
     ) {
         Box {
@@ -229,7 +231,7 @@ fun YearRecapCard(
                         if (open && picked >= 0) YearDayDetail(recap, picked / 32, picked % 32)
                     }
                     Spacer(Modifier.height(12.dp))
-                    Box(Modifier.animateContentSize(tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing))) {
+                    Box(Modifier.animateContentSize(tween(LedeDuration.Long, easing = FastOutSlowInEasing))) {
                         if (open) {
                             YearRows(recap, scheme.onPrimaryContainer, Modifier.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) })
                         } else {
@@ -495,7 +497,7 @@ private fun YearPicture(recap: YearRecap, open: Boolean) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile))
+                    .clip(RoundedCornerShape(Corner.Tile))
                     .background(scheme.surfaceContainerHigh)
                     .padding(20.dp)
         ) {

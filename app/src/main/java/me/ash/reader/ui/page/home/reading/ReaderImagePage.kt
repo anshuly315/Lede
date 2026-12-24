@@ -52,6 +52,8 @@ import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.ZoomableContentLocation
 import me.saket.telephoto.zoomable.rememberZoomableState
 import me.saket.telephoto.zoomable.zoomable
+import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.ui.LedeHaptics
 
 data class ImageData(val imageUrl: String = "", val altText: String = "")
 
@@ -69,7 +71,7 @@ fun ReaderImageViewer(
         Box(modifier = Modifier.fillMaxSize()) {
             val view = LocalView.current
             val context = LocalContext.current
-            val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+            val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
 
             val dialogWindowProvider = view.parent as? DialogWindowProvider
             dialogWindowProvider?.window?.setDimAmount(1f)
@@ -125,7 +127,7 @@ fun ReaderImageViewer(
             ) {
                 IconButton(
                     onClick = {
-                        me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                        LedeHaptics.tap() // Brief You (Lede): its own haptics
                         onDismissRequest()
                     },
                     colors =

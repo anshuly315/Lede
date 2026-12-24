@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.DialogProperties
 import me.ash.reader.R
+import androidx.compose.foundation.layout.Column
 
 @Deprecated("Use overload with TextFieldState instead")
 @Composable
@@ -206,7 +207,7 @@ fun TextFieldDialogExtra(
         icon = { icon?.let { Icon(imageVector = icon, contentDescription = title) } },
         title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
-            androidx.compose.foundation.layout.Column {
+            Column {
             ClipboardTextField(
                 state = textFieldState,
                 modifier = modifier.fillMaxWidth(),

@@ -17,6 +17,7 @@ import me.ash.reader.domain.repository.GroupDao
 import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.ext.toInt
 import java.util.*
+import me.ash.reader.brief.data.BriefArticleDao
 
 @Database(
     entities = [Account::class, Feed::class, Article::class, Group::class, ArchivedArticle::class],
@@ -44,7 +45,7 @@ abstract class AndroidDatabase : RoomDatabase() {
     abstract fun feedDao(): FeedDao
     abstract fun articleDao(): ArticleDao
     abstract fun groupDao(): GroupDao
-    abstract fun briefArticleDao(): me.ash.reader.brief.data.BriefArticleDao // Brief You: queries only
+    abstract fun briefArticleDao(): BriefArticleDao // Brief You: queries only
 
     companion object {
 

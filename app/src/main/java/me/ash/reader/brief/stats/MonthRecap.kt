@@ -80,6 +80,18 @@ import me.ash.reader.brief.ui.LocalBackStack
 import me.ash.reader.brief.ui.OffscreenPicture
 import me.ash.reader.brief.ui.sharePicture
 import me.ash.reader.ui.page.nav3.key.Route
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefYouMark
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.ui.component.base.Subtitle
 
 /** How many days into a new month last month's recap is shown at the top (and on home). */
 private const val RECAP_DAYS = 7
@@ -214,7 +226,7 @@ fun RecapCard(
     val t by
         animateFloatAsState(
             if (open) 1f else 0f,
-            animationSpec = tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing),
+            animationSpec = tween(LedeDuration.Long, easing = FastOutSlowInEasing),
             label = "recap open",
         )
     // A gentle squeeze and spring when pressed (Triage's press, softer for a big card).
@@ -227,7 +239,7 @@ fun RecapCard(
         interactionSource = press.interaction,
         color = scheme.primaryContainer,
         contentColor = scheme.onPrimaryContainer,
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile),
+        shape = RoundedCornerShape(Corner.Tile),
         modifier = with(press) { modifier.squeeze() },
     ) {
         Box {
@@ -258,7 +270,7 @@ fun RecapCard(
                     Spacer(Modifier.height(12.dp))
                     // Tiles while closed, every highlight while open: one fades into the other as
                     // the card grows or shrinks.
-                    Box(Modifier.animateContentSize(tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing))) {
+                    Box(Modifier.animateContentSize(tween(LedeDuration.Long, easing = FastOutSlowInEasing))) {
                         if (open) {
                             HighlightRows(recap, scheme.onPrimaryContainer, Modifier.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) })
                         } else {
@@ -407,8 +419,8 @@ private fun CalendarMorph(
     val most = (recap.perDay.maxOrNull() ?: 0).coerceAtLeast(1)
     val offset = recap.month.atDay(1).dayOfWeek.value - 1
     val weeks = (offset + recap.perDay.size + 6) / 7
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val density = androidx.compose.ui.platform.LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
         val width = constraints.maxWidth.toFloat()
         val gap = with(density) { SquareGap.toPx() }
         val square = (width - gap * 6) / 7 // the calendar spans the card
@@ -420,11 +432,11 @@ private fun CalendarMorph(
         val barWidth = (width - barGap * (n - 1)) / n
         val minBar = with(density) { 3.dp.toPx() }
         val height = barsHeight + (calHeight - barsHeight) * t
-        fun squareAt(day: Int): androidx.compose.ui.geometry.Rect {
+        fun squareAt(day: Int): Rect {
             val k = day + offset
             val left = (width - calWidth) / 2 + (k % 7) * (square + gap)
             val top = (k / 7) * (square + gap)
-            return androidx.compose.ui.geometry.Rect(left, top, left + square, top + square)
+            return Rect(left, top, left + square, top + square)
         }
         val pick =
             if (onPick != null)
@@ -438,7 +450,7 @@ private fun CalendarMorph(
             recap.perDay.forEachIndexed { day, count ->
                 val barH = maxOf(minBar, count.toFloat() / most * barsHeight)
                 val bar =
-                    androidx.compose.ui.geometry.Rect(
+                    Rect(
                         day * (barWidth + barGap), barsHeight - barH, day * (barWidth + barGap) + barWidth, barsHeight
                     )
                 val sq = squareAt(day)
@@ -449,15 +461,15 @@ private fun CalendarMorph(
                     color = dayColor(count, most, accent, empty, recap.untracked(day)),
                     topLeft = rect.topLeft,
                     size = rect.size,
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+                    cornerRadius = CornerRadius(radius),
                 )
                 if (day == picked && t > 0.99f) {
                     drawRoundRect(
                         color = outline,
                         topLeft = rect.topLeft,
                         size = rect.size,
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+                        cornerRadius = CornerRadius(radius),
+                        style = Stroke(width = 2.dp.toPx()),
                     )
                 }
             }
@@ -497,8 +509,8 @@ internal fun TileGrid(tiles: List<Pair<String, String>>, tint: Color, modifier: 
         rows.forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
                 row.forEachIndexed { c, (value, label) ->
-                    val big = me.ash.reader.brief.ui.Group.NestedOuter
-                    val small = me.ash.reader.brief.ui.Group.NestedInner
+                    val big = Group.NestedOuter
+                    val small = Group.NestedInner
                     val firstRow = r == 0
                     val lastRow = r == rows.lastIndex
                     val left = c == 0
@@ -572,7 +584,7 @@ private fun HighlightRows(recap: MonthRecap, tint: Color, modifier: Modifier = M
 /** Highlights (label, value) as one connected list. */
 @Composable
 internal fun RowList(rows: List<Pair<String, String>>, tint: Color, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
         rows.forEachIndexed { i, (label, value) ->
             Row(
                 modifier =
@@ -620,7 +632,7 @@ private fun RecapPicture(recap: MonthRecap, open: Boolean) {
         Column(
             modifier =
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile))
+                    .clip(RoundedCornerShape(Corner.Tile))
                     .background(scheme.surfaceContainerHigh)
                     .padding(20.dp)
         ) {
@@ -640,7 +652,7 @@ private fun RecapPicture(recap: MonthRecap, open: Boolean) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                me.ash.reader.brief.ui.BriefYouMark(scheme.onSurfaceVariant)
+                BriefYouMark(scheme.onSurfaceVariant)
             }
         }
     }
@@ -701,7 +713,7 @@ fun PastMonths(data: ReadingStatsData, modifier: Modifier = Modifier) {
     val rows = past.size + if (lastYear != null) 1 else 0
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     Column(modifier = modifier) {
-        me.ash.reader.ui.component.base.Subtitle(
+        Subtitle(
             modifier = Modifier.padding(horizontal = 24.dp),
             text = stringResource(R.string.recap_past),
         )
@@ -731,7 +743,7 @@ fun PastMonths(data: ReadingStatsData, modifier: Modifier = Modifier) {
     }
     val chosen = past.firstOrNull { it.month.toString() == open }
     if (chosen != null || (open == "year" && lastYear != null)) {
-        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+        SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(
             onDismissRequest = { open = null },
             sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),
@@ -748,7 +760,7 @@ fun PastMonths(data: ReadingStatsData, modifier: Modifier = Modifier) {
 
 /** One row under Past months: the month (or year), its articles and an arrow. */
 @Composable
-private fun PastRow(title: String, articles: Int, shape: androidx.compose.ui.graphics.Shape, onClick: () -> Unit) {
+private fun PastRow(title: String, articles: Int, shape: Shape, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -820,7 +832,7 @@ fun HomeRecapTeaser(modifier: Modifier = Modifier) {
             interactionSource = press.interaction,
             color = scheme.primaryContainer,
             contentColor = scheme.onPrimaryContainer,
-            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+            shape = RoundedCornerShape(Corner.Card),
             modifier = with(press) { Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp).squeeze() },
         ) {
             Row(

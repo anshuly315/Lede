@@ -45,6 +45,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import java.io.File
 import me.ash.reader.brief.backup.cloud.CloudBackup
 import me.ash.reader.brief.ui.style.BriefStyle
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.LedeIcon
 
 /**
  * Lede (owner, 20 Dec, "Safety net"; board safety-net-mockup.png): nothing new runs in the background. A
@@ -107,20 +115,20 @@ fun SafetyNetCard(accountId: Int?, feedCount: Int, /** Lede (24 Dec, pick 4): so
     // Lede (design round 2, 20 Dec, approved mock-up): one quiet outlined row under the top card, not a filled card.
     Surface(
         shape = RoundedCornerShape(corner),
-        color = androidx.compose.ui.graphics.Color.Transparent,
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (BriefStyle.paper) scheme.onSurface else scheme.outlineVariant),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, if (BriefStyle.paper) scheme.onSurface else scheme.outlineVariant),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
     ) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Shield, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(me.ash.reader.brief.ui.LedeIcon.Row))
+            Icon(Icons.Outlined.Shield, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(LedeIcon.Row))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_your_feeds_safe), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text("No backup yet · $feedCount feeds", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_your_feeds_safe), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("No backup yet · $feedCount feeds", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             TextButton(onClick = { sheet = true }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_turn_on)) }
-            androidx.compose.material3.IconButton(onClick = { SafetyNet.notNow(context) }) {
-                Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Not now", tint = scheme.onSurfaceVariant, modifier = Modifier.size(me.ash.reader.brief.ui.LedeIcon.Small))
+            IconButton(onClick = { SafetyNet.notNow(context) }) {
+                Icon(Icons.Outlined.Close, contentDescription = "Not now", tint = scheme.onSurfaceVariant, modifier = Modifier.size(LedeIcon.Small))
             }
         }
     }
@@ -128,7 +136,7 @@ fun SafetyNetCard(accountId: Int?, feedCount: Int, /** Lede (24 Dec, pick 4): so
 }
 
 /** Two taps: how often (Weekly picked), then the phone's folder picker; the first backup is made at once. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SafetyNetSheet(accountId: Int, viewModel: BackupViewModel = hiltViewModel(), onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -149,8 +157,8 @@ private fun SafetyNetSheet(accountId: Int, viewModel: BackupViewModel = hiltView
             }
         }
     val scheme = MaterialTheme.colorScheme
-    me.ash.reader.brief.motion.SheetDepth.Track()
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+    SheetDepth.Track()
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_automatic_backup), style = MaterialTheme.typography.titleLarge, color = scheme.onSurface)
             Text(
@@ -216,8 +224,8 @@ fun BackupHealthLine() {
     // Lede (design round 2): an outlined note; only the icon carries the colour (it was a solid orange block).
     Surface(
         shape = RoundedCornerShape(if (paper) 2.dp else 16.dp),
-        color = if (paper || !good) androidx.compose.ui.graphics.Color.Transparent else scheme.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(if (paper && !good) 2.dp else 1.dp, if (paper) scheme.onSurface else if (good) scheme.outlineVariant else scheme.tertiary),
+        color = if (paper || !good) Color.Transparent else scheme.surfaceContainerLow,
+        border = BorderStroke(if (paper && !good) 2.dp else 1.dp, if (paper) scheme.onSurface else if (good) scheme.outlineVariant else scheme.tertiary),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {

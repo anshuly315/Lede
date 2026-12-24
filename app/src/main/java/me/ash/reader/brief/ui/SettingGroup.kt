@@ -19,6 +19,11 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /** Whether a settings row sits in a [SettingGroup] (it then pads itself for the card). */
 val LocalInSettingGroup = compositionLocalOf { false }
@@ -32,8 +37,8 @@ val LocalInSettingGroup = compositionLocalOf { false }
 @Composable
 fun SettingGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val color = MaterialTheme.colorScheme.surfaceContainerHigh // the colour of the app's other cards (Filters, AI)
-    val glass = me.ash.reader.brief.ui.style.BriefStyle.glass && !me.ash.reader.brief.ui.style.BriefStyle.paper
-    val rim = androidx.compose.ui.graphics.Color.White.copy(
+    val glass = BriefStyle.glass && !BriefStyle.paper
+    val rim = Color.White.copy(
         alpha = if (MaterialTheme.colorScheme.surface.let { it.red + it.green + it.blue } < 1.5f) 0.10f else 0.45f)
     // Each row's top and height, from the last layout, for drawing its card.
     var rows by remember { mutableStateOf(emptyList<Pair<Int, Int>>()) }
@@ -45,7 +50,7 @@ fun SettingGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit)
                 .clip(RoundedCornerShape(Group.Outer))
                 .drawBehind {
                     // Brief You: Classic Material 3 draws settings as plain rows, no card (like Smart RSS).
-                    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper) return@drawBehind // Lede: E-ink too
+                    if (BriefStyle.design == DesignStyle.Classic || BriefStyle.paper) return@drawBehind // Lede: E-ink too
                     val count = rows.size
                     rows.forEachIndexed { index, (top, height) ->
                         val outline =
@@ -53,7 +58,7 @@ fun SettingGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit)
                         translate(top = top.toFloat()) {
                             drawOutline(outline, if (glass) color.copy(alpha = 0.55f) else color)
                             // Lede: with glass, each card is frosted with a light rim
-                            if (glass) drawOutline(outline, rim, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                            if (glass) drawOutline(outline, rim, style = Stroke(1.dp.toPx()))
                         }
                     }
                 },
@@ -82,13 +87,13 @@ fun SettingGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit)
  * Classic and Expressive the given tonal fill.
  */
 @Composable
-fun lookCardFill(tonal: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHigh): Pair<androidx.compose.ui.graphics.Color, androidx.compose.foundation.BorderStroke?> {
-    val s = me.ash.reader.brief.ui.style.BriefStyle
+fun lookCardFill(tonal: Color = MaterialTheme.colorScheme.surfaceContainerHigh): Pair<Color, BorderStroke?> {
+    val s = BriefStyle
     val c = MaterialTheme.colorScheme
     return when {
-        s.paper -> androidx.compose.ui.graphics.Color.Transparent to androidx.compose.foundation.BorderStroke(1.dp, c.onSurface.copy(alpha = 0.55f))
-        s.glass -> tonal.copy(alpha = 0.55f) to androidx.compose.foundation.BorderStroke(
-            1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = if (c.surface.red + c.surface.green + c.surface.blue < 1.5f) 0.10f else 0.45f))
+        s.paper -> Color.Transparent to BorderStroke(1.dp, c.onSurface.copy(alpha = 0.55f))
+        s.glass -> tonal.copy(alpha = 0.55f) to BorderStroke(
+            1.dp, Color.White.copy(alpha = if (c.surface.red + c.surface.green + c.surface.blue < 1.5f) 0.10f else 0.45f))
         else -> tonal to null
     }
 }

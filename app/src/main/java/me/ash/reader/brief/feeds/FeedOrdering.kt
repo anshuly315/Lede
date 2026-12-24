@@ -21,6 +21,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.brief.backup.ledePrefs
+import dagger.Lazy
+import java.util.Date
+import me.ash.reader.brief.data.BriefArticleDao
 
 /** How groups, or the feeds inside a group, are ordered. */
 @Serializable
@@ -82,7 +85,7 @@ class FeedOrdering
 constructor(
     @ApplicationContext context: Context,
     private val accountService: AccountService,
-    private val briefArticles: dagger.Lazy<me.ash.reader.brief.data.BriefArticleDao>, // Lede: posts per feed, for Quiet
+    private val briefArticles: Lazy<BriefArticleDao>, // Lede: posts per feed, for Quiet
 ) {
     /** Lede: articles per feed in the last 30 days (read when the Quiet sort is on, at most every 30 minutes). */
     @Volatile private var posts: Map<String, Int> = emptyMap()
@@ -91,7 +94,7 @@ constructor(
     private suspend fun loadPosts() {
         if (settings().feedMode != SortMode.Quiet || System.currentTimeMillis() - postsAt < 30 * 60_000L) return
         runCatching {
-            val since = java.util.Date(System.currentTimeMillis() - 30L * 86_400_000L)
+            val since = Date(System.currentTimeMillis() - 30L * 86_400_000L)
             posts = briefArticles.get().postsPerFeed(accountService.getCurrentAccountId(), since).associate { it.feedId to it.n }
             postsAt = System.currentTimeMillis()
         }

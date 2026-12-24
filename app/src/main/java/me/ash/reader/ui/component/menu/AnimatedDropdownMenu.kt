@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import androidx.compose.foundation.layout.Column
 
 /**
  * <a href="https://m3.material.io/components/menus/overview" class="external" target="_blank">Material Design dropdown menu</a>.
@@ -98,7 +99,7 @@ fun AnimatedDropdownMenu(
                 transformOriginState = transformOriginState,
                 scrollState = scrollState,
                 modifier = modifier,
-                content = { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.menuJelly(expanded, transformOriginState.value), content = content) }, // Brief You (Lede): the hold menu's jelly
+                content = { Column(Modifier.menuJelly(expanded, transformOriginState.value), content = content) }, // Brief You (Lede): the hold menu's jelly
             )
         }
     }

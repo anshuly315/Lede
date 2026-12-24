@@ -6,6 +6,7 @@ import com.rometools.modules.itunes.FeedInformation
 import com.rometools.modules.itunes.ITunes
 import com.rometools.rome.feed.synd.SyndFeed
 import me.ash.reader.brief.backup.ledePrefs
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A feed's own picture (a podcast's cover, the feed's logo), kept by feed address, so the feed
@@ -66,7 +67,7 @@ object FeedPictures {
     }
 
     /** Found by Add a feed: kept in memory until the feed is subscribed to ([keep]). */
-    private val found = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val found = ConcurrentHashMap<String, String>()
 
     /** Add a feed found the feed at [feedUrl]: its picture is offered, but only kept on subscribe. */
     fun foundForAdding(feedUrl: String, feed: SyndFeed) {

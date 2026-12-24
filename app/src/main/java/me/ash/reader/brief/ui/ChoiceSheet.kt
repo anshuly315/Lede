@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import me.ash.reader.brief.motion.SheetDepth
 
 /** One choice of a [ChoiceSheet]. */
 class Choice(val text: String, val selected: Boolean, val style: TextStyle? = null, val subtitle: String? = null, val leading: (@Composable () -> Unit)? = null, val onClick: () -> Unit)
@@ -28,7 +29,7 @@ class Choice(val text: String, val selected: Boolean, val style: TextStyle? = nu
 fun ChoiceSheet(title: String, hint: String?, choices: List<Choice>, onDismiss: () -> Unit) {
     val state = me.ash.reader.brief.ui.rememberFullSheetState()
     val scope = rememberCoroutineScope()
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) { // Lede (owner, 9 Dec): the plain slide-up, no circle reveal
         Column(modifier = Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             SheetTitle(title, hint)

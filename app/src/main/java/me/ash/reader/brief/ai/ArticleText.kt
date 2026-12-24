@@ -10,6 +10,8 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.rss.ReaderCacheHelper
 import org.jsoup.Jsoup
+import me.ash.reader.brief.reading.EmailContent
+import me.ash.reader.brief.reading.FeedContent
 
 /**
  * The text the AI works on. Many feeds only send a teaser of two or three sentences, and a summary
@@ -30,8 +32,8 @@ constructor(
             val text = bestRaw(article, shown)
             // A newsletter's email: its text without footers, Outlook settings and hidden preview.
             val clean =
-                if (me.ash.reader.brief.reading.EmailContent.isEmail(text, article.link)) {
-                    me.ash.reader.brief.reading.FeedContent.forReader(text, article.link)
+                if (EmailContent.isEmail(text, article.link)) {
+                    FeedContent.forReader(text, article.link)
                 } else {
                     text
                 }

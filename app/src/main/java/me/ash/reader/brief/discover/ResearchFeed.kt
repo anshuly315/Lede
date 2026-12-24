@@ -20,6 +20,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.jsoup.parser.Parser
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (owner, 23 Dec, "research feeds in Add feeds"): new research papers on a subject, as a feed.
@@ -40,7 +41,7 @@ object ResearchFeed : VirtualFeeds.Source {
     private const val MARK = "#lede-research=epmc"
     private const val API = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
     private const val PAGE = "https://europepmc.org/search?query="
-    private const val UA = me.ash.reader.brief.net.LedeHttp.APP
+    private const val UA = LedeHttp.APP
     private const val COUNT = 40
 
     /** What a research feed looks for. */

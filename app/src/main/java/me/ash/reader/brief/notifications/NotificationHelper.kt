@@ -28,6 +28,9 @@ import me.ash.reader.ui.page.common.ExtraName
 import me.ash.reader.ui.page.common.NotificationGroupName
 import timber.log.Timber
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.work.ExistingWorkPolicy
+import me.ash.reader.brief.app.BriefShortcuts
+import me.ash.reader.brief.filters.WatchedWords
 
 /**
  * Posts ONE digest notification for all new articles, instead of one notification per article
@@ -71,7 +74,7 @@ constructor(
 
     init {
         // Lede (12 Dec): keeps the next digest time scheduled (Digest mode), without moving one already set.
-        runCatching { LedeAlerts.schedule(context, androidx.work.ExistingWorkPolicy.KEEP) }
+        runCatching { LedeAlerts.schedule(context, ExistingWorkPolicy.KEEP) }
     }
 
     fun notify(feed: Feed, incoming: List<Article>) {
@@ -80,8 +83,8 @@ constructor(
         // Lede (12 Dec): Notifications → When: only articles with a watched word, or kept for the digest.
         val mode = LedeAlerts.mode(context)
         val articles = if (mode == AlertWhen.Watched) {
-            me.ash.reader.brief.filters.WatchedWords.load(context)
-            incoming.filter { me.ash.reader.brief.filters.WatchedWords.match(it.title) != null }
+            WatchedWords.load(context)
+            incoming.filter { WatchedWords.match(it.title) != null }
         } else incoming
         if (articles.isEmpty()) return
         coroutineScope.launch {
@@ -185,8 +188,8 @@ constructor(
      */
     fun previewOf(items: List<Pair<String, String>>): Pair<String, List<String>> {
         val title = context.resources.getQuantityString(R.plurals.digest_title, items.size, items.size)
-        me.ash.reader.brief.filters.WatchedWords.load(context)
-        val watched = items.filter { me.ash.reader.brief.filters.WatchedWords.match(it.second) != null }.take(MAX_WATCHED_LINES)
+        WatchedWords.load(context)
+        val watched = items.filter { WatchedWords.match(it.second) != null }.take(MAX_WATCHED_LINES)
         val lines = watched.map { it.first + " · " + it.second } +
             items.groupBy { it.first }.entries.take(MAX_LINES - watched.size).map { (feed, list) ->
                 if (list.size == 1) feed + " · " + list.first().second else "$feed · ${list.size} new · ${list.first().second}"
@@ -239,8 +242,8 @@ constructor(
         val feedNames = groups.map { it.first().feed }
         val title = context.resources.getQuantityString(R.plurals.digest_title, total, total)
         // Articles with a watched word: named first ("2 about Pixel, Gemma") and listed first.
-        me.ash.reader.brief.filters.WatchedWords.load(context)
-        val watched = entries.mapNotNull { e -> me.ash.reader.brief.filters.WatchedWords.match(e.title)?.let { e to it } }
+        WatchedWords.load(context)
+        val watched = entries.mapNotNull { e -> WatchedWords.match(e.title)?.let { e to it } }
         val watchedLine =
             watched.takeIf { it.isNotEmpty() }?.let { w ->
                 context.resources.getQuantityString(
@@ -295,9 +298,9 @@ constructor(
                     PendingIntent.getActivity(
                         context,
                         DIGEST_ID + 1,
-                        me.ash.reader.brief.app.BriefShortcuts.intent(
+                        BriefShortcuts.intent(
                             context,
-                            me.ash.reader.brief.app.BriefShortcuts.Action.Triage,
+                            BriefShortcuts.Action.Triage,
                         ),
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                     ),

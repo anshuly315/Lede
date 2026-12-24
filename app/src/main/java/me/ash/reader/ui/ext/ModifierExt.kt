@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import kotlin.math.absoluteValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import me.ash.reader.brief.ui.LedeHaptics
 
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.pagerAnimate(pagerState: PagerState, page: Int): Modifier {
@@ -53,7 +55,7 @@ fun Modifier.paddingFixedHorizontal(top: Dp = 0.dp, bottom: Dp = 0.dp) = this
 
 @OptIn(
     ExperimentalFoundationApi::class,
-    androidx.compose.ui.ExperimentalComposeUiApi::class
+    ExperimentalComposeUiApi::class
 )
 @Composable
 @SuppressLint("ComposableModifierFactory")
@@ -76,7 +78,7 @@ fun Modifier.combinedFeedbackClickable(
                     onPress = { offset ->
                         onPressDown?.let {
                             it()
-                            if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                            if (isHaptic == true) LedeHaptics.tap() // Brief You (Lede): its own haptics
                             val press = PressInteraction.Press(offset)
                             interactionSource.emit(press)
                             tryAwaitRelease()
@@ -86,7 +88,7 @@ fun Modifier.combinedFeedbackClickable(
                     },
                     onTap = {
                         onTap?.let {
-                            if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                            if (isHaptic == true) LedeHaptics.tap() // Brief You (Lede): its own haptics
                             if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                             it()
                         }
@@ -97,21 +99,21 @@ fun Modifier.combinedFeedbackClickable(
         combinedClickable(
             onClick = {
                 onClick?.let {
-                    if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                    if (isHaptic == true) LedeHaptics.tap() // Brief You (Lede): its own haptics
                     if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                     it()
                 }
             },
             onLongClick = {
                 onLongClick?.let {
-                    if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                    if (isHaptic == true) LedeHaptics.tap() // Brief You (Lede): its own haptics
                     if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                     it()
                 }
             },
             onDoubleClick = {
                 onDoubleClick?.let {
-                    if (isHaptic == true) me.ash.reader.brief.ui.LedeHaptics.tap() // Brief You (Lede): its own haptics
+                    if (isHaptic == true) LedeHaptics.tap() // Brief You (Lede): its own haptics
                     if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
                     it()
                 }

@@ -38,6 +38,7 @@ import me.ash.reader.R
 import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.ui.motion.Direction
 import me.ash.reader.ui.motion.sharedYAxisTransitionSlow
+import me.ash.reader.brief.ui.BriefCircularProgress
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -124,7 +125,7 @@ fun TtsProgressIndicator(progress: (() -> Float), modifier: Modifier = Modifier)
         targetValue = progress(),
         animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
     )
-    me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
+    BriefCircularProgress( // Lede: in the current look
         progress = { animatedProgress },
         modifier = modifier.size(24.dp),
         trackColor = MaterialTheme.colorScheme.outlineVariant,

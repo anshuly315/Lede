@@ -37,6 +37,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.CompositionLocalProvider
+import me.ash.reader.brief.ui.BannerCookie
+import me.ash.reader.brief.ui.LocalPressFeel
 
 @Composable
 fun Banner(
@@ -57,7 +60,7 @@ fun Banner(
         icon = icon?.let {
             {
                 // Brief You: on the Filters tiles' cookie, turning while the banner is held
-                me.ash.reader.brief.ui.BannerCookie(icon, MaterialTheme.colorScheme.contentColorFor(backgroundColor))
+                BannerCookie(icon, MaterialTheme.colorScheme.contentColorFor(backgroundColor))
                 Spacer(modifier = Modifier.width(16.dp))
             }
         },
@@ -103,7 +106,7 @@ fun Banner(
             onClick()
         }
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.LocalPressFeel provides press) { // Brief You: for the cookie and arrow
+        CompositionLocalProvider(LocalPressFeel provides press) { // Brief You: for the cookie and arrow
         Box { // Lede (14 Dec): the art, when there is some, behind the row
         if (art != null) Box(Modifier.matchParentSize()) { art() }
         Row(

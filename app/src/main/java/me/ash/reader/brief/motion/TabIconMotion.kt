@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.ui.LedeDuration
 
 /** What a bottom-bar icon does when its tab is picked. */
 enum class TabMove { Turn, Pop, Hop }
@@ -33,9 +34,9 @@ fun Modifier.tabIconMotion(move: TabMove, selected: Boolean): Modifier {
     LaunchedEffect(selected) {
         val was = previous[0]
         previous[0] = selected
-        if (selected && !was && LedeMotion.factor > 0f && !me.ash.reader.brief.ui.style.LedeMotion.still) {
+        if (selected && !was && LedeMotion.factor > 0f && !LedeMotion.still) {
             t.snapTo(0f)
-            t.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = LinearEasing))
+            t.animateTo(1f, tween(LedeDuration.Emphasized, easing = LinearEasing))
         }
     }
     return this.graphicsLayer {

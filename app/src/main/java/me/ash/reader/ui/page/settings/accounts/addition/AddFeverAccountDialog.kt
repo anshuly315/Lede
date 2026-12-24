@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class) // Brief You
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class) // Brief You
 
 package me.ash.reader.ui.page.settings.accounts.addition
 
@@ -42,8 +42,15 @@ import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.page.common.RouteName
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.accounts.AccountPreset
+import me.ash.reader.brief.accounts.HttpLoginWarning
+import me.ash.reader.brief.ui.BriefLoading
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun AddFeverAccountDialog(
     onBack: () -> Unit,
@@ -52,13 +59,13 @@ fun AddFeverAccountDialog(
     accountViewModel: AccountViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val focusManager = LocalFocusManager.current
     val uiState = viewModel.additionUiState.collectAsStateValue()
     val accountUiState = accountViewModel.accountUiState.collectAsStateValue()
 
     var feverServerUrl by rememberSaveable { mutableStateOf("") }
-    androidx.compose.runtime.LaunchedEffect(uiState.addFeverAccountDialogVisible) { if (uiState.addFeverAccountDialogVisible) feverServerUrl = me.ash.reader.brief.accounts.AccountPreset.server } // Lede (8 Dec)
+    LaunchedEffect(uiState.addFeverAccountDialogVisible) { if (uiState.addFeverAccountDialogVisible) feverServerUrl = AccountPreset.server } // Lede (8 Dec)
     var feverUsername by rememberSaveable { mutableStateOf("") }
     var feverPassword by rememberSaveable { mutableStateOf("") }
     var feverClientCertificateAlias by rememberSaveable { mutableStateOf("") }
@@ -74,7 +81,7 @@ fun AddFeverAccountDialog(
         },
         icon = {
             if (accountUiState.isLoading) {
-                me.ash.reader.brief.ui.BriefLoading( // Brief You; Lede (polish 8): the spinner of the current look
+                BriefLoading( // Brief You; Lede (polish 8): the spinner of the current look
                     modifier = Modifier.size(24.dp),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -88,7 +95,7 @@ fun AddFeverAccountDialog(
         },
         title = {
             Text(
-                text = me.ash.reader.brief.accounts.AccountPreset.name.ifBlank { stringResource(R.string.fever) },
+                text = AccountPreset.name.ifBlank { stringResource(R.string.fever) },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -102,11 +109,11 @@ fun AddFeverAccountDialog(
                     value = feverServerUrl,
                     onValueChange = { feverServerUrl = it },
                     label = stringResource(R.string.server_url),
-                    placeholder = me.ash.reader.brief.accounts.AccountPreset.placeholder("https://demo.freshrss.org/api/fever.php"), // Brief You (Lede): the chosen service's own address
+                    placeholder = AccountPreset.placeholder("https://demo.freshrss.org/api/fever.php"), // Brief You (Lede): the chosen service's own address
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
-                if (me.ash.reader.brief.accounts.AccountPreset.hint.isNotBlank()) Text(me.ash.reader.brief.accounts.AccountPreset.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-                me.ash.reader.brief.accounts.HttpLoginWarning(feverServerUrl) // Lede (audit, 24 Dec, SEC-04)
+                if (AccountPreset.hint.isNotBlank()) Text(AccountPreset.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                HttpLoginWarning(feverServerUrl) // Lede (audit, 24 Dec, SEC-04)
                 Spacer(modifier = Modifier.height(10.dp))
                 RYOutlineTextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -150,7 +157,7 @@ fun AddFeverAccountDialog(
                     accountViewModel.addAccount(
                         Account(
                             type = AccountType.Fever,
-                            name = me.ash.reader.brief.accounts.AccountPreset.name.ifBlank { localResources.getString(R.string.fever) }.removePrefix("Other server: "),
+                            name = AccountPreset.name.ifBlank { localResources.getString(R.string.fever) }.removePrefix("Other server: "),
                             securityKey =
                                 FeverSecurityKey(
                                         serverUrl = feverServerUrl,

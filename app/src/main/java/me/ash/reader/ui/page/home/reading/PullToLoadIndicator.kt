@@ -37,6 +37,14 @@ import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.PulledUp
 import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.PullingDown
 import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.PullingUp
 import kotlin.math.abs
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import me.ash.reader.brief.motion.GestureHaptics
+import me.ash.reader.brief.ui.style.LedeMotion
 
 @Composable
 fun BoxScope.PullToLoadIndicator(
@@ -44,8 +52,8 @@ fun BoxScope.PullToLoadIndicator(
     state: PullToLoadState,
     canLoadPrevious: Boolean = true,
     canLoadNext: Boolean = true,
-    pulledDownIcon: androidx.compose.ui.graphics.vector.ImageVector? = null, // Lede: the chosen action's icon
-    pulledUpIcon: androidx.compose.ui.graphics.vector.ImageVector? = null, // Lede
+    pulledDownIcon: ImageVector? = null, // Lede: the chosen action's icon
+    pulledUpIcon: ImageVector? = null, // Lede
     pulledDownLabel: String? = null, // Lede: what letting go does
     pulledUpLabel: String? = null, // Lede
 ) {
@@ -88,10 +96,10 @@ fun BoxScope.PullToLoadIndicator(
         val label = if (pullingDown) pulledDownLabel else pulledUpLabel
         val progress = state.absProgress.coerceIn(0f, 1f)
         // Brief You (Lede, 9 Dec, #35): ticks that tighten as the pull nears its trigger.
-        androidx.compose.runtime.LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { state.absProgress }.collect { me.ash.reader.brief.motion.GestureHaptics.resist(it) } } // Brief You
+        LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { state.absProgress }.collect { GestureHaptics.resist(it) } } // Brief You
         val fill by androidx.compose.animation.core.animateFloatAsState(
             if (armed) 1f else 0f,
-            androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.7f), stiffness = 800f), // Lede (polish 10): no bounce in Classic and E-ink
+            androidx.compose.animation.core.spring(dampingRatio = LedeMotion.bounce(0.7f), stiffness = 800f), // Lede (polish 10): no bounce in Classic and E-ink
             label = "pullFill",
         )
         val colours = MaterialTheme.colorScheme
@@ -100,7 +108,7 @@ fun BoxScope.PullToLoadIndicator(
         val disc = androidx.compose.ui.graphics.lerp(colours.surfaceContainerHighest, colours.primary, fill)
         val tint = androidx.compose.ui.graphics.lerp(colours.onSurfaceVariant, colours.onPrimary, fill)
         val travel = state.absProgress.coerceAtMost(1.6f) / 1.6f // 0 at the edge … 1 at the furthest it goes
-        androidx.compose.foundation.layout.Box(
+        Box(
             modifier = modifier
                 .align(if (pullingDown) Alignment.TopCenter else Alignment.BottomCenter)
                 .graphicsLayer {
@@ -118,12 +126,12 @@ fun BoxScope.PullToLoadIndicator(
                     drawCircle(colours.surface, radius = size.minDimension / 2) // a solid backing over the text
                     val stroke = 2.dp.toPx()
                     val inset = stroke / 2
-                    val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
-                    val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
-                    drawArc(track, 0f, 360f, false, topLeft, arcSize, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    val arcSize = Size(size.width - stroke, size.height - stroke)
+                    val topLeft = Offset(inset, inset)
+                    drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
                     drawArc(
                         ring, -90f, 360f * progress, false, topLeft, arcSize,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                        style = Stroke(stroke, cap = StrokeCap.Round),
                     )
                     drawCircle(disc, radius = size.minDimension / 2 - stroke - 1.5.dp.toPx())
                 },

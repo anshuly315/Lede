@@ -31,6 +31,47 @@ import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
 import me.ash.reader.brief.ui.openOrSay
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import android.os.Build
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import java.util.Date
+import me.ash.reader.brief.brand.LedeOrange
+import me.ash.reader.brief.media.WebUrl
+import me.ash.reader.brief.motion.PictureFlight
+import me.ash.reader.brief.player.LocalArticleExtras
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.brief.ui.adaptive.LedeListAlone
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.ui.component.FeedIcon
+import org.jsoup.Jsoup
 
 /*
  * Brief You's additions to the top of Read You's article (Content.kt): a large picture above the
@@ -70,8 +111,8 @@ fun BriefArticleHero(
 ) {
     val corners = if (bleed) 0 else LocalReadingImageRoundedCorners.current
     // Beside the list, or on any wide screen (where the 280 dp cap cropped it and it ran over the feed's name): whole.
-    val whole = me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes || !me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isCompact
-    val still = me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f || me.ash.reader.brief.ui.style.BriefStyle.paper
+    val whole = LedeListAlone.twoPanes || !LocalLedeWindow.current.isCompact
+    val still = LedeMotion.factor <= 0f || BriefStyle.paper
     RYAsyncImage(
         modifier =
             Modifier.fillMaxWidth()
@@ -83,19 +124,19 @@ fun BriefArticleHero(
                 // blurs (Android 12+) and fades, so the words scroll over it. Still with motion off.
                 .graphicsLayer {
                     // Lede (round 8): hidden while the list's picture is still flying here, so there are never two copies.
-                    if (me.ash.reader.brief.motion.PictureFlight.hidesLanding) { alpha = 0f; return@graphicsLayer } else alpha = 1f
+                    if (PictureFlight.hidesLanding) { alpha = 0f; return@graphicsLayer } else alpha = 1f
                     if (still) return@graphicsLayer
                     val y = scrolled().coerceAtLeast(0f)
                     val f = (y / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
                     translationY = y * 0.5f
                     alpha = 1f - 0.45f * f
-                    if (f > 0.01f && android.os.Build.VERSION.SDK_INT >= 31) {
+                    if (f > 0.01f && Build.VERSION.SDK_INT >= 31) {
                         val r = 18f * f
-                        renderEffect = androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Decal)
+                        renderEffect = BlurEffect(r, r, TileMode.Decal)
                     } else renderEffect = null
                 }
                 .clip(RoundedCornerShape(if (bleed) 0.dp else corners.dp.coerceAtLeast(16.dp)))
-                .pictureLanding(with(androidx.compose.ui.platform.LocalDensity.current) { (if (bleed) 0.dp else corners.dp.coerceAtLeast(16.dp)).toPx() }, url) // Lede (12 Dec): the list picture lands here as the story opens
+                .pictureLanding(with(LocalDensity.current) { (if (bleed) 0.dp else corners.dp.coerceAtLeast(16.dp)).toPx() }, url) // Lede (12 Dec): the list picture lands here as the story opens
                 .clickable { onImageClick?.invoke(url, title) },
         data = url,
         scale = Scale.FILL,
@@ -110,52 +151,52 @@ fun BriefArticleHero(
  * The article's feed, date and reading time as small rounded chips above the title (in place of
  * Read You's plain date and feed lines), lined up like the title.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BriefMetadataChips(
     feedName: String,
     dateString: String,
     readingMinutes: Int?,
-    titleAlign: androidx.compose.ui.text.style.TextAlign,
+    titleAlign: TextAlign,
 ) {
     val readingLabel =
         readingMinutes?.let {
             androidx.compose.ui.res.stringResource(me.ash.reader.R.string.reading_time_short, it)
         }
-    androidx.compose.foundation.layout.FlowRow(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement =
-            androidx.compose.foundation.layout.Arrangement.spacedBy(
+            Arrangement.spacedBy(
                 6.dp,
                 when (titleAlign) {
-                    androidx.compose.ui.text.style.TextAlign.Center ->
-                        androidx.compose.ui.Alignment.CenterHorizontally
-                    androidx.compose.ui.text.style.TextAlign.End,
-                    androidx.compose.ui.text.style.TextAlign.Right -> androidx.compose.ui.Alignment.End
-                    else -> androidx.compose.ui.Alignment.Start
+                    TextAlign.Center ->
+                        Alignment.CenterHorizontally
+                    TextAlign.End,
+                    TextAlign.Right -> Alignment.End
+                    else -> Alignment.Start
                 },
             ),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         HeaderChip(
             text = feedName,
-            container = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
-            content = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer,
+            container = MaterialTheme.colorScheme.secondaryContainer,
+            content = MaterialTheme.colorScheme.onSecondaryContainer,
         )
         HeaderChip(text = dateString)
         readingLabel?.let { HeaderChip(text = it) }
         // The article's comments, when its feed links to them: opened like other links.
-        me.ash.reader.brief.player.LocalArticleExtras.current?.comments?.let { me.ash.reader.brief.media.WebUrl.of(it) }?.let { comments ->
-            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-            val context = androidx.compose.ui.platform.LocalContext.current
+        LocalArticleExtras.current?.comments?.let { WebUrl.of(it) }?.let { comments ->
+            val uriHandler = LocalUriHandler.current
+            val context = LocalContext.current
             HeaderChip(
                 text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.article_comments),
-                icon = androidx.compose.material.icons.Icons.Outlined.Forum,
+                icon = Icons.Outlined.Forum,
                 onClick = { context.openOrSay { uriHandler.openUri(comments) } },
             )
         }
     }
-    androidx.compose.foundation.layout.Spacer(
+    Spacer(
         modifier = Modifier.padding(top = 10.dp)
     )
 }
@@ -167,54 +208,54 @@ val LocalArticleFeedIcon = androidx.compose.runtime.compositionLocalOf<String?> 
  * Lede: the date and time with the reading time, one line under the headline (owner, 9 Dec; it was
  * above), as pills in Material Expressive and as a plain line in Classic and on e-ink.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
+fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: TextAlign) {
     val readingLabel = readingMinutes?.let { androidx.compose.ui.res.stringResource(me.ash.reader.R.string.reading_time_short, it) }
     val comments: String? = null // Lede: the comments link is left out of the header
-    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val align = when (titleAlign) {
-        androidx.compose.ui.text.style.TextAlign.Center -> androidx.compose.ui.Alignment.CenterHorizontally
-        androidx.compose.ui.text.style.TextAlign.End, androidx.compose.ui.text.style.TextAlign.Right -> androidx.compose.ui.Alignment.End
-        else -> androidx.compose.ui.Alignment.Start
+        TextAlign.Center -> Alignment.CenterHorizontally
+        TextAlign.End, TextAlign.Right -> Alignment.End
+        else -> Alignment.Start
     }
     if (ledePills()) {
-        androidx.compose.foundation.layout.FlowRow(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp, align),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, align),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             HeaderChip(text = dateString)
             readingLabel?.let { HeaderChip(text = it) }
             comments?.let { c ->
                 HeaderChip(text = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.article_comments),
-                    icon = androidx.compose.material.icons.Icons.Outlined.Forum, onClick = { context.openOrSay { uriHandler.openUri(c) } })
+                    icon = Icons.Outlined.Forum, onClick = { context.openOrSay { uriHandler.openUri(c) } })
             }
         }
     } else {
-        val ink = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-        androidx.compose.foundation.layout.Row(
+        val ink = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp, align),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp, align),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            androidx.compose.material3.Text(
+            Text(
                 listOfNotNull(dateString, readingLabel).joinToString("  ·  "),
-                style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = ink,
+                style = MaterialTheme.typography.labelMedium, color = ink,
             )
             comments?.let { c ->
-                androidx.compose.material3.Text("  ·  ", style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = ink)
-                androidx.compose.material3.Text(
+                Text("  ·  ", style = MaterialTheme.typography.labelMedium, color = ink)
+                Text(
                     androidx.compose.ui.res.stringResource(me.ash.reader.R.string.article_comments),
-                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable { context.openOrSay { uriHandler.openUri(c) } },
                 )
             }
         }
     }
-    androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 10.dp))
+    Spacer(Modifier.padding(top = 10.dp))
 }
 
 /**
@@ -222,40 +263,40 @@ fun LedeDateLine(dateString: String, readingMinutes: Int?, titleAlign: androidx.
  * Material Expressive, a plain line in Classic and on e-ink.
  */
 @Composable
-fun LedeSourceLine(feedName: String, author: String?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
+fun LedeSourceLine(feedName: String, author: String?, titleAlign: TextAlign) {
     val icon = LocalArticleFeedIcon.current
     // Lede (19 Dec): some feeds put HTML in the author (a portrait's <img>, a profile link); show only its words.
-    val by = remember(author) { me.ash.reader.brief.readlater.ReadLater.readableAuthor(author?.let { if ('<' in it) org.jsoup.Jsoup.parse(it).text() else it }?.trim()) }?.takeIf { it.isNotBlank() && it != feedName }
+    val by = remember(author) { ReadLater.readableAuthor(author?.let { if ('<' in it) Jsoup.parse(it).text() else it }?.trim()) }?.takeIf { it.isNotBlank() && it != feedName }
     val align = when (titleAlign) {
-        androidx.compose.ui.text.style.TextAlign.Center -> androidx.compose.ui.Alignment.CenterHorizontally
-        androidx.compose.ui.text.style.TextAlign.End, androidx.compose.ui.text.style.TextAlign.Right -> androidx.compose.ui.Alignment.End
-        else -> androidx.compose.ui.Alignment.Start
+        TextAlign.Center -> Alignment.CenterHorizontally
+        TextAlign.End, TextAlign.Right -> Alignment.End
+        else -> Alignment.Start
     }
-    val row: @Composable (androidx.compose.ui.graphics.Color) -> Unit = { ink ->
-        androidx.compose.foundation.layout.Row(
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    val row: @Composable (Color) -> Unit = { ink ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            me.ash.reader.ui.component.FeedIcon(feedName = feedName, iconUrl = icon, size = 18.dp)
-            androidx.compose.material3.Text(
+            FeedIcon(feedName = feedName, iconUrl = icon, size = 18.dp)
+            Text(
                 if (by != null) "$feedName  ·  $by" else feedName,
-                style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = ink,
-                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, // Owner, 21 Dec: a long source name was cut; it wraps
+                style = MaterialTheme.typography.labelLarge, color = ink,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, // Owner, 21 Dec: a long source name was cut; it wraps
             )
         }
     }
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalAlignment = align) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalAlignment = align) {
         if (ledePills()) {
-            androidx.compose.material3.Surface(
+            Surface(
                 shape = RoundedCornerShape(16.dp), // a pill on one line, a soft card when the name wraps
-                color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
+                color = MaterialTheme.colorScheme.secondaryContainer,
             ) {
-                androidx.compose.foundation.layout.Box(Modifier.padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)) {
-                    row(androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer)
+                Box(Modifier.padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)) {
+                    row(MaterialTheme.colorScheme.onSecondaryContainer)
                 }
             }
         } else {
-            row(androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)
+            row(MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -296,96 +337,96 @@ object ReaderHero {
     var edgeToEdge by androidx.compose.runtime.mutableStateOf(true)
         private set
     private var loaded = false
-    fun init(context: android.content.Context) {
+    fun init(context: Context) {
         if (loaded) return
         loaded = true
         val prefs = context.ledePrefs("lede_reader_hero")
         behindBar = prefs.getBoolean("behindBar", false)
         edgeToEdge = prefs.getBoolean("edgeToEdge", true)
     }
-    fun setEdgeToEdge(context: android.content.Context, on: Boolean) {
+    fun setEdgeToEdge(context: Context, on: Boolean) {
         edgeToEdge = on
         context.ledePrefs("lede_reader_hero").edit().putBoolean("edgeToEdge", on).apply()
     }
-    fun setBehindBar(context: android.content.Context, on: Boolean) {
+    fun setBehindBar(context: Context, on: Boolean) {
         behindBar = on
         context.ledePrefs("lede_reader_hero").edit().putBoolean("behindBar", on).apply()
     }
 }
 
 @Composable
-fun EditionKicker(feedName: String, readingMinutes: Int?, titleAlign: androidx.compose.ui.text.style.TextAlign) {
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+fun EditionKicker(feedName: String, readingMinutes: Int?, titleAlign: TextAlign) {
+    val paper = BriefStyle.paper
+    val scheme = MaterialTheme.colorScheme
     val minutes = readingMinutes?.let { androidx.compose.ui.res.stringResource(me.ash.reader.R.string.reading_time_short, it) }
-    val style = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-    val ink = if (paper) scheme.onSurface else me.ash.reader.brief.ui.readableOn(me.ash.reader.brief.brand.LedeOrange, scheme.surface, 4.5f)
+    val style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold)
+    val ink = if (paper) scheme.onSurface else me.ash.reader.brief.ui.readableOn(LedeOrange, scheme.surface, 4.5f)
     // Owner, 21 Dec: a long source name was cut just above the title; it wraps onto a second line instead.
-    androidx.compose.material3.Text(
+    Text(
         (if (minutes != null) "$feedName  ·  $minutes" else feedName).uppercase(),
-        style = style, color = ink, textAlign = titleAlign, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        style = style, color = ink, textAlign = titleAlign, maxLines = 2, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
     )
 }
 
 @Composable
-fun EditionRuleAndByline(feedName: String, author: String?, date: java.util.Date, titleAlign: androidx.compose.ui.text.style.TextAlign) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    val by = remember(author) { me.ash.reader.brief.readlater.ReadLater.readableAuthor(author?.let { if ('<' in it) org.jsoup.Jsoup.parse(it).text() else it }?.trim()) }?.takeIf { it.isNotBlank() && it != feedName }
-    val day = remember(date) { android.text.format.DateFormat.getMediumDateFormat(context).format(date) + ", " + android.text.format.DateFormat.getTimeFormat(context).format(date) }
-    val orange = if (paper) scheme.onSurface else me.ash.reader.brief.brand.LedeOrange
+fun EditionRuleAndByline(feedName: String, author: String?, date: Date, titleAlign: TextAlign) {
+    val context = LocalContext.current
+    val paper = BriefStyle.paper
+    val scheme = MaterialTheme.colorScheme
+    val by = remember(author) { ReadLater.readableAuthor(author?.let { if ('<' in it) Jsoup.parse(it).text() else it }?.trim()) }?.takeIf { it.isNotBlank() && it != feedName }
+    val day = remember(date) { DateFormat.getMediumDateFormat(context).format(date) + ", " + DateFormat.getTimeFormat(context).format(date) }
+    val orange = if (paper) scheme.onSurface else LedeOrange
     val ink = scheme.onSurface
     // The ink rule: a hairline with a short accent bar under its start.
-    androidx.compose.foundation.layout.Spacer(
+    Spacer(
         Modifier.fillMaxWidth().padding(top = 12.dp).height(4.dp).drawBehind {
-            drawRect(ink, size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()))
-            drawRect(orange, topLeft = androidx.compose.ui.geometry.Offset(0f, 1.dp.toPx()), size = androidx.compose.ui.geometry.Size(40.dp.toPx(), 3.dp.toPx()))
+            drawRect(ink, size = Size(size.width, 1.dp.toPx()))
+            drawRect(orange, topLeft = Offset(0f, 1.dp.toPx()), size = Size(40.dp.toPx(), 3.dp.toPx()))
         }
     )
-    androidx.compose.material3.Text(
+    Text(
         if (by != null) "By $by  ·  $day" else day,
-        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodySmall,
         color = scheme.onSurfaceVariant, textAlign = titleAlign,
-        maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        maxLines = 3, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     )
 }
 
 private fun ledePills(): Boolean =
-    me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper
+    BriefStyle.design != DesignStyle.Classic && !BriefStyle.paper
 
 /** A small rounded label in the header (feed, date, reading time, comments). */
 @Composable
 private fun HeaderChip(
     text: String,
-    container: androidx.compose.ui.graphics.Color =
-        androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
-    content: androidx.compose.ui.graphics.Color =
-        androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    container: Color =
+        MaterialTheme.colorScheme.surfaceContainerHigh,
+    content: Color =
+        MaterialTheme.colorScheme.onSurfaceVariant,
+    icon: ImageVector? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val label: @Composable () -> Unit = {
-        androidx.compose.foundation.layout.Row(
+        Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             icon?.let {
-                androidx.compose.material3.Icon(it, null, modifier = Modifier.size(14.dp))
+                Icon(it, null, modifier = Modifier.size(14.dp))
             }
-            androidx.compose.material3.Text(
+            Text(
                 text = text,
-                style = androidx.compose.material3.MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
     if (onClick != null) {
-        androidx.compose.material3.Surface(
+        Surface(
             onClick = onClick,
             color = container,
             contentColor = content,
@@ -393,7 +434,7 @@ private fun HeaderChip(
             content = label,
         )
     } else {
-        androidx.compose.material3.Surface(
+        Surface(
             color = container,
             contentColor = content,
             shape = RoundedCornerShape(50),

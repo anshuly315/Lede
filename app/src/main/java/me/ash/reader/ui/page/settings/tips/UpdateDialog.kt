@@ -37,13 +37,15 @@ import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.installLatestApk
 import me.ash.reader.ui.ext.openURL
+import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.update.UpdateDownload
 
 @Composable
 fun UpdateDialog(
     updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val updateUiState = updateViewModel.updateUiState.collectAsStateValue() // Brief You: the old download state is replaced below
     val scope = rememberCoroutineScope { Dispatchers.IO }
     val newVersionNumber = LocalNewVersionNumber.current
@@ -53,7 +55,7 @@ fun UpdateDialog(
 
     // Brief You: the update downloads in the background, like the AI model; then Install.
     val newVersionDownloadUrl = LocalNewVersionDownloadUrl.current // Brief You
-    val downloadingState = androidx.compose.runtime.remember(context) { me.ash.reader.brief.update.UpdateDownload.state(context) }.collectAsState(initial = me.ash.reader.brief.update.UpdateDownload.State.Idle).value // Brief You
+    val downloadingState = androidx.compose.runtime.remember(context) { UpdateDownload.state(context) }.collectAsState(initial = UpdateDownload.State.Idle).value // Brief You
 
     RYDialog(
         modifier = Modifier.heightIn(max = 400.dp),
@@ -89,13 +91,13 @@ fun UpdateDialog(
         },
         confirmButton = {
             // Brief You: Download (in the background), its percent, then Install.
-            val downloading = downloadingState as? me.ash.reader.brief.update.UpdateDownload.State.Downloading // Brief You
+            val downloading = downloadingState as? UpdateDownload.State.Downloading // Brief You
             TextButton(
                 enabled = downloading == null, // Brief You
                 onClick = {
                     when (downloadingState) { // Brief You
-                        is me.ash.reader.brief.update.UpdateDownload.State.Ready -> context.installLatestApk() // Brief You
-                        else -> if (newVersionDownloadUrl.isNotBlank()) me.ash.reader.brief.update.UpdateDownload.start(context, newVersionDownloadUrl) // Brief You
+                        is UpdateDownload.State.Ready -> context.installLatestApk() // Brief You
+                        else -> if (newVersionDownloadUrl.isNotBlank()) UpdateDownload.start(context, newVersionDownloadUrl) // Brief You
                         else context.openURL("${localResources.getString(R.string.releases_link)}/releases/latest", OpenLinkPreference.AutoPreferCustomTabs) // Brief You
                     }
                 }
@@ -103,14 +105,14 @@ fun UpdateDialog(
                 Text(
                     text = when { // Brief You
                         downloading != null -> downloading.percent?.let { "$it%" } ?: stringResource(R.string.download_update) // Brief You
-                        downloadingState is me.ash.reader.brief.update.UpdateDownload.State.Ready -> stringResource(R.string.install_update) // Brief You
+                        downloadingState is UpdateDownload.State.Ready -> stringResource(R.string.install_update) // Brief You
                         else -> stringResource(R.string.download_update) // Brief You
                     }
                 )
             }
         },
         dismissButton = {
-            if (downloadingState !is me.ash.reader.brief.update.UpdateDownload.State.Downloading) { // Brief You
+            if (downloadingState !is UpdateDownload.State.Downloading) { // Brief You
                 TextButton(
                     onClick = {
                         SkipVersionNumberPreference.put(context, scope, newVersionNumber.toString())

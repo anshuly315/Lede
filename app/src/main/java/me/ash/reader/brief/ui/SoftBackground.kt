@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.ui.geometry.Size
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /** Lede (owner, 10 Dec): where the soft page gradient from the Glass Settings mock-ups shows. */
 enum class SoftBackground(val label: String, val desc: String) {
@@ -79,7 +81,7 @@ enum class SoftLook(val classic: Boolean, val glass: Boolean) {
 @Composable
 fun softLook(): SoftLook {
     val glass = me.ash.reader.brief.ui.glass.glassActive()
-    val classic = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classic = BriefStyle.design == DesignStyle.Classic
     return when {
         classic && glass -> SoftLook.ClassicGlass
         classic -> SoftLook.Classic
@@ -121,9 +123,9 @@ fun DrawScope.drawSoftBackground(c: SoftColours, top: Float = 0f) {
     // Lede (owner, 11 Dec): [top] > 0 (the Classic Settings banner's lower edge): solid tint down to it, and the fade
     // starts there, so the soft colour begins where the banner ends instead of half-faded under it.
     if (top > 0f) {
-        drawRect(c.tint, size = androidx.compose.ui.geometry.Size(w, top))
+        drawRect(c.tint, size = Size(w, top))
         drawRect(Brush.verticalGradient(0f to c.tint, 1f to c.tint.copy(alpha = 0f), startY = top, endY = top + 0.45f * h),
-            topLeft = Offset(0f, top), size = androidx.compose.ui.geometry.Size(w, 0.45f * h))
+            topLeft = Offset(0f, top), size = Size(w, 0.45f * h))
     } else drawRect(Brush.verticalGradient(0f to c.tint, 0.6f to c.tint.copy(alpha = 0f), endY = h))
     val dp = 1.dp.toPx()
     val g1 = Offset(70 * dp, 510 * dp)
@@ -163,14 +165,14 @@ fun DrawScope.drawSoftBar(c: SoftColours, scrolled: Float, ink: Color, accent: C
             drawLine(ink.copy(alpha = a), Offset(inset, h - 3.5f * dp), Offset(w - inset, h - 3.5f * dp), dp)
         }
         if (scrolled > 0f) {
-            drawRect(ink.copy(alpha = 0.55f * scrolled), Offset(0f, h - 6 * dp), androidx.compose.ui.geometry.Size(w, dp))
-            drawRect(c.tint.copy(alpha = scrolled), Offset(0f, h - 5 * dp), androidx.compose.ui.geometry.Size(w, 2 * dp))
-            drawRect(accent.copy(alpha = scrolled), Offset(0f, h - 3 * dp), androidx.compose.ui.geometry.Size(w, 3 * dp))
+            drawRect(ink.copy(alpha = 0.55f * scrolled), Offset(0f, h - 6 * dp), Size(w, dp))
+            drawRect(c.tint.copy(alpha = scrolled), Offset(0f, h - 5 * dp), Size(w, 2 * dp))
+            drawRect(accent.copy(alpha = scrolled), Offset(0f, h - 3 * dp), Size(w, 3 * dp))
         }
     } else if (scrolled > 0f) {
-        if (c.look.glass) drawLine(ink.copy(alpha = me.ash.reader.brief.ui.LedeAlpha.Hairline * scrolled), Offset(0f, h - dp / 2), Offset(w, h - dp / 2), dp)
+        if (c.look.glass) drawLine(ink.copy(alpha = LedeAlpha.Hairline * scrolled), Offset(0f, h - dp / 2), Offset(w, h - dp / 2), dp)
         else drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.10f * scrolled), Color.Transparent), startY = h, endY = h + 4 * dp),
-            Offset(0f, h), androidx.compose.ui.geometry.Size(w, 4 * dp))
+            Offset(0f, h), Size(w, 4 * dp))
     }
 }
 

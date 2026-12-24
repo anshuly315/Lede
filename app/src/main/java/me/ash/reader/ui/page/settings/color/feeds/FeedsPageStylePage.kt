@@ -21,6 +21,23 @@ import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.ui.graphics.Color
+import me.ash.reader.brief.feeds.FeedsLayoutPrefs
+import me.ash.reader.brief.feeds.TopCard
+import me.ash.reader.brief.feeds.TopCardLook
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.HoldOptions
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.NumberSheet
+import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.SoftWhere
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.FeedsPageHoldOptions
+import me.ash.reader.brief.ui.style.FeedsTitleSettings
+import me.ash.reader.infrastructure.preference.LocalHideEmptyGroups
 
 @Composable
 fun FeedsPageStylePage(
@@ -56,7 +73,7 @@ fun FeedsPageStylePage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.feeds_page), desc = "")
                 }
@@ -68,7 +85,7 @@ fun FeedsPageStylePage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp) // Lede (owner, 24 Dec): in line with the cards under it (was 24)
-                            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                            .clip(RoundedCornerShape(Corner.Card))
                             .background(
                                 MaterialTheme.colorScheme.inverseOnSurface
                                         onLight MaterialTheme.colorScheme.surface.copy(0.7f)
@@ -91,15 +108,15 @@ fun FeedsPageStylePage(
 
                 // Top Bar
                 // Lede (owner, 12 Dec): its only row, Tonal elevation, has no effect on E-ink's paper (no surface tint), so the section hides there.
-                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item {
+                if (!BriefStyle.paper) item {
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.top_bar)
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     // Lede (owner, 21 Dec, note 8): the row says what it tints and when it has no effect.
-                    val amoled = MaterialTheme.colorScheme.surface == androidx.compose.ui.graphics.Color.Black
-                    val softOn = me.ash.reader.brief.ui.softBackgroundOn(me.ash.reader.brief.ui.SoftWhere.App)
+                    val amoled = MaterialTheme.colorScheme.surface == Color.Black
+                    val softOn = me.ash.reader.brief.ui.softBackgroundOn(SoftWhere.App)
                     SettingItem(
                         title = "Top bar colour tint",
                         enabled = !amoled && !softOn,
@@ -120,11 +137,11 @@ fun FeedsPageStylePage(
                 // Lede (owner, 19 Dec, settings board): the Feeds page has its own entry in Settings; its title and Hide
                 // empty folders moved here from Startup & alerts, and holding "Feeds page" shows its hidden options.
                 item {
-                    val hideEmptyGroups = me.ash.reader.infrastructure.preference.LocalHideEmptyGroups.current
+                    val hideEmptyGroups = LocalHideEmptyGroups.current
                     val held = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Feeds page layout", stringResource(R.string.always_expand), "Folder side line", "Soft row tint", "Saved folder look", "Watch & listen", "Trending on the Front page", "Trending: where it looks", "Hide Discover", "Hide Front page", "Feeds density", "Tablet layout", "Feeds page on wide screens"))
-                    me.ash.reader.brief.ui.RevealSubtitle(stringResource(R.string.feeds_page), open = held.value, onToggle = { held.value = !held.value })
-                    me.ash.reader.brief.ui.SettingGroup {
-                        me.ash.reader.brief.ui.style.FeedsTitleSettings()
+                    RevealSubtitle(stringResource(R.string.feeds_page), open = held.value, onToggle = { held.value = !held.value })
+                    SettingGroup {
+                        FeedsTitleSettings()
                         SettingItem(
                             title = stringResource(R.string.hide_empty_groups),
                             onClick = { hideEmptyGroups.toggle(context, scope) },
@@ -132,7 +149,7 @@ fun FeedsPageStylePage(
                             me.ash.reader.ui.component.base.RYSwitch(activated = hideEmptyGroups.value) { hideEmptyGroups.toggle(context, scope) }
                         }
                         // Lede (owner, 21 Dec): the pills behind the unread counts, as before design round 2.
-                        val flp = me.ash.reader.brief.feeds.FeedsLayoutPrefs.also { it.init(context) }
+                        val flp = FeedsLayoutPrefs.also { it.init(context) }
                         SettingItem(
                             title = "Count pills",
                             desc = if (flp.countPills) "Unread counts sit in pills" else "Unread counts are plain numbers",
@@ -141,23 +158,23 @@ fun FeedsPageStylePage(
                             me.ash.reader.ui.component.base.RYSwitch(activated = flp.countPills) { flp.setCountPills(context, !flp.countPills) }
                         }
                     }
-                    me.ash.reader.brief.ui.HoldOptions(held.value, "Feeds page, Front page and Discover") {
-                        me.ash.reader.brief.ui.style.FeedsPageHoldOptions()
+                    HoldOptions(held.value, "Feeds page, Front page and Discover") {
+                        FeedsPageHoldOptions()
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
                 // Lede (owner, 17-19 Dec): the top card's look (Lede art, Greeting or Plain).
                 item {
-                    me.ash.reader.brief.feeds.TopCard.init(context)
+                    TopCard.init(context)
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = "Top card",
                     )
-                    me.ash.reader.brief.ui.SettingGroup {
+                    SettingGroup {
                     SettingItem(
                         title = "Look",
-                        desc = me.ash.reader.brief.feeds.TopCard.look.let { it.label + " · " + it.desc },
+                        desc = TopCard.look.let { it.label + " · " + it.desc },
                         onClick = { ledeTopCardDialog = true },
                     ) {}
                     }
@@ -170,7 +187,7 @@ fun FeedsPageStylePage(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = stringResource(R.string.group_list)
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     SettingItem(
                         title = stringResource(R.string.always_expand),
                         onClick = {
@@ -194,18 +211,18 @@ fun FeedsPageStylePage(
                 }
 
                 // Filter Bar
-                if (!me.ash.reader.brief.ui.style.BriefStyle.paper) item { // Lede (20 Dec): its one row left has no effect in E-ink
+                if (!BriefStyle.paper) item { // Lede (20 Dec): its one row left has no effect in E-ink
                     Subtitle(
                         modifier = Modifier.padding(horizontal = 24.dp),
                         text = "Bottom bar", // Lede (note 8): named as on Bar & buttons
                     )
-                    me.ash.reader.brief.ui.SettingGroup { // Brief You: the section as one joined card
+                    SettingGroup { // Brief You: the section as one joined card
                     // Lede (owner, 20 Dec): Style and Horizontal padding were here too; they are set on Bar & buttons
                     // (for Feeds and the lists together), so only the row that page lacks stays.
                     // Lede (owner, 21 Dec, note 8): Classic's bar keeps its own tone (BriefFilterBar), and glass draws the bar itself.
-                    val classicBar = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
-                    val glassBar = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.barGlass
-                    if (!me.ash.reader.brief.ui.style.BriefStyle.paper) SettingItem( // Lede (owner, 12 Dec): no effect in E-ink
+                    val classicBar = BriefStyle.design == DesignStyle.Classic
+                    val glassBar = me.ash.reader.brief.ui.glass.glassActive() && BriefGlass.barGlass
+                    if (!BriefStyle.paper) SettingItem( // Lede (owner, 12 Dec): no effect in E-ink
                         title = "Bottom bar colour tint",
                         enabled = !classicBar && !glassBar,
                         desc = when {
@@ -229,12 +246,12 @@ fun FeedsPageStylePage(
     RadioDialog( // Lede (owner, 17-19 Dec)
         visible = ledeTopCardDialog,
         title = "Top card",
-        options = me.ash.reader.brief.feeds.TopCardLook.entries.map {
+        options = TopCardLook.entries.map {
             RadioDialogOption(
                 text = it.label,
-                selected = me.ash.reader.brief.feeds.TopCard.look == it,
+                selected = TopCard.look == it,
             ) {
-                me.ash.reader.brief.feeds.TopCard.set(context, it)
+                TopCard.set(context, it)
             }
         }
     ) {
@@ -257,7 +274,7 @@ fun FeedsPageStylePage(
     }
 
     // Brief You: number settings are a slider sheet (NumberSheet)
-    if (filterBarPaddingDialogVisible) me.ash.reader.brief.ui.NumberSheet(
+    if (filterBarPaddingDialogVisible) NumberSheet(
         title = stringResource(R.string.horizontal_padding),
         value = filterBarPadding.toFloat(),
         range = 0f..120f,

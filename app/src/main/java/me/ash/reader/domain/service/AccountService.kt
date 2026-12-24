@@ -31,6 +31,7 @@ import me.ash.reader.ui.ext.getDefaultGroupId
 import me.ash.reader.ui.ext.put
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.ext.spacerDollar
+import me.ash.reader.brief.app.LocalNetwork
 
 class AccountService
 @Inject
@@ -75,8 +76,8 @@ constructor(
     /** Brief You: whether an account's server, or one of its feeds, is on the home network (Android 17 asks first). */
     suspend fun usesLocalNetwork(): Boolean = // Brief You
         accountDao.queryAll().any { account -> // Brief You
-            me.ash.reader.brief.app.LocalNetwork.isLocalAddress(me.ash.reader.brief.app.LocalNetwork.serverUrl(account)) || // Brief You
-                account.id?.let { id -> feedDao.queryAll(id).any { me.ash.reader.brief.app.LocalNetwork.isLocalAddress(it.url) } } == true // Brief You
+            LocalNetwork.isLocalAddress(LocalNetwork.serverUrl(account)) || // Brief You
+                account.id?.let { id -> feedDao.queryAll(id).any { LocalNetwork.isLocalAddress(it.url) } } == true // Brief You
         } // Brief You
 
     suspend fun isNoAccount(): Boolean = accountDao.queryAll().isEmpty()

@@ -120,6 +120,23 @@ import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeState
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import java.net.URLEncoder
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.ai.LedeLanguages
+import me.ash.reader.brief.discover.ResearchFeed
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.ui.component.base.RYDialog
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from AddFeedPage.kt, which had grown to 1414 lines.
 
@@ -142,7 +159,7 @@ private val topicToneOf: Map<String, Int> = run {
     )
 }
 
-private class TopicTone(val top: androidx.compose.ui.graphics.Color, val bottom: androidx.compose.ui.graphics.Color, val icon: androidx.compose.ui.graphics.Color)
+private class TopicTone(val top: Color, val bottom: Color, val icon: Color)
 
 /** Lede: soft versions of the theme's main colour, a neutral, and its third colour, each with a faint diagonal shade. */
 @Composable
@@ -150,7 +167,7 @@ private fun topicTone(key: String): TopicTone {
     val s = MaterialTheme.colorScheme
     val base = s.surfaceContainer
     // Lede: E-ink: no tints, just paper with ink icons (the tiles get a hairline edge in TopicTile).
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return TopicTone(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Transparent, s.onSurface)
+    if (BriefStyle.paper) return TopicTone(Color.Transparent, Color.Transparent, s.onSurface)
     return when (topicToneOf[key] ?: 1) {
         0 -> TopicTone(androidx.compose.ui.graphics.lerp(base, s.primaryContainer, 0.55f), androidx.compose.ui.graphics.lerp(base, s.primaryContainer, 0.38f), s.primary)
         2 -> TopicTone(androidx.compose.ui.graphics.lerp(base, s.tertiaryContainer, 0.5f), androidx.compose.ui.graphics.lerp(base, s.tertiaryContainer, 0.34f), s.tertiary)
@@ -177,20 +194,20 @@ private fun TopicGrid(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(TileGap),
-        modifier = Modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 420f)), // Lede (polish 10): no bounce in Classic and E-ink
+        modifier = Modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(dampingRatio = LedeMotion.bounce(0.9f), stiffness = 420f)), // Lede (polish 10): no bounce in Classic and E-ink
     ) {
         topicBlocks.forEach { block ->
             TopicBlockRow(block, open, followed, onToggle)
             val here = open != null && (open == block.tall || open in block.top || open in block.bottom)
             if (here) {
                 key(open) {
-                    val visible = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+                    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
                     androidx.compose.animation.AnimatedVisibility(
                         visibleState = visible,
                         enter = androidx.compose.animation.expandVertically(
-                            animationSpec = androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.9f), stiffness = 380f), // Lede (polish 10): no bounce in Classic and E-ink
+                            animationSpec = androidx.compose.animation.core.spring(dampingRatio = LedeMotion.bounce(0.9f), stiffness = 380f), // Lede (polish 10): no bounce in Classic and E-ink
                             expandFrom = Alignment.Top,
-                        ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Quick, delayMillis = 40)),
+                        ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(LedeDuration.Quick, delayMillis = 40)),
                     ) {
                         TopicCard(open!!, followed, onClose = { onToggle(open) }, onAdd = onAdd, onAddAll = onAddAll, onOptions = onOptions)
                     }
@@ -227,23 +244,23 @@ private fun TopicTile(key: String, followed: Set<String>, isOpen: Boolean, tall:
     val count = remember(key, followed) { entries.count { FollowKey.isFollowed(it.url, followed) } }
     val tone = topicTone(key)
     val s = MaterialTheme.colorScheme
-    val top by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.top, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "tileTop")
-    val bottom by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.bottom, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "tileBottom")
-    val fg by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else s.onSurface, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "tileFg")
-    val iconTint by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else tone.icon, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard), label = "tileIcon")
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val top by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.top, androidx.compose.animation.core.tween(LedeDuration.Standard), label = "tileTop")
+    val bottom by androidx.compose.animation.animateColorAsState(if (isOpen) s.primary else tone.bottom, androidx.compose.animation.core.tween(LedeDuration.Standard), label = "tileBottom")
+    val fg by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else s.onSurface, androidx.compose.animation.core.tween(LedeDuration.Standard), label = "tileFg")
+    val iconTint by androidx.compose.animation.animateColorAsState(if (isOpen) s.onPrimary else tone.icon, androidx.compose.animation.core.tween(LedeDuration.Standard), label = "tileIcon")
+    val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.95f else 1f, /* Lede (polish 12) */ androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.6f), stiffness = 700f), label = "tilePress")
+        if (pressed && !BriefStyle.paper) 0.95f else 1f, /* Lede (polish 12) */ androidx.compose.animation.core.spring(dampingRatio = LedeMotion.bounce(0.6f), stiffness = 700f), label = "tilePress")
     val shape = RoundedCornerShape(Corner.Tile)
     Box(
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(top, bottom)))
-            .then(if (me.ash.reader.brief.ui.style.BriefStyle.paper && !isOpen) Modifier.border(1.dp, s.onSurface.copy(alpha = 0.55f), shape) else Modifier)
-            .then(if (me.ash.reader.brief.ui.style.BriefStyle.glass && !me.ash.reader.brief.ui.style.BriefStyle.paper && !isOpen)
-                Modifier.border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = if (s.surface.let { it.red + it.green + it.blue } < 1.5f) 0.12f else 0.5f), shape) else Modifier)
+            .background(Brush.linearGradient(listOf(top, bottom)))
+            .then(if (BriefStyle.paper && !isOpen) Modifier.border(1.dp, s.onSurface.copy(alpha = 0.55f), shape) else Modifier)
+            .then(if (BriefStyle.glass && !BriefStyle.paper && !isOpen)
+                Modifier.border(1.dp, Color.White.copy(alpha = if (s.surface.let { it.red + it.green + it.blue } < 1.5f) 0.12f else 0.5f), shape) else Modifier)
             .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 10.dp),
     ) {
@@ -296,7 +313,7 @@ internal fun Suggested(followed: Set<String>, onAdd: (FeedCatalogue.Entry) -> Un
 }
 
 @Composable
-private fun TileText(key: String, sites: Int, followedCount: Int, fg: androidx.compose.ui.graphics.Color, tall: Boolean) {
+private fun TileText(key: String, sites: Int, followedCount: Int, fg: Color, tall: Boolean) {
     Text(
         topicLabel(key),
         style = if (tall) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
@@ -317,10 +334,10 @@ private fun TileText(key: String, sites: Int, followedCount: Int, fg: androidx.c
 private fun TopicPill(key: String, followed: Set<String>, open: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val count = remember(key, followed) { topicEntries(context, key).count { FollowKey.isFollowed(it.url, followed) } }
-    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.94f else 1f, /* Lede (polish 12) */ androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.55f), stiffness = 600f), label = "pillPress")
+        if (pressed && !BriefStyle.paper) 0.94f else 1f, /* Lede (polish 12) */ androidx.compose.animation.core.spring(dampingRatio = LedeMotion.bounce(0.55f), stiffness = 600f), label = "pillPress")
     val fg = if (open) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Surface(
         shape = AddLook.pill,
@@ -379,7 +396,7 @@ private fun TopicCard(
     Surface(
         shape = RoundedCornerShape(Corner.Tile),
         color = topicTone(key).bottom,
-        border = if (me.ash.reader.brief.ui.style.BriefStyle.paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) else null,
+        border = if (BriefStyle.paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)) else null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column {
@@ -395,7 +412,7 @@ private fun TopicCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (done < shown.size) {
-                    androidx.compose.material3.TextButton(onClick = { onAddAll(shown) }) {
+                    TextButton(onClick = { onAddAll(shown) }) {
                         Text(stringResource(R.string.add_page_follow_all))
                     }
                 }
@@ -406,7 +423,7 @@ private fun TopicCard(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     subGroups.forEach { g ->
-                        val label = if (isLanguages) me.ash.reader.brief.ai.LedeLanguages.englishName(g) else g
+                        val label = if (isLanguages) LedeLanguages.englishName(g) else g
                         val on = g == sub
                         Surface(
                             shape = AddLook.pill,
@@ -442,23 +459,23 @@ private fun TopicCard(
 
 /** Lede: one site — a letter avatar, its name and one-line description, and a Follow pill. */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOptions: () -> Unit = {}, onFollow: () -> Unit) {
     val isFollowed = FollowKey.isFollowed(e.url, LocalFollowed.current) // Lede: already followed → "Following"
     val busy = e.url in LocalFollowing.current
     // Lede: tapping a followed site asks before unfollowing it.
     val unfollow = LocalUnfollow.current
     var confirmUnfollow by remember { mutableStateOf(false) }
-    me.ash.reader.ui.component.base.RYDialog(
+    RYDialog(
         visible = confirmUnfollow,
         onDismissRequest = { confirmUnfollow = false },
         title = { Text("Unfollow ${e.title}?") },
         text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_its_articles_are_removed_from_lede)) },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { confirmUnfollow = false; unfollow(e.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_unfollow)) }
+            TextButton(onClick = { confirmUnfollow = false; unfollow(e.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_unfollow)) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = { confirmUnfollow = false }) { Text(stringResource(android.R.string.cancel)) }
+            TextButton(onClick = { confirmUnfollow = false }) { Text(stringResource(android.R.string.cancel)) }
         },
     )
     val fg = if (onContainer) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
@@ -492,7 +509,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
             Surface(
                 shape = AddLook.pill,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)) {
                     Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(16.dp))
@@ -501,7 +518,7 @@ private fun SiteRow(e: FeedCatalogue.Entry, onContainer: Boolean = false, onOpti
                 }
             }
         } else if (busy) {
-            me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.padding(end = 18.dp).size(22.dp), strokeWidth = 2.5.dp)
+            BriefCircularProgress(modifier = Modifier.padding(end = 18.dp).size(22.dp), strokeWidth = 2.5.dp)
         } else
         Surface(
             shape = AddLook.pill,
@@ -525,7 +542,7 @@ internal fun Results(query: String, onAdd: (url: String, title: String) -> Unit,
     val searched by androidx.compose.runtime.produceState<List<FeedCatalogue.Entry>?>(null, query) {
         value = null
         kotlinx.coroutines.delay(150)
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { FeedCatalogue.find(context, query) }
+        value = kotlinx.coroutines.withContext(Dispatchers.Default) { FeedCatalogue.find(context, query) }
     }
     val found = searched.orEmpty()
     val looksLikeAddress = remember(query) { query.trim().let { it.startsWith("http", true) || ('.' in it && ' ' !in it) } }
@@ -569,7 +586,7 @@ internal fun Results(query: String, onAdd: (url: String, title: String) -> Unit,
         // Lede: not in the list — try it as a website, or look for its feed on the web.
         if (detected == null && !looksLikeAddress && query.isNotBlank()) {
             // Lede (owner, 23 Dec): the words as a subject of research: new papers about them, as a feed (ResearchFeed).
-            val research = remember(query) { me.ash.reader.brief.discover.ResearchFeed.addressOf(me.ash.reader.brief.discover.ResearchFeed.Words(listOf(query.trim()))) }
+            val research = remember(query) { ResearchFeed.addressOf(ResearchFeed.Words(listOf(query.trim()))) }
             ResultRow(Icons.Outlined.Science, "Research papers on \"${query.trim()}\"", "New papers from Europe PMC (PubMed and preprints), as a feed", busy = research in LocalFollowing.current, onLong = { onOptions(research) }) { onAdd(research, "Research: ${query.trim()}") }
             val guess = query.trim().lowercase().filter { it.isLetterOrDigit() || it == '-' }
             if (guess.length >= 2) {
@@ -578,10 +595,10 @@ internal fun Results(query: String, onAdd: (url: String, title: String) -> Unit,
             ResultRow(Icons.Outlined.Search, "Search the web for \"${query.trim()}\"", "Find its feed address, then paste it above") {
                 runCatching {
                     context.startActivity(
-                        android.content.Intent(
-                            android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(query.trim() + " rss feed", "UTF-8")),
-                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://duckduckgo.com/?q=" + URLEncoder.encode(query.trim() + " rss feed", "UTF-8")),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     )
                 }
             }
@@ -590,7 +607,7 @@ internal fun Results(query: String, onAdd: (url: String, title: String) -> Unit,
 }
 
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 private fun ResultRow(icon: ImageVector, title: String, subtitle: String, busy: Boolean = false, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -610,7 +627,7 @@ private fun ResultRow(icon: ImageVector, title: String, subtitle: String, busy: 
         }
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                if (busy) me.ash.reader.brief.ui.BriefCircularProgress(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                if (busy) BriefCircularProgress(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                 else Icon(Icons.Outlined.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }

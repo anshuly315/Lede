@@ -25,6 +25,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import me.ash.reader.brief.backup.ledePrefs
+import android.util.Log
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Lede: the optional online AI. Off by default. While it is on, every request that would go to the
@@ -185,7 +187,7 @@ class OnlineAi(context: Context) {
             // Gemini and Anthropic always say why an answer ended; a reply that just stops was cut on the way.
             lastCut = if (finish == null && so.isNotEmpty() && p.format != OnlineProvider.Format.OpenAi) "connection" else cutOf(finish)
             // The reason and the length only, never the words: to tell a cut answer from a short one.
-            android.util.Log.i("LedeAi", "stream ended: finish=$finish, ${so.length} characters")
+            Log.i("LedeAi", "stream ended: finish=$finish, ${so.length} characters")
             if (so.isEmpty()) emit(complete(system, user, video = video))
         }.flowOn(Dispatchers.IO)
 
@@ -411,7 +413,7 @@ class OnlineAi(context: Context) {
     /** Lede: what a provider said about a model (its description or name, and how much it reads). */
     data class ModelDetail(val about: String?, val inputTokens: Int?)
 
-    private val modelDetails = java.util.concurrent.ConcurrentHashMap<String, ModelDetail>()
+    private val modelDetails = ConcurrentHashMap<String, ModelDetail>()
 
     /**
      * Lede: one short line about a model for the picker: a plain note by its family (fast, strongest,

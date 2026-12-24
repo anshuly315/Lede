@@ -4,6 +4,9 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
+import android.app.Activity
+import android.os.SystemClock
+import me.ash.reader.brief.perf.PerfLog
 
 /**
  * One web view made ahead of time, so opening an article doesn't stop to make one.
@@ -31,13 +34,13 @@ object WebViewPool {
         val ready = spare
         spare = null
         if (ready != null && ready.context === context) {
-            me.ash.reader.brief.perf.PerfLog.note("web view: the spare one") // Nightly stutter log
+            PerfLog.note("web view: the spare one") // Nightly stutter log
             return ready
         }
         ready?.destroy()
-        val started = android.os.SystemClock.uptimeMillis()
+        val started = SystemClock.uptimeMillis()
         return WebView(context).also {
-            me.ash.reader.brief.perf.PerfLog.note("web view: made new in ${android.os.SystemClock.uptimeMillis() - started} ms (no spare)") // Nightly stutter log
+            PerfLog.note("web view: made new in ${android.os.SystemClock.uptimeMillis() - started} ms (no spare)") // Nightly stutter log
         }
     }
 
@@ -49,7 +52,7 @@ object WebViewPool {
             {
                 Looper.myQueue().addIdleHandler {
                     preparing = false
-                    val gone = (context as? android.app.Activity)?.isDestroyed == true
+                    val gone = (context as? Activity)?.isDestroyed == true
                     if (spare == null && !gone) spare = runCatching { WebView(context) }.getOrNull()
                     false
                 }

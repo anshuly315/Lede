@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import me.ash.reader.brief.ui.readable
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede: Warm and Gray, the day looks (View menu → Style → Theme, and Color & style → Theme mode).
@@ -51,13 +52,13 @@ object LedePaper {
     /** The app's scheme with the app-wide theme laid on (light mode only, never in E-ink). */
     fun forApp(raw: ColorScheme): ColorScheme {
         untinted = raw
-        if (me.ash.reader.brief.ui.style.BriefStyle.paper || !raw.isLight()) return raw
+        if (BriefStyle.paper || !raw.isLight()) return raw
         return raw.tinted(ListLook.theme(null))
     }
 
     /** The reading page's picture scheme with the article's theme laid on. */
     fun forReading(raw: ColorScheme): ColorScheme {
-        if (me.ash.reader.brief.ui.style.BriefStyle.paper || !raw.isLight()) return raw
+        if (BriefStyle.paper || !raw.isLight()) return raw
         return raw.tinted(reading ?: ListLook.theme(null))
     }
 }
@@ -74,7 +75,7 @@ fun ListThemed(key: String?, content: @Composable () -> Unit) {
     val base = LedePaper.untinted
     val light = with(LedePaper) { MaterialTheme.colorScheme.isLight() }
     CompositionLocalProvider(LocalListKey provides key) {
-        if (own == null || base == null || me.ash.reader.brief.ui.style.BriefStyle.paper || !light) {
+        if (own == null || base == null || BriefStyle.paper || !light) {
             content()
         } else {
             // Made once per theme: a new scheme on every recomposition would redraw the whole list.

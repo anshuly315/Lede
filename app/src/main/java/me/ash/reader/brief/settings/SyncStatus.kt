@@ -57,6 +57,21 @@ import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.toString
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.page.settings.troubleshooting.TroubleshootingViewModel
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.graphics.vector.ImageVector
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeCardButton
+import me.ash.reader.brief.ui.SettingIconTile
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (owner, 6 Dec, round 7): the old Troubleshooting page's "Background refresh" and "Sync errors"
@@ -81,10 +96,10 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
     val bad = MaterialTheme.colorScheme.error
     // Lede (owner, 11 Dec): E-ink keeps to ink and paper: no tinted box, a 1 dp ink hairline and E-ink's card
     // corner; the icon in ink (its shape still tells a failure from a success). Other looks unchanged.
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val ink = MaterialTheme.colorScheme.onSurface
     val tint = if (paper) ink else if (failed) bad else good
-    val cardShape = if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card) else RoundedCornerShape(20.dp)
+    val cardShape = if (paper) RoundedCornerShape(Corner.Card) else RoundedCornerShape(20.dp)
     Column(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(cardShape)
             .then(if (paper) Modifier.border(1.dp, ink, cardShape) else Modifier.background(tint.copy(alpha = 0.12f)))
@@ -113,12 +128,12 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
             TextButton(onClick = { viewModel.refreshNow() }, enabled = !busy) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_refresh)) }
         }
         if (logs.isNotEmpty()) {
-            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             logs.take(5).forEach { log ->
                 Column(
-                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else RoundedCornerShape(12.dp))
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(if (paper) RoundedCornerShape(Corner.Inner) else RoundedCornerShape(12.dp))
                         .clickable {
-                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(log.fileName, log.content))
+                            clipboard.setPrimaryClip(ClipData.newPlainText(log.fileName, log.content))
                             me.ash.reader.brief.motion.ledeToast(context, "Error copied")
                         }.padding(8.dp),
                 ) {
@@ -154,27 +169,27 @@ fun SettingsBackupItems(viewModel: TroubleshootingViewModel = hiltViewModel()) {
     // Lede (owner, 12 Dec): Save and Load as two cards of Backup & move → Settings only (same actions).
     val save = { launchSettingsFile(context, exportLauncher) }
     val load = { importLauncher.launch(arrayOf(MimeType.ANY)) }
-    me.ash.reader.brief.ui.LedeActionCard(
-        icon = androidx.compose.material.icons.Icons.Outlined.Tune,
+    LedeActionCard(
+        icon = Icons.Outlined.Tune,
         title = "Save settings",
         desc = "Look, reading, AI and filters",
         tint = MaterialTheme.colorScheme.secondary,
         onClick = save,
-    ) { me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.Download, "Save", save) }
-    me.ash.reader.brief.ui.LedeActionCard(
-        icon = androidx.compose.material.icons.Icons.Outlined.SettingsBackupRestore,
+    ) { LedeCardButton(Icons.Outlined.Download, "Save", save) }
+    LedeActionCard(
+        icon = Icons.Outlined.SettingsBackupRestore,
         title = "Load settings",
         desc = "Replaces your current settings",
         tint = MaterialTheme.colorScheme.secondary,
         onClick = load,
-    ) { me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.UploadFile, "Load", load) }
+    ) { LedeCardButton(Icons.Outlined.UploadFile, "Load", load) }
 }
 
 /** Lede (round 8): a setting row whose actions are small pill buttons on the right or underneath. */
 @Composable
-fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, primaryFirst: Boolean = false, big: Boolean = false, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, primaryFirst: Boolean = false, big: Boolean = false, icon: ImageVector? = null) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 24.dp, top = if (big) 16.dp else 12.dp, bottom = if (big) 16.dp else 12.dp)) { // Lede (owner, 7 Dec): an icon tile like the other rows
-    if (icon != null) me.ash.reader.brief.ui.SettingIconTile(icon, title, Modifier.padding(end = 16.dp))
+    if (icon != null) SettingIconTile(icon, title, Modifier.padding(end = 16.dp))
     Column(Modifier.weight(1f)) {
         Text(title, style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, fontWeight = if (big) FontWeight.SemiBold else null)
         Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
@@ -183,25 +198,25 @@ fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, 
         // Lede (owner, 9 Dec): three or more pills share one line in equal widths (Markdown · CSV · JSON), with
         // slimmer side padding so none of them wraps or moves to a second line.
         // Lede (owner, 11 Dec): E-ink's pills are nearly square, like its other controls; other looks keep Material's pill.
-        val pillShape = if (me.ash.reader.brief.ui.style.BriefStyle.paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else androidx.compose.material3.ButtonDefaults.shape
+        val pillShape = if (BriefStyle.paper) RoundedCornerShape(Corner.Inner) else ButtonDefaults.shape
         if (pills.size >= 3) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+            val pad = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
             pills.forEachIndexed { i, (label, action) ->
                 val m = Modifier.weight(1f)
-                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action, modifier = m, shape = pillShape, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
-                else androidx.compose.material3.FilledTonalButton(onClick = action, modifier = m, shape = pillShape, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
+                if (primaryFirst && i == 0) Button(onClick = action, modifier = m, shape = pillShape, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
+                else FilledTonalButton(onClick = action, modifier = m, shape = pillShape, contentPadding = pad) { Text(label, maxLines = 1, softWrap = false) }
             }
-        } else @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        } else @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             pills.forEachIndexed { i, (label, action) ->
-                if (primaryFirst && i == 0) androidx.compose.material3.Button(onClick = action, shape = pillShape) { Text(label, maxLines = 1, softWrap = false) }
-                else androidx.compose.material3.FilledTonalButton(onClick = action, shape = pillShape) { Text(label, maxLines = 1, softWrap = false) }
+                if (primaryFirst && i == 0) Button(onClick = action, shape = pillShape) { Text(label, maxLines = 1, softWrap = false) }
+                else FilledTonalButton(onClick = action, shape = pillShape) { Text(label, maxLines = 1, softWrap = false) }
             }
         }
     }
     }
 }
 
-private fun launchSettingsFile(context: android.content.Context, launcher: ManagedActivityResultLauncher<String, Uri?>) {
+private fun launchSettingsFile(context: Context, launcher: ManagedActivityResultLauncher<String, Uri?>) {
     launcher.launch("Lede-${context.getCurrentVersion()}-settings-${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.json")
 }

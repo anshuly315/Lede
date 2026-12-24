@@ -76,6 +76,11 @@ import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.ZoomableContentLocation
 import me.saket.telephoto.zoomable.rememberZoomableState
 import me.saket.telephoto.zoomable.zoomable
+import android.content.Intent
+import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.style.LedeMotion
 
 data class ImageData(val imageUrl: String = "", val altText: String = "")
 
@@ -98,7 +103,7 @@ fun ReaderImageViewer(
     ) {
         val view = LocalView.current
         val context = LocalContext.current
-        val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+        val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
 
@@ -126,10 +131,10 @@ fun ReaderImageViewer(
                 events.collect { event ->
                     drag.snapTo(Offset(0f, event.progress * size.height * DismissFraction))
                 }
-                drag.animateTo(Offset(0f, size.height * 1.2f), tween(me.ash.reader.brief.ui.LedeDuration.Standard))
+                drag.animateTo(Offset(0f, size.height * 1.2f), tween(LedeDuration.Standard))
                 onDismissRequest()
             } catch (e: CancellationException) {
-                scope.launch { drag.animateTo(Offset.Zero, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.7f), stiffness = 500f) /* Lede (polish 4): no bounce in Classic and E-ink */) }
+                scope.launch { drag.animateTo(Offset.Zero, spring(dampingRatio = LedeMotion.bounce(0.7f), stiffness = 500f) /* Lede (polish 4): no bounce in Classic and E-ink */) }
             }
         }
 
@@ -189,14 +194,14 @@ fun ReaderImageViewer(
                                         else drag.value / drag.value.getDistance().coerceAtLeast(1f)
                                     val target = drag.value + direction * (size.height * 1.2f)
                                     scope.launch {
-                                        drag.animateTo(target, tween(me.ash.reader.brief.ui.LedeDuration.Standard))
+                                        drag.animateTo(target, tween(LedeDuration.Standard))
                                         onDismissRequest()
                                     }
                                 } else {
                                     scope.launch {
                                         drag.animateTo(
                                             Offset.Zero,
-                                            spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.7f), stiffness = 500f) /* Lede (polish 4): no bounce in Classic and E-ink */,
+                                            spring(dampingRatio = LedeMotion.bounce(0.7f), stiffness = 500f) /* Lede (polish 4): no bounce in Classic and E-ink */,
                                         )
                                     }
                                 }
@@ -284,7 +289,7 @@ fun ReaderImageViewer(
             ) {
                 IconButton(
                     onClick = {
-                        me.ash.reader.brief.ui.LedeHaptics.tap()
+                        LedeHaptics.tap()
                         onDismissRequest()
                     },
                     colors =
@@ -346,12 +351,12 @@ fun ReaderImageViewer(
                             onClick = {
                                 expanded = false
                                 val send =
-                                    android.content.Intent(android.content.Intent.ACTION_SEND)
+                                    Intent(Intent.ACTION_SEND)
                                         .setType("text/plain")
-                                        .putExtra(android.content.Intent.EXTRA_TEXT, imageData.imageUrl)
+                                        .putExtra(Intent.EXTRA_TEXT, imageData.imageUrl)
                                 context.startActivity(
-                                    android.content.Intent.createChooser(send, null)
-                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    Intent.createChooser(send, null)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
                             },
                         )

@@ -64,6 +64,19 @@ import me.ash.reader.ui.ext.showToast
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.TextButton
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.ChoiceRow
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.SheetSection
+import me.ash.reader.brief.ui.SheetTitle
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Entities
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
 
 /** The language articles are translated to: the phone's language until another is chosen. */
 object TranslationPrefs {
@@ -203,7 +216,7 @@ class TranslationState {
         this.source = source
         job =
             scope.launch {
-                var doc: org.jsoup.nodes.Document? = null
+                var doc: Document? = null
                 val dimmed = mutableMapOf<Element, String?>() // block -> its own style, to put back
                 try {
                     val name = TranslationPrefs.englishName(tag)
@@ -341,9 +354,9 @@ private val TEXT_BLOCKS = setOf("p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "
 private fun wrapLooseText(root: Element) {
     for (box in root.select("div, section, article, main, center").reversed() + root) {
         if (box.parents().any { it.tagName() in TEXT_BLOCKS }) continue
-        val run = mutableListOf<org.jsoup.nodes.Node>()
+        val run = mutableListOf<Node>()
         fun flush() {
-            val text = run.joinToString("") { (it as? org.jsoup.nodes.TextNode)?.text() ?: (it as? Element)?.text().orEmpty() }
+            val text = run.joinToString("") { (it as? TextNode)?.text() ?: (it as? Element)?.text().orEmpty() }
             if (text.isNotBlank() && text.trim().length > 1) {
                 val p = Element("p")
                 run.first().before(p)
@@ -353,7 +366,7 @@ private fun wrapLooseText(root: Element) {
         }
         for (child in box.childNodes().toList()) {
             when {
-                child is org.jsoup.nodes.TextNode -> run += child
+                child is TextNode -> run += child
                 child is Element && child.tagName() == "br" -> { flush(); child.remove() }
                 child is Element && child.tagName() in INLINE_FLOW && child.select(TEXT_BLOCKS.joinToString(",")).isEmpty() -> run += child
                 else -> flush()
@@ -371,9 +384,9 @@ private class Tagged(val text: String, val marks: List<Element>)
 private fun tag(block: Element): Tagged {
     val marks = mutableListOf<Element>()
     val sb = StringBuilder()
-    fun walk(n: org.jsoup.nodes.Node) {
+    fun walk(n: Node) {
         when (n) {
-            is org.jsoup.nodes.TextNode -> sb.append(n.text())
+            is TextNode -> sb.append(n.text())
             is Element ->
                 if (n.tagName() in INLINE && n.text().isNotBlank()) {
                     marks += n
@@ -406,7 +419,7 @@ private fun rebuild(translated: String, marks: List<Element>): String? {
     val seen = mutableSetOf<Int>()
     var pos = 0
     for (m in TAG.findAll(translated)) {
-        out.append(org.jsoup.nodes.Entities.escape(translated.substring(pos, m.range.first)))
+        out.append(Entities.escape(translated.substring(pos, m.range.first)))
         pos = m.range.last + 1
         val id = m.groupValues[2].toIntOrNull() ?: return null
         if (id < 1 || id > marks.size) return null
@@ -420,7 +433,7 @@ private fun rebuild(translated: String, marks: List<Element>): String? {
             out.append("</${marks[id - 1].tagName()}>")
         }
     }
-    out.append(org.jsoup.nodes.Entities.escape(translated.substring(pos)))
+    out.append(Entities.escape(translated.substring(pos)))
     return if (open.isEmpty()) out.toString() else null
 }
 
@@ -500,7 +513,7 @@ fun TranslationBanner(controller: TranslateController) {
             Modifier.fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(top = 16.dp)
-                .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card))
+                .clip(RoundedCornerShape(Corner.Card))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -545,7 +558,7 @@ fun TranslationBanner(controller: TranslateController) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (t.status == TranslationState.Status.Running) {
-                me.ash.reader.brief.ui.BriefLinearProgress(
+                BriefLinearProgress(
                     progress = { t.progress.coerceAtLeast(0.04f) },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
@@ -559,7 +572,7 @@ fun TranslationBanner(controller: TranslateController) {
                     else -> t.showing = !t.showing
                 }
             },
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp),
             modifier = Modifier.height(36.dp),
         ) {
             Text(
@@ -590,16 +603,16 @@ fun TranslateLanguageSheet(controller: TranslateController, onDismiss: () -> Uni
     // Lede: the short list (English, Hindi, Spanish, Portuguese, French, German); the rest on request.
     var showAll by remember { mutableStateOf(!LedeLanguages.isShort(selected) && selected != phone) }
     val others = remember(phone, showAll) { (if (showAll) LedeLanguages.ALL else LedeLanguages.SHORT).filter { it != phone } }
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
-            me.ash.reader.brief.ui.SheetTitle(
+            SheetTitle(
                 stringResource(R.string.translate_to),
                 stringResource(R.string.translate_to_hint),
             )
             // Your phone's language on its own, then the others as one joined group, each in its
             // own name (with the name you know it by under it).
-            me.ash.reader.brief.ui.ChoiceRow(
+            ChoiceRow(
                 title = TranslationPrefs.ownName(phone),
                 subtitle = stringResource(R.string.translate_phone_language),
                 selected = selected == phone,
@@ -610,15 +623,15 @@ fun TranslateLanguageSheet(controller: TranslateController, onDismiss: () -> Uni
                 },
             )
             Spacer(Modifier.height(16.dp))
-            me.ash.reader.brief.ui.SheetSection(stringResource(R.string.translate_other_languages))
+            SheetSection(stringResource(R.string.translate_other_languages))
             Column(
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap),
+                verticalArrangement = Arrangement.spacedBy(Group.Gap),
             ) {
                 others.forEachIndexed { i, tag ->
                     val own = TranslationPrefs.ownName(tag)
                     val known = TranslationPrefs.displayName(tag)
-                    me.ash.reader.brief.ui.ChoiceRow(
+                    ChoiceRow(
                         title = own,
                         subtitle = known.takeIf { it != own },
                         selected = selected == tag,
@@ -626,7 +639,7 @@ fun TranslateLanguageSheet(controller: TranslateController, onDismiss: () -> Uni
                         onClick = { selected = tag },
                     )
                 }
-                androidx.compose.material3.TextButton(
+                TextButton(
                     onClick = { showAll = !showAll },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (showAll) "Fewer languages" else "All languages") }

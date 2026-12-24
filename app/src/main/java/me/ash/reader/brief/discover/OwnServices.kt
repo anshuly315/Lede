@@ -33,6 +33,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.ui.platform.LocalContext
+import java.text.DateFormat
+import java.util.Date
+import me.ash.reader.brief.net.LedeHttp
+import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.ui.page.settings.SettingItem
 
 /**
  * Lede (owner, 19 Dec, plan step 2, services-select-mockup): addresses of services the owner runs himself
@@ -52,7 +58,7 @@ object OwnServices {
     }
 
     private const val FILE = "lede_own_services"
-    private const val UA = me.ash.reader.brief.net.LedeHttp.PAGE
+    private const val UA = LedeHttp.PAGE
     private var app: Context? = null
     private val addresses = mutableStateMapOf<Kind, String>()
     private val worked = mutableStateMapOf<Kind, Long>()
@@ -167,14 +173,14 @@ object OwnServices {
 /** Lede (owner, 19 Dec, board 2): one address box for each service: address, Test, Save, Remove. */
 @Composable
 fun OwnServiceDialog(k: OwnServices.Kind, onDismiss: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     OwnServices.init(context)
     val scope = rememberCoroutineScope()
     var address by remember { mutableStateOf(OwnServices.get(k).orEmpty()) }
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    me.ash.reader.brief.ui.InWindowAlertDialog(
+    InWindowAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(k.label) },
         text = {
@@ -216,16 +222,16 @@ fun OwnServiceDialog(k: OwnServices.Kind, onDismiss: () -> Unit) {
 /** Lede (owner, 19 Dec, board 1): a row in Advanced settings › Keys & services. */
 @Composable
 fun OwnServiceRow(k: OwnServices.Kind) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     OwnServices.init(context)
     var open by remember { mutableStateOf(false) }
     val address = OwnServices.get(k)
     val ok = OwnServices.lastWorked(k)
-    me.ash.reader.ui.page.settings.SettingItem(
+    SettingItem(
         title = k.label,
         desc = when {
             address == null -> "Not set · " + k.adds
-            ok != null -> address.removePrefix("https://").removePrefix("http://") + " · worked " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(ok))
+            ok != null -> address.removePrefix("https://").removePrefix("http://") + " · worked " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(ok))
             else -> address.removePrefix("https://").removePrefix("http://") + " · not tested yet"
         },
         icon = k.icon,

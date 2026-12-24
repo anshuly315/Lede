@@ -25,6 +25,9 @@ import me.ash.reader.infrastructure.di.DefaultDispatcher
 import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.rss.RssHelper
 import timber.log.Timber
+import me.ash.reader.brief.feeds.Paused
+import me.ash.reader.brief.media.ArchivedLinks
+import me.ash.reader.brief.readlater.ReadLater
 
 private const val TAG = "LocalRssService"
 
@@ -87,8 +90,8 @@ constructor(
             val semaphore = Semaphore(16)
 
             val feedsToSync =
-                pick().filterNot { me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it) } // Brief You: saved pages aren't fetched
-                    .filterNot { me.ash.reader.brief.feeds.Paused.isPaused(it.id) } // Lede (owner, 19 Dec: "build pause too"): paused feeds aren't fetched
+                pick().filterNot { ReadLater.isSavedFeed(it) } // Brief You: saved pages aren't fetched
+                    .filterNot { Paused.isPaused(it.id) } // Lede (owner, 19 Dec: "build pause too"): paused feeds aren't fetched
 
             feedsToSync
                 .mapIndexed { _, currentFeed ->
@@ -100,7 +103,7 @@ constructor(
                                     .map { it.link }
                                     .toSet()
                             val fetchedFeed = syncFeed(currentFeed, preDate)
-                            me.ash.reader.brief.media.ArchivedLinks.tidy(currentFeed.id, archivedArticles, fetchedFeed.articles.map { it.link }) // Brief You: forgets links the feed no longer lists
+                            ArchivedLinks.tidy(currentFeed.id, archivedArticles, fetchedFeed.articles.map { it.link }) // Brief You: forgets links the feed no longer lists
                             val fetchedArticles =
                                 fetchedFeed.articles.filterNot {
                                     archivedArticles.contains(it.link)

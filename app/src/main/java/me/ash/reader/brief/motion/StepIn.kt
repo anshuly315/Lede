@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.ui.LedeDuration
 
 private val Decelerate = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1f) // decelerate_cubic
 
@@ -28,7 +29,7 @@ fun Modifier.stepIn(step: Int, key: Any?): Modifier {
     LaunchedEffect(key) {
         if (p.value >= 1f) return@LaunchedEffect
         delay((120L + step * 120L).times(LedeMotion.factor).toLong())
-        p.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized, easing = Decelerate))
+        p.animateTo(1f, tween(LedeDuration.Emphasized, easing = Decelerate))
     }
     return graphicsLayer {
         translationY = (1f - p.value) * rise

@@ -1,6 +1,6 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
 )
 
 package me.ash.reader.brief.triage
@@ -197,10 +197,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import me.ash.reader.brief.ui.rowTitle
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.text.font.FontFamily
+import me.ash.reader.brief.feeds.GroupIcons
+import me.ash.reader.brief.feeds.SymbolIcons
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.BriefLoading
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from TriageScreen.kt, which had grown to 3387 lines.
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TriageDone(
     modifier: Modifier,
@@ -242,7 +252,7 @@ internal fun TriageDone(
         if (celebrate) {
             LaunchedEffect(Unit) {
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                launch { pop.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = 380f)) }
+                launch { pop.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.45f), stiffness = 380f)) }
                 burst.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
             }
         }
@@ -257,7 +267,7 @@ internal fun TriageDone(
                         .graphicsLayer {
                             scaleX = pop.value
                             scaleY = pop.value
-                            rotationZ = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 0f else (1f - pop.value) * -45f
+                            rotationZ = if (BriefStyle.paper) 0f else (1f - pop.value) * -45f
                         }
                         .clip( // Lede (owner, 24 Dec): the look's own badge (a circle in Classic, a square tile in E-ink)
                             me.ash.reader.brief.list.ledeBadgeShape(if (nothingToDo) CircleShape else MaterialShapes.Cookie9Sided.toShape())
@@ -285,7 +295,7 @@ internal fun TriageDone(
         if (!nothingToDo) {
             Text(
                 "Desk cleared",
-                style = MaterialTheme.typography.displaySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif),
+                style = MaterialTheme.typography.displaySmall.copy(fontFamily = FontFamily.Serif),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
@@ -451,7 +461,7 @@ private fun ProgressRing(fraction: Float) {
     LaunchedEffect(fraction) { shown.animateTo(fraction, tween(900, easing = FastOutSlowInEasing)) }
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(128.dp)) {
         // A softer wave than the default: a bit lower and longer, between calm and lively.
-        if (!me.ash.reader.brief.ui.expressiveProgress()) me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
+        if (!me.ash.reader.brief.ui.expressiveProgress()) BriefCircularProgress( // Lede: in the current look
             progress = { shown.value },
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.primary,
@@ -483,7 +493,7 @@ private fun SessionTile(
     container: Color,
     content: Color,
 ) {
-    Surface(color = container, contentColor = content, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), modifier = modifier) {
+    Surface(color = container, contentColor = content, shape = RoundedCornerShape(Corner.Card), modifier = modifier) {
         Column(
             modifier = Modifier.padding(vertical = 14.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -519,12 +529,12 @@ private fun NextCard(
     // springs back a little past its size when let go. The cookie turns by one of its bumps.
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
-    val squeeze by animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.96f else 1f, bounce, label = "next press size") // Lede (polish 12)
+    val bounce = spring<Float>(dampingRatio = LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
+    val squeeze by animateFloatAsState(if (pressed && !BriefStyle.paper) 0.96f else 1f, bounce, label = "next press size") // Lede (polish 12)
     // Lede (owner, 24 Dec): the card's corner follows the look too (it was Expressive's in all three).
-    val lookCorner = (if (pressed) 18.dp else 28.dp).let { if (me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.brief.ui.Corner.Tile else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) it * 0.35f else it }
-    val corner by animateDpAsState(lookCorner, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow), label = "next press corner")
-    val turn by animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 360f / 7 else 0f, bounce, label = "next press turn")
+    val lookCorner = (if (pressed) 18.dp else 28.dp).let { if (BriefStyle.paper) Corner.Tile else if (BriefStyle.design == DesignStyle.Classic) it * 0.35f else it }
+    val corner by animateDpAsState(lookCorner, spring(dampingRatio = LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow), label = "next press corner")
+    val turn by animateFloatAsState(if (pressed && !BriefStyle.paper) 360f / 7 else 0f, bounce, label = "next press turn")
     Surface(
         onClick = onClick,
         enabled = !loading,
@@ -550,7 +560,7 @@ private fun NextCard(
                 // Turned back the other way, so only the shape turns and the icon stays upright.
                 Box(Modifier.graphicsLayer { rotationZ = -turn }, contentAlignment = Alignment.Center) {
                 if (loading) {
-                    me.ash.reader.brief.ui.BriefLoading(
+                    BriefLoading(
                         modifier = Modifier.size(32.dp),
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
@@ -560,10 +570,10 @@ private fun NextCard(
                     FeedIcon(feedName = next.name, iconUrl = next.icon, size = 52.dp)
                 } else {
                     // The group's own icon (what you chose on the Feeds page), else a folder.
-                    val iconContext = androidx.compose.ui.platform.LocalContext.current
-                    LaunchedEffect(Unit) { me.ash.reader.brief.feeds.GroupIcons.load(iconContext) }
-                    val chosen = me.ash.reader.brief.feeds.GroupIcons.icons[next.id]
-                    val symbol = me.ash.reader.brief.feeds.SymbolIcons.of(chosen)
+                    val iconContext = LocalContext.current
+                    LaunchedEffect(Unit) { GroupIcons.load(iconContext) }
+                    val chosen = GroupIcons.icons[next.id]
+                    val symbol = SymbolIcons.of(chosen)
                     if (chosen != null && symbol == null) {
                         // An emoji or a picture fills the shape, like a feed's icon.
                         FeedIcon(feedName = next.name, iconUrl = chosen, size = 52.dp)
@@ -632,7 +642,7 @@ internal fun TriageTopButtons(
     others: List<TopBarAction>,
 ) {
     val haptic = LocalHapticFeedback.current
-    val playHold = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val playHold = androidx.compose.runtime.remember { MutableInteractionSource() }
     // 0: a segment of the pill, 1: its own circle.
     val detach by animateFloatAsState(
         if (running) 1f else 0f,

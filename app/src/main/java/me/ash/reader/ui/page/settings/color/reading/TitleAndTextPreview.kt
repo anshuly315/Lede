@@ -23,11 +23,12 @@ import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.component.reader.bodyStyle
 import me.ash.reader.ui.component.reader.h3Style
 import me.ash.reader.ui.component.reader.textHorizontalPadding
+import androidx.compose.ui.platform.LocalResources
 
 @Composable
 fun TitleAndTextPreview() {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val titleBold = LocalReadingTitleBold.current
     val subtitleBold = LocalReadingSubheadBold.current
     val titleUpperCase = LocalReadingTitleUpperCase.current

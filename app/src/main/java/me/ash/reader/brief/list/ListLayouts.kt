@@ -49,6 +49,12 @@ import me.ash.reader.brief.media.MediaFiles
 import me.ash.reader.brief.player.BriefPlayer
 import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.base.RYAsyncImage
+import me.ash.reader.brief.reading.ListReadingTime
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.WordCutText
+import me.ash.reader.brief.ui.style.BriefLook
+import me.ash.reader.brief.webview.LedeYouTube
+import me.ash.reader.ui.page.home.flow.StarredIcon
 
 /** Lede: a list text style with the View menu's size, line height and font. */
 fun TextStyle.forList(look: Look): TextStyle {
@@ -63,8 +69,8 @@ fun TextStyle.forList(look: Look): TextStyle {
 fun ShowFilter.passes(articleId: String, link: String?, img: String?, feedId: String?, picture: Any?): Boolean = when (this) {
     ShowFilter.Everything -> true
     ShowFilter.Pictures -> picture != null && !MediaFiles.isMedia(img)
-    ShowFilter.Media -> MediaFiles.isMedia(img) || me.ash.reader.brief.webview.LedeYouTube.videoId(link.orEmpty()) != null || ListLook.isAutoCards(feedId)
-    ShowFilter.Long -> (me.ash.reader.brief.reading.ListReadingTime.of(articleId) ?: 0) >= LONG_READ_MINUTES
+    ShowFilter.Media -> MediaFiles.isMedia(img) || LedeYouTube.videoId(link.orEmpty()) != null || ListLook.isAutoCards(feedId)
+    ShowFilter.Long -> (ListReadingTime.of(articleId) ?: 0) >= LONG_READ_MINUTES
 }
 
 /** A long read: 8 minutes or more. */
@@ -81,7 +87,7 @@ fun HeadlineRow(
         modifier = modifier
             .padding(horizontal = look.sideMargin.dp)
             .padding(bottom = look.gap.dp)
-            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(12.dp))) // Lede: follows Classic and E-ink
+            .clip(RoundedCornerShape(Corner.row(12.dp))) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = look.padH.dp, vertical = (look.padV * 0.6f).dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -98,7 +104,7 @@ fun HeadlineRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (isStarred) me.ash.reader.ui.page.home.flow.StarredIcon(Modifier.padding(start = 6.dp))
+        if (isStarred) StarredIcon(Modifier.padding(start = 6.dp))
         if (look.showTime && timeLabel.isNotBlank()) {
             Text(
                 timeLabel.substringAfterLast(" · "),
@@ -133,7 +139,7 @@ fun SocialRow(
         modifier = modifier
             .padding(horizontal = look.sideMargin.dp)
             .padding(bottom = look.gap.dp)
-            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(20.dp))) // Lede: follows Classic and E-ink
+            .clip(RoundedCornerShape(Corner.row(20.dp))) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = look.padH.dp, vertical = look.padV.dp),
     ) {
@@ -157,7 +163,7 @@ fun SocialRow(
                         maxLines = 1,
                     )
                 }
-                if (isStarred) me.ash.reader.ui.page.home.flow.StarredIcon(Modifier.padding(start = 6.dp))
+                if (isStarred) StarredIcon(Modifier.padding(start = 6.dp))
             }
             Text(
                 body,
@@ -178,7 +184,7 @@ fun SocialRow(
             }
             if (picture != null && look.showImage) {
                 RYAsyncImage(
-                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(socialRatio(look)).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)), // Lede (8 Dec): follows picture size and corners
+                    modifier = Modifier.padding(top = 8.dp).fillMaxWidth().aspectRatio(socialRatio(look)).clip(RoundedCornerShape(BriefLook.corner.dp)), // Lede (8 Dec): follows picture size and corners
                     data = picture,
                     contentScale = ContentScale.Crop,
                 )
@@ -202,7 +208,7 @@ fun AudioRow(
         modifier = modifier
             .padding(horizontal = look.sideMargin.dp)
             .padding(bottom = look.gap.dp)
-            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(20.dp))) // Lede: follows Classic and E-ink
+            .clip(RoundedCornerShape(Corner.row(20.dp))) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = look.padH.dp, vertical = look.padV.dp),
         verticalAlignment = Alignment.Top,
@@ -213,7 +219,7 @@ fun AudioRow(
         val e = extras
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (art != null && look.showImage) {
-                RYAsyncImage(modifier = Modifier.size(audioArt()).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)), data = art, contentScale = ContentScale.Crop) // Lede (8 Dec): follows picture size and corners
+                RYAsyncImage(modifier = Modifier.size(audioArt()).clip(RoundedCornerShape(BriefLook.corner.dp)), data = art, contentScale = ContentScale.Crop) // Lede (8 Dec): follows picture size and corners
             } else {
                 FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = audioArt())
             }
@@ -243,7 +249,7 @@ fun AudioRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             if (look.showName) {
-                me.ash.reader.brief.ui.WordCutText(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
+                WordCutText(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
             }
             Text(title, style = MaterialTheme.typography.titleSmall.forList(look))
             val length = e?.durationMs?.takeIf { it > 0 }?.let { lengthLabel(it) }
@@ -252,7 +258,7 @@ fun AudioRow(
                 Text(line, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
             }
         }
-        if (isStarred) me.ash.reader.ui.page.home.flow.StarredIcon(Modifier.padding(horizontal = 4.dp))
+        if (isStarred) StarredIcon(Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -296,17 +302,17 @@ fun PictureTile(
     var large by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)) // Lede: follows Classic and E-ink
+            .clip(RoundedCornerShape(Corner.Small)) // Lede: follows Classic and E-ink
             .combinedClickable(onClick = onClick, onLongClick = { if (picture != null) large = true })
             .padding(4.dp),
     ) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(ratio ?: pictureRatio()).clip(RoundedCornerShape(me.ash.reader.brief.ui.style.BriefLook.corner.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), // Lede (8 Dec)
+            Modifier.fillMaxWidth().aspectRatio(ratio ?: pictureRatio()).clip(RoundedCornerShape(BriefLook.corner.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), // Lede (8 Dec)
             contentAlignment = Alignment.Center,
         ) {
             if (picture != null) {
-                me.ash.reader.brief.list.GentleBackdrop(picture) // Lede (round 8): no grey bands
-                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = me.ash.reader.brief.list.GentleCrop, backdrop = false) // Lede (owner, 21 Dec): no heavy crops
+                GentleBackdrop(picture) // Lede (round 8): no grey bands
+                RYAsyncImage(modifier = Modifier.fillMaxSize(), data = picture, contentScale = GentleCrop, backdrop = false) // Lede (owner, 21 Dec): no heavy crops
             } else {
                 Text(feedName.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -385,7 +391,7 @@ fun PinboardRow(look: Look, tiles: List<Pair<String, @Composable (Modifier, Floa
 
 // Lede (8 Dec): Picture size and Corners now change the Social, Audio and Pictures layouts too
 // (they had fixed sizes, so the List defaults sliders did nothing there). Size runs 48..140.
-private fun sizeShare(): Float = ((me.ash.reader.brief.ui.style.BriefLook.imageSize - 48f) / 92f).coerceIn(0f, 1f)
+private fun sizeShare(): Float = ((BriefLook.imageSize - 48f) / 92f).coerceIn(0f, 1f)
 private fun audioArt() = (44f + 44f * sizeShare()).dp
 private fun pictureRatio(): Float = 1.25f - 0.5f * sizeShare() // small: wide tiles; large: tall tiles
 @Suppress("UNUSED_PARAMETER") private fun socialRatio(look: Look): Float = 2f - 0.8f * sizeShare() // small: a strip; large: 6:5

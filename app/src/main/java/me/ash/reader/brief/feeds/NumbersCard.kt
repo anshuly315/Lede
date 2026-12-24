@@ -36,6 +36,13 @@ import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.LedeIcon
 import me.ash.reader.brief.ui.style.BriefStyle
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
  * Lede (owner, 20 Dec, docs/DESIGN-ADDITIONS.md item 1): the fourth top card look, "Numbers". No artwork:
@@ -58,12 +65,12 @@ fun NumbersCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(Corner.Banner)
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val haptic = LocalHapticFeedback.current
     var showExtra by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     var held by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val canHold = onGist != null || onTriage != null
     val tap = { LedeHaptics.tap(); onClick() }
-    val flip = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); held = !held }
+    val flip = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); held = !held }
     Surface(
         shape = shape,
         color = if (BriefStyle.paper) scheme.surface else scheme.surfaceContainerLow,
@@ -84,7 +91,7 @@ fun NumbersCard(
                     // Hold only, never a tap: a tap on the count still opens the list like the rest of the card.
                     modifier = if (extra != null) Modifier.pointerInput(Unit) {
                         detectTapGestures(
-                            onLongPress = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); showExtra = !showExtra },
+                            onLongPress = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); showExtra = !showExtra },
                             onTap = { tap() },
                         )
                     } else Modifier,
@@ -109,7 +116,7 @@ fun NumbersCard(
                 )
             }
             if (held && canHold) {
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onGist != null) NumbersRoundAction(Icons.Outlined.AutoAwesome, androidx.compose.ui.res.stringResource(me.ash.reader.R.string.shortcut_gist), flip) { held = false; onGist() }
                     if (onTriage != null) NumbersRoundAction(Icons.Outlined.Style, androidx.compose.ui.res.stringResource(me.ash.reader.R.string.triage), flip) { held = false; onTriage() }
                 }
@@ -128,12 +135,12 @@ fun NumbersCard(
 }
 
 /** One of the two small round buttons the arrow turns into; a hold on it brings the arrow back. Plain, like the card. */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NumbersRoundAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onHold: () -> Unit, onTap: () -> Unit) {
+private fun NumbersRoundAction(icon: ImageVector, label: String, onHold: () -> Unit, onTap: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val round = if (BriefStyle.paper) RoundedCornerShape(0.dp) else androidx.compose.foundation.shape.CircleShape
-    androidx.compose.foundation.layout.Box(
+    val round = if (BriefStyle.paper) RoundedCornerShape(0.dp) else CircleShape
+    Box(
         Modifier
             .size(36.dp)
             .clip(round)

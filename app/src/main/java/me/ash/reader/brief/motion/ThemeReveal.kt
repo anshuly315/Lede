@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.IntSize
 import me.ash.reader.brief.ui.style.LedeMotion
 import kotlin.math.hypot
 import kotlin.math.max
+import androidx.compose.ui.geometry.Rect
+import me.ash.reader.brief.ui.LedeDuration
 
 /**
  * Lede (9 Dec, #21, after lgvalle's Material-Animations "circular reveal from touch point", MIT):
@@ -56,7 +58,7 @@ fun ThemeReveal(dark: Boolean, key: Any?, content: @Composable (dark: Boolean) -
         if (picture != null) {
             reveal.snapTo(0f)
             try {
-                reveal.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Long, easing = FastOutSlowInEasing))
+                reveal.animateTo(1f, tween(LedeDuration.Long, easing = FastOutSlowInEasing))
             } finally {
                 frozen = null
             }
@@ -75,7 +77,7 @@ fun ThemeReveal(dark: Boolean, key: Any?, content: @Composable (dark: Boolean) -
             )
             val r = far * reveal.value
             val hole = Path().apply {
-                addOval(androidx.compose.ui.geometry.Rect(o, r))
+                addOval(Rect(o, r))
             }
             clipPath(hole, ClipOp.Difference) { drawImage(old) }
         }

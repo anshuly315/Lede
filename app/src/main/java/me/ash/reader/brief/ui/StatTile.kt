@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * The app's big number tile (Filters, Reading stats): its icon on a cookie, the number in the wide
@@ -38,7 +40,7 @@ import androidx.compose.ui.unit.dp
  * [selected] null: a plain tile, always primary. True or false: one of a set you choose from; the
  * chosen one is tertiary (like the stats chart's bars), the others a quiet surface.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StatTile(
     icon: ImageVector,
@@ -76,7 +78,7 @@ fun StatTile(
         interactionSource = press.interaction,
         color = container,
         contentColor = content,
-        shape = RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.paper) Corner.Tile else press.corner), // Lede (owner, 24 Dec): E-ink's own corner
+        shape = RoundedCornerShape(if (BriefStyle.paper) Corner.Tile else press.corner), // Lede (owner, 24 Dec): E-ink's own corner
         modifier =
             with(press) { modifier.squeeze() }
                 .then(

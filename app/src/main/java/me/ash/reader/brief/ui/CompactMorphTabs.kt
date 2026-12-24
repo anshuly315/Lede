@@ -46,6 +46,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import me.ash.reader.brief.ui.style.BarFeel
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /** Lede: one tab of the compact bar. */
 class CompactTab(val name: String, val icon: ImageVector, val iconSelected: ImageVector)
@@ -71,19 +78,19 @@ fun CompactMorphTabs(
 ) {
     // Lede (owner, 12 Dec): the motion follows the style (BriefStyle.barFeel): Spring (Expressive), Glide
     // (Classic) or none at all (E-ink, App animations Off), where the pill and names snap to the tab.
-    val feel = me.ash.reader.brief.ui.style.BriefStyle.barFeel()
-    val spring = feel == me.ash.reader.brief.ui.style.BarFeel.Spring
-    val still = feel == me.ash.reader.brief.ui.style.BarFeel.Still
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    val glowColor = androidx.compose.material3.MaterialTheme.colorScheme.primary // Brief You (Lede)
+    val feel = BriefStyle.barFeel()
+    val spring = feel == BarFeel.Spring
+    val still = feel == BarFeel.Still
+    val paper = BriefStyle.paper
+    val glowColor = MaterialTheme.colorScheme.primary // Brief You (Lede)
     // Lede (owner, 12 Dec): E-ink: a square ink outline round the picked tab, no fill.
-    val ringColor = if (paper) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else me.ash.reader.brief.ui.SelectedLook.ring(true)
-    val motion: androidx.compose.animation.core.AnimationSpec<Float> = if (still) androidx.compose.animation.core.snap() else if (spring) spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f), stiffness = 520f) else spring<Float>(dampingRatio = 1f, stiffness = 700f)
+    val ringColor = if (paper) MaterialTheme.colorScheme.onSurface else SelectedLook.ring(true)
+    val motion: AnimationSpec<Float> = if (still) androidx.compose.animation.core.snap() else if (spring) spring<Float>(dampingRatio = LedeMotion.bounce(0.62f), stiffness = 520f) else spring<Float>(dampingRatio = 1f, stiffness = 700f)
     // Lede: one position for the pill, which a finger can also drag along the bar (it lands on the
     // nearest tab when the finger lifts), so a swipe over the bar moves the pill and not the page.
-    val anim = remember { androidx.compose.animation.core.Animatable(selected.toFloat()) }
+    val anim = remember { Animatable(selected.toFloat()) }
     val dragging = remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(selected) { if (!dragging.value) anim.animateTo(selected.toFloat(), motion) }
+    LaunchedEffect(selected) { if (!dragging.value) anim.animateTo(selected.toFloat(), motion) }
     val pos = anim.value
     val centres = remember(tabs.size) { FloatArray(tabs.size) } // each tab's centre (px) as last drawn
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -123,7 +130,7 @@ fun CompactMorphTabs(
             .pointerInput(tabs.size) {
                 var x = 0f
                 var near = -1 // Lede (9 Dec, #40): a light tick each time the finger slides onto another tab
-                fun tickAt(p: Float) { val n = kotlin.math.round(p).toInt(); if (n != near) { if (near >= 0) me.ash.reader.brief.ui.LedeHaptics.tick(); near = n } }
+                fun tickAt(p: Float) { val n = kotlin.math.round(p).toInt(); if (n != near) { if (near >= 0) LedeHaptics.tick(); near = n } }
                 detectHorizontalDragGestures(
                     // Lede (12 Dec): with no motion the pill hops from tab to tab under the finger instead of sliding.
                     onDragStart = { o -> dragging.value = true; x = o.x; near = -1; tickAt(posAt(x)); scope.launch { anim.snapTo(if (still) kotlin.math.round(posAt(x)) else posAt(x)) } },
@@ -139,7 +146,7 @@ fun CompactMorphTabs(
             }
             .drawBehind { // Lede: follows the Thickness slider
             // Lede (owner, 9 Dec): the shared glass-piece glow (Bottom bar → Look → Glow and Glow size)
-            if (!paper) drawGlowRect(Offset(pillLeft.dp.toPx(), 0f), Size(pillWidth.dp.toPx(), size.height), pillShapeRadius.toPx(), glowColor, me.ash.reader.brief.ui.GlassPiece.glow / 100f, if (dragging.value) 1f else 0f)
+            if (!paper) drawGlowRect(Offset(pillLeft.dp.toPx(), 0f), Size(pillWidth.dp.toPx(), size.height), pillShapeRadius.toPx(), glowColor, GlassPiece.glow / 100f, if (dragging.value) 1f else 0f)
             if (!paper) drawRoundRect(
                 pillColor,
                 topLeft = Offset(pillLeft.dp.toPx(), 0f),
@@ -147,13 +154,13 @@ fun CompactMorphTabs(
                 cornerRadius = CornerRadius(pillShapeRadius.toPx().coerceAtMost(size.height / 2f)),
             )
             run { // Lede (owner, 9 Dec): the shared selected ring (Selected.kt)
-                val w = if (paper) 2.dp.toPx() else me.ash.reader.brief.ui.SelectedLook.Ring.toPx()
+                val w = if (paper) 2.dp.toPx() else SelectedLook.Ring.toPx()
                 drawRoundRect(
                     ringColor,
                     topLeft = Offset(pillLeft.dp.toPx() + w / 2, w / 2),
                     size = Size(pillWidth.dp.toPx() - w, size.height - w),
                     cornerRadius = CornerRadius((pillShapeRadius.toPx() - w / 2).coerceAtMost(size.height / 2f)),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(w),
+                    style = Stroke(w),
                 )
             }
         },

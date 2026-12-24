@@ -90,6 +90,26 @@ import me.ash.reader.brief.ui.TextButton
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import org.json.JSONArray
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import coil3.compose.AsyncImagePainter
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import me.ash.reader.brief.feeds.add.AddFeedsPrefs
+import me.ash.reader.brief.feeds.add.SourceDirectory
+import me.ash.reader.brief.foryou.ForYouStore
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.SelectedLook
 
 /**
  * Lede (owner, 8 Dec; mock-up "Startup B · chips" with the tick list of "Startup D" as Review): the tour's
@@ -204,11 +224,11 @@ object Interests {
         val app = context.applicationContext
         val real = chosen.filter { it.key != MIX }
         if (real.isNotEmpty()) {
-            val now = me.ash.reader.brief.foryou.ForYouStore.topics(app)
-            me.ash.reader.brief.foryou.ForYouStore.setTopics(app, (now + real.map { it.name }).distinct())
-            me.ash.reader.brief.feeds.add.AddFeedsPrefs.init(app)
-            val tiles = (real.mapNotNull { category(it.key) } + me.ash.reader.brief.feeds.add.AddFeedsPrefs.tiles.orEmpty()).distinct()
-            me.ash.reader.brief.feeds.add.AddFeedsPrefs.setTiles(app, tiles)
+            val now = ForYouStore.topics(app)
+            ForYouStore.setTopics(app, (now + real.map { it.name }).distinct())
+            AddFeedsPrefs.init(app)
+            val tiles = (real.mapNotNull { category(it.key) } + AddFeedsPrefs.tiles.orEmpty()).distinct()
+            AddFeedsPrefs.setTiles(app, tiles)
         }
         val scope = MainScope() // outlives the tour
         val gate = Semaphore(4)
@@ -269,7 +289,7 @@ fun InterestPills(chosen: Set<String>, onToggle: (String) -> Unit) {
         }
     }
     if (showAll) {
-        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+        SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(onDismissRequest = { showAll = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all_interests), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_tap_the_ones_you_read_about), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 2.dp, bottom = 12.dp))
@@ -320,7 +340,7 @@ fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) 
         }
     }
     if (review) {
-        me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+        SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
         ModalBottomSheet(onDismissRequest = { review = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             var open by remember { mutableStateOf(picked.firstOrNull()?.key) }
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_review_your_feeds), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp))
@@ -374,26 +394,26 @@ private val hostingHosts = listOf(
 
 /** The site a feed address belongs to ("feeds.arstechnica.com/…" → "arstechnica.com"), or null when it only names a hosting company. */
 private fun siteOf(url: String): String? {
-    val host = runCatching { android.net.Uri.parse(url).host.orEmpty().lowercase() }.getOrDefault("")
+    val host = runCatching { Uri.parse(url).host.orEmpty().lowercase() }.getOrDefault("")
     val site = listOf("www.", "feeds.", "feed.", "rss.", "api.").fold(host) { h, p -> h.removePrefix(p) }
     return site.takeIf { it.contains('.') && hostingHosts.none { h -> it == h || it.endsWith(".$h") } }
 }
 
 /** The icons packed for these feeds (assets/interest_icons, made by tools/fetch_interest_icons.py on GitHub), read once each. */
 private object InterestIcons {
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.graphics.ImageBitmap>()
+    private val cache = ConcurrentHashMap<String, ImageBitmap>()
     private var have: Set<String>? = null
 
     /** The same name the script gives: the first 12 hex characters of the SHA-1 of the feed's address. */
     private fun name(url: String) =
-        java.security.MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }.take(12) + ".webp"
+        MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }.take(12) + ".webp"
 
-    fun get(context: Context, url: String): androidx.compose.ui.graphics.ImageBitmap? {
+    fun get(context: Context, url: String): ImageBitmap? {
         val file = name(url)
         cache[file]?.let { return it }
         val names = have ?: (runCatching { context.assets.list("interest_icons")?.toSet() }.getOrNull() ?: emptySet()).also { have = it }
         if (file !in names) return null
-        return runCatching { context.assets.open("interest_icons/$file").use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()?.also { cache[file] = it }
+        return runCatching { context.assets.open("interest_icons/$file").use { BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()?.also { cache[file] = it }
     }
 }
 
@@ -412,16 +432,16 @@ private fun FeedIcon(feed: Interests.Feed) {
     val context = LocalContext.current
     val packed = remember(feed.url) { InterestIcons.get(context, feed.url) }
     if (packed != null) {
-        androidx.compose.foundation.Image(
-            packed, contentDescription = null, modifier = box, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            colorFilter = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null,
+        Image(
+            packed, contentDescription = null, modifier = box, contentScale = ContentScale.Crop,
+            colorFilter = if (paper) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
         )
         return
     }
     // Not packed (Reddit and Substack refuse GitHub's computers): the phone asks for the picture itself, the way
     // Add feeds does for its own picks (SourceDirectory.artwork: the community's icon, the newsletter's picture,
     // the channel's avatar), and remembers the answer.
-    val grey = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null
+    val grey = if (paper) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null
     val looked by androidx.compose.runtime.produceState<String?>(null, feed.url) {
         val kind = when (feed.kind) {
             "youtube" -> FeedCatalogue.Kind.YouTube
@@ -431,7 +451,7 @@ private fun FeedIcon(feed: Interests.Feed) {
         }
         value = kind?.let {
             runCatching {
-                me.ash.reader.brief.feeds.add.SourceDirectory.artwork(
+                SourceDirectory.artwork(
                     context, FeedCatalogue.Entry(title = feed.title, url = feed.url, desc = "", category = FeedCatalogue.Category.World, region = "", language = "", kind = it),
                 )
             }.getOrNull()
@@ -439,11 +459,11 @@ private fun FeedIcon(feed: Interests.Feed) {
     }
     if (looked != null) {
         val shown = coil3.compose.rememberAsyncImagePainter(model = looked)
-        if (shown.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success) {
-            androidx.compose.foundation.Image(shown, contentDescription = null, modifier = box, contentScale = androidx.compose.ui.layout.ContentScale.Crop, colorFilter = grey)
+        if (shown.state.collectAsState().value is AsyncImagePainter.State.Success) {
+            Image(shown, contentDescription = null, modifier = box, contentScale = ContentScale.Crop, colorFilter = grey)
             return
         }
-        androidx.compose.foundation.Image(shown, contentDescription = null, modifier = Modifier.size(1.dp)) // keeps the fetch going
+        Image(shown, contentDescription = null, modifier = Modifier.size(1.dp)) // keeps the fetch going
     }
     when (feed.kind) {
         "youtube" -> Box(box.background(if (paper) scheme.onSurface else Color(0xFFE53935)), contentAlignment = Alignment.Center) {
@@ -455,15 +475,15 @@ private fun FeedIcon(feed: Interests.Feed) {
         else -> {
             val site = remember(feed.url) { siteOf(feed.url) }
             val painter = coil3.compose.rememberAsyncImagePainter(model = me.ash.reader.brief.feeds.rememberDirectSiteIcon(site)) // Lede (9 Dec): from the site itself, not DuckDuckGo
-            val got = site != null && painter.state.collectAsState().value is coil3.compose.AsyncImagePainter.State.Success
+            val got = site != null && painter.state.collectAsState().value is AsyncImagePainter.State.Success
             Box(box.background(if (got) Color.White else scheme.secondaryContainer), contentAlignment = Alignment.Center) {
                 if (!got) {
                     if (feed.kind == "podcast") Icon(Icons.Outlined.Mic, contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
                     else Text(feed.title.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "•", style = MaterialTheme.typography.titleSmall, color = scheme.onSecondaryContainer)
                 }
-                if (site != null) androidx.compose.foundation.Image(
-                    painter, contentDescription = null, modifier = Modifier.size(if (got) 26.dp else 1.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                    colorFilter = if (paper) androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }) else null,
+                if (site != null) Image(
+                    painter, contentDescription = null, modifier = Modifier.size(if (got) 26.dp else 1.dp), contentScale = ContentScale.Fit,
+                    colorFilter = if (paper) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
                 )
             }
         }
@@ -486,10 +506,10 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
     val all = remember { Interests.all(context) }
     var expanded by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    val shape = me.ash.reader.brief.tour.TourCardShape
+    val shape = TourCardShape
     val gap = 8.dp
     @Composable
-    fun Tile(interest: Interests.Interest, height: androidx.compose.ui.unit.Dp, m: Modifier) {
+    fun Tile(interest: Interests.Interest, height: Dp, m: Modifier) {
         val on = interest.key in chosen
         val index = all.indexOf(interest)
         val tint = if (BriefStyle.paper) scheme.onSurface else Interests.colour(interest, index)
@@ -497,7 +517,7 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
             m.height(height).clip(shape)
                 .background(scheme.surfaceContainerHigh, shape)
                 .selectedLook(on, shape, hairline = false)
-                .clickable { me.ash.reader.brief.ui.LedeHaptics.tick(); onToggle(interest.key) }
+                .clickable { LedeHaptics.tick(); onToggle(interest.key) }
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -507,16 +527,16 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
             Text(
                 interest.name,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(on),
-                color = me.ash.reader.brief.ui.SelectedLook.content(on),
+                fontWeight = SelectedLook.weight(on),
+                color = SelectedLook.content(on),
                 maxLines = 2,
                 modifier = Modifier.padding(start = 10.dp),
             )
         }
     }
     if (expanded) {
-        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(LocalTourColumns.current),
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(LocalTourColumns.current),
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(gap),
             verticalArrangement = Arrangement.spacedBy(gap),
@@ -525,7 +545,7 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
         }
         return
     }
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val moreHeight = 52.dp
         val room = maxHeight - moreHeight - gap - 10.dp // Lede: 10 dp kept clear above the page dots
         // Lede (wide screens): 3 or 4 tiles a row on an open foldable or a tablet, at most 4 rows, the tiles

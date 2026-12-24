@@ -110,6 +110,12 @@ import me.ash.reader.brief.ui.NewsreaderFontFamily
 import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
 import me.ash.reader.brief.ui.glass.glassActive
 import me.ash.reader.brief.ui.style.BriefStyle
+import android.app.Activity
+import android.content.ContextWrapper
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import me.ash.reader.brief.ui.style.LedeMotion
 
 // Lede (startup v2): what is left of the 12 Dec looks: the Night edition opening (the first start's opening
 // and the opening after an update), its colours, and the system bars that follow a full-screen look.
@@ -185,12 +191,12 @@ internal fun LookTheme(look: StartupLook, content: @Composable () -> Unit) {
  */
 @Composable
 internal fun LookSystemBars(lightBackground: Boolean) {
-    val view = androidx.compose.ui.platform.LocalView.current
+    val view = LocalView.current
     val context = LocalContext.current
-    androidx.compose.runtime.DisposableEffect(lightBackground) {
+    DisposableEffect(lightBackground) {
         var c = context
-        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
-        val controller = (c as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        val controller = (c as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
         val status = controller?.isAppearanceLightStatusBars
         val nav = controller?.isAppearanceLightNavigationBars
         controller?.isAppearanceLightStatusBars = lightBackground
@@ -211,13 +217,13 @@ fun LookOpening(look: StartupLook, onFinished: () -> Unit, modifier: Modifier = 
     val clock = remember { Animatable(0f) }
     // Lede (owner, 22 Dec, opening-book mock-up): the icon becomes the book before the Night edition opening.
     // Not on paper (E-ink stays still) and not with animations off.
-    val book = remember { look == StartupLook.Night && !preview && !BriefStyle.paper && me.ash.reader.brief.ui.style.LedeMotion.factor > 0f }
+    val book = remember { look == StartupLook.Night && !preview && !BriefStyle.paper && LedeMotion.factor > 0f }
     val total = STARTUP_HOLD + END_MS + if (book) BOOK_MS else 0f
     LaunchedEffect(Unit) {
         // Let the app's first heavy frames pass before the clock starts (as the other openings do).
         withFrameNanos { }
         withFrameNanos { }
-        if (preview && me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f) { clock.snapTo(STARTUP_HOLD.toFloat()); return@LaunchedEffect } // Lede (polish 11): the full picture (before it fades) with Motion off
+        if (preview && LedeMotion.factor <= 0f) { clock.snapTo(STARTUP_HOLD.toFloat()); return@LaunchedEffect } // Lede (polish 11): the full picture (before it fades) with Motion off
         if (preview) {
             while (true) {
                 clock.snapTo(0f)

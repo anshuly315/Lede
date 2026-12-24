@@ -31,6 +31,9 @@ import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.ui.LedeBrand
+import me.ash.reader.brief.ui.style.BarMotion
+import me.ash.reader.brief.ui.style.ClassicCalm
 
 /**
  * Lede (owner, 21 Dec, classic-bar-motion mock-up, ideas 0 to 4): how the bottom bar marks the chosen tab, as switches
@@ -49,7 +52,7 @@ object TabMarks {
         if (prefs != null) return
         val p = context.applicationContext.ledePrefs("lede_tab_marks")
         prefs = p
-        me.ash.reader.brief.ui.style.ClassicCalm.init(context)
+        ClassicCalm.init(context)
         for (l in looks) for (m in Mark.entries) {
             val k = "$l.${m.name}"
             state[k] = if (p.contains(k)) p.getBoolean(k, false) else default(l, m)
@@ -94,13 +97,13 @@ object TabMarks {
     }
 
     /** No motion: E-ink, or App animations off. */
-    val still: Boolean get() = BriefStyle.paper || LedeMotion.factor <= 0f || LedeMotion.still || BriefStyle.barMotion == me.ash.reader.brief.ui.style.BarMotion.Still
+    val still: Boolean get() = BriefStyle.paper || LedeMotion.factor <= 0f || LedeMotion.still || BriefStyle.barMotion == BarMotion.Still
 
     /** The colour of the underline and the tick: orange in Classic, the accent in Expressive, ink in E-ink. */
     @Composable
     fun accent(): Color = when (look()) {
         "eink" -> MaterialTheme.colorScheme.onSurface
-        "classic" -> if (MaterialTheme.colorScheme.background.let { it.red + it.green + it.blue } < 1.5f) me.ash.reader.brief.ui.LedeBrand.OrangeLight else me.ash.reader.brief.ui.LedeBrand.Orange
+        "classic" -> if (MaterialTheme.colorScheme.background.let { it.red + it.green + it.blue } < 1.5f) LedeBrand.OrangeLight else LedeBrand.Orange
         else -> MaterialTheme.colorScheme.primary
     }
 }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.feeds.add.FeedCatalogue
 import org.json.JSONObject
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (owner, 24 Dec: "go ahead and build the communities tab"): Reddit answers no app without a key and no longer
@@ -48,7 +49,7 @@ object Communities {
 
     /** A GET that also reads gzip (Stack Exchange's API always answers compressed). Null on any failure. */
     internal fun get(url: String): String? =
-        me.ash.reader.brief.net.LedeHttp.text(url, connectMs = 8_000, readMs = 10_000, headers = mapOf("Accept" to "application/json"), gzip = true)
+        LedeHttp.text(url, connectMs = 8_000, readMs = 10_000, headers = mapOf("Accept" to "application/json"), gzip = true)
 }
 
 /**

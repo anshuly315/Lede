@@ -63,6 +63,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.brand.LedeWordmark
 import kotlin.math.abs
+import androidx.compose.animation.core.Animatable
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /** The styles in the order Pick your style shows them. */
 internal val PICK_ORDER = listOf(StartStyle.Eink, StartStyle.Expressive, StartStyle.Classic)
@@ -101,7 +103,7 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
     val which = { (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 2f) }
     // Lede (owner, 23 Dec): the shape behind the cards trails the swipe on a soft spring, so it changes form smoothly
     // even when a tap sends the cards across quickly.
-    val shapeAt = remember { androidx.compose.animation.core.Animatable(which()) }
+    val shapeAt = remember { Animatable(which()) }
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { which() }.collectLatest {
             shapeAt.animateTo(it, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 55f))
@@ -110,7 +112,7 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
     // The shape's own slow clock (still for E-ink, which is the only one shown still anyway).
     val clock = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
-        if (me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f) return@LaunchedEffect
+        if (LedeMotion.factor <= 0f) return@LaunchedEffect
         val start = withFrameMillis { it }
         while (true) withFrameMillis { clock.floatValue = (it - start).toFloat() }
     }

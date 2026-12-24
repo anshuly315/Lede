@@ -2,6 +2,14 @@ package me.ash.reader.brief.reading
 
 import kotlin.math.ceil
 import kotlinx.coroutines.launch
+import android.content.Context
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 
 private const val LATIN_WORDS_PER_MINUTE = 230.0
 private const val CJK_CHARS_PER_MINUTE = 400.0
@@ -29,18 +37,18 @@ object ListReadingTime {
     /** Articles kept (a few thousand per year of reading, so this lasts years). */
     private const val MAX = 40_000
 
-    private val known = java.util.concurrent.ConcurrentHashMap<String, Int>()
-    private val loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
+    private val known = ConcurrentHashMap<String, Int>()
+    private val loaded = CompletableDeferred<Unit>()
     private val scope =
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
-    @Volatile private var file: java.io.File? = null
+        CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var file: File? = null
     @Volatile private var textOf: (suspend (String) -> String?)? = null
-    private var saveJob: kotlinx.coroutines.Job? = null
+    private var saveJob: Job? = null
 
     /** At app start: reads the saved times in the background. [textOf] reads one article's text. */
-    fun start(context: android.content.Context, textOf: suspend (String) -> String?) {
+    fun start(context: Context, textOf: suspend (String) -> String?) {
         this.textOf = textOf
-        val saved = java.io.File(context.filesDir, FILE)
+        val saved = File(context.filesDir, FILE)
         file = saved
         scope.launch {
             runCatching {
@@ -82,7 +90,7 @@ object ListReadingTime {
         val saved = file ?: return
         if (known.size > MAX) known.keys.take(known.size - MAX * 4 / 5).forEach { known.remove(it) }
         runCatching {
-            val temp = java.io.File(saved.path + ".tmp")
+            val temp = File(saved.path + ".tmp")
             temp.bufferedWriter().use { out ->
                 for ((id, minutes) in known) {
                     if ('\n' in id || '\r' in id) continue

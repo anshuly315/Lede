@@ -90,6 +90,18 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import me.ash.reader.brief.search.SettingsSearch
+import me.ash.reader.brief.ui.BriefSlider
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.infrastructure.preference.LocalDarkTheme
 
 // Lede (owner, 6 Dec evening): Indigo is back, so the open card has 15 tiles in 3 rows of 5.
 internal val LedeNamedColours = listOf(
@@ -129,8 +141,8 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     var extrasShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val schemeTitle = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.color_scheme_style)
     val contrastTitle = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.contrast_level)
-    val searched = me.ash.reader.brief.search.SettingsSearch.target
-    androidx.compose.runtime.LaunchedEffect(searched) { if (searched == schemeTitle || searched == contrastTitle) extrasShown = true }
+    val searched = SettingsSearch.target
+    LaunchedEffect(searched) { if (searched == schemeTitle || searched == contrastTitle) extrasShown = true }
     fun pickNamed(hex: String) { CustomPrimaryColorPreference.put(context, scope, hex); ThemeIndexPreference.put(context, scope, 4) }
 
     val expressive = BriefStyle.design == DesignStyle.Expressive
@@ -149,11 +161,11 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
         else -> "Colour"
     }
     // Lede (owner, 9 Dec): hold the word "Colour" (a dotted pill) for the scheme style and contrast.
-    me.ash.reader.brief.ui.RevealSubtitle("Colour", open = extrasShown, onToggle = { extrasShown = !extrasShown })
+    RevealSubtitle("Colour", open = extrasShown, onToggle = { extrasShown = !extrasShown })
     Surface(
         color = if (expressive) fill else Color.Transparent,
         border = if (expressive) border else null,
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+        shape = RoundedCornerShape(Corner.Card),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -180,9 +192,9 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                                 val day = useLook.swatch; val night = useLook.twin.swatch
                                 val (a, b) = if (ColourLook.dayRow.contains(useLook)) day to night else night to day
                                 drawRect(a[0])
-                                drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, b[0])
-                                drawCircle(a[2], radius = size.minDimension * .11f, center = androidx.compose.ui.geometry.Offset(size.width * .32f, size.height * .32f))
-                                drawCircle(b[2], radius = size.minDimension * .11f, center = androidx.compose.ui.geometry.Offset(size.width * .68f, size.height * .68f))
+                                drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, b[0])
+                                drawCircle(a[2], radius = size.minDimension * .11f, center = Offset(size.width * .32f, size.height * .32f))
+                                drawCircle(b[2], radius = size.minDimension * .11f, center = Offset(size.width * .68f, size.height * .68f))
                             }
                             else -> Modifier.background(chosenNamed?.second?.let { hexColour(it) } ?: accent)
                         }
@@ -190,7 +202,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                 )
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(if (open) "In use" else "In use · tap to change", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(if (useLook != null) "$inUse · day and night" else inUse, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1)
+                    Text(if (useLook != null) "$inUse · day and night" else inUse, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
                 Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -220,7 +232,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
             }
             // Row two: the five looks, one circle per day/night pair. A tap picks the pair; Theme mode decides which half
             // shows (the half matching what the app shows now is stored), so picking a look never changes Theme mode.
-            val darkNow = me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme()
+            val darkNow = LocalDarkTheme.current.isDarkTheme()
             Row {
                 ColourLook.dayRow.forEach { day ->
                     val night = day.twin
@@ -285,7 +297,7 @@ private fun Swatch(
     colour: Color? = null,
     mix: List<Color>? = null,
     lede: Boolean = false,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    icon: ImageVector? = null,
     split: Pair<List<Color>, List<Color>>? = null, // Lede (19 Dec): a day/night pair, the day page over the night page
     onClick: () -> Unit,
 ) {
@@ -309,11 +321,11 @@ private fun Swatch(
                     when {
                         split != null -> Modifier.drawBehind {
                             drawRect(split.first[0])
-                            val night = androidx.compose.ui.graphics.Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
+                            val night = Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
                             drawPath(night, split.second[0])
                             // Each half's accent as a small dot, so pairs with the same pages still read apart.
-                            drawCircle(split.first[2], radius = size.minDimension * .11f, center = androidx.compose.ui.geometry.Offset(size.width * .32f, size.height * .32f))
-                            drawCircle(split.second[2], radius = size.minDimension * .11f, center = androidx.compose.ui.geometry.Offset(size.width * .68f, size.height * .68f))
+                            drawCircle(split.first[2], radius = size.minDimension * .11f, center = Offset(size.width * .32f, size.height * .32f))
+                            drawCircle(split.second[2], radius = size.minDimension * .11f, center = Offset(size.width * .68f, size.height * .68f))
                         }
                         three != null -> Modifier.background(Brush.sweepGradient(0f to three[0], 0.33f to three[0], 0.33f to three[1], 0.66f to three[1], 0.66f to three[2], 1f to three[2]))
                         colour != null -> Modifier.background(colour)
@@ -325,7 +337,7 @@ private fun Swatch(
             if (icon != null && colour == null) Icon(icon, null, modifier = Modifier.size(18.dp), tint = scheme.onSecondaryContainer)
             else if (selected && three == null) Icon(Icons.Outlined.Check, null, tint = if ((colour ?: Color.Black).luminanceSimple() > 0.6f) Color.Black else Color.White, modifier = Modifier.size(16.dp))
         }
-        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = me.ash.reader.brief.ui.SelectedLook.weight(selected), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
+        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = SelectedLook.weight(selected), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
     }
 }
 
@@ -333,9 +345,9 @@ private fun Color.luminanceSimple(): Float = 0.2126f * red + 0.7152f * green + 0
 
 /** Lede: the last three custom colours (prefs `lede_colours`). */
 object LedeRecentColours {
-    fun get(context: android.content.Context): List<String> =
+    fun get(context: Context): List<String> =
         context.ledePrefs("lede_colours").getString("recent", "")!!.split(',').filter { it.length == 6 }
-    fun add(context: android.content.Context, hex: String) {
+    fun add(context: Context, hex: String) {
         val list = (listOf(hex.uppercase()) + get(context).filterNot { it.equals(hex, ignoreCase = true) }).take(3)
         context.ledePrefs("lede_colours").edit().putString("recent", list.joinToString(",")).apply()
     }
@@ -361,7 +373,7 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Un
         val f = FloatArray(3); android.graphics.Color.colorToHSV(c.toArgb(), f)
         hue = f[0]; sat = f[1]; value = f[2].coerceAtLeast(0.05f); hexText = hexOf(c)
     }
-    var photo by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var photo by remember { mutableStateOf<Bitmap?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) photo = runCatching {
             context.contentResolver.openInputStream(uri)?.use { s ->
@@ -373,7 +385,7 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Un
     val recent = remember { LedeRecentColours.get(context) }
     // Lede (8 Dec): picking applied nothing until Use, and Use sat below the half-open sheet. The
     // sheet now opens fully and scrolls, and each colour you pick is tried on the app at once.
-    androidx.compose.runtime.LaunchedEffect(hue, sat, value) {
+    LaunchedEffect(hue, sat, value) {
         kotlinx.coroutines.delay(300)
         if (hexOf(colour()) != hexOf(start)) onTry(hexOf(colour())) // not on opening, only once you pick
     }
@@ -405,7 +417,7 @@ fun CustomColourSheet(start: Color, onDismiss: () -> Unit, onTry: (String) -> Un
             }
             Spacer(Modifier.height(8.dp))
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_brightness), style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.Start))
-            me.ash.reader.brief.ui.BriefSlider(value = value, onValueChange = { value = it; hexText = hexOf(colour()) }, valueRange = 0.15f..1f, modifier = Modifier.fillMaxWidth())
+            BriefSlider(value = value, onValueChange = { value = it; hexText = hexOf(colour()) }, valueRange = 0.15f..1f, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Box(Modifier.size(44.dp).clip(CircleShape).background(colour()))
                 OutlinedTextField(

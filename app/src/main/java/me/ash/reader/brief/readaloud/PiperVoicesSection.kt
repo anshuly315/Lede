@@ -39,6 +39,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import java.util.Locale
+import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.FilledTonalButton
+import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.JoinedChoices
+import me.ash.reader.brief.ui.JoinedLabel
+import me.ash.reader.brief.ui.SheetTitle
 
 /** Lede: plays a voice's short sample from the app (nothing is downloaded to hear it). */
 object VoiceSample {
@@ -78,7 +89,7 @@ object VoiceSample {
  * about how it sounds and a play button for its sample, so it can be heard before anything is
  * downloaded. [onTry] reads a test sentence with the picked voice.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -94,16 +105,16 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
             PiperVoices.Engine.Kitten -> 1; PiperVoices.Engine.Piper -> 2; else -> 0
         })
     }
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(
             Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            me.ash.reader.brief.ui.SheetTitle("Lede's voices", "Voices that run on your phone and work offline once downloaded. Tap ▶ to hear one, tap a name to choose it.")
+            SheetTitle("Lede's voices", "Voices that run on your phone and work offline once downloaded. Tap ▶ to hear one, tap a name to choose it.")
             if (tick < 0) return@Column // reading tick redraws the list after a download or delete
-            me.ash.reader.brief.ui.JoinedChoices(count = tabs.size, selected = tab, onPick = { tab = it; VoiceSample.stop() }) { i, on ->
-                me.ash.reader.brief.ui.JoinedLabel(tabs[i], on)
+            JoinedChoices(count = tabs.size, selected = tab, onPick = { tab = it; VoiceSample.stop() }) { i, on ->
+                JoinedLabel(tabs[i], on)
             }
             Text(
                 when (tab) { 0 -> "Most lifelike, in eight languages: download one voice or all of them"; 1 -> "Small and fast: one light pack, English"; else -> "Downloaded one voice at a time" },
@@ -115,7 +126,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
 
             @Composable
             fun VoiceRows(list: List<PiperVoices.Voice>, packReady: Boolean) {
-                Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
                     list.forEachIndexed { i, v ->
                         val downloaded = PiperVoices.isDownloaded(context, v)
                         val progress = PiperVoices.progressOf(v)
@@ -156,7 +167,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                                     on -> Icon(Icons.Outlined.Check, contentDescription = "In use", modifier = Modifier.padding(end = 12.dp))
                                     v.engine == PiperVoices.Engine.Kitten -> if (packReady) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use), style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(end = 12.dp))
                                     progress != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                        me.ash.reader.brief.ui.BriefCircularProgress(progress = { progress }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                                        BriefCircularProgress(progress = { progress }, modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
                                         IconButton(onClick = { PiperVoices.cancel(v); tick++ }) { Icon(Icons.Outlined.Close, contentDescription = "Stop download") }
                                     }
                                     downloaded -> IconButton(onClick = { PiperVoices.delete(context, v); if (on) PiperVoices.select(context, null); tick++ }) {
@@ -186,7 +197,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             when {
                                 progress != null -> {
-                                    me.ash.reader.brief.ui.BriefLinearProgress(progress = { progress }, modifier = Modifier.weight(1f))
+                                    BriefLinearProgress(progress = { progress }, modifier = Modifier.weight(1f))
                                     Text(" ${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
                                     TextButton(onClick = { PiperVoices.cancelPack(pack.id); tick++ }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_stop)) }
                                 }
@@ -196,7 +207,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                                 }
                                 else -> {
                                     Text("About ${pack.sizeMb} MB, best on Wi-Fi", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                    me.ash.reader.brief.ui.FilledTonalButton(onClick = {
+                                    FilledTonalButton(onClick = {
                                         PiperVoices.downloadPack(context, pack.id) { ok -> tick++; toast(if (ok) "${pack.title} are ready" else "Couldn't download ${pack.title}") }
                                     }) {
                                         Icon(Icons.Outlined.Download, null, modifier = Modifier.size(18.dp))
@@ -229,7 +240,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             when {
                                 progress != null -> {
-                                    me.ash.reader.brief.ui.BriefLinearProgress(progress = { progress }, modifier = Modifier.weight(1f))
+                                    BriefLinearProgress(progress = { progress }, modifier = Modifier.weight(1f))
                                     Text(" ${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
                                     TextButton(onClick = { PiperVoices.cancelPack(pack.id); tick++ }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_stop)) }
                                 }
@@ -287,7 +298,7 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
             }
             if (PiperVoices.active(context) != null) {
                 Spacer(Modifier.height(12.dp))
-                me.ash.reader.brief.ui.FilledTonalButton(onClick = onTry, modifier = Modifier.fillMaxWidth()) {
+                FilledTonalButton(onClick = onTry, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.PlayArrow, null)
                     Spacer(Modifier.width(6.dp))
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_try_the_voice_in_use))
@@ -306,22 +317,22 @@ fun LedeVoicesSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
 
 
 /** Lede (owner, 5 Dec): Settings → Read aloud → Downloaded voices: each with its size, to delete. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadedVoicesSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     val list = remember(tick) { PiperVoices.downloaded(context) }
     val scheme = MaterialTheme.colorScheme
-    fun mb(b: Long) = if (b >= 10_000_000) "${b / 1_000_000} MB" else String.format(java.util.Locale.US, "%.1f MB", b / 1_000_000.0)
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
+    fun mb(b: Long) = if (b >= 10_000_000) "${b / 1_000_000} MB" else String.format(Locale.US, "%.1f MB", b / 1_000_000.0)
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp).verticalScroll(rememberScrollState())) {
-            me.ash.reader.brief.ui.SheetTitle(
+            SheetTitle(
                 "Downloaded voices",
                 if (list.isEmpty()) "No voices downloaded." else "${mb(list.sumOf { it.bytes })} in all. Delete what you don't use; you can download it again later.",
             )
-            Column(verticalArrangement = Arrangement.spacedBy(me.ash.reader.brief.ui.Group.Gap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
                 list.forEachIndexed { i, d ->
                     Surface(shape = me.ash.reader.brief.ui.groupShape(i, list.size), color = scheme.surfaceContainerHigh) {
                         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {

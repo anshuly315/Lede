@@ -25,6 +25,8 @@ import me.ash.reader.ui.page.adaptive.ArticleData
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.adaptive.NavigationAction
 import me.ash.reader.ui.page.home.flow.FlowPage
+import me.ash.reader.brief.app.LedeOverlay
+import me.ash.reader.brief.reading.ArticleOrigin
 
 /**
  * Lede (adaptive UI, owner 9 Dec): Sidebar + cards and List above, story below. The same story list and
@@ -50,7 +52,7 @@ fun DeskReaderPage(
     var autoOpened = rememberSaveable { mutableStateOf("") }
     SideEffect { if (LedeWideList.alone != (layout == TabletLayout.SidebarCards)) LedeWideList.alone = layout == TabletLayout.SidebarCards }
     fun close() {
-        if (me.ash.reader.brief.app.LedeOverlay.articleFromPage || !navigator.canNavigateBack(back)) { onBack(); return }
+        if (LedeOverlay.articleFromPage || !navigator.canNavigateBack(back)) { onBack(); return }
         scope.launch { navigator.navigateBack(back) }.invokeOnCompletion { viewModel.clearReadingData() }
     }
     CompositionLocalProvider(LocalDeskOpenId provides contentKey?.articleId.takeIf { open }) {
@@ -77,7 +79,7 @@ fun DeskReaderPage(
                         ledeAutoOpenFirst = { listKey ->
                             // Lede (owner, 21 Dec): a story opens only when tapped.
                             val go = false && layout == TabletLayout.ListAbove && listKey != autoOpened.value && !open &&
-                                !me.ash.reader.brief.app.LedeOverlay.articleFromPage
+                                !LedeOverlay.articleFromPage
                             autoOpened.value = listKey
                             go
                         },
@@ -94,7 +96,7 @@ fun DeskReaderPage(
                         viewModel = viewModel,
                         navigationAction = NavigationAction.Close,
                         onLoadArticle = { id, index ->
-                            me.ash.reader.brief.reading.ArticleOrigin.y = null
+                            ArticleOrigin.y = null
                             scope.launch { navigator.navigateTo(pane = ListDetailPaneScaffoldRole.Detail, contentKey = ArticleData(articleId = id, listIndex = index)) }
                         },
                         onNavAction = { if (it == NavigationAction.Close) close() },

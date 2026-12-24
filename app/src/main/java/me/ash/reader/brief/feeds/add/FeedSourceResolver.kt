@@ -5,6 +5,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.ash.reader.brief.discover.LemmyProvider
+import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.TelegramFeed
+import me.ash.reader.brief.feeds.WebFeed
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Turns what is typed or pasted into the address of a feed: a subreddit (`r/psychiatry`), a Reddit
@@ -93,15 +98,15 @@ object FeedSourceResolver {
             return Detected(Kind.Mastodon, "@${m.groupValues[2]}@${m.groupValues[1]}", "https://${m.groupValues[1]}/@${m.groupValues[2]}.rss")
         }
         // Lede (19 Dec): a pasted or shared Telegram link (t.me/name, t.me/s/name, a post's link) is that public channel.
-        if (TELEGRAM.containsMatchIn(text)) me.ash.reader.brief.discover.TelegramFeed.channelOf(text)?.let { name ->
-            return Detected(Kind.Telegram, "@$name", me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$name"))
+        if (TELEGRAM.containsMatchIn(text)) TelegramFeed.channelOf(text)?.let { name ->
+            return Detected(Kind.Telegram, "@$name", WebFeed.addressOf("https://t.me/s/$name"))
         }
         LEMMY_BANG.matchEntire(text)?.let { m ->
-            return Detected(Kind.Lemmy, "!${m.groupValues[1]}@${m.groupValues[2]}", me.ash.reader.brief.discover.LemmyProvider.feedOf(m.groupValues[2], m.groupValues[1]))
+            return Detected(Kind.Lemmy, "!${m.groupValues[1]}@${m.groupValues[2]}", LemmyProvider.feedOf(m.groupValues[2], m.groupValues[1]))
         }
         LEMMY_URL.matchEntire(text)?.let { m ->
             val home = m.groupValues[3].ifBlank { m.groupValues[1] }
-            return Detected(Kind.Lemmy, "!${m.groupValues[2]}@$home", me.ash.reader.brief.discover.LemmyProvider.feedOf(home, m.groupValues[2]))
+            return Detected(Kind.Lemmy, "!${m.groupValues[2]}@$home", LemmyProvider.feedOf(home, m.groupValues[2]))
         }
         APPLE_PODCAST.find(text)?.let { return Detected(Kind.Podcast, "Apple Podcasts show", null) }
 
@@ -133,7 +138,7 @@ object FeedSourceResolver {
     suspend fun resolve(input: String): String {
         val text = input.trim()
         // Lede (owner, 19 Dec, step 2): an RSSHub route ("/telegram/channel/durov") is a feed from the owner's RSSHub.
-        if (me.ash.reader.brief.discover.OwnServices.looksLikeRoute(text)) me.ash.reader.brief.discover.OwnServices.rsshubFeed(text)?.let { return it }
+        if (OwnServices.looksLikeRoute(text)) OwnServices.rsshubFeed(text)?.let { return it }
         val found = detect(text) ?: return text
         found.feedUrl?.let { return it }
         if (found.kind == Kind.Podcast) return withContext(Dispatchers.IO) { podcastFeed(text) }
@@ -154,7 +159,7 @@ object FeedSourceResolver {
         val named = runCatching {
             val html = fetch(page)
             ALT_FEED.findAll(html).map { m -> m.groupValues[1].ifEmpty { m.groupValues[2] }.replace("&amp;", "&") }
-                .map { href -> runCatching { java.net.URL(java.net.URL("$page/"), href).toString() }.getOrDefault(href) }
+                .map { href -> runCatching { URL(URL("$page/"), href).toString() }.getOrDefault(href) }
                 .filterNot { "comments" in it }
                 .toList()
         }.getOrDefault(emptyList())
@@ -201,7 +206,7 @@ object FeedSourceResolver {
             connection.connectTimeout = 10_000
             connection.readTimeout = 15_000
             connection.instanceFollowRedirects = true
-            connection.setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.BROWSER)
+            connection.setRequestProperty("User-Agent", LedeHttp.BROWSER)
             connection.setRequestProperty("Accept-Language", "en")
             if (connection.responseCode !in 200..299) throw IOException("${URL(url).host} answered ${connection.responseCode}")
             // The channel number is near the top of the page: no need to read all of it.

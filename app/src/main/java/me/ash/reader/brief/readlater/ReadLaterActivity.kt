@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.readlater
 
@@ -73,6 +73,11 @@ import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.page.common.ExtraName
 import me.ash.reader.ui.theme.AppTheme
 import me.ash.reader.brief.ui.openOrSay
+import android.net.Uri
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.layout.ContentScale
+import me.ash.reader.brief.ui.BriefLoading
+import me.ash.reader.brief.ui.Corner
 
 /**
  * Read later's sheet: Brief You in the Share menu as "Read later". Sharing a link saves the page
@@ -130,7 +135,7 @@ class ReadLaterActivity : ComponentActivity() {
     private fun readNow(saved: ReadLater.Saved) {
         // Lede (owner, 21 Dec, board 4 item 2): a link-only save opens the page itself, in your browser.
         if (!saved.fetched && saved.link != null) {
-            openOrSay { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(saved.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            openOrSay { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(saved.link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             finishQuietly()
             return
         }
@@ -240,7 +245,7 @@ class ReadLaterActivity : ComponentActivity() {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.padding(vertical = 18.dp),
         ) {
-            me.ash.reader.brief.ui.BriefLoading(modifier = Modifier.size(40.dp))
+            BriefLoading(modifier = Modifier.size(40.dp))
             Text(
                 text = stringResource(R.string.read_later_saving),
                 style = MaterialTheme.typography.titleMedium,
@@ -281,7 +286,7 @@ class ReadLaterActivity : ComponentActivity() {
         }
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+            shape = RoundedCornerShape(Corner.Card),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -293,7 +298,7 @@ class ReadLaterActivity : ComponentActivity() {
                     RYAsyncImage(
                         modifier = Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)),
                         data = saved.image,
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        contentScale = ContentScale.Crop,
                     )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

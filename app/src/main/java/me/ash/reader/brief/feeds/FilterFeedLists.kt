@@ -31,6 +31,8 @@ import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.ui.ext.getDefaultGroupId
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.domain.model.feed.Feed
 
 /**
  * The groups and feeds, and the count line ("123 unread"), of any filter, not just the current
@@ -156,7 +158,7 @@ constructor(
                     predicate = { it.group.id != defaultGroupId || it.feeds.isNotEmpty() },
                     transform = {
                         val feedList =
-                            it.feeds.filterNot { f -> me.ash.reader.brief.readlater.ReadLater.isForYouFeed(f) } // Lede: For you saves show under Starred only
+                            it.feeds.filterNot { f -> ReadLater.isForYouFeed(f) } // Lede: For you saves show under Starred only
                                 .map { feed -> feed.copy(important = articleCountMap[feed.id] ?: 0) }
                         it.copy(feeds = feedList.toMutableList())
                     },
@@ -189,7 +191,7 @@ constructor(
                 val readDiffs = diffMap.values.filterNot { it.isUnread }
                 groupWithFeedsList.mapNotNull { groupItem ->
                     val feedList =
-                        groupItem.feeds.filterNot { f -> me.ash.reader.brief.readlater.ReadLater.isForYouFeed(f) }.map { feed -> // Lede: Starred only
+                        groupItem.feeds.filterNot { f -> ReadLater.isForYouFeed(f) }.map { feed -> // Lede: Starred only
                             val feedId = feed.id
                             val count =
                                 (unreadCountMap[feedId] ?: 0) +
@@ -206,7 +208,7 @@ constructor(
     /** A group with its counted feeds, or null when it's hidden (empty, as Read You does). */
     private fun keep(
         groupItem: GroupWithFeed,
-        feedList: List<me.ash.reader.domain.model.feed.Feed>,
+        feedList: List<Feed>,
     ): GroupWithFeed? {
         val item =
             if (hideEmptyGroups) {

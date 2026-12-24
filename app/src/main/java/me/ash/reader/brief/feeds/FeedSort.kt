@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.feeds
 
@@ -75,15 +75,29 @@ import kotlinx.coroutines.launch
 import me.ash.reader.brief.feeds.FeedOrdering
 import me.ash.reader.brief.feeds.OrderSettings
 import me.ash.reader.brief.feeds.SortMode
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import me.ash.reader.domain.data.GroupWithFeedsListUseCase
+import me.ash.reader.domain.model.feed.Feed
+import me.ash.reader.domain.model.group.Group
+import me.ash.reader.domain.model.group.GroupWithFeed
+import me.ash.reader.domain.service.AccountService
+import me.ash.reader.domain.service.RssService
+import me.ash.reader.infrastructure.di.ApplicationScope
 
 /** How groups and feeds are sorted, for the sort sheet on the Feeds page. */
 @HiltViewModel
 class FeedSortViewModel @Inject constructor(
     private val feedOrdering: FeedOrdering,
-    groupsUseCase: me.ash.reader.domain.data.GroupWithFeedsListUseCase, // Lede: for arranging a custom order
-    private val rssService: me.ash.reader.domain.service.RssService, // Lede (8 Dec): unfollowing and deleting while arranging
-    private val accountService: me.ash.reader.domain.service.AccountService,
-    @me.ash.reader.infrastructure.di.ApplicationScope private val applicationScope: kotlinx.coroutines.CoroutineScope,
+    groupsUseCase: GroupWithFeedsListUseCase, // Lede: for arranging a custom order
+    private val rssService: RssService, // Lede (8 Dec): unfollowing and deleting while arranging
+    private val accountService: AccountService,
+    @ApplicationScope private val applicationScope: CoroutineScope,
     private val folderSorter: AiFolderSorter, // Lede (14 Dec): AI-made folders go once empty
 ) : ViewModel() {
 
@@ -95,7 +109,7 @@ class FeedSortViewModel @Inject constructor(
     fun defaultGroupId(): String = accountService.getCurrentAccountId().getDefaultGroupId()
 
     /** The default folder, for "keep the feeds", when the list on screen does not show it. */
-    fun defaultGroup(): me.ash.reader.domain.model.group.Group? = groups.value.firstOrNull { it.group.id == defaultGroupId() }?.group
+    fun defaultGroup(): Group? = groups.value.firstOrNull { it.group.id == defaultGroupId() }?.group
 
     /** The order of the folders as dragged ([ids] as shown; anything not shown keeps its place after them). */
     fun orderGroups(ids: List<String>) = feedOrdering.setGroupOrder(merge(ids, feedOrdering.settings().groupOrder))
@@ -103,13 +117,13 @@ class FeedSortViewModel @Inject constructor(
     fun orderFeeds(groupId: String, ids: List<String>) =
         feedOrdering.setFeedOrder(groupId, merge(ids, feedOrdering.settings().feedOrder[groupId].orEmpty()))
 
-    fun unfollow(feed: me.ash.reader.domain.model.feed.Feed) {
-        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { rssService.get().deleteFeed(feed) }; folderSorter.tidyMadeFolders() }
+    fun unfollow(feed: Feed) {
+        applicationScope.launch(Dispatchers.IO) { runCatching { rssService.get().deleteFeed(feed) }; folderSorter.tidyMadeFolders() }
     }
 
     /** Deletes [group]; with [keepFeedsIn] its feeds move there first, otherwise they are unfollowed with it. */
-    fun deleteGroup(group: me.ash.reader.domain.model.group.Group, keepFeedsIn: me.ash.reader.domain.model.group.Group?) {
-        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+    fun deleteGroup(group: Group, keepFeedsIn: Group?) {
+        applicationScope.launch(Dispatchers.IO) {
             runCatching {
                 if (keepFeedsIn != null) rssService.get().groupMoveToTargetGroup(group, keepFeedsIn)
                 rssService.get().deleteGroup(group)
@@ -121,11 +135,11 @@ class FeedSortViewModel @Inject constructor(
      * Lede (owner, 14 Dec): folders with no feeds at all, which the Feeds page never shows, so Arrange folders
      * can list them for deleting. Read from every folder and feed, not the filtered Feeds page list.
      */
-    val emptyFolders: kotlinx.coroutines.flow.Flow<List<me.ash.reader.domain.model.group.GroupWithFeed>> =
+    val emptyFolders: Flow<List<GroupWithFeed>> =
         rssService.get().pullFeeds().map { all -> all.filter { it.feeds.isEmpty() && it.group.id != defaultGroupId() } }
 
     /** Lede: the groups and feeds as the Feeds page shows them. */
-    val groups: StateFlow<List<me.ash.reader.domain.model.group.GroupWithFeed>> = groupsUseCase.groupWithFeedListFlow
+    val groups: StateFlow<List<GroupWithFeed>> = groupsUseCase.groupWithFeedListFlow
 
     /** Lede: [ids] first, then anything saved before that isn't on screen now, so nothing loses its place. */
     private fun merge(ids: List<String>, before: List<String>) = ids + before.filter { it !in ids }
@@ -246,7 +260,7 @@ private fun SortSection(title: String, selected: SortMode, onSelect: (SortMode) 
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut(),
     ) {
-        androidx.compose.material3.FilledTonalButton(
+        FilledTonalButton(
             shape = me.ash.reader.brief.ui.ledeButtonShape(),
             onClick = { onArrange?.invoke() },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -391,7 +405,7 @@ private fun DragList(names: List<String>, onMove: (Int, Int) -> Unit) {
     var dragging by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
     var dragY by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val haptic = LocalHapticFeedback.current
-    val rowHeight = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    val rowHeight = with(LocalDensity.current) { 56.dp.toPx() }
     // Lede: the rows as arranged locally, so the list moves under the finger before the save comes back.
     var order by androidx.compose.runtime.remember(names) { androidx.compose.runtime.mutableStateOf(names) }
     val latestOrder by androidx.compose.runtime.rememberUpdatedState(order)
@@ -402,7 +416,7 @@ private fun DragList(names: List<String>, onMove: (Int, Int) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().height(56.dp)
                     .androidxZ(if (lifted) 1f else 0f)
-                    .offset { androidx.compose.ui.unit.IntOffset(0, if (lifted) dragY.toInt() else 0) }
+                    .offset { IntOffset(0, if (lifted) dragY.toInt() else 0) }
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent),
             ) {

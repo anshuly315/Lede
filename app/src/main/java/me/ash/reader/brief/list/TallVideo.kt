@@ -29,6 +29,10 @@ import coil3.size.Precision
 import coil3.size.Scale
 import me.ash.reader.brief.motion.pictureSource
 import me.ash.reader.ui.component.base.RYAsyncImage
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.ui.WordCutText
+import me.ash.reader.brief.webview.VideoPlayMark
+import me.ash.reader.ui.component.FeedIcon
 
 /*
  * Lede (owner, 9 Dec): upright videos (YouTube Shorts) in story lists, two ways, picked by the list:
@@ -57,7 +61,7 @@ private fun ShortPicture(data: Any, lengthMs: Long?, modifier: Modifier = Modifi
             precision = Precision.INEXACT,
             contentScale = ContentScale.Crop,
         )
-        me.ash.reader.brief.webview.VideoPlayMark()
+        VideoPlayMark()
         if (lengthMs != null) {
             Text(
                 clockLabel(lengthMs),
@@ -91,7 +95,7 @@ private fun ShortPill() {
 @Composable
 fun TallVideoRow(
     look: Look, feedName: String, feedIconUrl: String?, title: String, timeLabel: String, picture: Any,
-    lengthMs: Long?, corner: androidx.compose.ui.unit.Dp, imageSize: androidx.compose.ui.unit.Dp,
+    lengthMs: Long?, corner: Dp, imageSize: Dp,
     onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier,
     articleId: String? = null, link: String? = null,
 ) {
@@ -114,10 +118,10 @@ fun TallVideoRow(
             if (look.showName) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (look.showIcon) {
-                        me.ash.reader.ui.component.FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 16.dp)
+                        FeedIcon(feedName = feedName, iconUrl = feedIconUrl, size = 16.dp)
                         Spacer(Modifier.width(6.dp))
                     }
-                    me.ash.reader.brief.ui.WordCutText(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
+                    WordCutText(feedName, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
                 }
                 Spacer(Modifier.height(6.dp))
             }

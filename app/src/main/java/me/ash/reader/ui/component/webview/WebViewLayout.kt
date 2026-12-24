@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import me.ash.reader.infrastructure.preference.ReadingFontsPreference
+import android.os.Build
 
 object WebViewLayout {
 
@@ -53,7 +54,7 @@ object WebViewLayout {
                     JavaScriptInterface.NAME,
                 )
                 setSupportZoom(false)
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     isAlgorithmicDarkeningAllowed = true
                 }
             }

@@ -67,6 +67,23 @@ import me.ash.reader.brief.ui.GoogleSansFontFamily
 import me.ash.reader.brief.ui.NewsreaderFontFamily
 import kotlin.math.hypot
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import dagger.hilt.android.EntryPointAccessors
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.brand.MAST_RATIO
+import me.ash.reader.brief.feeds.NewSinceRefresh
+import me.ash.reader.brief.list.OlderCountDependencies
+import me.ash.reader.brief.splash.ClassicSignalBridge
+import me.ash.reader.brief.splash.EinkIcon
+import me.ash.reader.brief.splash.LaunchIcon
+import me.ash.reader.brief.ui.LedeText
 
 // Lede (startup v2, owner 14 Dec): each style's opening as the bridge from the first start into Feeds. It is one
 // timeline in two halves: the first plays on the Startup page over the last tour page; at the split the app moves
@@ -123,7 +140,7 @@ internal fun BridgeHalf(style: StartStyle, from: Float, until: Float, start: Off
         StartStyle.Expressive -> ExpressiveBridge({ clock.value }, start, tourClock, overApp = from > 0f)
         // Classic: Classic Signal, led in by the Hold page's hand disc gliding into the orange point.
         StartStyle.Eink -> EinkBridge({ clock.value }, overApp = from > 0f)
-        StartStyle.Classic -> StartupTheme(StartStyle.Classic) { me.ash.reader.brief.splash.ClassicSignalBridge({ clock.value - CLASSIC_LEAD }, start, CLASSIC_LEAD, overApp = from > 0f) }
+        StartStyle.Classic -> StartupTheme(StartStyle.Classic) { ClassicSignalBridge({ clock.value - CLASSIC_LEAD }, start, CLASSIC_LEAD, overApp = from > 0f) }
     }
 }
 
@@ -171,8 +188,8 @@ private fun ExpressiveBridge(ms: () -> Float, start: Offset?, tourClock: Float, 
             // The wordmark: in the middle over the shape, then onto the Feeds logo.
             val anchor = if (overApp && !LogoAnchor.away) LogoAnchor.bounds else null
             // It comes from the tour's small mark at the top left and grows to 223 dp wide, centred on the shape.
-            val topPx = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current).toFloat()
-            val dd = androidx.compose.ui.platform.LocalDensity.current.density
+            val topPx = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+            val dd = LocalDensity.current.density
             FlyingWordmark(ms, w, h, anchor, arrive = 250f to 1350f, fly = 3500f to 4300f, centreY = .482f, restOnDark = dark, restHeight = 90.dp, arriveFrom = Offset(22f * dd, topPx + 28f * dd) to 32f * dd)
         }
     }
@@ -270,12 +287,12 @@ private fun EinkBridge(ms: () -> Float, overApp: Boolean) {
         val scheme = MaterialTheme.colorScheme
         val ink = scheme.onSurface
         val dark = startupDark()
-        val density = androidx.compose.ui.platform.LocalDensity.current
-        val top = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density).toFloat()
+        val density = LocalDensity.current
+        val top = WindowInsets.statusBars.getTop(density).toFloat()
         val letters = remember(dark) { me.ash.reader.brief.brand.ledeMastLetters(if (dark) WarmWhite else Navy) }
         val waves = remember { me.ash.reader.brief.brand.ledeMastWaves(null) }
         val anchor = if (overApp && !LogoAnchor.away) LogoAnchor.bounds else null
-        val date = remember { java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.getDefault()).format(java.util.Date()).uppercase() }
+        val date = remember { SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date()).uppercase() }
         // Each piece's ink: faint, then set, 50 ms after the one before (30 pieces), from 300 ms in.
         fun pieceAlpha(i: Int): Float = .1f + .8f * eIO(seg(ms() - 300f, 200f + i * 50f, 380f + i * 50f))
         fun page(): Float = seg(ms(), 0f, 600f) * (1f - seg(ms(), EINK_SPLIT, EINK_SPLIT + EINK_FADE))
@@ -287,7 +304,7 @@ private fun EinkBridge(ms: () -> Float, overApp: Boolean) {
             val py = top + (h - top - 500f * u) * .45f
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = page() }.background(scheme.surface))
             Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = page() }) {
-                drawRect(ink, Offset(px, py), Size(316f * u, 500f * u), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f * u))
+                drawRect(ink, Offset(px, py), Size(316f * u, 500f * u), style = Stroke(1.5f * u))
                 val x = px + 16f * u
                 val iw = 284f * u
                 // The masthead's sun (Lede is the flying wordmark), the heavy double rule, the hairline under the date.
@@ -318,7 +335,7 @@ private fun EinkBridge(ms: () -> Float, overApp: Boolean) {
             Box(
                 Modifier.layout { m, c ->
                     val mw = (150f * u).toInt()
-                    val p = m.measure(Constraints.fixed(mw, (mw / me.ash.reader.brief.brand.MAST_RATIO).toInt()))
+                    val p = m.measure(Constraints.fixed(mw, (mw / MAST_RATIO).toInt()))
                     layout(c.maxWidth, c.maxHeight) {
                         p.placeWithLayer(0, 0) {
                             val t = ms()
@@ -345,7 +362,7 @@ private fun EinkBridge(ms: () -> Float, overApp: Boolean) {
     }
 }
 
-private val edLabel = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = me.ash.reader.brief.ui.LedeText.Floor, letterSpacing = .10.em)
+private val edLabel = TextStyle(fontFamily = GoogleSansFontFamily, fontWeight = FontWeight.Medium, fontSize = LedeText.Floor, letterSpacing = .10.em)
 
 /** Whether a part of the masthead has printed by now (parts appear whole, one after another). */
 private fun Modifier.printedAt(at: () -> Float, from: Float): Modifier = graphicsLayer { alpha = if (at() >= from) 1f else 0f }
@@ -370,7 +387,7 @@ internal fun PaperEdition(
     val scheme = MaterialTheme.colorScheme
     val ink = scheme.onSurface
     val dark = startupDark()
-    val date = remember(vol) { java.text.SimpleDateFormat(if (vol == null) "EEE d MMM" else "EEEE d MMMM yyyy", java.util.Locale.getDefault()).format(java.util.Date()).uppercase() }
+    val date = remember(vol) { SimpleDateFormat(if (vol == null) "EEE d MMM" else "EEEE d MMMM yyyy", Locale.getDefault()).format(Date()).uppercase() }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 22.dp, vertical = 24.dp).widthIn(max = 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (vol != null) {
             Spacer(Modifier.weight(.42f)) // the masthead sits a little above the middle, as in the mock-up
@@ -394,7 +411,7 @@ internal fun PaperEdition(
                 // The letters run off the press in eight steps, then the curves come.
                 val letters = remember(dark) { me.ash.reader.brief.brand.ledeMastLetters(if (dark) WarmWhite else Navy) }
                 val waves = remember { me.ash.reader.brief.brand.ledeMastWaves(null) }
-                Box(Modifier.padding(horizontal = 8.dp).height(46.dp).aspectRatio(me.ash.reader.brief.brand.MAST_RATIO)) {
+                Box(Modifier.padding(horizontal = 8.dp).height(46.dp).aspectRatio(MAST_RATIO)) {
                     Image(letters, "Lede", Modifier.matchParentSize().drawWithContent {
                         val q = kotlin.math.floor(seg(at(), 250f, 950f) * 8f) / 8f
                         if (q >= 1f) drawContent() else if (q > 0f) clipRect(right = size.width * .84f * q) { this@drawWithContent.drawContent() }
@@ -407,7 +424,7 @@ internal fun PaperEdition(
                             if (a < 0f || a >= 950f) return@Canvas
                             val q = kotlin.math.floor(seg(a, 250f, 950f) * 8f) / 8f
                             val side = size.height * 1.5f
-                            with(me.ash.reader.brief.splash.EinkIcon) { draw(Offset(size.width * .84f * q + side * .56f, size.height / 2f), side, dark, 5, ink, paperColour) }
+                            with(EinkIcon) { draw(Offset(size.width * .84f * q + side * .56f, size.height / 2f), side, dark, 5, ink, paperColour) }
                         }
                     }
                 }
@@ -479,12 +496,12 @@ private fun Ear(parts: Triple<String, String, String>?, modifier: Modifier) {
  */
 @Composable
 fun EinkMasthead(onFinished: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val number = remember { EinkEdition.next(context) }
     // Lede (owner, 15 Dec: as the approved mock-up): the left ear shows the last refresh's count when there is one.
     remember {
-        me.ash.reader.brief.feeds.NewSinceRefresh.init(context)
-        EinkEdition.newSinceLast = runCatching { me.ash.reader.brief.feeds.NewSinceRefresh.of(context.currentAccountId) }.getOrNull()
+        NewSinceRefresh.init(context)
+        EinkEdition.newSinceLast = runCatching { NewSinceRefresh.of(context.currentAccountId) }.getOrNull()
         EinkEdition.recallTopics(context)
         0
     }
@@ -495,7 +512,7 @@ fun EinkMasthead(onFinished: () -> Unit) {
     // Lede (owner, 24 Dec: "the masthead opening with that icon thing can be the opening animation by style"): before
     // the masthead prints, the icon stands in the middle. From the launch screen it loses its blue with the page in
     // one hard step; then it is printed in ink in four steps. It then steps up and leads the name as the print head.
-    val fromLaunch = remember { me.ash.reader.brief.splash.LaunchIcon.take() }
+    val fromLaunch = remember { LaunchIcon.take() }
     val launchLead = if (fromLaunch) 500f else 0f
     val lead = launchLead + 900f
     // No tip bubble points at Feeds while the masthead is over it.
@@ -503,7 +520,7 @@ fun EinkMasthead(onFinished: () -> Unit) {
     LaunchedEffect(Unit) {
         withFrameNanos { }
         // Started from the launch screen, the clock waits until that screen is off (two seconds at most).
-        if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!me.ash.reader.brief.splash.LaunchIcon.lifted) withFrameNanos { } }
+        if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!LaunchIcon.lifted) withFrameNanos { } }
         clock.fadeTo(lead + MAST_HOLD + EINK_FADE, (lead + MAST_HOLD + EINK_FADE).toInt(), maxStepMs = 50f) // no step is leapt over on a slow start
         onFinished()
     }
@@ -526,11 +543,11 @@ fun EinkMasthead(onFinished: () -> Unit) {
                 Canvas(Modifier.fillMaxSize()) {
                     val t = clock.value
                     if (t >= lead) return@Canvas
-                    val launch = me.ash.reader.brief.splash.LaunchIcon.pageColour(dark) // the same rule as the icon opening
+                    val launch = LaunchIcon.pageColour(dark) // the same rule as the icon opening
                     if (t < launchLead) drawRect(if (t < launchLead / 2f) launch else androidx.compose.ui.graphics.lerp(launch, scheme.surface, 0.5f))
                     val b = t - launchLead
                     val stage = when { t < launchLead / 2f -> 0; t < launchLead -> 1; b >= 600f -> 5; b >= 400f -> 4; b >= 200f -> 3; else -> 2 }
-                    with(me.ash.reader.brief.splash.EinkIcon) { draw(Offset(size.width / 2f, size.height / 2f), me.ash.reader.brief.splash.LaunchIcon.SIZE_DP * realDensity, dark, stage, scheme.onSurface, scheme.surface) }
+                    with(EinkIcon) { draw(Offset(size.width / 2f, size.height / 2f), LaunchIcon.SIZE_DP * realDensity, dark, stage, scheme.onSurface, scheme.surface) }
                 }
             }
         }
@@ -550,25 +567,25 @@ internal object EinkEdition {
         get() = newSinceLast?.let { Triple("Today", "$it", "new since you last read") } to topics?.takeIf { it > 0 }?.let { Triple("News in", "$it", "of your topics") } // nothing new anywhere: no box
 
     /** The count from the last start, so the ear has a number at once. */
-    fun recallTopics(context: android.content.Context) {
+    fun recallTopics(context: Context) {
         if (topics != null) return
         topics = runCatching { context.applicationContext.ledePrefs("lede_opening").getInt("eink_topics", -1) }.getOrNull()?.takeIf { it >= 0 }
     }
 
     /** Counts it again from the articles (read only) and keeps it for the next start. */
-    suspend fun countTopics(context: android.content.Context) {
+    suspend fun countTopics(context: Context) {
         val app = context.applicationContext
-        val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val n = kotlinx.coroutines.withContext(Dispatchers.IO) {
             runCatching {
-                val dao = dagger.hilt.android.EntryPointAccessors.fromApplication(app, me.ash.reader.brief.list.OlderCountDependencies::class.java).articleDao()
-                dao.countGroupsWithNews(app.currentAccountId, java.util.Date(System.currentTimeMillis() - 24 * 60 * 60 * 1000L))
+                val dao = EntryPointAccessors.fromApplication(app, OlderCountDependencies::class.java).articleDao()
+                dao.countGroupsWithNews(app.currentAccountId, Date(System.currentTimeMillis() - 24 * 60 * 60 * 1000L))
                     .also { app.ledePrefs("lede_opening").edit().putInt("eink_topics", it).apply() }
             }.getOrNull()
         } ?: return
         topics = n
     }
 
-    fun next(context: android.content.Context): Int {
+    fun next(context: Context): Int {
         val p = context.applicationContext.ledePrefs("lede_opening")
         val n = p.getInt("eink_edition", 0) + 1
         p.edit().putInt("eink_edition", n).apply()

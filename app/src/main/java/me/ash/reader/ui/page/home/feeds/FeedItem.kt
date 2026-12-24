@@ -32,11 +32,29 @@ import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.base.RYExtensibleVisibility
 import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionViewModel
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.discover.RedditFeed
+import me.ash.reader.brief.discover.RedditKey
+import me.ash.reader.brief.feeds.FeedsLayoutPrefs
+import me.ash.reader.brief.feeds.Paused
+import me.ash.reader.brief.filters.WatchedCount
+import me.ash.reader.brief.filters.WatchedWords
+import me.ash.reader.brief.list.OwnLookDot
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.FeedDensity
+import me.ash.reader.brief.ui.WordCutText
+import me.ash.reader.brief.ui.style.BriefStyle
 
 @Composable
 // Brief You: lined up with the group's row (the icon under its tile, the name under its name), not indented.
 // Brief You: compact rows (40 dp), so a group's feeds read as one tight list under it.
-private fun contentPadding(isLastItem: Boolean): PaddingValues = me.ash.reader.brief.ui.FeedDensity.rowPad.let { v -> // Lede (9 Dec): pinch density
+private fun contentPadding(isLastItem: Boolean): PaddingValues = FeedDensity.rowPad.let { v -> // Lede (9 Dec): pinch density
     if (isLastItem) PaddingValues(bottom = v + 4.dp, start = 0.dp, end = 14.dp, top = v) // Brief You
     else PaddingValues(start = 0.dp, end = 14.dp, top = v, bottom = v) // Brief You
 }
@@ -55,13 +73,13 @@ private fun FeedItemImpl(
     val scope = rememberCoroutineScope()
     // Lede (owner, 14 Dec): Expressive, "Light feeds": each feed is a lighter card on its folder's card.
     val lightCard = me.ash.reader.brief.feeds.lightFeedCards(feed.groupId) // Lede (owner, 18 Dec): per folder
-    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+    val cardShape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(
                 if (lightCard) Modifier.padding(start = 8.dp, end = 8.dp, top = 3.dp, bottom = if (isLastItem()) 8.dp else 3.dp).clip(cardShape)
-                    .background(if (me.ash.reader.brief.ui.style.BriefStyle.glass) MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .background(if (BriefStyle.glass) MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surfaceContainerLowest)
                 else Modifier
             )
             .combinedClickable(onClick = {
@@ -82,17 +100,17 @@ private fun FeedItemImpl(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                val density = me.ash.reader.brief.ui.FeedDensity // Lede (owner, 9 Dec): Compact, Standard or Roomy (pinch the page)
-                androidx.compose.foundation.layout.Box(Modifier.size(width = 36.dp, height = if (density.roomy) 36.dp else 24.dp), contentAlignment = Alignment.Center) { // Brief You: the width of the group's tile, not its height
+                val density = FeedDensity // Lede (owner, 9 Dec): Compact, Standard or Roomy (pinch the page)
+                Box(Modifier.size(width = 36.dp, height = if (density.roomy) 36.dp else 24.dp), contentAlignment = Alignment.Center) { // Brief You: the width of the group's tile, not its height
                 FeedIcon(
                     feedName = feed.name, iconUrl = feed.icon, size = density.iconSize, modifier = Modifier
                 )
                 } // Brief You
                 Column(Modifier.weight(1f, fill = false)) { // Lede: Roomy puts the count on its own line
-                me.ash.reader.brief.ui.WordCutText( // Lede: 12 dp after the icon, as after the group's folder (21 Dec, note 29: cut after a whole word)
+                WordCutText( // Lede: 12 dp after the icon, as after the group's folder (21 Dec, note 29: cut after a whole word)
                     text = feed.name,
                     style = MaterialTheme.typography.labelLarge.merge(
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, // Lede (design round 2): medium, so folder names lead
+                        fontWeight = FontWeight.Medium, // Lede (design round 2): medium, so folder names lead
                         lineHeight = 20.sp,
                         lineHeightStyle = LineHeightStyle(
                             trim = LineHeightStyle.Trim.Both,
@@ -104,14 +122,14 @@ private fun FeedItemImpl(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = 12.dp, end = 6.dp), // Brief You (Lede): leaves room for the mark
                 )
-                if (me.ash.reader.brief.feeds.Paused.version >= 0 && me.ash.reader.brief.feeds.Paused.isPaused(feed.id)) Text( // Lede (owner, 19 Dec, step 4)
+                if (Paused.version >= 0 && Paused.isPaused(feed.id)) Text( // Lede (owner, 19 Dec, step 4)
                     "Paused",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     modifier = Modifier.padding(start = 12.dp, top = 1.dp),
                 )
-                if (me.ash.reader.brief.discover.RedditKey.needsKey && me.ash.reader.brief.discover.RedditFeed.handles(feed.url)) Text( // Lede (owner, 19 Dec, board 4)
+                if (RedditKey.needsKey && RedditFeed.handles(feed.url)) Text( // Lede (owner, 19 Dec, board 4)
                     "Reddit needs an app key",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
@@ -125,18 +143,18 @@ private fun FeedItemImpl(
                     modifier = Modifier.padding(start = 12.dp, top = 2.dp),
                 )
                 }
-                me.ash.reader.brief.list.OwnLookDot("feed:" + feed.id) // Brief You (Lede): this feed's list has its own look
+                OwnLookDot("feed:" + feed.id) // Brief You (Lede): this feed's list has its own look
             }
-            me.ash.reader.brief.filters.WatchedCount(me.ash.reader.brief.filters.WatchedWords.feedCounts[feed.id] ?: 0) // Brief You: watched words
-            val pills = me.ash.reader.brief.feeds.FeedsLayoutPrefs.countPills // Lede (owner, 21 Dec): Settings > Feeds page > Count pills
-            if (pills && feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy && me.ash.reader.brief.ui.style.BriefStyle.paper) {
+            WatchedCount(WatchedWords.feedCounts[feed.id] ?: 0) // Brief You: watched words
+            val pills = FeedsLayoutPrefs.countPills // Lede (owner, 21 Dec): Settings > Feeds page > Count pills
+            if (pills && feed.important != 0 && !FeedDensity.roomy && BriefStyle.paper) {
                 // Lede (owner, 11 Dec): E-ink's badge is nearly square (Material's Badge is always round); same colours and text.
                 // Lede (owner, 13 Dec): its count gets the same fixed width as the round badge's, centred.
                 val feedCountStyle = MaterialTheme.typography.labelSmall.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
                 val feedCountWidth = rememberFeedCountWidth(feedCountStyle)
-                androidx.compose.foundation.layout.Box(
+                Box(
                     Modifier
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Badge))
+                        .clip(RoundedCornerShape(Corner.Badge))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(horizontal = 4.dp),
                 ) {
@@ -144,11 +162,11 @@ private fun FeedItemImpl(
                         text = feed.important.toString(),
                         style = feedCountStyle,
                         color = MaterialTheme.colorScheme.outline,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.widthIn(min = feedCountWidth),
                     )
                 }
-            } else if (pills && feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
+            } else if (pills && feed.important != 0 && !FeedDensity.roomy) {
                 val feedCountStyle = MaterialTheme.typography.labelSmall.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
                 val feedCountWidth = rememberFeedCountWidth(feedCountStyle)
                 Badge(
@@ -162,21 +180,21 @@ private fun FeedItemImpl(
                             style = feedCountStyle,
                             // Lede (owner, 13 Dec): the same width for every feed's count (three
                             // figures), centred, so the badges line up under the folder pills.
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = TextAlign.Center,
                             modifier = Modifier.widthIn(min = feedCountWidth),
                         )
                     },
                 )
-            } else if (feed.important != 0 && !me.ash.reader.brief.ui.FeedDensity.roomy) {
+            } else if (feed.important != 0 && !FeedDensity.roomy) {
                 // Lede (design round 2, 20 Dec, approved mock-up): the feed's count is a plain number, no badge, in
                 // every look. Tabular figures in a fixed three-figure width, right-aligned under the folder's count.
-                val feedCountStyle = MaterialTheme.typography.labelMedium.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Normal)
+                val feedCountStyle = MaterialTheme.typography.labelMedium.merge(fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = FontWeight.Normal)
                 val feedCountWidth = rememberFeedCountWidth(feedCountStyle)
                 Text(
                     text = feed.important.toString(),
                     style = feedCountStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    textAlign = TextAlign.End,
                     maxLines = 1,
                     modifier = Modifier.widthIn(min = feedCountWidth),
                 )
@@ -237,8 +255,8 @@ private fun Preview() {
 
 /** Lede (owner, 13 Dec): the width of "888" in a feed count's style, so every count's badge is as wide. */
 @Composable
-private fun rememberFeedCountWidth(style: androidx.compose.ui.text.TextStyle): androidx.compose.ui.unit.Dp {
+private fun rememberFeedCountWidth(style: TextStyle): Dp {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     return androidx.compose.runtime.remember(style, measurer, density) { with(density) { measurer.measure("888", style).size.width.toDp() } }
 }

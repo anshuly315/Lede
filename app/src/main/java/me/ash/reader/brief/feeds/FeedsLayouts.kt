@@ -52,6 +52,26 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.foryou.TopicFolders
+import me.ash.reader.brief.motion.HoldCapture
+import me.ash.reader.brief.motion.HoldMenu
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.FeedDensity
+import me.ash.reader.brief.ui.LedeText
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /**
  * Lede: how folders and feeds are laid out on the Feeds page. Standard is the joined list with
@@ -154,9 +174,9 @@ enum class FeedsWideLayout(val label: String, val desc: String) {
 }
 
 /** Saved, Watch & listen and the recap go in the side column: a wide window, and that layout picked. */
-@androidx.compose.runtime.Composable
+@Composable
 fun feedsSideColumn(): Boolean =
-    me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isExpanded && FeedsLayoutPrefs.wide == FeedsWideLayout.SideColumn
+    LocalLedeWindow.current.isExpanded && FeedsLayoutPrefs.wide == FeedsWideLayout.SideColumn
 
 /** What a row on the Feeds page can do, whatever the layout. */
 class FeedsActions(
@@ -165,11 +185,11 @@ class FeedsActions(
     val groupOptions: (Group) -> Unit,
     val feedOptions: (Feed) -> Unit,
     /** Lede (owner, 14 Dec): a held folder's menu card (lifts the tile or heading behind the capture); null = its options sheet. */
-    val groupHold: ((GroupWithFeed, me.ash.reader.brief.motion.HoldCapture) -> Unit)? = null,
+    val groupHold: ((GroupWithFeed, HoldCapture) -> Unit)? = null,
 ) {
-    fun holdGroup(gwf: GroupWithFeed, capture: me.ash.reader.brief.motion.HoldCapture) {
+    fun holdGroup(gwf: GroupWithFeed, capture: HoldCapture) {
         val hold = groupHold
-        if (hold != null && me.ash.reader.brief.motion.HoldMenu.enabled) hold(gwf, capture) else groupOptions(gwf.group)
+        if (hold != null && HoldMenu.enabled) hold(gwf, capture) else groupOptions(gwf.group)
     }
 }
 
@@ -239,7 +259,7 @@ fun LazyListScope.folderChips(list: List<GroupWithFeed>, actions: FeedsActions) 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SlimRow(onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun SlimRow(onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -305,13 +325,13 @@ private fun SlimFeedRow(feed: Feed, actions: FeedsActions) {
 private fun SlimCount(n: Int) {
     val style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum", letterSpacing = 0.sp)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     val w = androidx.compose.runtime.remember(style, measurer, density) { with(density) { measurer.measure("888", style).size.width.toDp() } }
     Text(
         n.toString(),
         style = style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        textAlign = TextAlign.Center,
         maxLines = 1,
         modifier = Modifier.padding(start = 8.dp).widthIn(min = w),
     )
@@ -327,11 +347,11 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
     val look = folderRowLook(group.id) // Lede (owner, 18 Dec): the folder's own choice, else the switch for all folders
     val fill = if (look != null && look.tint) look.colour.copy(alpha = 0.14f).compositeOver(base) else base
     Surface(
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)), // Lede: follows Classic and E-ink
+        shape = RoundedCornerShape(Corner.row(18.dp)), // Lede: follows Classic and E-ink
         color = fill,
         modifier = modifier
             .holdCapture(cap)
-            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp)))
+            .clip(RoundedCornerShape(Corner.row(18.dp)))
             .combinedClickable(onClick = { actions.openGroup(group) }, onLongClick = { actions.holdGroup(gwf, cap) }),
     ) {
         // Lede (owner, 14 Dec): the same order as before (icon and count, name, feeds, their icons), a little tighter so
@@ -339,12 +359,12 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
         // Lede (owner, 14 Dec): in Classic a coloured folder's tile carries a short tab of its colour on the top edge,
         // above the icon. It is the tile's form of the side line, so the "Side line" switch turns it off too.
         val classicTab = look != null && look.line &&
-            me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !me.ash.reader.brief.ui.style.BriefStyle.paper
+            BriefStyle.design == DesignStyle.Classic && !BriefStyle.paper
         Column(
             Modifier
                 .then(
                     if (classicTab && look != null) Modifier.drawBehind {
-                        drawRect(look.colour, topLeft = androidx.compose.ui.geometry.Offset(12.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(36.dp.toPx(), 3.dp.toPx()))
+                        drawRect(look.colour, topLeft = Offset(12.dp.toPx(), 0f), size = Size(36.dp.toPx(), 3.dp.toPx()))
                     } else Modifier
                 )
                 .padding(horizontal = 12.dp, vertical = 11.dp)
@@ -361,7 +381,7 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
                     group.name,
                     style = MaterialTheme.typography.titleSmall,
                     fontFamily = folderNameFont(), // Lede (owner, 14 Dec): serif in Classic
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -370,10 +390,10 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
                 OwnLookDot("group:" + group.id)
             }
             // Lede (owner, 19 Dec): a topic folder from Discover shows its words instead of its feed count.
-            @Suppress("UNUSED_VARIABLE") val tv = me.ash.reader.brief.foryou.TopicFolders.version
-            val topic = me.ash.reader.brief.foryou.TopicFolders.of(androidx.compose.ui.platform.LocalContext.current, group.id)
+            @Suppress("UNUSED_VARIABLE") val tv = TopicFolders.version
+            val topic = TopicFolders.of(LocalContext.current, group.id)
             Text(
-                topic?.let { me.ash.reader.brief.foryou.TopicFolders.line(it) } ?: if (feeds.size == 1) "1 feed" else "${feeds.size} feeds",
+                topic?.let { TopicFolders.line(it) } ?: if (feeds.size == 1) "1 feed" else "${feeds.size} feeds",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (topic != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -391,9 +411,9 @@ private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modi
  * a small square outline, never overlapping (overlap reads as a smudge there).
  */
 @Composable
-fun FeedIconStack(feeds: List<Feed>, max: Int, size: androidx.compose.ui.unit.Dp, ring: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+fun FeedIconStack(feeds: List<Feed>, max: Int, size: Dp, ring: Color, modifier: Modifier = Modifier) {
     if (feeds.isEmpty()) return
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val shown = if (feeds.size > max) feeds.take(max - 1) else feeds
     val more = feeds.size - shown.size
     val ink = MaterialTheme.colorScheme.onSurface
@@ -410,7 +430,7 @@ fun FeedIconStack(feeds: List<Feed>, max: Int, size: androidx.compose.ui.unit.Dp
             else Modifier.height(size).clip(CircleShape).background(ring).padding(1.5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("+$more", style = MaterialTheme.typography.labelSmall.copy(fontSize = me.ash.reader.brief.ui.LedeText.Floor, fontFeatureSettings = "tnum", letterSpacing = 0.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text("+$more", style = MaterialTheme.typography.labelSmall.copy(fontSize = LedeText.Floor, fontFeatureSettings = "tnum", letterSpacing = 0.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
     }
 }
@@ -422,7 +442,7 @@ private fun FolderChip(gwf: GroupWithFeed, selected: Boolean, actions: FeedsActi
     val colours = MaterialTheme.colorScheme
     Row(
         Modifier
-            .clip(me.ash.reader.brief.ui.Corner.Full)
+            .clip(Corner.Full)
             .background(if (selected) colours.secondaryContainer else colours.surfaceContainerHigh)
             .combinedClickable(
                 onClick = { if (selected) actions.openGroup(group) else FeedsLayoutPrefs.chipGroup = group.id },
@@ -458,24 +478,24 @@ fun androidx.compose.foundation.layout.ColumnScope.FeedsHoldItems(
     /** Lede (owner, 13 Dec): a folder's menu also offers its colour and icon (the options sheet opens on them). */
     onLook: (() -> Unit)? = null,
 ) {
-    androidx.compose.material3.DropdownMenuItem(
+    DropdownMenuItem(
         text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open)) },
-        leadingIcon = { androidx.compose.material3.Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
+        leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
         onClick = { close(); onOpen() },
     )
-    androidx.compose.material3.DropdownMenuItem(
+    DropdownMenuItem(
         text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_mark_all_as_read)) },
-        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.DoneAll, null) },
+        leadingIcon = { Icon(Icons.Outlined.DoneAll, null) },
         onClick = { close(); onMarkRead() },
     )
-    androidx.compose.material3.DropdownMenuItem(
+    DropdownMenuItem(
         text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_options)) },
-        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Tune, null) },
+        leadingIcon = { Icon(Icons.Outlined.Tune, null) },
         onClick = { close(); onOptions() },
     )
-    if (onLook != null) androidx.compose.material3.DropdownMenuItem(
+    if (onLook != null) DropdownMenuItem(
         text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_and_icon)) },
-        leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Palette, null) },
+        leadingIcon = { Icon(Icons.Outlined.Palette, null) },
         onClick = { close(); onLook() },
     )
 }
@@ -494,7 +514,7 @@ object FeedsPinch {
     fun current(): Int? = when (FeedsLayoutPrefs.layout) {
         FeedsLayout.CompactList -> 0
         FeedsLayout.Standard ->
-            if (me.ash.reader.brief.ui.FeedDensity.level == 2 && FeedsLayoutPrefs.rowIcons) 4 else 1 + me.ash.reader.brief.ui.FeedDensity.level
+            if (FeedDensity.level == 2 && FeedsLayoutPrefs.rowIcons) 4 else 1 + FeedDensity.level
         FeedsLayout.FolderTiles -> TILES
         FeedsLayout.FolderChips -> null
     }
@@ -502,7 +522,7 @@ object FeedsPinch {
     /** One pinch: [dir] +1 (out) or -1 (in). Returns the step it landed on, or null when nothing changed. */
     fun step(context: Context, dir: Int): Int? {
         FeedsLayoutPrefs.init(context)
-        me.ash.reader.brief.ui.FeedDensity.init(context)
+        FeedDensity.init(context)
         val now = current()
         val next = when {
             now == null -> if (dir < 0) TILES else return null
@@ -514,7 +534,7 @@ object FeedsPinch {
             TILES -> FeedsLayoutPrefs.set(context, FeedsLayout.FolderTiles)
             else -> {
                 FeedsLayoutPrefs.set(context, FeedsLayout.Standard)
-                me.ash.reader.brief.ui.FeedDensity.set(context, (next - 1).coerceAtMost(2))
+                FeedDensity.set(context, (next - 1).coerceAtMost(2))
                 FeedsLayoutPrefs.setRowIcons(context, next == 4)
             }
         }

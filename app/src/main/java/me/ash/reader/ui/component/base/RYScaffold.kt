@@ -31,6 +31,12 @@ import androidx.compose.ui.unit.dp
 import me.ash.reader.ui.ext.surfaceColorAtElevation
 import me.ash.reader.brief.ui.adaptive.ledeWideCap // Lede (adaptive UI, phase 3)
 import me.ash.reader.ui.theme.palette.onDark
+import androidx.compose.ui.geometry.Offset
+import me.ash.reader.brief.brand.LedeOrange
+import me.ash.reader.brief.ui.LocalSoftBar
+import me.ash.reader.brief.ui.SoftWhere
+import me.ash.reader.brief.ui.adaptive.LedeWidth
+import me.ash.reader.brief.ui.style.BriefStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Deprecated("Use m3 Scaffold instead")
@@ -46,8 +52,8 @@ fun RYScaffold(
     topBar: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
-    contentMaxWidth: Dp? = me.ash.reader.brief.ui.adaptive.LedeWidth.Form, // Lede (adaptive UI, phase 3): pages are capped and centred on wider windows (null: full width)
-    softWhere: me.ash.reader.brief.ui.SoftWhere = me.ash.reader.brief.ui.SoftWhere.Settings, // Lede (owner, 10 Dec): which pages the soft background may show behind
+    contentMaxWidth: Dp? = LedeWidth.Form, // Lede (adaptive UI, phase 3): pages are capped and centred on wider windows (null: full width)
+    softWhere: SoftWhere = SoftWhere.Settings, // Lede (owner, 10 Dec): which pages the soft background may show behind
     content: @Composable () -> Unit = {},
 ) {
     // Lede (owner, 10 Dec): the soft background (Color & style → hold Surfaces) behind the page; rows keep their own surfaces.
@@ -57,7 +63,7 @@ fun RYScaffold(
     val collapsingTitle = remember { CollapsingTitle() } // Brief You
     collapsingTitle.barShowsTitle = topBar == null && (navigationIcon != null || actions != null) // Lede
     CompositionLocalProvider(LocalCollapsingTitle provides collapsingTitle) { // Brief You
-    androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.ui.LocalSoftBar provides softColours) { // Lede (owner, 10 Dec): bars sit in the soft background
+    CompositionLocalProvider(LocalSoftBar provides softColours) { // Lede (owner, 10 Dec): bars sit in the soft background
     Scaffold(
         modifier =
             modifier.background(
@@ -81,17 +87,17 @@ fun RYScaffold(
             // counts as scrolled once the page's big title has gone under it (pages with a scroll-linked bar also fill
             // through the TopAppBar's scrolled colour).
             val ink = MaterialTheme.colorScheme.onSurface
-            val ruleAccent = if (me.ash.reader.brief.ui.isLedeColour()) me.ash.reader.brief.brand.LedeOrange else MaterialTheme.colorScheme.tertiary
+            val ruleAccent = if (me.ash.reader.brief.ui.isLedeColour()) LedeOrange else MaterialTheme.colorScheme.tertiary
             val scrolled by androidx.compose.animation.core.animateFloatAsState(
                 if (softColours != null && collapsingTitle.reporter != null && !collapsingTitle.plain && collapsingTitle.shown < 0.5f) 1f else 0f,
                 androidx.compose.animation.core.tween(150), label = "softBar")
             Box(Modifier.measuresTitleBar(collapsingTitle).then( // Brief You
                 if (softColours != null) Modifier.drawBehind { drawSoftBar(softColours, scrolled, ink, ruleAccent) } else Modifier).then(
                 // Lede (owner, 21 Dec, mock-up D): in E-ink a page's title in the bar has a ruled line under it, like print.
-                if (me.ash.reader.brief.ui.style.BriefStyle.paper && collapsingTitle.plain) Modifier.drawWithContent {
+                if (BriefStyle.paper && collapsingTitle.plain) Modifier.drawWithContent {
                     drawContent()
                     val y = size.height - 1.dp.toPx()
-                    drawLine(ink, androidx.compose.ui.geometry.Offset(12.dp.toPx(), y), androidx.compose.ui.geometry.Offset(size.width - 12.dp.toPx(), y), 2.dp.toPx())
+                    drawLine(ink, Offset(12.dp.toPx(), y), Offset(size.width - 12.dp.toPx(), y), 2.dp.toPx())
                 } else Modifier)) {
             if (topBar != null) topBar()
             else if (navigationIcon != null || actions != null) {

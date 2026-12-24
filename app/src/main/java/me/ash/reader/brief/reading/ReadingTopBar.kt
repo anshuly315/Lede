@@ -79,10 +79,25 @@ import me.ash.reader.infrastructure.preference.LocalSharedContent
 import me.ash.reader.infrastructure.preference.ReadingPageTonalElevationPreference
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.page.adaptive.NavigationAction
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.IntOffset
+import me.ash.reader.brief.motion.LocalHoldHint
+import me.ash.reader.brief.ui.BriefDropdownMenu
+import me.ash.reader.brief.ui.BriefLinearProgress
 
 private val topBarSizeSpec = spring<IntSize>(stiffness = 700f)
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BriefTopBar(
     isShow: Boolean,
@@ -116,10 +131,10 @@ fun BriefTopBar(
     pageShown: Boolean? = null,
     onTogglePage: (() -> Unit)? = null,
 ) {
-    androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.motion.LocalHoldHint provides false) { // Lede (owner, 9 Dec): no hold rings on the article's top bar
+    CompositionLocalProvider(LocalHoldHint provides false) { // Lede (owner, 9 Dec): no hold rings on the article's top bar
     val context = LocalContext.current
     val sharedContent = LocalSharedContent.current
-    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current // Lede
+    val uriHandler = LocalUriHandler.current // Lede
     var menu by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) } // Lede: survives the screen restart a Day/Night pick causes, so the menu stays open
     var shareMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
     var translateMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) } // Lede
@@ -138,19 +153,19 @@ fun BriefTopBar(
     Box(modifier = Modifier.fillMaxSize().zIndex(1f), contentAlignment = Alignment.TopCenter) {
         // Lede (owner, 21 Dec, design round 3): over the article's picture the bar is a soft fade of the page colour, so
         // the picture shows through and the buttons stay readable; once the page scrolls it is the solid bar again.
-        val overPicture = me.ash.reader.brief.reading.ReaderHero.over && !isScrolled
+        val overPicture = ReaderHero.over && !isScrolled
         val fadeTop = MaterialTheme.colorScheme.surface.copy(alpha = 0.30f) // only enough for the clock; the buttons have their own backing
         // Lede (round 8 review, 21 Dec): with the bar hidden, the text was cut off sharp under the clock; it now fades out
         // over a short band below the status bar.
         var barHeight by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
         if (!isShow && !overPicture) {
             Box(
-                Modifier.fillMaxWidth().height(20.dp).offset { androidx.compose.ui.unit.IntOffset(0, barHeight) }
-                    .drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(containerColor, containerColor.copy(alpha = 0f)))) }
+                Modifier.fillMaxWidth().height(20.dp).offset { IntOffset(0, barHeight) }
+                    .drawBehind { drawRect(Brush.verticalGradient(listOf(containerColor, containerColor.copy(alpha = 0f)))) }
             )
         }
         Column(modifier = Modifier.onSizeChanged { barHeight = it.height }.drawBehind {
-            if (overPicture) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(fadeTop, fadeTop.copy(alpha = 0f))))
+            if (overPicture) drawRect(Brush.verticalGradient(listOf(fadeTop, fadeTop.copy(alpha = 0f))))
             else drawRect(containerColor)
         }) {
             Spacer(
@@ -163,7 +178,7 @@ fun BriefTopBar(
                 enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = topBarSizeSpec),
                 exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = topBarSizeSpec),
             ) {
-                androidx.compose.runtime.CompositionLocalProvider(me.ash.reader.brief.reading.LocalOverPicture provides overPicture) {
+                CompositionLocalProvider(LocalOverPicture provides overPicture) {
                 TopAppBar(
                     // Past the header: the article's title, small, with the time left under it.
                     title = {
@@ -219,9 +234,9 @@ fun BriefTopBar(
                     },
                     actions = {
                         // Lede (21 Dec): on the site's page, "Reader" flips back to Lede's own page.
-                        if (pageShown == true && onTogglePage != null) androidx.compose.material3.OutlinedButton(
+                        if (pageShown == true && onTogglePage != null) OutlinedButton(
                             onClick = onTogglePage, shape = me.ash.reader.brief.ui.ledeButtonShape(),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                             modifier = Modifier.height(34.dp).padding(end = 6.dp),
                         ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reader), style = MaterialTheme.typography.labelLarge) }
                         TopBarButtonGroup(
@@ -240,12 +255,12 @@ fun BriefTopBar(
                         )
                         me.ash.reader.brief.reading.ArticleButtons.init(context) // Lede (owner, 21 Dec, note 9): each button can be switched off
                         // Lede (bar-button-picker): this bar's actions, for the bottom bar's buttons.
-                        androidx.compose.runtime.SideEffect {
-                            val a = me.ash.reader.brief.reading.ArticleActions
+                        SideEffect {
+                            val a = ArticleActions
                             a.share = if (!link.isNullOrBlank()) { { sharedContent.share(context, title, link) } } else null
                             a.copyLink = if (!link.isNullOrBlank()) { {
-                                val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link))
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText("link", link))
                             } } else null
                             a.picture = onShareNewspaper
                             a.translate = if (onTranslate != null && (showTranslate || translateSelected)) { { onTranslate() } } else null
@@ -261,15 +276,15 @@ fun BriefTopBar(
                                 selected = translateSelected,
                                 onLongClick = { translateMenu = true },
                             ) { onTranslate() }
-                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = translateMenu, onDismissRequest = { translateMenu = false }) {
+                            BriefDropdownMenu(expanded = translateMenu, onDismissRequest = { translateMenu = false }) {
                                 DropdownMenuItem(
                                     text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_translate_to_english)) },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
+                                    leadingIcon = { Icon(Icons.Outlined.Translate, null) },
                                     onClick = { translateMenu = false; if (onTranslateTo != null) onTranslateTo("en") else onTranslate() },
                                 )
                                 if (onTranslateLong != null) DropdownMenuItem(
                                     text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_translate_to_another_language)) },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Translate, null) },
+                                    leadingIcon = { Icon(Icons.Outlined.Translate, null) },
                                     onClick = { translateMenu = false; onTranslateLong() },
                                 )
                             }
@@ -277,40 +292,40 @@ fun BriefTopBar(
                         // Lede (owner, 5 Dec): Share has its own button and menu; the rest is under the dots.
                         if ((!link.isNullOrBlank() || onShareNewspaper != null) && me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.Share)) Box {
                             TonalCircleButton(icon = Icons.Outlined.IosShare, description = "Share") { shareMenu = true }
-                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) { // Lede: the jelly menu
+                            BriefDropdownMenu(expanded = shareMenu, onDismissRequest = { shareMenu = false }) { // Lede: the jelly menu
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_share_link)) },
-                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Link, null) },
+                                    leadingIcon = { Icon(Icons.Outlined.Link, null) },
                                     onClick = { shareMenu = false; sharedContent.share(context, title, link) },
                                 )
                                 if (onShareNewspaper != null) DropdownMenuItem(
                                     text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_share_as_a_picture)) },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Image, null) },
+                                    leadingIcon = { Icon(Icons.Outlined.Image, null) },
                                     onClick = { shareMenu = false; onShareNewspaper() },
                                 )
                                 if (!link.isNullOrBlank()) DropdownMenuItem(
                                     text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_copy_link)) },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.ContentCopy, null) },
+                                    leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
                                     onClick = {
                                         shareMenu = false
-                                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                        cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link))
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        cm.setPrimaryClip(ClipData.newPlainText("link", link))
                                     },
                                 )
                             }
                         }
                         Box {
                             TonalCircleButton(icon = Icons.Outlined.MoreVert, description = "More") { menu = true }
-                            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
+                            BriefDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) { // Lede: the jelly menu
                                 DayNightMenuRow() // Lede (owner, 11 Dec): Day / Night at the top of ⋮
                                 // Lede (bar-button-picker, mock-up C): a bar button taken out of the bar is still here.
                                 run {
-                                    val a = me.ash.reader.brief.reading.ArticleActions
+                                    val a = ArticleActions
                                     val inBar = me.ash.reader.brief.reading.ArticleButtons.bar
                                     @Composable fun extra(item: me.ash.reader.brief.reading.ArticleButtons.Item, text: String, run: (() -> Unit)?) {
                                         if (item !in inBar && run != null) DropdownMenuItem(
                                             text = { Text(text) },
-                                            leadingIcon = { androidx.compose.material3.Icon(item.icon(), null) },
+                                            leadingIcon = { Icon(item.icon(), null) },
                                             onClick = { menu = false; run() },
                                         )
                                     }
@@ -323,31 +338,31 @@ fun BriefTopBar(
                                 if (!me.ash.reader.brief.reading.ArticleButtons.on(me.ash.reader.brief.reading.ArticleButtons.Button.Share)) {
                                     if (!link.isNullOrBlank()) DropdownMenuItem(
                                         text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_share_link)) },
-                                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.IosShare, null) },
+                                        leadingIcon = { Icon(Icons.Outlined.IosShare, null) },
                                         onClick = { menu = false; sharedContent.share(context, title, link) },
                                     )
                                     if (onShareNewspaper != null) DropdownMenuItem(
                                         text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_share_as_a_picture)) },
-                                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Image, null) },
+                                        leadingIcon = { Icon(Icons.Outlined.Image, null) },
                                         onClick = { menu = false; onShareNewspaper() },
                                     )
                                 }
                                 // Lede: open in the browser, first in ⋮.
                                 if (onTogglePage != null) DropdownMenuItem(
                                     text = { Text(if (pageShown == true) "Show the reader" else "Show the page") },
-                                    leadingIcon = { androidx.compose.material3.Icon(if (pageShown == true) androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Article else androidx.compose.material.icons.Icons.Outlined.Web, null) },
+                                    leadingIcon = { Icon(if (pageShown == true) Icons.AutoMirrored.Outlined.Article else Icons.Outlined.Web, null) },
                                     onClick = { menu = false; onTogglePage() },
                                 )
                                 // Lede (owner, 6 Dec): Translate left this menu for its own button in the bar.
                                 if (onLearn != null) DropdownMenuItem(
                                     text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_learn_a_language)) },
-                                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.School, null) },
+                                    leadingIcon = { Icon(Icons.Outlined.School, null) },
                                     onClick = { menu = false; onLearn() },
                                 )
                                 // Lede (owner, 19 Dec): the text size row left this menu; pinch the article instead (Settings → Gestures).
                                 DropdownMenuItem(
                                     text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reading_settings)) },
-                                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.TextFields, null) },
+                                    leadingIcon = { Icon(Icons.Outlined.TextFields, null) },
                                     onClick = { menu = false; onNavigateToStylePage() },
                                 )
                             }
@@ -360,7 +375,7 @@ fun BriefTopBar(
             // Reading progress: exact, from how far the article is scrolled.
             val started by remember { derivedStateOf { progress() > 0.01f } }
             if (started) {
-                me.ash.reader.brief.ui.BriefLinearProgress(
+                BriefLinearProgress(
                     progress = progress,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(6.dp),
                 )

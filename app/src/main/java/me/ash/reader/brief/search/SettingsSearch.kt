@@ -49,6 +49,15 @@ import kotlinx.coroutines.delay
 import me.ash.reader.R
 import me.ash.reader.brief.ui.SettingGroup
 import me.ash.reader.ui.page.nav3.key.Route
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.ScrollEdgeTicks
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Searching the settings from the Settings page. Picking a result opens the page it is on and
@@ -66,7 +75,7 @@ object SettingsSearch {
 /** A page's scrolling list that can scroll to the setting picked in the search. */
 @Composable
 fun SettingsLazyColumn(
-    state: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), // Lede: so a page can follow its scrolling
+    state: LazyListState = rememberLazyListState(), // Lede: so a page can follow its scrolling
     content: LazyListScope.() -> Unit,
 ) {
     val target = SettingsSearch.target
@@ -86,7 +95,7 @@ fun SettingsLazyColumn(
         }
     }
     DisposableEffect(Unit) { onDispose { SettingsSearch.found = false } }
-    me.ash.reader.brief.ui.ScrollEdgeTicks(state) // Lede (9 Dec): a light tick at the top and bottom of every settings page
+    ScrollEdgeTicks(state) // Lede (9 Dec): a light tick at the top and bottom of every settings page
     LazyColumn(state = state, content = content)
 }
 
@@ -103,8 +112,8 @@ fun Modifier.searchHighlight(title: String): Modifier = composed {
         delay(200) // the page has laid itself out
         bring.bringIntoView()
         repeat(3) {
-            flash.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Standard))
-            flash.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Emphasized))
+            flash.animateTo(1f, tween(LedeDuration.Standard))
+            flash.animateTo(0f, tween(LedeDuration.Emphasized))
         }
         SettingsSearch.target = null
         SettingsSearch.found = false
@@ -135,7 +144,7 @@ private val einkHiddenExtras = setOf(
 )
 
 private fun resolve(context: Context): List<Resolved> {
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     return SettingsIndex.entries.filterNot { e ->
         paper && (e.title in einkHiddenTitles || (e.title == me.ash.reader.R.string.tonal_elevation && e.route == Route.FeedsPageStyle))
     }.map { e ->
@@ -194,9 +203,9 @@ fun SettingsSearchBar(query: String, onQueryChange: (String) -> Unit, modifier: 
                 // Lede (owner, 22 Dec: "match it"): by day the box takes the cards' colour, so it is no darker than they are.
                 focusedContainerColor = searchFill,
                 unfocusedContainerColor = searchFill,
-                focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
             ),
     )
 }
@@ -217,11 +226,11 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
     }
     // Lede (owner, 12 Dec, ideas board 7b): how many settings match, and the matching letters marked in each.
     val scheme = MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val mark = if (paper) {
-        androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+        SpanStyle(fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
     } else {
-        androidx.compose.ui.text.SpanStyle(color = scheme.primary, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) // Lede (12 Dec fixes): subtle: the letters in the app colour, no block behind
+        SpanStyle(color = scheme.primary, fontWeight = FontWeight.SemiBold) // Lede (12 Dec fixes): subtle: the letters in the app colour, no block behind
     }
     val words = remember(query) { query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() } }
     Text(
@@ -266,7 +275,7 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
 }
 
 /** Lede (12 Dec): [text] with every place one of [words] occurs (any case) drawn in [mark]. */
-private fun highlighted(text: String, words: List<String>, mark: androidx.compose.ui.text.SpanStyle): androidx.compose.ui.text.AnnotatedString {
+private fun highlighted(text: String, words: List<String>, mark: SpanStyle): AnnotatedString {
     val lower = text.lowercase()
     val hit = BooleanArray(text.length)
     for (w in words) {

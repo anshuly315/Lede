@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.R
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.ui.component.base.RYSwitch
 
 /**
  * Whether the app looks for a new version when it starts (on by default). Tapping the version in
@@ -64,6 +65,6 @@ fun UpdateCheckSetting() {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             )
         }
-        me.ash.reader.ui.component.base.RYSwitch(activated = on, label = stringResource(R.string.update_check_on_start), onClick = { toggle() })
+        RYSwitch(activated = on, label = stringResource(R.string.update_check_on_start), onClick = { toggle() })
     }
 }

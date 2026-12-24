@@ -82,6 +82,43 @@ import me.ash.reader.ui.page.adaptive.NavigationAction
 import me.ash.reader.ui.page.adaptive.ReaderState
 import me.ash.reader.ui.page.home.reading.tts.TtsButton
 import me.ash.reader.brief.ui.openOrSay
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
+import me.ash.reader.brief.ai.AiTitles
+import me.ash.reader.brief.ai.ArticleSummaryBox
+import me.ash.reader.brief.ai.LocalTranslation
+import me.ash.reader.brief.ai.SummaryBox
+import me.ash.reader.brief.ai.TranslationBanner
+import me.ash.reader.brief.ai.TranslationState
+import me.ash.reader.brief.player.ArticleMediaCard
+import me.ash.reader.brief.player.LocalArticleExtras
+import me.ash.reader.brief.reading.ArticleButtons
+import me.ash.reader.brief.reading.ArticlePageTurn
+import me.ash.reader.brief.reading.BriefReadAloudButton
+import me.ash.reader.brief.reading.FeedContent
+import me.ash.reader.brief.reading.LocalArticleFeedIcon
+import me.ash.reader.brief.reading.OpenMode
+import me.ash.reader.brief.reading.SitePageView
+import me.ash.reader.brief.readlater.LinkOnlyCard
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.LedeGestures
+import me.ash.reader.brief.ui.PullAction
+import me.ash.reader.brief.ui.SwipeActionChip
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.brief.ui.glass.GlassStill
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.webview.LedeYouTube
+import me.ash.reader.brief.webview.YouTubePlayerCard
+import me.ash.reader.infrastructure.preference.LocalReadingRenderer
+import me.ash.reader.infrastructure.preference.LocalSharedContent
+import me.ash.reader.infrastructure.preference.ReadingRendererPreference
 
 private const val UPWARD = 1
 private const val DOWNWARD = -1
@@ -98,7 +135,7 @@ fun ReadingPage(
     onNavigateToAiSettings: () -> Unit = {}, // Brief You
 ) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val hapticFeedback = LocalHapticFeedback.current
     val isPullToSwitchArticleEnabled = LocalPullToSwitchArticle.current.value
     // Brief You: read on the main thread, so a new article is on the page in the frame it is set
@@ -115,9 +152,9 @@ fun ReadingPage(
 
     var currentImageData by remember { mutableStateOf(ImageData()) }
     // Lede: remember the open article, so "Reopen the last article" can bring it back on the next start.
-    val ledeContext = androidx.compose.ui.platform.LocalContext.current
+    val ledeContext = LocalContext.current
     LaunchedEffect(readerState.articleId) {
-        readerState.articleId?.let { me.ash.reader.brief.ui.LedeGestures.setLastArticle(ledeContext, it) }
+        readerState.articleId?.let { LedeGestures.setLastArticle(ledeContext, it) }
     }
 
     val isShowToolBar =
@@ -157,38 +194,38 @@ fun ReadingPage(
                         onTranslate = translate::tap, // Brief You
                         onTranslateLong = { brief.showTranslateSheet = true }, // Brief You
                         onTranslateTo = { tag -> translate.start(tag) }, // Brief You (Lede): a language from the menu
-                        translateSelected = brief.translation.status != me.ash.reader.brief.ai.TranslationState.Status.Idle && brief.translation.showing, // Brief You
+                        translateSelected = brief.translation.status != TranslationState.Status.Idle && brief.translation.showing, // Brief You
                         showTranslate = true, // Lede (owner, 6 Dec): Translate shows on every article; tap = your language, hold = English or another
-                        pageShown = readingUiState.articleWithFeed?.takeIf { it.article.id == readerState.articleId }?.let { me.ash.reader.brief.reading.OpenMode.pageShown(it.article.id, it.feed) }, // Lede (21 Dec)
+                        pageShown = readingUiState.articleWithFeed?.takeIf { it.article.id == readerState.articleId }?.let { OpenMode.pageShown(it.article.id, it.feed) }, // Lede (21 Dec)
                         onTogglePage = readingUiState.articleWithFeed?.takeIf { it.article.id == readerState.articleId && it.article.link.startsWith("http") }?.let { a ->
-                            { me.ash.reader.brief.reading.OpenMode.showing[a.article.id] = !me.ash.reader.brief.reading.OpenMode.pageShown(a.article.id, a.feed) }
+                            { OpenMode.showing[a.article.id] = !OpenMode.pageShown(a.article.id, a.feed) }
                         },
                         onShareNewspaper = briefNewspaper(readingUiState.articleWithFeed, readerState.content.text), // Brief You
                         onLearn = { brief.showLearn = true }, // Lede
-                        readAloud = { me.ash.reader.brief.reading.BriefReadAloudButton(brief, viewModel, readerState) }, // Brief You (Lede): read aloud moved to the top bar
+                        readAloud = { BriefReadAloudButton(brief, viewModel, readerState) }, // Brief You (Lede): read aloud moved to the top bar
                     )
                 }
 
                 val isNextArticleAvailable = readerState.nextArticle != null
                 val isPreviousArticleAvailable = readerState.previousArticle != null
                 // Lede: the actions a pull on the article can do (Gestures → Article page).
-                val ledeUri = androidx.compose.ui.platform.LocalUriHandler.current
+                val ledeUri = LocalUriHandler.current
                 // Lede (12 Dec): what a pull or a sideways swipe set to an action does. Changing article is
                 // for the sideways swipes only (the page turn), so a pull never does it.
-                val ledeShared = me.ash.reader.infrastructure.preference.LocalSharedContent.current
+                val ledeShared = LocalSharedContent.current
                 val ledeTts = viewModel.textToSpeechManager
                 val ledeAccent = MaterialTheme.colorScheme.primary.toArgb()
-                val ledeRun: (me.ash.reader.brief.ui.PullAction) -> (() -> Unit)? = { action ->
+                val ledeRun: (PullAction) -> (() -> Unit)? = { action ->
                     when (action) {
-                        me.ash.reader.brief.ui.PullAction.Article, me.ash.reader.brief.ui.PullAction.Off -> null
-                        me.ash.reader.brief.ui.PullAction.Star -> { { viewModel.updateStarredStatus(!readingUiState.isStarred) } }
-                        me.ash.reader.brief.ui.PullAction.UnreadBack -> { { viewModel.updateReadStatus(true); onNavAction(NavigationAction.Close) } }
-                        me.ash.reader.brief.ui.PullAction.Back -> { { onNavAction(NavigationAction.Close) } }
-                        me.ash.reader.brief.ui.PullAction.Share -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { ledeShared.share(context, readerState.title, url) } }
-                        me.ash.reader.brief.ui.PullAction.Summary -> { { if (!me.ash.reader.brief.ai.SummaryBox.open(context, readerState.articleId)) brief.showSummary = true } } // Lede: a pull only opens it
-                        me.ash.reader.brief.ui.PullAction.FullText -> { { viewModel.renderFullContent() } }
-                        me.ash.reader.brief.ui.PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { context.openOrSay { ledeUri.openUri(url) }; Unit } }
-                        me.ash.reader.brief.ui.PullAction.Listen -> readerState.content.text?.let { html -> {
+                        PullAction.Article, PullAction.Off -> null
+                        PullAction.Star -> { { viewModel.updateStarredStatus(!readingUiState.isStarred) } }
+                        PullAction.UnreadBack -> { { viewModel.updateReadStatus(true); onNavAction(NavigationAction.Close) } }
+                        PullAction.Back -> { { onNavAction(NavigationAction.Close) } }
+                        PullAction.Share -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { ledeShared.share(context, readerState.title, url) } }
+                        PullAction.Summary -> { { if (!SummaryBox.open(context, readerState.articleId)) brief.showSummary = true } } // Lede: a pull only opens it
+                        PullAction.FullText -> { { viewModel.renderFullContent() } }
+                        PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { context.openOrSay { ledeUri.openUri(url) }; Unit } }
+                        PullAction.Listen -> readerState.content.text?.let { html -> {
                             // Lede: starts this article, or pauses / goes on if it is the one being read
                             when (ledeTts.stateFlow.value.takeIf { ledeTts.sourceKey == readerState.articleId }) {
                                 is me.ash.reader.brief.readaloud.TextToSpeechManager.State.Reading -> ledeTts.pause()
@@ -196,28 +233,28 @@ fun ReadingPage(
                                 else -> ledeTts.readHtml(html, readerState.title, readerState.articleId, ledeAccent)
                             }
                         } }
-                        me.ash.reader.brief.ui.PullAction.Translate -> { { translate.tap() } }
+                        PullAction.Translate -> { { translate.tap() } }
                     }
                 }
-                val ledeCan: (me.ash.reader.brief.ui.PullAction) -> Boolean = { action -> ledeRun(action) != null }
-                val ledePullIcon: (me.ash.reader.brief.ui.PullAction) -> androidx.compose.ui.graphics.vector.ImageVector? = { action ->
+                val ledeCan: (PullAction) -> Boolean = { action -> ledeRun(action) != null }
+                val ledePullIcon: (PullAction) -> ImageVector? = { action ->
                     me.ash.reader.brief.ui.gestureIcon(action)
                 }
-                val ledePullLabel: (me.ash.reader.brief.ui.PullAction, Boolean) -> String = { action, _ -> action.label } // Lede: under the pull icon
+                val ledePullLabel: (PullAction, Boolean) -> String = { action, _ -> action.label } // Lede: under the pull icon
                 // Lede: a sideways flick on the article (see RYWebView) opens the next or previous one.
                 // Lede: the bar's next/previous and the card at the end cross-fade to the article (already
                 // loaded beside the page when swiping is on).
                 val turnOrLoad: (String, Int) -> Unit = { id, index ->
-                    val g = me.ash.reader.brief.ui.LedeGestures
+                    val g = LedeGestures
                     val towardsNext = when (id) { readerState.nextArticle?.articleId -> true; readerState.previousArticle?.articleId -> false; else -> null }
-                    if (towardsNext != null && g.swipeAction(towardsNext) == me.ash.reader.brief.ui.PullAction.Article) viewModel.useNeighbour(id) // the side page's text: no wait
+                    if (towardsNext != null && g.swipeAction(towardsNext) == PullAction.Article) viewModel.useNeighbour(id) // the side page's text: no wait
                     onLoadArticle(id, index)
                 }
-                androidx.compose.runtime.SideEffect {
-                    me.ash.reader.brief.ui.LedeGestures.currentArticle = readerState.articleId
-                    me.ash.reader.brief.ui.LedeGestures.canSwipe = { next -> if (next) isNextArticleAvailable else isPreviousArticleAvailable }
-                    me.ash.reader.brief.ui.LedeGestures.onGestureAction = { action -> ledeRun(action)?.invoke() } // Lede: a sideways swipe set to an action
-                    me.ash.reader.brief.ui.LedeGestures.onSwipeArticle = { next ->
+                SideEffect {
+                    LedeGestures.currentArticle = readerState.articleId
+                    LedeGestures.canSwipe = { next -> if (next) isNextArticleAvailable else isPreviousArticleAvailable }
+                    LedeGestures.onGestureAction = { action -> ledeRun(action)?.invoke() } // Lede: a sideways swipe set to an action
+                    LedeGestures.onSwipeArticle = { next ->
                         if (next && isNextArticleAvailable) readerState.nextArticle?.let { onLoadArticle(it.articleId, it.index) }
                         else if (!next && isPreviousArticleAvailable) readerState.previousArticle?.let { onLoadArticle(it.articleId, it.index) }
                     }
@@ -234,7 +271,7 @@ fun ReadingPage(
                             // Lede: how the article changes: a sideways swipe has already turned the page (no
                             // animation here); a pull up or down moves the pages up or down; the bar's button and
                             // the card at the end fade. The text arriving a moment later then only cross-fades.
-                            val g = me.ash.reader.brief.ui.LedeGestures
+                            val g = LedeGestures
                             if (initialState.articleId != targetState.articleId) {
                                 val pulled = g.pullChange
                                 g.pullChange = false
@@ -242,7 +279,7 @@ fun ReadingPage(
                                 g.instantChange = false
                                 g.sidewaysArticle = if (!pulled) targetState.articleId else null
                                 // The end of a page turn: the new article is already where it belongs.
-                                if (turned) return@AnimatedContent androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                if (turned) return@AnimatedContent EnterTransition.None togetherWith ExitTransition.None
                                 // The bar's button and the card at the end (either way of switching): the page
                                 // stays still and fades out, and the next article fades in rising a little from
                                 // below.
@@ -252,26 +289,26 @@ fun ReadingPage(
                                 // Lede (owner, 21 Dec, article-buttons mock-up): the ↑ ↓ buttons change the story the way they
                                 // point, quickly, as Folo does: the old story goes at once and the new one fades in, coming up
                                 // from a little below (↓) or down from a little above (↑). Motion off: an instant change.
-                                val ab = me.ash.reader.brief.reading.ArticleButtons
+                                val ab = ArticleButtons
                                 if (!pulled && (ab.verticalChange || ab.verticalTo == targetState.articleId) && (initialState.nextArticle?.articleId == targetState.articleId || initialState.previousArticle?.articleId == targetState.articleId)) {
                                     ab.verticalChange = false
                                     ab.verticalTo = targetState.articleId
-                                    if (me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f)
-                                        return@AnimatedContent androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                                    if (LedeMotion.factor <= 0f)
+                                        return@AnimatedContent EnterTransition.None togetherWith ExitTransition.None
                                     val up = initialState.previousArticle?.articleId == targetState.articleId
-                                    val rise = tween<IntOffset>(240, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                                    val rise = tween<IntOffset>(240, easing = FastOutSlowInEasing)
                                     return@AnimatedContent (slideInVertically(rise) { h -> (h * 0.06f).toInt() * (if (up) -1 else 1) } +
                                         fadeIn(tween(240, easing = LinearOutSlowInEasing))) togetherWith fadeOut(tween(60))
                                 }
                                 if (!pulled) {
                                     val back = initialState.previousArticle?.articleId == targetState.articleId // Brief You
                                     val sign = if (back) -1 else 1 // Brief You
-                                    val slide = tween<IntOffset>(340, easing = androidx.compose.animation.core.FastOutSlowInEasing) // Brief You
-                                    return@AnimatedContent (androidx.compose.animation.slideInHorizontally(slide) { it * sign } + fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick))) togetherWith // Brief You
-                                        (androidx.compose.animation.slideOutHorizontally(slide) { -it * sign / 3 } + fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Standard))) // Brief You
+                                    val slide = tween<IntOffset>(340, easing = FastOutSlowInEasing) // Brief You
+                                    return@AnimatedContent (androidx.compose.animation.slideInHorizontally(slide) { it * sign } + fadeIn(tween(LedeDuration.Quick))) togetherWith // Brief You
+                                        (androidx.compose.animation.slideOutHorizontally(slide) { -it * sign / 3 } + fadeOut(tween(LedeDuration.Standard))) // Brief You
                                 }
                             } else if (g.sidewaysArticle == targetState.articleId) {
-                                return@AnimatedContent fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick)) togetherWith fadeOut(tween(90))
+                                return@AnimatedContent fadeIn(tween(LedeDuration.Quick)) togetherWith fadeOut(tween(90))
                             }
                             val direction =
                                 when {
@@ -328,8 +365,8 @@ fun ReadingPage(
                                         key = content,
                                         // Lede: what pulling up or down does is chosen in Gestures → Article page.
                                         // Lede (12 Dec): actions only; a pull no longer changes article.
-                                        onLoadNext = ledeRun(me.ash.reader.brief.ui.LedeGestures.pullUp),
-                                        onLoadPrevious = ledeRun(me.ash.reader.brief.ui.LedeGestures.pullDown),
+                                        onLoadNext = ledeRun(LedeGestures.pullUp),
+                                        onLoadPrevious = ledeRun(LedeGestures.pullDown),
                                     )
 
                                 val listState =
@@ -368,34 +405,34 @@ fun ReadingPage(
                                 BriefTrackReadingProgress(brief, scrollState, listState) // Brief You
                                 // Lede: the glass bar frosts a still copy of the page. The web view takes its own copies;
                                 // with the native renderer nothing did, so the bar showed a stale or empty picture.
-                                val glassView = androidx.compose.ui.platform.LocalView.current
-                                val nativeGlass = me.ash.reader.brief.ui.glass.glassActive() && me.ash.reader.brief.ui.glass.BriefGlass.readingGlass &&
-                                    me.ash.reader.infrastructure.preference.LocalReadingRenderer.current != me.ash.reader.infrastructure.preference.ReadingRendererPreference.WebView
+                                val glassView = LocalView.current
+                                val nativeGlass = me.ash.reader.brief.ui.glass.glassActive() && BriefGlass.readingGlass &&
+                                    LocalReadingRenderer.current != ReadingRendererPreference.WebView
                                 LaunchedEffect(readerState.articleId, nativeGlass) {
                                     if (!nativeGlass) return@LaunchedEffect
                                     launch {
-                                        kotlinx.coroutines.delay(250); me.ash.reader.brief.ui.glass.GlassStill.capture(glassView)
-                                        kotlinx.coroutines.delay(700); me.ash.reader.brief.ui.glass.GlassStill.capture(glassView)
+                                        kotlinx.coroutines.delay(250); GlassStill.capture(glassView)
+                                        kotlinx.coroutines.delay(700); GlassStill.capture(glassView)
                                     }
                                     androidx.compose.runtime.snapshotFlow {
                                         Triple(scrollState.value, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
                                     }.conflate().collect {
-                                        me.ash.reader.brief.ui.glass.GlassStill.capture(glassView)
+                                        GlassStill.capture(glassView)
                                         kotlinx.coroutines.delay(90)
                                     }
                                 }
                                 // Lede: tapping AI opens the summary box under the headline; bring it into view.
-                                LaunchedEffect(me.ash.reader.brief.ai.SummaryBox.openFor) {
-                                    if (me.ash.reader.brief.ai.SummaryBox.openFor != null && me.ash.reader.brief.ai.SummaryBox.openFor == readerState.articleId) {
+                                LaunchedEffect(SummaryBox.openFor) {
+                                    if (SummaryBox.openFor != null && SummaryBox.openFor == readerState.articleId) {
                                         if (scrollState.value != 0) scrollState.animateScrollTo(0)
                                         else if (listState.firstVisibleItemIndex != 0) listState.animateScrollToItem(0)
                                     }
                                 }
 
                                 CompositionLocalProvider(
-                                    me.ash.reader.brief.ai.LocalTranslation provides brief.translation, // Brief You
-                                    me.ash.reader.brief.player.LocalArticleExtras provides brief.extras, // Brief You: its episode, video and comments link
-                                    me.ash.reader.brief.reading.LocalArticleFeedIcon provides readingUiState.articleWithFeed?.feed?.icon, // Lede: the source line's icon
+                                    LocalTranslation provides brief.translation, // Brief You
+                                    LocalArticleExtras provides brief.extras, // Brief You: its episode, video and comments link
+                                    LocalArticleFeedIcon provides readingUiState.articleWithFeed?.feed?.icon, // Lede: the source line's icon
                                     LocalTextStyle provides
                                         LocalTextStyle.current.run {
                                             merge(
@@ -422,16 +459,16 @@ fun ReadingPage(
                                         val ledeOwnPicture = ledeKept[0]
                                         // Lede (owner, 21 Dec): a page saved from another app reads better in the web renderer (its own layout, tables,
                                         // embeds); stories from feeds keep the renderer picked in settings.
-                                        val ledeSaved = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }?.feed?.url == me.ash.reader.brief.readlater.ReadLater.SAVED_FEED_URL
+                                        val ledeSaved = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }?.feed?.url == ReadLater.SAVED_FEED_URL
                                         // Lede (owner, 21 Dec, mock-up "open-mode"): the site's own page instead of the reader, by the
                                         // app's or the feed's choice, or flipped from the ⋮ menu.
                                         val ledePage = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }
-                                            ?.let { me.ash.reader.brief.reading.OpenMode.pageShown(it.article.id, it.feed) && it.article.link.startsWith("http") } == true
-                                        androidx.compose.runtime.SideEffect { if (readerState.articleId == articleId) me.ash.reader.brief.reading.OpenMode.pageNow = ledePage }
-                                        if (ledePage) me.ash.reader.brief.reading.SitePageView(readingUiState.articleWithFeed!!.article.link, paddings)
-                                        else androidx.compose.runtime.CompositionLocalProvider(
-                                            me.ash.reader.infrastructure.preference.LocalReadingRenderer provides
-                                                if (ledeSaved) me.ash.reader.infrastructure.preference.ReadingRendererPreference.WebView else me.ash.reader.infrastructure.preference.LocalReadingRenderer.current,
+                                            ?.let { OpenMode.pageShown(it.article.id, it.feed) && it.article.link.startsWith("http") } == true
+                                        SideEffect { if (readerState.articleId == articleId) OpenMode.pageNow = ledePage }
+                                        if (ledePage) SitePageView(readingUiState.articleWithFeed!!.article.link, paddings)
+                                        else CompositionLocalProvider(
+                                            LocalReadingRenderer provides
+                                                if (ledeSaved) ReadingRendererPreference.WebView else LocalReadingRenderer.current,
                                         ) {
                                         Content(
                                             modifier =
@@ -445,9 +482,9 @@ fun ReadingPage(
                                                     contentOffsetY = { 0 }, // Brief You (Lede): the article stays still, like Smart RSS
                                                 ),
                                             contentPadding = paddings,
-                                            content = (if (brief.translation.showing) brief.translation.htmlFor(me.ash.reader.infrastructure.preference.LocalReadingRenderer.current == me.ash.reader.infrastructure.preference.ReadingRendererPreference.WebView) else null) ?: content.text ?: "", // Brief You: the translation
+                                            content = (if (brief.translation.showing) brief.translation.htmlFor(LocalReadingRenderer.current == ReadingRendererPreference.WebView) else null) ?: content.text ?: "", // Brief You: the translation
                                             feedName = feedName,
-                                            title = ((if (brief.translation.showing) brief.translation.title else null) ?: me.ash.reader.brief.ai.AiTitles.get(readerState.articleId) ?: title).toString(), // Brief You (Lede: a rewritten clickbait title)
+                                            title = ((if (brief.translation.showing) brief.translation.title else null) ?: AiTitles.get(readerState.articleId) ?: title).toString(), // Brief You (Lede: a rewritten clickbait title)
                                             author = author,
                                             link = link,
                                             publishedDate = publishedDate,
@@ -458,16 +495,16 @@ fun ReadingPage(
                                                 currentImageData = ImageData(imgUrl, altText)
                                                 showFullScreenImageViewer = true
                                             },
-                                            afterArticle = { if (me.ash.reader.brief.ui.LedeGestures.showUpNext) BriefNextArticle(if (readerState.articleId == articleId) readerState.nextArticle else nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: can be hidden
+                                            afterArticle = { if (LedeGestures.showUpNext) BriefNextArticle(if (readerState.articleId == articleId) readerState.nextArticle else nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: can be hidden
                                             afterHeadline = { // Brief You
-                                                me.ash.reader.brief.ai.TranslationBanner(translate) // Brief You
-                                                me.ash.reader.brief.readlater.LinkOnlyCard(readingUiState.articleWithFeed, onFetched = { readerState.articleId?.let { viewModel.initData(it) } }) // Lede (21 Dec): a saved link with no text says why
-                                                me.ash.reader.brief.ai.ArticleSummaryBox(readerState.articleId, readerState.title, readerState.content.text, onOpenSheet = { brief.askFirst = true; brief.showSummary = true }) // Lede: the summary under the headline; "Ask about it" opens straight to the question
-                                                me.ash.reader.brief.webview.YouTubePlayerCard(link, picture = me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link)) // Lede: YouTube's player for YouTube feeds
-                                                me.ash.reader.brief.player.ArticleMediaCard(title.orEmpty(), feedName, me.ash.reader.brief.reading.FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link), feedIcon = readingUiState.articleWithFeed?.feed?.icon) // Brief You: its episode or video
+                                                TranslationBanner(translate) // Brief You
+                                                LinkOnlyCard(readingUiState.articleWithFeed, onFetched = { readerState.articleId?.let { viewModel.initData(it) } }) // Lede (21 Dec): a saved link with no text says why
+                                                ArticleSummaryBox(readerState.articleId, readerState.title, readerState.content.text, onOpenSheet = { brief.askFirst = true; brief.showSummary = true }) // Lede: the summary under the headline; "Ask about it" opens straight to the question
+                                                YouTubePlayerCard(link, picture = FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link)) // Lede: YouTube's player for YouTube feeds
+                                                ArticleMediaCard(title.orEmpty(), feedName, FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link), feedIcon = readingUiState.articleWithFeed?.feed?.icon) // Brief You: its episode or video
                                             }, // Brief You
                                             // Lede (12 Dec): the list picture on top when the article has none of its own (not for episodes and videos, whose cards show it)
-                                            listPicture = if (brief.extras?.mediaUrl == null && me.ash.reader.brief.webview.LedeYouTube.videoId(link) == null) me.ash.reader.brief.reading.FeedContent.listImage(ledeOwnPicture, link) else null, // Lede (emulator, 21 Dec): only this page's own picture; the next story's details arrive first and swapped it on the page leaving
+                                            listPicture = if (brief.extras?.mediaUrl == null && LedeYouTube.videoId(link) == null) FeedContent.listImage(ledeOwnPicture, link) else null, // Lede (emulator, 21 Dec): only this page's own picture; the next story's details arrive first and swapped it on the page leaving
                                         )
                                         }
                                         PullToLoadIndicator(
@@ -476,12 +513,12 @@ fun ReadingPage(
                                                 bottom = maxOf(paddings.calculateBottomPadding(), WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 76.dp),
                                             ),
                                             state = state,
-                                            canLoadPrevious = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullDown),
-                                            canLoadNext = ledeCan(me.ash.reader.brief.ui.LedeGestures.pullUp),
-                                            pulledDownIcon = ledePullIcon(me.ash.reader.brief.ui.LedeGestures.pullDown),
-                                            pulledUpIcon = ledePullIcon(me.ash.reader.brief.ui.LedeGestures.pullUp),
-                                            pulledDownLabel = ledePullLabel(me.ash.reader.brief.ui.LedeGestures.pullDown, false), // Lede
-                                            pulledUpLabel = ledePullLabel(me.ash.reader.brief.ui.LedeGestures.pullUp, true), // Lede
+                                            canLoadPrevious = ledeCan(LedeGestures.pullDown),
+                                            canLoadNext = ledeCan(LedeGestures.pullUp),
+                                            pulledDownIcon = ledePullIcon(LedeGestures.pullDown),
+                                            pulledUpIcon = ledePullIcon(LedeGestures.pullUp),
+                                            pulledDownLabel = ledePullLabel(LedeGestures.pullDown, false), // Lede
+                                            pulledUpLabel = ledePullLabel(LedeGestures.pullUp, true), // Lede
                                         )
                                     }
                                 }
@@ -490,7 +527,7 @@ fun ReadingPage(
                 }
                 // Lede: the page turn: the next or previous article beside the one being dragged.
                 if (readerState.articleId != null) {
-                    me.ash.reader.brief.reading.ArticlePageTurn(
+                    ArticlePageTurn(
                         viewModel = viewModel,
                         next = readerState.nextArticle.takeIf { isNextArticleAvailable },
                         previous = readerState.previousArticle.takeIf { isPreviousArticleAvailable },
@@ -499,7 +536,7 @@ fun ReadingPage(
                     )
                 }
                 // Lede (12 Dec): the chip at the side while a swipe set to an action is dragged.
-                if (readerState.articleId != null) me.ash.reader.brief.ui.SwipeActionChip()
+                if (readerState.articleId != null) SwipeActionChip()
                 // Bottom Bar
                 if (readerState.articleId != null) {
                     // Brief You: Brief You's reading bar (star, AI, next, read aloud, full content).

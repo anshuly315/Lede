@@ -84,6 +84,21 @@ import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.home.feeds.FeedsViewModel
 import kotlin.math.roundToInt
 import me.ash.reader.brief.backup.ledePrefs
+import android.text.format.DateUtils
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.DpOffset
+import java.util.Date
+import me.ash.reader.brief.feeds.FolderAutoIcons
+import me.ash.reader.brief.feeds.MediaFolders
+import me.ash.reader.brief.player.VideoWindow
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.LedeGestures
+import me.ash.reader.domain.model.feed.Feed
 
 /*
  * Lede (adaptive UI, owner 9 Dec): desktop-style layouts on tablets and open foldables (840 dp and up),
@@ -164,7 +179,7 @@ val LocalDeskOpenId = compositionLocalOf<String?> { null }
 fun ledeDeskLayout(onStartup: Boolean = false): TabletLayout? {
     LedeDeskPrefs.init(LocalContext.current)
     if (!LocalLedeWindow.current.isExpanded || onStartup) return null
-    if (me.ash.reader.brief.player.VideoWindow.fullscreen || me.ash.reader.brief.player.VideoWindow.inPip) return null
+    if (VideoWindow.fullscreen || VideoWindow.inPip) return null
     return LedeDeskPrefs.layout.takeIf { it != TabletLayout.Classic }
 }
 
@@ -198,13 +213,13 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
     val feeds: FeedsViewModel = hiltViewModel()
     val filterState = feeds.filterStateFlow.collectAsStateValue()
     val groups = feeds.groupWithFeedsListFlow.collectAsStateValue()
-    me.ash.reader.brief.feeds.MediaFolders.init(context)
-    val g = me.ash.reader.brief.ui.LedeGestures
+    MediaFolders.init(context)
+    val g = LedeGestures
     val page = LedeOverlay.page.takeIf { LedeOverlay.progress > 0.5f || LedeOverlay.isOpen }
     val inList = page == null
     val saved = groups.firstOrNull { me.ash.reader.brief.feeds.isSavedGroup(it.group) }
-    val media = groups.filter { it !== saved && me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) != null }
-    val folders = groups.filter { it !== saved && me.ash.reader.brief.feeds.MediaFolders.kindOf(it.group) == null }
+    val media = groups.filter { it !== saved && MediaFolders.kindOf(it.group) != null }
+    val folders = groups.filter { it !== saved && MediaFolders.kindOf(it.group) == null }
     val room = deskSidebarRoom()
     // A phone on its side: everything scrolls together, so the folders get room.
     val short = LocalLedeWindow.current.isShort
@@ -234,8 +249,8 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
     fun isGroup(group: Group) = inList && filterState.group?.id == group.id && filterState.feed == null
 
     // Lede (owner, 21 Dec): each folder wears an icon picked for its name (see FolderAutoIcons); yours always wins.
-    androidx.compose.runtime.LaunchedEffect(folders.map { it.group.id to it.group.name }) {
-        me.ash.reader.brief.feeds.FolderAutoIcons.fill(context, folders.map { it.group.id to it.group.name })
+    LaunchedEffect(folders.map { it.group.id to it.group.name }) {
+        FolderAutoIcons.fill(context, folders.map { it.group.id to it.group.name })
     }
     val line = MaterialTheme.colorScheme.outlineVariant
     val startInset = if (overlay) 0.dp else LedeRailInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
@@ -246,7 +261,7 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .then(if (overlay) Modifier else Modifier.drawWithContent {
                 drawContent()
-                drawRect(line, topLeft = androidx.compose.ui.geometry.Offset(size.width - 1.dp.toPx(), 0f), size = androidx.compose.ui.geometry.Size(1.dp.toPx(), size.height))
+                drawRect(line, topLeft = Offset(size.width - 1.dp.toPx(), 0f), size = Size(1.dp.toPx(), size.height))
             })
             .windowInsetsPadding(LedeRailInsets)
             .padding(horizontal = if (folded) 8.dp else 12.dp),
@@ -261,7 +276,7 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
             }
             if (!folded) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
         }
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+        BoxWithConstraints(Modifier.weight(1f)) {
         // Lede (owner, 21 Dec): folded, the folders fit the strip: rows of 40 dp, and when they still don't fit, the
         // last place is "+N", which lists the rest with their names and counts beside the strip. The strip doesn't scroll.
         val fixedRows = (3 + (if (saved != null) 1 else 0)) * 48 + (if (media.isNotEmpty()) 17 + media.size * 48 else 0) + 17
@@ -276,14 +291,14 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
             if (media.isNotEmpty()) {
                 item { SideHeading(folded, "WATCH & LISTEN") }
                 items(media, key = { "m" + it.group.id }) { m ->
-                    val icon = if (me.ash.reader.brief.feeds.MediaFolders.kindOf(m.group) == me.ash.reader.brief.feeds.MediaFolders.Kind.Audio) Icons.Outlined.Headphones else Icons.Outlined.SmartDisplay
+                    val icon = if (MediaFolders.kindOf(m.group) == MediaFolders.Kind.Audio) Icons.Outlined.Headphones else Icons.Outlined.SmartDisplay
                     SideRow(folded, m.group.name, icon, isGroup(m.group), count(m.feeds)) { pick(group = m.group) }
                 }
             }
             if (folders.isNotEmpty()) {
                 item { SideHeading(folded, "FOLDERS") }
                 items(shown, key = { "f" + it.group.id }) { f ->
-                    SideRow(folded, f.group.name, me.ash.reader.brief.feeds.FolderAutoIcons.iconFor(f.group.id) ?: Icons.Outlined.Folder, isGroup(f.group), count(f.feeds), compact = true) { pick(group = f.group) }
+                    SideRow(folded, f.group.name, FolderAutoIcons.iconFor(f.group.id) ?: Icons.Outlined.Folder, isGroup(f.group), count(f.feeds), compact = true) { pick(group = f.group) }
                 }
                 if (rest.isNotEmpty()) item("more") {
                     var menu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -294,11 +309,11 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
                         ) {
                             Text("+${rest.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                         }
-                        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, offset = androidx.compose.ui.unit.DpOffset(60.dp, (-40).dp)) {
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, offset = DpOffset(60.dp, (-40).dp)) {
                             rest.forEach { f ->
                                 val n = count(f.feeds)
-                                androidx.compose.material3.DropdownMenuItem(
-                                    leadingIcon = { Icon(me.ash.reader.brief.feeds.FolderAutoIcons.iconFor(f.group.id) ?: Icons.Outlined.Folder, null, Modifier.size(20.dp)) },
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(FolderAutoIcons.iconFor(f.group.id) ?: Icons.Outlined.Folder, null, Modifier.size(20.dp)) },
                                     text = { Text(f.group.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     trailingIcon = { if (n > 0) Text(n.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold) },
                                     onClick = { menu = false; pick(group = f.group) },
@@ -316,7 +331,7 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
     }
 }
 
-private fun count(feeds: List<me.ash.reader.domain.model.feed.Feed>): Int = feeds.sumOf { it.important }
+private fun count(feeds: List<Feed>): Int = feeds.sumOf { it.important }
 
 @Composable
 private fun SideHeading(folded: Boolean, text: String) {
@@ -345,7 +360,7 @@ private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected:
             // Lede (owner, 21 Dec): a dot where a folder has unread stories (the strip has no room for the number).
             if (compact && count > 0) Box(
                 Modifier.align(Alignment.Center).padding(start = 22.dp, bottom = 18.dp).size(7.dp)
-                    .background(MaterialTheme.colorScheme.tertiary, androidx.compose.foundation.shape.CircleShape)
+                    .background(MaterialTheme.colorScheme.tertiary, CircleShape)
             )
         }
         return
@@ -399,10 +414,10 @@ fun DeskListStory(
         val height = maxHeight
         if (layout == TabletLayout.SidebarCards) {
             val columns = when { width < height -> 2; deskSidebarFolded() && LedeDeskPrefs.folded -> 4; else -> 3 }
-            androidx.compose.runtime.CompositionLocalProvider(LocalDeskGrid provides columns) {
+            CompositionLocalProvider(LocalDeskGrid provides columns) {
                 ProvidePaneWidth(width) { list() }
             }
-            AnimatedVisibility(storyOpen, enter = fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Standard)), exit = fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Standard))) {
+            AnimatedVisibility(storyOpen, enter = fadeIn(tween(LedeDuration.Standard)), exit = fadeOut(tween(LedeDuration.Standard))) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() })
             }
             val sheet = if (width < height) width * 0.9f else maxOf(width * 0.62f, minOf(width, 560.dp))
@@ -411,8 +426,8 @@ fun DeskListStory(
             AnimatedVisibility(
                 storyOpen,
                 modifier = Modifier.align(Alignment.CenterEnd),
-                enter = slideInHorizontally(tween(me.ash.reader.brief.ui.LedeDuration.Standard)) { it },
-                exit = slideOutHorizontally(tween(me.ash.reader.brief.ui.LedeDuration.Standard)) { it },
+                enter = slideInHorizontally(tween(LedeDuration.Standard)) { it },
+                exit = slideOutHorizontally(tween(LedeDuration.Standard)) { it },
             ) {
                 Box(
                     Modifier
@@ -438,7 +453,7 @@ fun DeskListStory(
             Column(Modifier.fillMaxSize()) {
                 val listHeight = if (storyOpen) height * live else height
                 Box(Modifier.fillMaxWidth().height(listHeight)) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalDeskLines provides true) {
+                    CompositionLocalProvider(LocalDeskLines provides true) {
                         ProvidePaneWidth(width) { list() }
                     }
                 }
@@ -471,15 +486,15 @@ fun DeskListStory(
 fun DeskLineRow(
     title: String,
     feedName: String,
-    date: java.util.Date,
+    date: Date,
     isUnread: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val now = remember { System.currentTimeMillis() }
     val time = remember(date) {
-        android.text.format.DateUtils.getRelativeTimeSpanString(
-            date.time, now, android.text.format.DateUtils.MINUTE_IN_MILLIS, android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE,
+        DateUtils.getRelativeTimeSpanString(
+            date.time, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
         ).toString()
     }
     Row(

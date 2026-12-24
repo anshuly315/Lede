@@ -41,6 +41,18 @@ import me.ash.reader.ui.ext.surfaceColorAtElevation
 import me.ash.reader.ui.page.home.feeds.FeedItem
 import me.ash.reader.ui.page.home.feeds.GroupItem
 import me.ash.reader.ui.page.home.feeds.GroupWithFeedsContainer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import me.ash.reader.brief.brand.LedeWordmark
+import me.ash.reader.brief.feeds.TopCardPreview
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.style.BriefLook
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,12 +72,12 @@ fun FeedsPagePreview(
     // Later the same day: "it is not edge to edge here, and the bottom bar is touching the lower border". The screen
     // spans the page like the cards under it (it was a narrower box in the middle), and the bar has room below it:
     // on the real page the phone's gesture area gives that room, and a preview has none.
-    val real = androidx.compose.ui.platform.LocalDensity.current
-    val mini = remember(real) { androidx.compose.ui.unit.Density(real.density * MINI, real.fontScale) }
+    val real = LocalDensity.current
+    val mini = remember(real) { Density(real.density * MINI, real.fontScale) }
     // The strip this stands in clips at the full-size card corner, and the frame fills that strip, so its corners
     // must be that same size: at the miniature's smaller corner the strip cut the frame's corners off (Expressive, r142).
-    val screen = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card / MINI)
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides mini) {
+    val screen = RoundedCornerShape(Corner.Card / MINI)
+    CompositionLocalProvider(LocalDensity provides mini) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -76,12 +88,12 @@ fun FeedsPagePreview(
     ) {
         TopAppBar(
             // Lede (owner, 21 Dec): compact; no status-bar space inside the preview.
-            windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+            windowInsets = WindowInsets(0, 0, 0, 0),
             expandedHeight = 44.dp,
             // Lede (owner, 21 Dec): the preview follows the page's own settings: the logo or the name, as chosen below.
             title = {
-                if (me.ash.reader.brief.ui.style.BriefStyle.showLogo) me.ash.reader.brief.brand.LedeWordmark(height = 24.dp, swish = true, showTag = false)
-                else androidx.compose.material3.Text(stringResource(R.string.feeds_page).substringBefore(' '), style = MaterialTheme.typography.titleMedium)
+                if (BriefStyle.showLogo) LedeWordmark(height = 24.dp, swish = true, showTag = false)
+                else Text(stringResource(R.string.feeds_page).substringBefore(' '), style = MaterialTheme.typography.titleMedium)
             },
             navigationIcon = {
                 FeedbackIconButton( // Lede (note 8): the Feeds page's own corner button
@@ -108,7 +120,7 @@ fun FeedsPagePreview(
             )
         )
         // Lede (owner, 21 Dec, note 8; 23 Dec): the top card itself, in its chosen look (it was a pill naming the look).
-        if (!me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.isShort) me.ash.reader.brief.feeds.TopCardPreview(filter)
+        if (!LocalLedeWindow.current.isShort) TopCardPreview(filter)
         Spacer(modifier = Modifier.height(4.dp))
         GroupWithFeedsContainer {
             GroupItem(
@@ -130,7 +142,7 @@ fun FeedsPagePreview(
         )
         // A floating bar (Expressive, or the compact bar) gets the room the gesture area gives it on the real page.
         // A docked bar (Classic, E-ink) sits on the bottom edge there, so it sits on the screen's edge here too.
-        val docked = (me.ash.reader.brief.ui.style.BriefStyle.paper || me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) && !me.ash.reader.brief.ui.style.BriefLook.compactBar
+        val docked = (BriefStyle.paper || BriefStyle.design == DesignStyle.Classic) && !BriefLook.compactBar
         if (!docked) Spacer(modifier = Modifier.height(18.dp))
     }
     }

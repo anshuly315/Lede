@@ -61,6 +61,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.max
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalContext
+import me.ash.reader.brief.media.PictureFinder
+import me.ash.reader.brief.search.SettingsSearch
+import me.ash.reader.brief.ui.style.BriefLook
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /*
  * Lede (owner, 6 Dec evening): pages that fill the screen. "No scrolling, but no empty space either":
@@ -90,7 +100,7 @@ fun LedeFillColumn(
             val w = c.maxWidth
             val g = gap.roundToPx()
             val loose = Constraints(minWidth = 0, maxWidth = w, minHeight = 0, maxHeight = Constraints.Infinity)
-            val placeables = arrayOfNulls<androidx.compose.ui.layout.Placeable>(measurables.size)
+            val placeables = arrayOfNulls<Placeable>(measurables.size)
             var used = 0
             measurables.forEachIndexed { i, m ->
                 if (i != grow) { val p = m.measure(loose); placeables[i] = p; used += p.height }
@@ -161,15 +171,15 @@ fun LedeFold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var open by rememberSaveable(title) { mutableStateOf(startOpen) }
-    val target = me.ash.reader.brief.search.SettingsSearch.target
+    val target = SettingsSearch.target
     if (target != null && target in keys) open = true
     val (fill, border) = lookCardFill()
     val scheme = MaterialTheme.colorScheme
     // Lede (owner, 8 Dec): the fold's header matches the settings rows everywhere: the same 16 sp
     // title, the same icon tile for the design (tonal tile in Expressive, a plain icon in Classic).
     // Classic draws no cards (like every other Classic settings page): plain rows with a divider.
-    val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic || me.ash.reader.brief.ui.style.BriefStyle.paper
-    androidx.compose.material3.Surface(
+    val classic = BriefStyle.design == DesignStyle.Classic || BriefStyle.paper
+    Surface(
         color = if (classic) Color.Transparent else if (open) scheme.secondaryContainer.copy(alpha = 0.45f) else fill,
         border = if (classic) null else border,
         shape = RoundedCornerShape(if (classic) 0.dp else Corner.Card),
@@ -195,12 +205,12 @@ fun LedeFold(
             }
             AnimatedVisibility(
                 visible = open,
-                enter = expandVertically(tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = FastOutSlowInEasing)) + fadeIn(tween(me.ash.reader.brief.ui.LedeDuration.Quick, delayMillis = 60)),
-                exit = shrinkVertically(tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = FastOutSlowInEasing)) + fadeOut(tween(me.ash.reader.brief.ui.LedeDuration.Quick)),
+                enter = expandVertically(tween(LedeDuration.Standard, easing = FastOutSlowInEasing)) + fadeIn(tween(LedeDuration.Quick, delayMillis = 60)),
+                exit = shrinkVertically(tween(LedeDuration.Standard, easing = FastOutSlowInEasing)) + fadeOut(tween(LedeDuration.Quick)),
             ) {
                 Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) { content() }
             }
-            if (classic) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 72.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
+            if (classic) HorizontalDivider(Modifier.padding(start = 72.dp), color = scheme.outlineVariant.copy(alpha = 0.6f))
         }
     }
 }
@@ -224,10 +234,10 @@ fun LedeTileGrid(tiles: List<LedeTile>, columns: Int = 3, modifier: Modifier = M
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { t ->
                     val on = t.on == true
-                    androidx.compose.material3.Surface(
+                    Surface(
                         // Lede (owner, 9 Dec): the shared selected look (Selected.kt); off tiles that can be on get a hairline
                         color = if (t.on == null) fill else SelectedLook.fill(on),
-                        border = if (t.on == null) null else androidx.compose.foundation.BorderStroke(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on)),
+                        border = if (t.on == null) null else BorderStroke(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on)),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.weight(1f).then(if (tileHeight != null) Modifier.height(tileHeight) else Modifier),
                         onClick = t.onClick,
@@ -266,16 +276,16 @@ fun ListBehaviourTiles(
     oldestFirst: Boolean, onOldestFirst: () -> Unit,
     pullUp: Boolean, pullUpDesc: String, onPullUp: () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val look = me.ash.reader.brief.ui.style.BriefLook
-    var findPictures by androidx.compose.runtime.remember { mutableStateOf(me.ash.reader.brief.media.PictureFinder.enabled(context)) }
+    val context = LocalContext.current
+    val look = BriefLook
+    var findPictures by androidx.compose.runtime.remember { mutableStateOf(PictureFinder.enabled(context)) }
     LedeTileGrid(columns = 3, tiles = listOf(
         LedeTile(Icons.Outlined.VisibilityOff, "Grey out read", greyOutDesc, greyOut, onGreyOut),
         LedeTile(Icons.Outlined.SwapVert, "Oldest first", "Unread stories, oldest at the top", oldestFirst, onOldestFirst),
         LedeTile(Icons.Outlined.VerticalAlignTop, "Sticky date", "The day stays at the top", stickyDate, onStickyDate),
         LedeTile(Icons.Outlined.SwipeUp, "Pull up", pullUpDesc, pullUp, onPullUp),
         LedeTile(Icons.Outlined.ImageSearch, "Find pictures", "From the story's page, on Wi-Fi", findPictures) {
-            findPictures = !findPictures; me.ash.reader.brief.media.PictureFinder.setEnabled(context, findPictures)
+            findPictures = !findPictures; PictureFinder.setEnabled(context, findPictures)
         },
         LedeTile(Icons.AutoMirrored.Outlined.FormatAlignLeft, "Picture left", "Before the title in Magazine", look.imageLeft) { look.setImageLeft(context, !look.imageLeft) },
         LedeTile(Icons.Outlined.ContentCut, "Shorten titles", "Cut the site's name off", look.shortenTitles) { look.setShortenTitles(context, !look.shortenTitles) },

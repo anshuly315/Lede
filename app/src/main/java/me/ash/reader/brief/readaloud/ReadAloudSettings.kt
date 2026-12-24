@@ -59,6 +59,21 @@ import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
 import me.ash.reader.brief.ui.openOrSay
+import android.content.Intent
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
+import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.platform.LocalContext
+import java.util.Date
+import me.ash.reader.brief.ai.LedeLanguages
+import me.ash.reader.brief.ui.FilledTonalButton
+import me.ash.reader.brief.ui.LedeSettingsPage
 
 @HiltViewModel
 class ReadAloudSettingsViewModel @Inject constructor(val tts: TextToSpeechManager) : ViewModel()
@@ -70,7 +85,7 @@ class ReadAloudSettingsViewModel @Inject constructor(val tts: TextToSpeechManage
  */
 @Composable
 fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewModel = hiltViewModel()) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val tts = viewModel.tts
     val speed by tts.speed.collectAsState()
     val pitch by tts.pitch.collectAsState()
@@ -100,7 +115,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     val engineName = engines.firstOrNull { it.first == tts.engine }?.second ?: "Phone default"
     fun languageName(tag: String?) = tag?.let { Locale.forLanguageTag(it).displayName } ?: "From each article"
     VoiceGender.load(context)
-    fun voiceLabel(list: List<android.speech.tts.Voice>, name: String?) =
+    fun voiceLabel(list: List<Voice>, name: String?) =
         list.indexOfFirst { it.name == name }.takeIf { it >= 0 }?.let { "${VoiceNames.namesOf(list)[it]} · " + VoiceNames.describe(list[it]).lowercase() } ?: "Default"
     // Lede (owner, 6 Dec): listen once to the shown language's voices, so each gets a fitting name.
     LaunchedEffect(ready, voices, secondVoices) {
@@ -113,26 +128,26 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
             FeedbackIconButton(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.back), tint = MaterialTheme.colorScheme.onSurface, onClick = onBack)
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 8.dp) { // Lede (owner, 6 Dec evening): fills the page
+            LedeSettingsPage(gap = 8.dp) { // Lede (owner, 6 Dec evening): fills the page
                 item { DisplayText(text = "Read aloud", desc = "") }
                 item {
                     // Lede (owner, 6 Dec): the two buttons change the page: only the rows for the choice show.
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Who reads")
                     SettingGroup {
                         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-                            androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                                 SegmentedButton(
                                     selected = lede != null,
                                     onClick = {
                                         val have = PiperVoices.all.firstOrNull { PiperVoices.isDownloaded(context, it) }
                                         if (lede == null && have != null) PiperVoices.select(context, have.id) else if (lede == null) dialog = "lede"
                                     },
-                                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(0, 2),
+                                    shape = SegmentedButtonDefaults.itemShape(0, 2),
                                 ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lede_s_voices), maxLines = 1) }
                                 SegmentedButton(
                                     selected = lede == null,
                                     onClick = { PiperVoices.select(context, null) },
-                                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(1, 2),
+                                    shape = SegmentedButtonDefaults.itemShape(1, 2),
                                 ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_phone_s_voices), maxLines = 1) }
                             }
                             Text(
@@ -143,7 +158,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                 modifier = Modifier.padding(top = 8.dp, start = 2.dp, end = 2.dp),
                             )
                         }
-                        androidx.compose.animation.AnimatedContent(
+                        AnimatedContent(
                             targetState = lede != null,
                             transitionSpec = {
                                 val dir = if (targetState) -1 else 1
@@ -160,7 +175,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                         icon = Icons.Outlined.RecordVoiceOver,
                                         onClick = { dialog = "lede" },
                                     ) {
-                                        androidx.compose.material3.IconButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }) {
+                                        IconButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }) {
                                             Icon(Icons.Outlined.PlayArrow, contentDescription = "Hear it")
                                         }
                                     }
@@ -180,7 +195,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                         enabled = tts.language != null,
                                         onClick = { dialog = "voice" },
                                     ) {
-                                        if (tts.language != null) androidx.compose.material3.IconButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }) {
+                                        if (tts.language != null) IconButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }) {
                                             Icon(Icons.Outlined.PlayArrow, contentDescription = "Hear it")
                                         }
                                     }
@@ -228,20 +243,20 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                 format = { "%.1f".format(it) },
                                 onChange = { tts.setPitch(it) },
                             )
-                            androidx.compose.foundation.layout.Row(
+                            Row(
                                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                me.ash.reader.brief.ui.FilledTonalButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }, modifier = Modifier.weight(1f)) {
+                                FilledTonalButton(onClick = { tts.readPlainText(sample, title = "Read aloud test") }, modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Outlined.PlayArrow, null)
                                     Spacer(Modifier.padding(3.dp))
                                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_test), maxLines = 1)
                                 }
-                                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { dialog = "sleep" }, modifier = Modifier.weight(1f)) {
+                                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { dialog = "sleep" }, modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Outlined.Bedtime, null)
                                     Spacer(Modifier.padding(3.dp))
                                     Text(
-                                        sleepAt?.let { "Stops " + android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(it)) } ?: "Sleep timer",
+                                        sleepAt?.let { "Stops " + DateFormat.getTimeFormat(context).format(Date(it)) } ?: "Sleep timer",
                                         maxLines = 1,
                                     )
                                 }
@@ -270,9 +285,9 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                             desc = "No sound, or a language missing? Install voices for the engine here",
                             icon = Icons.Outlined.Settings,
                             onClick = {
-                                runCatching { context.startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                runCatching { context.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                                     .onFailure {
-                                        context.openOrSay { context.startActivity(android.content.Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } // Lede (24 Dec, pick 18): the second try says so when it fails too
+                                        context.openOrSay { context.startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } // Lede (24 Dec, pick 18): the second try says so when it fails too
                                     }
                             },
                         ) {}
@@ -299,10 +314,10 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
     ) { dialog = null }
     fun languageOptions(current: String?, first: RadioDialogOption, allKey: String, set: (String) -> Unit) =
         listOf(first) +
-            me.ash.reader.brief.ai.LedeLanguages.shortFirst(languages.filter { me.ash.reader.brief.ai.LedeLanguages.isShort(it.toLanguageTag()) }) { it.toLanguageTag() }
+            LedeLanguages.shortFirst(languages.filter { LedeLanguages.isShort(it.toLanguageTag()) }) { it.toLanguageTag() }
                 .map { l -> RadioDialogOption(text = l.displayName, selected = current == l.toLanguageTag()) { set(l.toLanguageTag()); refresh++ } } +
             listOfNotNull(
-                current?.takeIf { !me.ash.reader.brief.ai.LedeLanguages.isShort(it) }?.let { RadioDialogOption(text = Locale.forLanguageTag(it).displayName, selected = true) {} },
+                current?.takeIf { !LedeLanguages.isShort(it) }?.let { RadioDialogOption(text = Locale.forLanguageTag(it).displayName, selected = true) {} },
                 RadioDialogOption(text = "All languages…", desc = "Every language your engine has") { dialog = allKey },
             )
     RadioDialog(

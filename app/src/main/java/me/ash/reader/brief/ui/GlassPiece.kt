@@ -24,6 +24,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import me.ash.reader.brief.backup.ledePrefs
+import android.graphics.BlurMaskFilter
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.unit.Dp
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (owner, 9 Dec, bottom-bar pill mock-up): the three "glass pieces" (the bottom bar's sliding
@@ -108,7 +112,7 @@ object GlassPiece {
  */
 fun Modifier.glassEdge(shape: Shape, light: Color = Color.White, edge: Int = GlassPiece.edge): Modifier {
     if (edge == 0) return this
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return this // Lede (owner, 12 Dec): no light edge in E-ink (ink and paper only); the setting is kept
+    if (BriefStyle.paper) return this // Lede (owner, 12 Dec): no light edge in E-ink (ink and paper only); the setting is kept
     val top = if (edge == 2) 0.70f else 0.38f
     val reach = if (edge == 2) 0.85f else 0.55f
     return this.border(
@@ -122,7 +126,7 @@ fun Modifier.glassEdge(shape: Shape, light: Color = Color.White, edge: Int = Gla
  * The shared glow around a glass piece, drawn behind it and outside its clip. [lift] (0..1) brightens
  * it while a finger holds the piece. Nothing is drawn when the Glow slider is at 0.
  */
-fun Modifier.glassGlow(color: Color, corner: androidx.compose.ui.unit.Dp, lift: Float = 0f): Modifier {
+fun Modifier.glassGlow(color: Color, corner: Dp, lift: Float = 0f): Modifier {
     val strength = GlassPiece.glow / 100f
     if (strength <= 0f) return this
     return this.drawBehind { drawGlowRect(Offset.Zero, size, corner.toPx(), color, strength, lift) }
@@ -136,9 +140,9 @@ fun DrawScope.drawGlowRect(topLeft: Offset, size: Size, radius: Float, color: Co
     val r = radius.coerceAtMost(size.height / 2f)
     val draw: DrawScope.() -> Unit = {
         drawIntoCanvas { canvas ->
-            val paint = androidx.compose.ui.graphics.Paint().apply {
+            val paint = Paint().apply {
                 this.color = color.copy(alpha = alpha)
-                nativePaint.maskFilter = android.graphics.BlurMaskFilter(spread, android.graphics.BlurMaskFilter.Blur.OUTER)
+                nativePaint.maskFilter = BlurMaskFilter(spread, BlurMaskFilter.Blur.OUTER)
             }
             canvas.drawRoundRect(topLeft.x, topLeft.y, topLeft.x + size.width, topLeft.y + size.height, r, r, paint)
         }

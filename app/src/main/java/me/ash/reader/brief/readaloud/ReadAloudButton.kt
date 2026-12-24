@@ -57,6 +57,12 @@ import me.ash.reader.R
 import me.ash.reader.brief.readaloud.TextToSpeechManager
 import me.ash.reader.ui.motion.Direction
 import me.ash.reader.ui.motion.sharedYAxisTransitionSlow
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.SpeedSheet
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 /**
@@ -66,7 +72,7 @@ import me.ash.reader.ui.motion.sharedYAxisTransitionSlow
 val LocalReadAloudButtonSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
 
 /** Lede: the colour the button takes while it reads or is paused (null: the content colour). */
-val LocalReadAloudActiveColor = androidx.compose.runtime.compositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
+val LocalReadAloudActiveColor = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 
 @Composable
 fun TtsButton(
@@ -99,7 +105,7 @@ fun TtsButton(
             is TextToSpeechManager.State.Reading, is TextToSpeechManager.State.Paused -> {
                 val playing = state is TextToSpeechManager.State.Reading
                 val btn = LocalReadAloudButtonSize.current
-                androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides (LocalReadAloudActiveColor.current ?: LocalContentColor.current)) {
+                CompositionLocalProvider(LocalContentColor provides (LocalReadAloudActiveColor.current ?: LocalContentColor.current)) {
                 Box(
                     modifier = modifier
                         .size(btn)
@@ -166,7 +172,7 @@ fun TtsProgressIndicator(progress: (() -> Float), modifier: Modifier = Modifier)
         targetValue = progress(),
         animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec
     )
-    me.ash.reader.brief.ui.BriefCircularProgress( // Lede: in the current look
+    BriefCircularProgress( // Lede: in the current look
         progress = { animatedProgress },
         modifier = modifier.size(24.dp),
         trackColor = MaterialTheme.colorScheme.outlineVariant,
@@ -219,9 +225,9 @@ fun ReadAloudRing(progress: Float, playing: Boolean, modifier: Modifier = Modifi
         )
     val color = LocalContentColor.current
     // Lede: one stroke for playing and paused, never thinner than 3.5 dp however small the button is.
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     val strokeDp = 3.5.dp
-    val stroke = with(density) { androidx.compose.ui.graphics.drawscope.Stroke(width = strokeDp.toPx(), cap = StrokeCap.Round) }
+    val stroke = with(density) { Stroke(width = strokeDp.toPx(), cap = StrokeCap.Round) }
     if (playing && me.ash.reader.brief.ui.expressiveProgress()) { // Lede: wavy only in Expressive
         CircularWavyProgressIndicator(
             progress = { animated },
@@ -265,7 +271,7 @@ fun Context.openTtsSettings() {
 @Composable
 fun ReadAloudSpeedSheet(speed: Float, onSpeed: (Float) -> Unit, onDismiss: () -> Unit) =
     // The shared speed sheet (the podcast player's too); the speed applies when the finger lifts.
-    me.ash.reader.brief.ui.SpeedSheet(
+    SpeedSheet(
         title = stringResource(R.string.read_aloud_speed_title),
         speeds = TextToSpeechManager.SPEEDS,
         speed = speed,

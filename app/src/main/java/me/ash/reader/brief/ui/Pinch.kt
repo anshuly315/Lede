@@ -31,6 +31,18 @@ import androidx.core.content.edit
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (owner, 9 Dec, pinch mock-up): how roomy the Feeds tree is. Pinch the Feeds page to step
@@ -131,7 +143,7 @@ fun Modifier.pinchToStep(
                 if (commitOnRelease && pending != 0 && canStep(pending)) onStep(pending)
                 if (pinching) scope.launch {
                     if (LedeMotion.factor == 0f) live.snapTo(1f)
-                    else live.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(me.ash.reader.brief.ui.LedeDuration.Standard))
+                    else live.animateTo(1f, if (LedeMotion.bouncy) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(LedeDuration.Standard))
                 }
             }
         }
@@ -187,30 +199,30 @@ fun androidx.compose.foundation.layout.BoxScope.PinchStepPill(bottom: Dp = 96.dp
         visible = visible,
         enter = androidx.compose.animation.fadeIn(),
         exit = androidx.compose.animation.fadeOut(),
-        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+        modifier = Modifier.align(Alignment.BottomCenter)
             .navigationBarsPadding().padding(bottom = bottom)
             .graphicsLayer { translationX = shake.value * density },
     ) {
-        val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-        androidx.compose.material3.Surface(
-            shape = if (paper) androidx.compose.foundation.shape.RoundedCornerShape(2.dp) else Corner.Full,
-            color = if (paper) androidx.compose.material3.MaterialTheme.colorScheme.surface else androidx.compose.material3.MaterialTheme.colorScheme.inverseSurface,
-            contentColor = if (paper) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else androidx.compose.material3.MaterialTheme.colorScheme.inverseOnSurface,
-            border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.onSurface) else null,
+        val paper = BriefStyle.paper
+        Surface(
+            shape = if (paper) RoundedCornerShape(2.dp) else Corner.Full,
+            color = if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.inverseSurface,
+            contentColor = if (paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.inverseOnSurface,
+            border = if (paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
         ) {
-            androidx.compose.foundation.layout.Row(
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                androidx.compose.material3.Text(PinchStep.text.orEmpty(), style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
+                Text(PinchStep.text.orEmpty(), style = MaterialTheme.typography.labelLarge)
                 if (PinchStep.steps > 1 && PinchStep.step >= 0) {
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
-                    val ink = androidx.compose.material3.LocalContentColor.current
+                    Spacer(Modifier.width(10.dp))
+                    val ink = LocalContentColor.current
                     repeat(PinchStep.steps) { i ->
-                        if (i > 0) androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
-                        androidx.compose.foundation.layout.Box(
+                        if (i > 0) Spacer(Modifier.width(5.dp))
+                        Box(
                             Modifier.size(6.dp)
-                                .clip(if (paper) androidx.compose.foundation.shape.RoundedCornerShape(1.dp) else androidx.compose.foundation.shape.CircleShape)
+                                .clip(if (paper) RoundedCornerShape(1.dp) else CircleShape)
                                 .background(ink.copy(alpha = if (i == PinchStep.step) 1f else 0.35f))
                         )
                     }

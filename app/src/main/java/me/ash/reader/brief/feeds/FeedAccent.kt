@@ -35,6 +35,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.backup.ledePrefs
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.util.LruCache
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.ui.component.SAVED_ARTICLES_ICON
 
 /**
  * Accent colors for feed names, taken from each feed's icon.
@@ -133,7 +138,7 @@ object FeedAccent {
 
     private suspend fun extract(context: Context, iconUrl: String): Int? {
         // Saved Articles' bookmark is drawn in the theme's colour: no colour of its own.
-        if (iconUrl == me.ash.reader.ui.component.SAVED_ARTICLES_ICON) return null
+        if (iconUrl == SAVED_ARTICLES_ICON) return null
         if (iconUrl.startsWith(SymbolIcons.PREFIX)) return null // a Material icon: the theme's colour
         if (iconUrl.startsWith(EMOJI_PREFIX)) return colorOf(renderEmoji(iconUrl.removePrefix(EMOJI_PREFIX)))
         val bitmap: Bitmap =
@@ -168,17 +173,17 @@ object FeedAccent {
         val size = 64
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val paint =
-            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 textSize = size * 0.8f
-                textAlign = android.graphics.Paint.Align.CENTER
+                textAlign = Paint.Align.CENTER
             }
         val y = size / 2f - (paint.descent() + paint.ascent()) / 2f
-        android.graphics.Canvas(bmp).drawText(emoji, size / 2f, y, paint)
+        Canvas(bmp).drawText(emoji, size / 2f, y, paint)
         return bmp
     }
 
     /** Colours of recently opened pictures (the newest 200), so the cache can't grow forever. */
-    private val pictureMemory = android.util.LruCache<String, Int>(200)
+    private val pictureMemory = LruCache<String, Int>(200)
 
     /**
      * The main colour of a picture (an article's); for black and white or white pictures, their
@@ -411,7 +416,7 @@ fun rememberFeedAccent(iconUrl: String?): Color? {
                 }
         }
     // Lede: E-ink has no per-feed colours; everything stays ink.
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return null
+    if (BriefStyle.paper) return null
     return remember(source, primary, dark) {
         source?.let { FeedAccent.themed(it, primary, dark) }
     }

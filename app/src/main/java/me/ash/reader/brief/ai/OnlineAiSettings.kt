@@ -54,6 +54,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.Image
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.BriefCircularProgress
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.ui.component.base.RYSwitch
+import me.ash.reader.ui.component.base.RadioDialog
+import me.ash.reader.ui.component.base.RadioDialogOption
 
 /**
  * Lede: "Online AI (optional)" in Settings → AI features. Off by default. The on-device model is
@@ -86,7 +94,7 @@ fun OnlineAiCard(online: OnlineAi) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(start = 8.dp, top = 8.dp),
         )
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(Corner.Card)) {
             Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_an_online_provider), style = MaterialTheme.typography.titleMedium)
@@ -97,14 +105,14 @@ fun OnlineAiCard(online: OnlineAi) {
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                me.ash.reader.ui.component.base.RYSwitch(activated = config.enabled, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_an_online_provider), onClick = { online.setEnabled(!config.enabled) })
+                RYSwitch(activated = config.enabled, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_an_online_provider), onClick = { online.setEnabled(!config.enabled) })
             }
         }
         if (config.enabled) {
             Surface(
                 color = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                shape = RoundedCornerShape(Corner.Card),
             ) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.WarningAmber, contentDescription = null)
@@ -119,7 +127,7 @@ fun OnlineAiCard(online: OnlineAi) {
             SectionTitle("AI Provider")
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                shape = RoundedCornerShape(Corner.Card),
                 modifier = Modifier.fillMaxWidth().clickable { picking = true },
             ) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +154,7 @@ fun OnlineAiCard(online: OnlineAi) {
                 placeholder = { Text(if (config.hasKey) "Saved on this phone (paste to replace)" else "Paste your key") },
                 supportingText = { if (config.hasKey) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_key_saved)) },
                 singleLine = true,
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                shape = RoundedCornerShape(Corner.Card),
                 visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 trailingIcon = {
@@ -158,10 +166,10 @@ fun OnlineAiCard(online: OnlineAi) {
             )
             // Lede: a pasted key that belongs to another company (Gemini keys start "AIza", Claude's "sk-ant-").
             OnlineAi.providerForKey(keyDraft)?.takeIf { it != config.provider && config.provider != OnlineProvider.Compatible }?.let { other ->
-                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small)) {
+                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(Corner.Small)) {
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("This looks like a ${other.label} key.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        androidx.compose.material3.TextButton(onClick = {
+                        TextButton(onClick = {
                             val key = keyDraft.trim()
                             online.setProvider(other)
                             online.setKey(key)
@@ -188,7 +196,7 @@ fun OnlineAiCard(online: OnlineAi) {
                         )
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                    shape = RoundedCornerShape(Corner.Card),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     trailingIcon = {
                         if (!needsAddress) {
@@ -247,10 +255,10 @@ fun OnlineAiCard(online: OnlineAi) {
                     )
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+                shape = RoundedCornerShape(Corner.Card),
                 trailingIcon = {
                     if (loadingModels) {
-                        me.ash.reader.brief.ui.BriefCircularProgress(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        BriefCircularProgress(Modifier.size(22.dp), strokeWidth = 2.dp)
                     } else {
                         IconButton(enabled = models?.isNotEmpty() == true, onClick = { choosingModel = true }) {
                             Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Choose from $label's models")
@@ -271,7 +279,7 @@ fun OnlineAiCard(online: OnlineAi) {
                 }
             }
             // Smart RSS-style "Test": one tiny request, so a wrong key or model shows here, not later.
-            androidx.compose.material3.Button(
+            Button(
                 shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 onClick = {
                     testing = true
@@ -289,7 +297,7 @@ fun OnlineAiCard(online: OnlineAi) {
             testResult?.let {
                 Surface(
                     color = if (testOk) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
+                    shape = RoundedCornerShape(Corner.Small),
                 ) { Text(it, modifier = Modifier.fillMaxWidth().padding(14.dp), style = MaterialTheme.typography.bodyMedium) }
             }
             Text(
@@ -304,11 +312,11 @@ fun OnlineAiCard(online: OnlineAi) {
     Spacer(modifier = Modifier.height(20.dp))
 
     models?.takeIf { it.isNotEmpty() && choosingModel }?.let { list ->
-        me.ash.reader.ui.component.base.RadioDialog(
+        RadioDialog(
             visible = true,
             title = "Model",
             options = list.map { m ->
-                me.ash.reader.ui.component.base.RadioDialogOption(text = m, selected = m == config.model, desc = online.modelNote(m).takeIf { it.isNotEmpty() }) {
+                RadioDialogOption(text = m, selected = m == config.model, desc = online.modelNote(m).takeIf { it.isNotEmpty() }) {
                     online.setModel(m); modelDraft = m
                 }
             },
@@ -317,7 +325,7 @@ fun OnlineAiCard(online: OnlineAi) {
 
     if (picking) {
         Dialog(onDismissRequest = { picking = false }) {
-            Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Tile), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Surface(shape = RoundedCornerShape(Corner.Tile), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                 Column(Modifier.padding(vertical = 12.dp)) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_ai_provider), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
                     OnlineProvider.entries.forEach { p ->
@@ -353,6 +361,6 @@ private fun ProviderTile(provider: OnlineProvider) {
         OnlineProvider.Claude -> R.drawable.ic_ai_claude
     }
     Box(Modifier.size(36.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-        androidx.compose.foundation.Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(24.dp))
+        Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(24.dp))
     }
 }

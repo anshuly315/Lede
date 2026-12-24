@@ -21,6 +21,14 @@ import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import me.ash.reader.infrastructure.preference.LocalCustomPrimaryColor
 import me.ash.reader.ui.theme.palette.dynamic.PresetColor
+import android.content.Context
+import androidx.compose.runtime.ReadOnlyComposable
+import java.util.concurrent.ConcurrentHashMap
+import me.ash.reader.brief.list.LedePaper
+import me.ash.reader.brief.list.ListLook
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.infrastructure.preference.LocalDarkTheme
+import me.ash.reader.infrastructure.preference.LocalThemeIndex
 
 /*
  * Brief You: the app's colors, the way Material You makes them today.
@@ -108,12 +116,12 @@ fun String.colourLook(): ColourLook? = when (lowercase()) {
 
 /** Lede: the colour look in use now (none in E-ink). */
 @Composable
-@androidx.compose.runtime.ReadOnlyComposable
+@ReadOnlyComposable
 fun currentColourLook(): ColourLook? {
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return null
-    if (me.ash.reader.infrastructure.preference.LocalThemeIndex.current != 4) return null
+    if (BriefStyle.paper) return null
+    if (LocalThemeIndex.current != 4) return null
     // Lede (owner, 15 Dec): the half of the chosen pair that Theme mode shows now.
-    return LocalCustomPrimaryColor.current.colourLook()?.forDark(me.ash.reader.infrastructure.preference.LocalDarkTheme.current.isDarkTheme())
+    return LocalCustomPrimaryColor.current.colourLook()?.forDark(LocalDarkTheme.current.isDarkTheme())
 }
 
 /** Lede: the value of the custom colour setting that means the Lede colour (blank means it too). */
@@ -165,13 +173,13 @@ fun materialYouColorScheme(
 ): ColorScheme {
     val context = LocalContext.current
     // Lede: the e-ink look replaces the whole scheme, whatever the colour source.
-    if (me.ash.reader.brief.ui.style.BriefStyle.paper) return einkScheme(isDark, isAmoled) // (its flat white cards and outlines are by design: no separation step)
+    if (BriefStyle.paper) return einkScheme(isDark, isAmoled) // (its flat white cards and outlines are by design: no separation step)
     // Lede: no colour choice leaves text unreadable; Warm or Gray laid on in light mode (View menu / Color & style).
     // Lede (12 Dec): a colour look is its own whole scheme (Warm / Gray paper does not apply).
     if (source is ThemeColorSource.Look) return lookScheme(source.look.forDark(isDark)).readable() // Lede (15 Dec): day/night pairs
-    me.ash.reader.brief.list.ListLook.init(context)
-    @Suppress("UNUSED_VARIABLE") val paperVersion = me.ash.reader.brief.list.ListLook.version
-    return me.ash.reader.brief.list.LedePaper.forApp(materialYouColorSchemeRaw(context, source, isDark, isAmoled).readable())
+    ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val paperVersion = ListLook.version
+    return LedePaper.forApp(materialYouColorSchemeRaw(context, source, isDark, isAmoled).readable())
 }
 
 /**
@@ -181,15 +189,15 @@ fun materialYouColorScheme(
 @Composable
 fun currentThemeColorSource(): ThemeColorSource {
     val sources = themeColorSources()
-    val themeIndex = me.ash.reader.infrastructure.preference.LocalThemeIndex.current
+    val themeIndex = LocalThemeIndex.current
     return sources.getOrNull(themeIndex)
         ?: sources.getOrNull(if (sources.size > 5) 5 else 0)
         ?: ThemeColorSource.Seed(PresetColor.blue)
 }
 
 /** Lede (9 Dec): the scheme the app would use for [source] with [style] and [contrast] (for previews). */
-fun previewColorScheme(context: android.content.Context, source: ThemeColorSource, isDark: Boolean, style: PaletteStyle, contrast: Double): ColorScheme =
-    if (source is ThemeColorSource.Look) lookScheme(source.look.forDark(isDark)).readable() else me.ash.reader.brief.list.LedePaper.forApp(
+fun previewColorScheme(context: Context, source: ThemeColorSource, isDark: Boolean, style: PaletteStyle, contrast: Double): ColorScheme =
+    if (source is ThemeColorSource.Look) lookScheme(source.look.forDark(isDark)).readable() else LedePaper.forApp(
         materialYouColorSchemeRaw(context, source, isDark, isAmoled = false, style = style, contrast = contrast).readable()
     )
 
@@ -197,12 +205,12 @@ fun previewColorScheme(context: android.content.Context, source: ThemeColorSourc
 fun ThemeColorSource.ignoresSchemeStyle(): Boolean = this is ThemeColorSource.Lede || this is ThemeColorSource.Look
 
 private fun materialYouColorSchemeRaw(
-    context: android.content.Context,
+    context: Context,
     source: ThemeColorSource,
     isDark: Boolean,
     isAmoled: Boolean,
-    style: PaletteStyle = me.ash.reader.brief.ui.style.BriefStyle.scheme.style,
-    contrast: Double = me.ash.reader.brief.ui.style.BriefStyle.contrast.value,
+    style: PaletteStyle = BriefStyle.scheme.style,
+    contrast: Double = BriefStyle.contrast.value,
 ): ColorScheme {
     return when (source) {
         ThemeColorSource.System ->
@@ -253,7 +261,7 @@ fun lookScheme(look: ColourLook): ColorScheme = when (look) {
     else -> builtLooks.getOrPut(look) { if (look.dark) darkLook(look.page, look.ink, look.accent) else lightLook(look.page, look.ink, look.accent) }
 }
 
-private val builtLooks = java.util.concurrent.ConcurrentHashMap<ColourLook, ColorScheme>()
+private val builtLooks = ConcurrentHashMap<ColourLook, ColorScheme>()
 
 private fun mixed(a: Color, b: Color, t: Float): Color = androidx.compose.ui.graphics.lerp(a, b, t)
 
@@ -345,7 +353,7 @@ private val PaperInkScheme: ColorScheme by lazy {
  * dark mode the surfaces of a navy scheme, so the app is one family with the logo. The chosen
  * colour-scheme style and contrast still apply to each part.
  */
-private fun ledeScheme(isDark: Boolean, isAmoled: Boolean, contrast: Double = me.ash.reader.brief.ui.style.BriefStyle.contrast.value): ColorScheme {
+private fun ledeScheme(isDark: Boolean, isAmoled: Boolean, contrast: Double = BriefStyle.contrast.value): ColorScheme {
     // Lede: the brand colours keep their colour: Monochrome (and the other styles) would grey or
     // shift them, so the Lede colour has its own style; contrast still applies.
     // Fidelity keeps the logo's own blue and orange vivid; the navy surfaces use Tonal spot.
@@ -400,8 +408,8 @@ private fun seededScheme(
     seed: Color,
     isDark: Boolean,
     isAmoled: Boolean,
-    style: PaletteStyle = me.ash.reader.brief.ui.style.BriefStyle.scheme.style,
-    contrast: Double = me.ash.reader.brief.ui.style.BriefStyle.contrast.value,
+    style: PaletteStyle = BriefStyle.scheme.style,
+    contrast: Double = BriefStyle.contrast.value,
 ): ColorScheme =
     dynamicColorScheme(
         seedColor = seed,
@@ -423,7 +431,7 @@ fun pictureColorScheme(seed: Color, isDark: Boolean, isAmoled: Boolean): ColorSc
         isAmoled = isAmoled,
         style = PaletteStyle.Content,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
-    ).readable().let { me.ash.reader.brief.list.LedePaper.forReading(it) } // Lede (Warm / Gray)
+    ).readable().let { LedePaper.forReading(it) } // Lede (Warm / Gray)
 
 /** Black surfaces for AMOLED screens, keeping the containers just above black so cards show. */
 /**
@@ -506,7 +514,7 @@ fun einkColorScheme(dark: Boolean): ColorScheme = if (dark) EinkInkScheme else E
 fun einkScheme(dark: Boolean, black: Boolean): ColorScheme = when {
     dark && black -> EinkBlackScheme
     dark -> EinkInkScheme
-    me.ash.reader.brief.ui.style.BriefStyle.paperWhite -> EinkWhiteScheme
+    BriefStyle.paperWhite -> EinkWhiteScheme
     else -> EinkPaperScheme
 }
 

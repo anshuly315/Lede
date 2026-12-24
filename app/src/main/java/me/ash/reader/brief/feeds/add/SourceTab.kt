@@ -100,6 +100,17 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.infrastructure.rss.RssHelper
 import java.util.concurrent.ConcurrentHashMap
 import me.ash.reader.brief.ui.openOrSay
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import java.net.URLEncoder
+import me.ash.reader.brief.discover.Communities
+import me.ash.reader.brief.discover.RedditKey
+import me.ash.reader.brief.motion.HoldMenu
+import me.ash.reader.brief.ui.BriefDropdownMenu
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.LedeFilterChip
+import me.ash.reader.ui.component.base.RYAsyncImage
+import me.ash.reader.ui.component.base.RYDialog
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from AddFeedsDiscover.kt, which had grown to 1950 lines.
 
@@ -115,11 +126,11 @@ private fun ColumnScope.HoldFollowItems(e: FeedCatalogue.Entry, a: AddFeedsActio
         if (followed) DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_unfollow), fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Close, null) }, onClick = { close(); askUnfollow() })
         else DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow), fontWeight = FontWeight.SemiBold) }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = { close(); a.follow(e.url, e.title) })
         // Lede (19 Dec, step 7): a YouTube channel can be followed for its videos only, its Shorts only or its live streams only.
-        if (!followed && me.ash.reader.brief.discover.YouTubeSearch.channelIdOfFeed(e.url) != null) {
+        if (!followed && YouTubeSearch.channelIdOfFeed(e.url) != null) {
             val channel = e.desc.takeIf { it.startsWith("By ") }?.substringAfter("By ")?.substringBefore(" · ") ?: e.title
-            me.ash.reader.brief.discover.YouTubeSearch.ChannelPart.entries.forEach { part ->
+            YouTubeSearch.ChannelPart.entries.forEach { part ->
                 DropdownMenuItem(text = { Text(part.label) }, leadingIcon = { Icon(Icons.Outlined.Add, null) }, onClick = {
-                    close(); me.ash.reader.brief.discover.YouTubeSearch.channelPartFeed(e.url, part)?.let { a.follow(it, "$channel · ${part.suffix}") }
+                    close(); YouTubeSearch.channelPartFeed(e.url, part)?.let { a.follow(it, "$channel · ${part.suffix}") }
                 })
             }
         }
@@ -135,7 +146,7 @@ private fun ColumnScope.HoldFollowItems(e: FeedCatalogue.Entry, a: AddFeedsActio
 @Composable
 private fun HoldFollowMenu(e: FeedCatalogue.Entry, a: AddFeedsActions, open: Boolean, askUnfollow: () -> Unit, onDismiss: () -> Unit) {
     val followed = FollowKey.isFollowed(e.url, LocalFollowed.current)
-    me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+    BriefDropdownMenu(expanded = open, onDismissRequest = onDismiss) {
         HoldFollowItems(e, a, followed, askUnfollow, onDismiss)
     }
 }
@@ -153,7 +164,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
     val isFollowed = FollowKey.isFollowed(e.url, LocalFollowed.current)
     val unfollow = LocalUnfollow.current
     var confirmUnfollow by remember { mutableStateOf(false) }
-    me.ash.reader.ui.component.base.RYDialog(
+    RYDialog(
         visible = confirmUnfollow,
         onDismissRequest = { confirmUnfollow = false },
         title = { Text("Unfollow ${e.title}?") },
@@ -169,7 +180,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                     .combinedClickable(
                         onClick = { if (AddSelect.on && !card) { if (!isFollowed) AddSelect.toggle(e) } else a.open(AddPage.Site(e.url, e.title, e.desc)) },
                         onLongClick = {
-                            if (me.ash.reader.brief.motion.HoldMenu.enabled) {
+                            if (HoldMenu.enabled) {
                                 me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { a.open(AddPage.Site(e.url, e.title, e.desc)) }) { close ->
                                     HoldFollowItems(e, a, isFollowed, { confirmUnfollow = true }, close)
                                 }
@@ -187,7 +198,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                 // Lede (owner, 19 Dec, step 3): a tick box while selecting; followed ones can't be ticked.
                 if (AddSelect.on && !card) {
                     if (isFollowed) Icon(Icons.Outlined.Check, contentDescription = "Following", modifier = Modifier.padding(12.dp).size(20.dp), tint = MaterialTheme.colorScheme.outline)
-                    else androidx.compose.material3.Checkbox(checked = AddSelect.isPicked(e.url), onCheckedChange = { AddSelect.toggle(e) })
+                    else Checkbox(checked = AddSelect.isPicked(e.url), onCheckedChange = { AddSelect.toggle(e) })
                 } else FollowPill(e, a) { confirmUnfollow = true }
             }
             HoldFollowMenu(e, a, menu, { confirmUnfollow = true }) { menu = false }
@@ -207,7 +218,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                         }
                     }
                 }
-            } else if (preview == null) me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            } else if (preview == null) BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             else if (sideways) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp)) {
                     items(stories.take(3)) { story -> StoryCard(story) } // Lede (owner, 6 Dec): three here; the site page has the rest
@@ -229,7 +240,7 @@ private fun StoryCard(it: FeedPreview.Item) {
     val context = LocalContext.current
     Column(Modifier.width(150.dp).clip(AddLook.r(10)).clickable { openLink(context, it.link) }) {
         if (it.image != null) {
-            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxWidth().height(92.dp).clip(AddLook.r(10)), data = it.image, contentScale = ContentScale.Crop)
+            RYAsyncImage(modifier = Modifier.fillMaxWidth().height(92.dp).clip(AddLook.r(10)), data = it.image, contentScale = ContentScale.Crop)
             Text(it.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         } else {
             // No picture: the headline itself on a soft card, the same height as a picture and its title.
@@ -251,7 +262,7 @@ private fun StoryLine(it: FeedPreview.Item) {
         }
         if (it.image != null) {
             Spacer(Modifier.width(10.dp))
-            me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.width(64.dp).height(46.dp).clip(AddLook.r(8)), data = it.image, contentScale = ContentScale.Crop)
+            RYAsyncImage(modifier = Modifier.width(64.dp).height(46.dp).clip(AddLook.r(8)), data = it.image, contentScale = ContentScale.Crop)
         }
     }
 }
@@ -280,7 +291,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     // Lede (owner, 19 Dec): set from Places & languages ("YouTube in Japan"); shown here so it can be undone.
     var setPlace by remember(kind) {
         mutableStateOf(when (kind) {
-            FeedCatalogue.Kind.YouTube -> me.ash.reader.brief.discover.YouTubeSearch.countryOverride
+            FeedCatalogue.Kind.YouTube -> YouTubeSearch.countryOverride
             FeedCatalogue.Kind.Podcast -> PodcastDirectory.countryOverride
             else -> null
         })
@@ -289,14 +300,14 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Places.flag(code) + "  Searching in " + Places.name(code), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             TextButton(onClick = {
-                if (kind == FeedCatalogue.Kind.YouTube) me.ash.reader.brief.discover.YouTubeSearch.setCountry(null) else PodcastDirectory.countryOverride = null
+                if (kind == FeedCatalogue.Kind.YouTube) YouTubeSearch.setCountry(null) else PodcastDirectory.countryOverride = null
                 setPlace = null
             }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_my_country)) }
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (live) {
-            androidx.compose.material3.OutlinedTextField(
+            OutlinedTextField(
                 value = query, onValueChange = { query = it },
                 placeholder = { Text(if (kind == FeedCatalogue.Kind.Reddit) "Search communities, or paste a link" else "Search ${kind.label}, or paste $hint", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
@@ -320,7 +331,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     if (live && query.isNotBlank()) return LiveResults(kind, query, a)
     // Lede (owner, 24 Dec): Communities. With nothing typed: places to start and the way into Reddit; the list of
     // subreddits follows only for someone who has a Reddit key (without one none of them can be followed: note 26).
-    if (kind == FeedCatalogue.Kind.Reddit) { CommunitiesHome(a); if (!me.ash.reader.brief.discover.RedditKey.configured) return }
+    if (kind == FeedCatalogue.Kind.Reddit) { CommunitiesHome(a); if (!RedditKey.configured) return }
     if (kind == FeedCatalogue.Kind.Telegram) return TelegramPane(a) // Lede (8 Dec)
     // Lede (owner, 8 Dec): NewsBlur's catalogue, by its categories, in a drop-down (not pills).
     val nb by androidx.compose.runtime.produceState(NewsBlurCatalogue.loaded()) { value = NewsBlurCatalogue.all(context) }
@@ -339,7 +350,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
                     Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            me.ash.reader.brief.ui.BriefDropdownMenu(expanded = catOpen, onDismissRequest = { catOpen = false }) {
+            BriefDropdownMenu(expanded = catOpen, onDismissRequest = { catOpen = false }) {
                 DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all)) }, onClick = { cat = null; catOpen = false })
                 cats.forEach { c -> DropdownMenuItem(text = { Text(NewsBlurCatalogue.label(c)) }, onClick = { cat = c; catOpen = false }) }
             }
@@ -347,7 +358,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         if (kind == FeedCatalogue.Kind.Newsletter) {
             Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(null to "All", "substack" to "Substack", "medium" to "Medium", "ghost" to "Ghost").forEach { (key, label) ->
-                    me.ash.reader.brief.ui.LedeFilterChip(selected = platform == key, onClick = { platform = key }, label = { Text(label) })
+                    LedeFilterChip(selected = platform == key, onClick = { platform = key }, label = { Text(label) })
                 }
             }
             NewsletterByEmail()
@@ -367,7 +378,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         Surface(shape = AddLook.pill, color = addFill(), border = addBorder(), modifier = Modifier.clip(AddLook.pill).clickable { topicsOpen = true }) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_topic) + (topic?.let { categoryName(it) } ?: "All") + " ▾", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
         }
-        me.ash.reader.brief.ui.BriefDropdownMenu(expanded = topicsOpen, onDismissRequest = { topicsOpen = false }) {
+        BriefDropdownMenu(expanded = topicsOpen, onDismissRequest = { topicsOpen = false }) {
             DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_all)) }, onClick = { topic = null; topicsOpen = false })
             topics.forEach { c -> DropdownMenuItem(text = { Text(categoryName(c)) }, onClick = { topic = c; topicsOpen = false }) }
         }
@@ -407,9 +418,9 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
     // Lede (owner, 19 Dec, board 4): Reddit's own results, then Lemmy's, each under its own heading.
     if (kind == FeedCatalogue.Kind.Reddit && found != null && found.isNotEmpty()) {
         // Lede (owner, 24 Dec): each source under its own heading, Reddit first (it only answers with a key).
-        val groups = found.groupBy { me.ash.reader.brief.discover.Communities.sourceOf(it) }
+        val groups = found.groupBy { Communities.sourceOf(it) }
         var shown = 0
-        (listOf(me.ash.reader.brief.discover.Communities.REDDIT) + me.ash.reader.brief.discover.Communities.sources).forEach { name ->
+        (listOf(Communities.REDDIT) + Communities.sources).forEach { name ->
             val rows = groups[name].orEmpty()
             if (rows.isNotEmpty() && (source == null || source == name)) {
                 shown += rows.size; ResultsTitle("From $name")
@@ -428,7 +439,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
     val why = problem
     when {
         found == null -> LoadingRows()
-        found.isEmpty() && why != null && !(kind == FeedCatalogue.Kind.Reddit && me.ash.reader.brief.discover.RedditKey.needsKey) -> SourceProblem(kind.label, why) { retry++ }
+        found.isEmpty() && why != null && !(kind == FeedCatalogue.Kind.Reddit && RedditKey.needsKey) -> SourceProblem(kind.label, why) { retry++ }
         found.isEmpty() -> Text(if (kind == FeedCatalogue.Kind.Reddit) "No communities found for that." else "Nothing found on ${kind.label} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         kind == FeedCatalogue.Kind.Podcast -> PodcastsInLanguage(found, a) // Lede (19 Dec, step 7)
         else -> found.forEach { SourceItem(it, a, card = false) }
@@ -438,15 +449,15 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
     if (kind == FeedCatalogue.Kind.Newsletter) NewsletterPlatformResults(text, looksLikeLink, a) // Lede (19 Dec, step 7)
     if (kind == FeedCatalogue.Kind.Reddit) BrowseRedditRow()
     // Reddit's search feed only answers with a key (24 Dec).
-    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink && me.ash.reader.brief.discover.RedditKey.configured) SaveSearchCard(
+    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink && RedditKey.configured) SaveSearchCard(
         "Follow Reddit posts about \"$text\"",
         "A feed of new posts across Reddit that match these words, newest first. Add -word to leave words out.",
-    ) { a.follow("https://www.reddit.com/search.rss?sort=new&q=" + java.net.URLEncoder.encode(text, "UTF-8"), "Reddit: $text") }
+    ) { a.follow("https://www.reddit.com/search.rss?sort=new&q=" + URLEncoder.encode(text, "UTF-8"), "Reddit: $text") }
     Text(
         when (kind) {
             FeedCatalogue.Kind.Podcast -> "Search: Apple's podcast directory, as GlassCast uses it."
             FeedCatalogue.Kind.YouTube -> "Search: YouTube's channel results."
-            FeedCatalogue.Kind.Reddit -> "Search: Lemmy communities, Hacker News (feeds by hnrss.org), Mastodon tags (mastodon.social) and Stack Exchange." + if (me.ash.reader.brief.discover.RedditKey.configured) " Reddit with your app key." else ""
+            FeedCatalogue.Kind.Reddit -> "Search: Lemmy communities, Hacker News (feeds by hnrss.org), Mastodon tags (mastodon.social) and Stack Exchange." + if (RedditKey.configured) " Reddit with your app key." else ""
             FeedCatalogue.Kind.Newsletter -> "Search: Substack's newsletters; Buttondown and Beehiiv through your own SearXNG (they have no public search)."
             FeedCatalogue.Kind.Bluesky -> "Search: Bluesky's public directory."
             else -> ""
@@ -487,7 +498,7 @@ private object YouTubeChoice {
 private fun YouTubeLive(query: String, a: AddFeedsActions) {
     val c = YouTubeChoice
     Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        YouTubeSearch.Type.entries.forEach { t -> me.ash.reader.brief.ui.LedeFilterChip(selected = c.type == t, onClick = { c.type = t }, label = { Text(t.label) }) }
+        YouTubeSearch.Type.entries.forEach { t -> LedeFilterChip(selected = c.type == t, onClick = { c.type = t }, label = { Text(t.label) }) }
     }
     val videos = c.type == YouTubeSearch.Type.Videos || c.type == YouTubeSearch.Type.Live || c.type == YouTubeSearch.Type.Shorts
     val context = LocalContext.current
@@ -502,25 +513,25 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
         var lengthOpen by remember { mutableStateOf(false) }
         Row(Modifier.padding(top = 8.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (videos) {
-            me.ash.reader.brief.ui.LedeFilterChip(selected = c.newest, onClick = { c.newest = !c.newest }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_newest_first)) })
+            LedeFilterChip(selected = c.newest, onClick = { c.newest = !c.newest }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_newest_first)) })
             Box {
-                me.ash.reader.brief.ui.LedeFilterChip(selected = c.within != YouTubeSearch.When.Any, onClick = { whenOpen = true }, label = { Text(c.within.label + " ▾") })
-                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = whenOpen, onDismissRequest = { whenOpen = false }) {
+                LedeFilterChip(selected = c.within != YouTubeSearch.When.Any, onClick = { whenOpen = true }, label = { Text(c.within.label + " ▾") })
+                BriefDropdownMenu(expanded = whenOpen, onDismissRequest = { whenOpen = false }) {
                     YouTubeSearch.When.entries.forEach { w -> DropdownMenuItem(text = { Text(w.label) }, onClick = { c.within = w; whenOpen = false }) }
                 }
             }
             if (c.type == YouTubeSearch.Type.Videos) Box {
-                me.ash.reader.brief.ui.LedeFilterChip(selected = c.length != YouTubeSearch.Length.Any, onClick = { lengthOpen = true }, label = { Text(c.length.label + " ▾") })
-                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = lengthOpen, onDismissRequest = { lengthOpen = false }) {
+                LedeFilterChip(selected = c.length != YouTubeSearch.Length.Any, onClick = { lengthOpen = true }, label = { Text(c.length.label + " ▾") })
+                BriefDropdownMenu(expanded = lengthOpen, onDismissRequest = { lengthOpen = false }) {
                     YouTubeSearch.Length.entries.forEach { l -> DropdownMenuItem(text = { Text(l.label) }, onClick = { c.length = l; lengthOpen = false }) }
                 }
             }
-            if (c.type == YouTubeSearch.Type.Videos) me.ash.reader.brief.ui.LedeFilterChip(selected = c.noShorts, onClick = { c.noShorts = !c.noShorts }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_shorts)) }) // Lede (step 7)
+            if (c.type == YouTubeSearch.Type.Videos) LedeFilterChip(selected = c.noShorts, onClick = { c.noShorts = !c.noShorts }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_no_shorts)) }) // Lede (step 7)
             }
             // Lede (19 Dec, step 7): search as a speaker of a language (YouTube ranks it first; there is no strict filter).
             if (videos) Box {
-                me.ash.reader.brief.ui.LedeFilterChip(selected = c.language != null, onClick = { langOpen = true }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_language) + (c.language?.let { Places.label(it) } ?: "phone's") + " ▾") })
-                me.ash.reader.brief.ui.BriefDropdownMenu(expanded = langOpen, onDismissRequest = { langOpen = false }) {
+                LedeFilterChip(selected = c.language != null, onClick = { langOpen = true }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_language) + (c.language?.let { Places.label(it) } ?: "phone's") + " ▾") })
+                BriefDropdownMenu(expanded = langOpen, onDismissRequest = { langOpen = false }) {
                     DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_phone_s_language)) }, onClick = { c.language = null; langOpen = false })
                     remember { (Places.pickedLangs(context) + Places.POPULAR).map { Places.base(it) }.distinct() }.forEach { l ->
                         DropdownMenuItem(text = { Text(Places.label(l)) }, onClick = { c.language = l; langOpen = false })
@@ -584,7 +595,7 @@ private fun ShortsTiles(found: List<FeedCatalogue.Entry>, a: AddFeedsActions) {
                         .combinedClickable(onClick = { a.open(AddPage.Site(e.url, e.desc.substringAfter("By ").substringBefore(" · "), e.desc)) }, onLongClick = { menu = true }),
                 ) {
                     Box(Modifier.fillMaxWidth().aspectRatio(9f / 14f).clip(AddLook.r(14)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                        e.image?.let { me.ash.reader.ui.component.base.RYAsyncImage(modifier = Modifier.fillMaxSize(), data = it, contentScale = ContentScale.Crop) }
+                        e.image?.let { RYAsyncImage(modifier = Modifier.fillMaxSize(), data = it, contentScale = ContentScale.Crop) }
                     }
                     Text(e.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                     Text(e.desc.substringBefore(" · Following"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -604,11 +615,11 @@ private fun PodcastLanguageChip() {
     var open by remember { mutableStateOf(false) }
     val saved = remember { Places.savedLangs(context)?.map { Places.base(it) }?.distinct().orEmpty() }
     Box(Modifier.padding(top = 10.dp)) {
-        me.ash.reader.brief.ui.LedeFilterChip(
+        LedeFilterChip(
             selected = langs.isNotEmpty(), onClick = { open = true },
             label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_language) + (if (langs.isEmpty()) "any" else langs.joinToString(", ") { Places.label(it) }) + " ▾") },
         )
-        me.ash.reader.brief.ui.BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        BriefDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_any_language)) }, onClick = { PodcastLanguageChoice.chosen = emptySet(); open = false })
             if (saved.size > 1) DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_languages) + saved.joinToString(", ") { Places.label(it) } + ")") }, onClick = { PodcastLanguageChoice.chosen = saved.toSet(); open = false })
             remember { (saved + Places.POPULAR).map { Places.base(it) }.distinct() }.forEach { l ->
@@ -629,7 +640,7 @@ internal fun PodcastsInLanguage(list: List<FeedCatalogue.Entry>, a: AddFeedsActi
     val langs = PodcastLanguageChoice.langs(context)
     if (langs.isEmpty()) { list.forEach { SourceItem(it, a, card = false) }; return }
     val checked by androidx.compose.runtime.produceState<Map<String, String?>?>(null, list, langs) {
-        val gate = kotlinx.coroutines.sync.Semaphore(6)
+        val gate = Semaphore(6)
         value = kotlinx.coroutines.coroutineScope {
             list.map { e ->
                 async {
@@ -669,8 +680,8 @@ internal object NewsletterChoice {
 private fun NewsletterPlatformChips() {
     val c = NewsletterChoice
     Row(Modifier.padding(top = 10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        me.ash.reader.brief.ui.LedeFilterChip(selected = c.substack, onClick = { c.substack = !c.substack }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_substack)) })
-        me.ash.reader.brief.ui.LedeFilterChip(selected = c.buttondown, onClick = { c.buttondown = !c.buttondown }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_buttondown)) })
-        me.ash.reader.brief.ui.LedeFilterChip(selected = c.beehiiv, onClick = { c.beehiiv = !c.beehiiv }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_beehiiv)) })
+        LedeFilterChip(selected = c.substack, onClick = { c.substack = !c.substack }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_substack)) })
+        LedeFilterChip(selected = c.buttondown, onClick = { c.buttondown = !c.buttondown }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_buttondown)) })
+        LedeFilterChip(selected = c.beehiiv, onClick = { c.beehiiv = !c.beehiiv }, label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_beehiiv)) })
     }
 }

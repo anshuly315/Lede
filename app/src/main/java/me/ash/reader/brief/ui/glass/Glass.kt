@@ -44,6 +44,34 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import me.ash.reader.brief.ui.style.BriefStyle
+import android.app.Activity
+import android.content.ContextWrapper
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.View
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import java.util.Random
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.DesignStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /*
  * Brief You: the liquid-glass surface, the on/off switch version.
@@ -99,7 +127,7 @@ object GlassStill {
      * again was what made the article blink). The strip is taken from above the bar, not from under it,
      * so the bar never copies itself; blurred, the text just above looks the same as the text under it.
      */
-    fun capture(view: android.view.View) {
+    fun capture(view: View) {
         if (busy || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching {
             if (width <= 0 || barBottom <= barTop) return
@@ -108,25 +136,25 @@ object GlassStill {
             val pad = barH * 0.5f
             val stripH = barH + pad * 2
             val stripTop = (barTop - stripH).coerceAtLeast(top)
-            val rect = android.graphics.Rect(left.toInt(), stripTop.toInt(), (left + width).toInt(), (stripTop + stripH).toInt())
+            val rect = Rect(left.toInt(), stripTop.toInt(), (left + width).toInt(), (stripTop + stripH).toInt())
             if (rect.height() <= 0 || rect.width() <= 0) return
-            val bitmap = android.graphics.Bitmap.createBitmap((rect.width() / 2).coerceAtLeast(1), (rect.height() / 2).coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            val bitmap = Bitmap.createBitmap((rect.width() / 2).coerceAtLeast(1), (rect.height() / 2).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             busy = true
-            android.view.PixelCopy.request(window, rect, bitmap, { result ->
+            PixelCopy.request(window, rect, bitmap, { result ->
                 busy = false
-                if (result == android.view.PixelCopy.SUCCESS) {
+                if (result == PixelCopy.SUCCESS) {
                     drawTop = barTop - pad - top
                     drawHeight = stripH
                     image = bitmap.asImageBitmap()
                 }
-            }, android.os.Handler(android.os.Looper.getMainLooper()))
+            }, Handler(Looper.getMainLooper()))
         }.onFailure { busy = false }
     }
 
-    private fun android.content.Context.findActivity(): android.app.Activity? {
+    private fun android.content.Context.findActivity(): Activity? {
         var c: android.content.Context? = this
-        while (c is android.content.ContextWrapper) {
-            if (c is android.app.Activity) return c
+        while (c is ContextWrapper) {
+            if (c is Activity) return c
             c = c.baseContext
         }
         return null
@@ -148,7 +176,7 @@ object GlassScroll {
 
 /** Reports this list's scroll to [GlassScroll] while it is on screen. */
 @Composable
-fun GlassScrollReport(state: androidx.compose.foundation.lazy.LazyListState) {
+fun GlassScrollReport(state: LazyListState) {
     if (!glassActive()) return
     val mark = androidx.compose.runtime.remember { GlassScroll.Mark() }
     DisposableEffect(mark) {
@@ -199,8 +227,8 @@ fun Modifier.glassSource(recordContent: Boolean = true, still: Boolean = false):
         if (still) GlassStill.image?.let {
             drawImage(
                 it,
-                dstOffset = androidx.compose.ui.unit.IntOffset(0, GlassStill.drawTop.toInt()),
-                dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), GlassStill.drawHeight.toInt()),
+                dstOffset = IntOffset(0, GlassStill.drawTop.toInt()),
+                dstSize = IntSize(size.width.toInt(), GlassStill.drawHeight.toInt()),
             )
         }
     }
@@ -214,8 +242,8 @@ fun Modifier.glassSource(recordContent: Boolean = true, still: Boolean = false):
 /** Lede: a small square of frosted noise, made once and tiled under the glass's grain (My Reader's frosted grain). */
 private val grainImage: ImageBitmap by lazy {
     val n = 96
-    val bmp = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
-    val rnd = java.util.Random(7)
+    val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+    val rnd = Random(7)
     for (y in 0 until n) for (x in 0 until n) {
         val v = rnd.nextInt(256)
         val a = 60 + rnd.nextInt(196)
@@ -251,10 +279,10 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = fa
     val rim = (look?.rim ?: BriefGlass.rimPct()) / 100f
     val lens = look?.refraction ?: BriefGlass.refractionOn()
     // A square bar (Classic) gets no lens; it bends the page at the bar's ends into streaks.
-    val squareShape = shape is androidx.compose.foundation.shape.RoundedCornerShape && shape == androidx.compose.foundation.shape.RoundedCornerShape(0.dp)
+    val squareShape = shape is RoundedCornerShape && shape == RoundedCornerShape(0.dp)
     val grainBrush = androidx.compose.runtime.remember {
-        androidx.compose.ui.graphics.ShaderBrush(
-            androidx.compose.ui.graphics.ImageShader(grainImage, androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated)
+        ShaderBrush(
+            ImageShader(grainImage, TileMode.Repeated, TileMode.Repeated)
         )
     }
     return this.drawBackdrop(
@@ -274,7 +302,7 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = fa
             if (lookWash != null) drawRect(lookWash)
             if (grain > 0f) drawRect(grainBrush, alpha = grain.coerceIn(0f, 1f))
             if (shine > 0f) drawRect(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
+                Brush.verticalGradient(
                     0f to Color.White.copy(alpha = shine.coerceIn(0f, 1f)),
                     0.45f to Color.White.copy(alpha = (shine * 0.25f).coerceIn(0f, 1f)),
                     1f to Color.Transparent,
@@ -284,10 +312,10 @@ fun Modifier.glass(backdrop: LayerBackdrop, shape: Shape, overText: Boolean = fa
             // cards), fading out before the corners so it suits any shape.
             val edge = if (isDark) 0.12f else 0.5f
             drawRect(
-                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                Brush.horizontalGradient(
                     0f to Color.Transparent, 0.12f to Color.White.copy(alpha = edge), 0.88f to Color.White.copy(alpha = edge), 1f to Color.Transparent,
                 ),
-                size = androidx.compose.ui.geometry.Size(size.width, 1.dp.toPx()),
+                size = Size(size.width, 1.dp.toPx()),
             )
         },
     )
@@ -306,42 +334,42 @@ fun GlassPreview(modifier: Modifier = Modifier) {
     val pill = rememberTabPillState()
     var selected by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f) return@LaunchedEffect // Lede (polish 11): no demo loop with Motion off
+        if (LedeMotion.factor <= 0f) return@LaunchedEffect // Lede (polish 11): no demo loop with Motion off
         while (true) { kotlinx.coroutines.delay(1600); selected = (selected + 1) % 3 }
     }
-    val round = me.ash.reader.brief.ui.style.BriefStyle.design != me.ash.reader.brief.ui.style.DesignStyle.Classic
-    val barShape = androidx.compose.foundation.shape.RoundedCornerShape(if (round) 32.dp else 16.dp)
-    Box(modifier.height(132.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))) {
-        androidx.compose.foundation.layout.Row(Modifier.matchParentSize().layerBackdrop(backdrop)) {
+    val round = BriefStyle.design != DesignStyle.Classic
+    val barShape = RoundedCornerShape(if (round) 32.dp else 16.dp)
+    Box(modifier.height(132.dp).clip(RoundedCornerShape(24.dp))) {
+        Row(Modifier.matchParentSize().layerBackdrop(backdrop)) {
             colours.forEach { c ->
-                Box(Modifier.weight(1f).fillMaxHeight().background(c), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_aa), color = Color.White, style = MaterialTheme.typography.titleLarge)
+                Box(Modifier.weight(1f).fillMaxHeight().background(c), contentAlignment = Alignment.Center) {
+                    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_aa), color = Color.White, style = MaterialTheme.typography.titleLarge)
                 }
             }
         }
         Box(
-            Modifier.align(androidx.compose.ui.Alignment.Center).padding(horizontal = 28.dp).fillMaxWidth().height(64.dp)
+            Modifier.align(Alignment.Center).padding(horizontal = 28.dp).fillMaxWidth().height(64.dp)
                 .glass(backdrop, barShape),
-            contentAlignment = androidx.compose.ui.Alignment.Center,
+            contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.fillMaxSize().tabPillOrigin(pill)) {
-                if (BriefGlass.slidingTabs) SlidingTabPill(pill, selected, backdrop, if (round) androidx.compose.foundation.shape.RoundedCornerShape(50) else androidx.compose.foundation.shape.RoundedCornerShape(10.dp), MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
-                androidx.compose.foundation.layout.Row(
+                if (BriefGlass.slidingTabs) SlidingTabPill(pill, selected, backdrop, if (round) RoundedCornerShape(50) else RoundedCornerShape(10.dp), MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                Row(
                     Modifier.fillMaxSize(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     listOf(
-                        androidx.compose.material.icons.Icons.Outlined.StarOutline,
-                        androidx.compose.material.icons.Icons.Outlined.FiberManualRecord,
-                        androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Subject,
+                        Icons.Outlined.StarOutline,
+                        Icons.Outlined.FiberManualRecord,
+                        Icons.AutoMirrored.Outlined.Subject,
                     ).forEachIndexed { i, icon ->
                         Box(
                             Modifier.tabPillSlot(pill, i)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(50))
                                 .then(if (!BriefGlass.slidingTabs && selected == i) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)) else Modifier)
                                 .padding(horizontal = 20.dp, vertical = 8.dp),
-                        ) { androidx.compose.material3.Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) }
+                        ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) }
                     }
                 }
             }
@@ -374,7 +402,7 @@ fun GlassOrSurface(
     val backdrop = GlassHost.backdrop
     val scrolled by androidx.compose.animation.core.animateFloatAsState(
         if (followScroll && GlassScroll.scrolled) 1f else 0f,
-        androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard),
+        androidx.compose.animation.core.tween(LedeDuration.Standard),
         label = "glassScrolled",
     )
     if (enabled && glassActive() && backdrop != null) {
@@ -395,8 +423,8 @@ fun GlassOrSurface(
             // Lede: E-ink bars are flat paper with a hairline edge, no shadow or tint.
             tonalElevation = if (paper) 0.dp else tonalElevation,
             shadowElevation = if (paper) 0.dp else shadowElevation,
-            border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
-                else if (edgeInDark && MaterialTheme.colorScheme.surface.luminance() < 0.5f) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f))
+            border = if (paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f))
+                else if (edgeInDark && MaterialTheme.colorScheme.surface.luminance() < 0.5f) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f))
                 else null,
             content = content,
         )

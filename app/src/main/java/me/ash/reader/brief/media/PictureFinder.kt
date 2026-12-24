@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.data.BriefArticleDao
 import me.ash.reader.brief.backup.ledePrefs
+import java.io.ByteArrayOutputStream
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede: pictures for articles whose feed sends none, after Feeder's "Enhance thumbnails from article
@@ -62,14 +64,14 @@ object PictureFinder {
             connectTimeout = 6000
             readTimeout = 6000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.PAGE)
+            setRequestProperty("User-Agent", LedeHttp.PAGE)
             setRequestProperty("Accept", "text/html")
         }
         try {
             if (conn.responseCode !in 200..299) return null
             if (conn.contentType?.contains("html", true) == false) return null
             val bytes = conn.inputStream.use { input ->
-                val buf = java.io.ByteArrayOutputStream()
+                val buf = ByteArrayOutputStream()
                 val chunk = ByteArray(8192)
                 while (buf.size() < READ_BYTES) {
                     val n = input.read(chunk)

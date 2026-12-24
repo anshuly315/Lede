@@ -63,6 +63,19 @@ import androidx.compose.ui.graphics.luminance
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.nav3.key.Route
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /**
  * Lede: the settings home, in four short groups (Look & feel, Feeds, Reading & AI, Help) so it reads
@@ -83,12 +96,12 @@ fun FlatSettingsHome(
     onTips: () -> Unit,
 ) {
     val backStack = LocalBackStack.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     LedeAdvanced.init(context)
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     // Lede: with another app colour than Lede's, the icons take shades around that colour (each keeps its
     // own brightness, its hue is set a step apart from the colour's), so the page matches the app.
-    val themedIcons = !isLedeColour() && !me.ash.reader.brief.ui.style.BriefStyle.paper
+    val themedIcons = !isLedeColour() && !BriefStyle.paper
     val baseHue = hueOf(MaterialTheme.colorScheme.primary)
     var iconIndex = 0
     fun c(light: Long, night: Long): Color {
@@ -133,11 +146,11 @@ fun FlatSettingsHome(
             // live line keeps the full width. Advanced (when unlocked) ends Look & feel.
             HomeGroup("Look & feel") {
                 HomeTile(colorStyle, HomeTileSize.Full)
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HomeTile(feedsPage, HomeTileSize.Half, Modifier.weight(1f))
                     HomeTile(barButtons, HomeTileSize.Half, Modifier.weight(1f))
                 }
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HomeTile(gestures, HomeTileSize.Half, Modifier.weight(1f))
                     HomeTile(widgets, HomeTileSize.Half, Modifier.weight(1f)) // Lede (10 Dec)
                 }
@@ -151,13 +164,13 @@ fun FlatSettingsHome(
             }
             HomeGroup("Reading & AI") {
                 HomeTile(ai, HomeTileSize.Full)
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HomeTile(readAloud, HomeTileSize.Half, Modifier.weight(1f))
                     HomeTile(languages, HomeTileSize.Half, Modifier.weight(1f))
                 }
                 HomeTile(stats, HomeTileSize.Full)
             }
-            Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { me.ash.reader.brief.ui.SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
+            Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
             Spacer(Modifier.height(24.dp))
         }
         return
@@ -167,7 +180,7 @@ fun FlatSettingsHome(
         Column(modifier.padding(top = 8.dp)) {
             listOfNotNull(colorStyle, feedsPage, barButtons, gestures, widgets, advanced, feeds, start, backupMove, filters, ai, readAloud, languages, stats)
                 .forEach { FlatRow(it) }
-            Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { me.ash.reader.brief.ui.SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
+            Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
             Spacer(Modifier.height(24.dp))
         }
         return
@@ -183,7 +196,7 @@ fun FlatSettingsHome(
         HomeSection("Look & feel", listOfNotNull(colorStyle, feedsPage, barButtons, gestures, widgets, advanced)) // Lede (10 Dec): Widgets
         HomeSection("Feeds", listOf(feeds, start, backupMove, filters))
         HomeSection("Reading & AI", listOf(ai, readAloud, languages, stats))
-        Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { me.ash.reader.brief.ui.SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp)) { SettingsFooter(onTips) } // Lede (owner, 21 Dec): Lede's card ends the page
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -194,8 +207,8 @@ enum class SettingsLook(val label: String) { List("List"), Tiles("Tiles"), Flat(
 private enum class HomeTileSize { Full, Half, Third }
 
 @Composable
-private fun HomeGroup(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    val style = me.ash.reader.brief.ui.style.BriefStyle
+private fun HomeGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val style = BriefStyle
     Column(Modifier.fillMaxWidth()) {
         if (title.isEmpty()) Spacer(Modifier.height(20.dp)) else Text(
             title.uppercase(),
@@ -203,23 +216,23 @@ private fun HomeGroup(title: String, content: @Composable androidx.compose.found
             color = if (style.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 28.dp, end = 24.dp, top = 14.dp, bottom = 8.dp),
         )
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), content = content)
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }
 
 /** Lede: one entry of the settings home as a tile (the look follows the design, like the cards elsewhere). */
 @Composable
 private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modifier) = ChosenInk(e.chosen()) {
-    val style = me.ash.reader.brief.ui.style.BriefStyle
-    val expressive = style.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive
+    val style = BriefStyle
+    val expressive = style.design == DesignStyle.Expressive
     val (fill0, border0) = lookCardFill()
     // Lede (owner, 7 Dec): Expressive as before: soft tonal tiles with big corners, no outline.
     // Lede (owner, 8 Dec): Classic is not cards too: a thin outline and no fill, so the two looks differ.
     val classicPlain = !expressive && !style.glass && !style.paper
     val fill = if (expressive && !style.glass) MaterialTheme.colorScheme.surfaceContainer else if (classicPlain) Color.Transparent else fill0
-    val border = if (expressive && !style.glass) null else if (classicPlain) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else border0
+    val border = if (expressive && !style.glass) null else if (classicPlain) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else border0
     val shape = RoundedCornerShape(if (style.paper) 4.dp else if (expressive) 24.dp else 12.dp)
-    androidx.compose.material3.Surface(
+    Surface(
         onClick = e.onClick,
         color = if (e.chosen()) MaterialTheme.colorScheme.primaryContainer else fill, // Lede (adaptive UI): the chosen tile
         border = border,
@@ -231,7 +244,7 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
             Column(Modifier.padding(vertical = 14.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 badge()
                 Spacer(Modifier.size(8.dp))
-                Text(e.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(e.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = TextAlign.Center)
             }
         } else {
             val half = size == HomeTileSize.Half
@@ -269,7 +282,7 @@ object LedeAdvanced {
     val homeDescriptions: Boolean get() = settingsStep != 0
     const val STEPS = 4
     private var ready = false
-    fun init(context: android.content.Context) {
+    fun init(context: Context) {
         if (ready) return
         val prefs = context.applicationContext.ledePrefs("lede_advanced")
         unlocked = prefs.getBoolean("unlocked", false)
@@ -289,14 +302,14 @@ object LedeAdvanced {
         ready = true
     }
     /** Moves the settings home to [step] (clamped) and sets the header that goes with it. */
-    fun setSettingsStep(context: android.content.Context, step: Int) {
+    fun setSettingsStep(context: Context, step: Int) {
         init(context)
         settingsStep = step.coerceIn(0, STEPS - 1)
         context.applicationContext.ledePrefs("lede_advanced").edit().putInt("settingsStep", settingsStep).apply()
         SettingsHeaderPrefs.init(context)
         SettingsHeaderPrefs.set(context, when (settingsStep) { 0 -> SettingsHeaderStyle.Compact; 1 -> SettingsHeaderStyle.Plain; else -> SettingsHeaderStyle.Banner })
     }
-    fun set(context: android.content.Context, on: Boolean) {
+    fun set(context: Context, on: Boolean) {
         unlocked = on
         context.applicationContext.ledePrefs("lede_advanced").edit().putBoolean("unlocked", on).apply()
     }
@@ -317,7 +330,7 @@ private fun ChosenInk(on: Boolean, content: @Composable () -> Unit) {
     val s = MaterialTheme.colorScheme
     val ink = readableOn(s.onPrimaryContainer, s.primaryContainer, 4.5f)
     MaterialTheme(colorScheme = s.copy(onSurface = ink, onSurfaceVariant = ink, primary = ink)) {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides ink) { content() }
+        CompositionLocalProvider(LocalContentColor provides ink) { content() }
     }
 }
 
@@ -326,9 +339,9 @@ private fun HomeEntry.chosen(): Boolean = route != null && route == LocalSetting
 
 @Composable
 private fun HomeSection(title: String, entries: List<HomeEntry>) {
-    val style = me.ash.reader.brief.ui.style.BriefStyle
+    val style = BriefStyle
     val colours = MaterialTheme.colorScheme
-    val expressive = style.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive
+    val expressive = style.design == DesignStyle.Expressive
     if (title.isEmpty()) Spacer(Modifier.height(20.dp)) else Text(
         title.uppercase(),
         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
@@ -338,7 +351,7 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
     when {
         style.paper -> Column(Modifier.padding(horizontal = 16.dp)) {
             entries.forEachIndexed { i, e ->
-                if (i > 0) androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = colours.onSurface.copy(alpha = 0.35f))
+                if (i > 0) HorizontalDivider(thickness = 1.dp, color = colours.onSurface.copy(alpha = 0.35f))
                 HomeRow(e, badge = false)
             }
         }
@@ -349,11 +362,11 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
                 .border(1.dp, Color.White.copy(alpha = if (colours.surface.luminance() < 0.5f) 0.10f else 0.45f), RoundedCornerShape(if (expressive) 24.dp else 14.dp)),
         ) {
             entries.forEachIndexed { i, e ->
-                if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = colours.outlineVariant.copy(alpha = 0.5f))
+                if (i > 0) HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = colours.outlineVariant.copy(alpha = 0.5f))
                 HomeRow(e, badge = true)
             }
         }
-        expressive -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+        expressive -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             entries.forEachIndexed { i, e ->
                 val top = if (i == 0) 24.dp else 6.dp
                 val bottom = if (i == entries.lastIndex) 24.dp else 6.dp
@@ -364,7 +377,7 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
         }
         else -> Column {
             entries.forEachIndexed { i, e ->
-                if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = colours.outlineVariant)
+                if (i > 0) HorizontalDivider(Modifier.padding(start = 76.dp), thickness = 0.5.dp, color = colours.outlineVariant)
                 HomeRow(e, badge = true)
             }
         }
@@ -378,7 +391,7 @@ private fun HomeSection(title: String, entries: List<HomeEntry>) {
  */
 @Composable
 private fun HomeBadge(e: HomeEntry) {
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     // Lede (owner, 21 Dec, note 3, option B after Smart RSS): with the Compact or Title header, a bare outlined icon in
     // the entry's colour, no disc; the Banner header keeps the filled badges.
     if (SettingsHeaderPrefs.style != SettingsHeaderStyle.Banner) {
@@ -414,7 +427,7 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) = ChosenInk(e.chosen()) {
             HomeBadge(e) // Lede (polish 5): the same badge as the tiles
         } else {
             // Lede (owner, 21 Dec, note 3): the List look had black filled icons; outlined, in the entry's colour.
-            Icon(outlinedOf(e.icon), null, tint = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f), modifier = Modifier.size(24.dp).padding(1.dp))
+            Icon(outlinedOf(e.icon), null, tint = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f), modifier = Modifier.size(24.dp).padding(1.dp))
         }
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
@@ -435,7 +448,7 @@ private fun FlatRow(e: HomeEntry) = ChosenInk(e.chosen()) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Lede (owner, 21 Dec, note 3): the Flat look too.
-        Icon(outlinedOf(e.icon), null, tint = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f), modifier = Modifier.size(24.dp))
+        Icon(outlinedOf(e.icon), null, tint = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f), modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(24.dp))
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -448,7 +461,7 @@ private fun FlatRow(e: HomeEntry) = ChosenInk(e.chosen()) {
 /** Lede: a round tonal button at the end of a settings row, for its action (choose a file, save). */
 @Composable
 fun RoundAction(icon: ImageVector, description: String, onClick: () -> Unit) {
-    androidx.compose.material3.FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+    FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(icon, contentDescription = description)
     }
 }

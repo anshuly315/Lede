@@ -29,6 +29,13 @@ import me.ash.reader.infrastructure.android.AndroidStringsHelper
 import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.rss.RssHelper
 import me.ash.reader.ui.ext.formatUrl
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.sync.Mutex
+import me.ash.reader.brief.feeds.MediaFolders
+import me.ash.reader.brief.feeds.add.FollowKey
 
 @HiltViewModel
 class SubscribeViewModel
@@ -54,14 +61,14 @@ constructor(
     /** Lede: the addresses of the feeds already followed, so the Add Feed list can say "Following". */
     val followedKeys: StateFlow<Set<String>> =
         rssService.get().pullFeeds()
-            .map { groups -> groups.flatMap { it.feeds }.map { me.ash.reader.brief.feeds.add.FollowKey.of(it.url) }.toSet() }
-            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptySet())
+            .map { groups -> groups.flatMap { it.feeds }.map { FollowKey.of(it.url) }.toSet() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** Lede (6 Dec): the followed feeds' addresses and names, to match catalogue entries whose address differs (YouTube @handles). */
     val followedFeeds: StateFlow<List<Pair<String, String>>> =
         rssService.get().pullFeeds()
             .map { groups -> groups.flatMap { it.feeds }.map { it.url to it.name } }
-            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         viewModelScope.launch {
@@ -91,14 +98,14 @@ constructor(
             val ok = try {
                 opmlService.saveToDatabase(inputStream)
                 true
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                android.util.Log.w("Lede", "Import feeds: not a feed list", e)
+                Log.w("Lede", "Import feeds: not a feed list", e)
                 false
             }
             if (ok) rssService.get().doSyncOneTime()
-            else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onFailed?.invoke() }
+            else kotlinx.coroutines.withContext(Dispatchers.Main) { onFailed?.invoke() }
         }
     }
 
@@ -219,8 +226,8 @@ constructor(
                 val found = rssHelper.searchFeed(feedLink)
                 if (rssService.get().isFeedExist(found.feedLink)) error(androidStringsHelper.getString(R.string.already_subscribed))
                 // Brief You (Lede, owner 6 Dec): YouTube channels and podcasts always go into their own folders.
-                val mediaKind = me.ash.reader.brief.feeds.MediaFolders.kindOf(found.feedLink, found.feed) // Brief You
-                val target = mediaKind?.let { me.ash.reader.brief.feeds.MediaFolders.folderId(rssService.get(), it) } // Brief You
+                val mediaKind = MediaFolders.kindOf(found.feedLink, found.feed) // Brief You
+                val target = mediaKind?.let { MediaFolders.folderId(rssService.get(), it) } // Brief You
                     ?: if (groupId == null && folderName != null) folderNamed(folderName) else group
                 rssService.get().subscribe(
                     searchedFeed = found.feed,
@@ -232,13 +239,13 @@ constructor(
                 )
                 found.feedLink
             }
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
                 onDone(result.exceptionOrNull()?.let { it.message ?: "Couldn't follow this" }, result.getOrNull())
             }
         }
     }
 
-    private val folderLock = kotlinx.coroutines.sync.Mutex()
+    private val folderLock = Mutex()
 
     /** Lede (8 Dec): the folder called [name], made if there is none; one at a time, so two feeds do not make it twice. */
     private suspend fun folderNamed(name: String): String =
@@ -263,9 +270,9 @@ constructor(
     fun unfollowEntry(url: String) { // Brief You (Lede)
         applicationScope.launch {
             val service = rssService.get()
-            val key = me.ash.reader.brief.feeds.add.FollowKey.of(url)
+            val key = FollowKey.of(url)
             service.pullFeeds().first().flatMap { it.feeds }
-                .filter { me.ash.reader.brief.feeds.add.FollowKey.isFollowed(url, setOf(me.ash.reader.brief.feeds.add.FollowKey.of(it.url))) || me.ash.reader.brief.feeds.add.FollowKey.of(it.url) == key }
+                .filter { FollowKey.isFollowed(url, setOf(FollowKey.of(it.url))) || FollowKey.of(it.url) == key }
                 .forEach { runCatching { service.deleteFeed(it) } }
         }
     }
@@ -284,8 +291,8 @@ constructor(
 
         applicationScope.launch {
             val searchedFeed = state.searchedFeed
-            val mediaKind = me.ash.reader.brief.feeds.MediaFolders.kindOf(state.feedLink, searchedFeed) // Brief You (Lede): own folders
-            val target = mediaKind?.let { me.ash.reader.brief.feeds.MediaFolders.folderId(rssService.get(), it) } ?: state.selectedGroupId // Brief You
+            val mediaKind = MediaFolders.kindOf(state.feedLink, searchedFeed) // Brief You (Lede): own folders
+            val target = mediaKind?.let { MediaFolders.folderId(rssService.get(), it) } ?: state.selectedGroupId // Brief You
             rssService
                 .get()
                 .subscribe(

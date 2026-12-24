@@ -6,6 +6,10 @@ import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import android.os.SystemClock
+import me.ash.reader.brief.media.MediaFiles
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.domain.model.article.ArticleWithFeed
 
 /**
  * Tidies what feeds put in their articles, so it shows well on a phone.
@@ -79,15 +83,15 @@ object FeedContent {
      * opened after a start took 100-150 ms to tidy (the tidying code still cold), and the page
      * waited for them; now they are ready, and the code is warm for the others.
      */
-    suspend fun prepareAhead(items: List<me.ash.reader.domain.model.article.ArticleWithFeed>) {
-        val started = android.os.SystemClock.uptimeMillis()
+    suspend fun prepareAhead(items: List<ArticleWithFeed>) {
+        val started = SystemClock.uptimeMillis()
         var done = 0
         for (item in items) {
             if (item.feed.isFullContent) continue // its full text is read from the cache on opening
             forReaderInBackground(item.article.rawDescription, item.article.link, item.article.title)
             done++
         }
-        if (done > 0) me.ash.reader.brief.perf.PerfLog.note("list: first $done articles tidied ahead in ${android.os.SystemClock.uptimeMillis() - started} ms") // Nightly stutter log
+        if (done > 0) PerfLog.note("list: first $done articles tidied ahead in ${android.os.SystemClock.uptimeMillis() - started} ms") // Nightly stutter log
     }
 
     /** A complete address for [url], read against the article's [base] address. */
@@ -105,7 +109,7 @@ object FeedContent {
     /** The picture for the article list (complete, and from the main picture for Wikipedia). */
     fun listImage(img: String?, link: String?): String? =
         // An audio or video file is no picture (Read You stored podcasts' MP3s here).
-        img?.takeIf { !me.ash.reader.brief.media.MediaFiles.isMedia(it) }?.let { absoluteUrl(it, link) }
+        img?.takeIf { !MediaFiles.isMedia(it) }?.let { absoluteUrl(it, link) }
 
     /**
      * Lede (12 Dec): the list [picture] to show on top of an article that doesn't start with one,

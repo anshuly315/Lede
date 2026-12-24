@@ -13,6 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (owner, 18 Dec): AI summaries of a whole YouTube video, not just its description.
@@ -137,7 +138,7 @@ object VideoCaptions {
         runCatching {
             val request = Request.Builder().url(url)
                 .header("Accept-Language", "en-US,en;q=0.9")
-                .header("User-Agent", me.ash.reader.brief.net.LedeHttp.BROWSER)
+                .header("User-Agent", LedeHttp.BROWSER)
                 .apply { if (cookie != null) header("Cookie", cookie) }
                 .build()
             client.newCall(request).execute().use { r -> if (r.isSuccessful) r.body.string() else null }

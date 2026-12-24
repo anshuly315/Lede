@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import me.ash.reader.infrastructure.di.ApplicationScope
+import me.ash.reader.domain.model.account.AccountType
 
 class RssService
 @Inject
@@ -33,9 +34,9 @@ constructor(
 
     fun get(accountTypeId: Int): AbstractRssRepository =
         when (accountTypeId) {
-            me.ash.reader.domain.model.account.AccountType.Fever.id -> feverRssService
-            me.ash.reader.domain.model.account.AccountType.GoogleReader.id -> googleReaderRssService
-            me.ash.reader.domain.model.account.AccountType.FreshRSS.id -> googleReaderRssService
+            AccountType.Fever.id -> feverRssService
+            AccountType.GoogleReader.id -> googleReaderRssService
+            AccountType.FreshRSS.id -> googleReaderRssService
             else -> localRssService
         }
 }

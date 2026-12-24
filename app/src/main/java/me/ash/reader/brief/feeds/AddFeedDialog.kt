@@ -60,6 +60,12 @@ import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.interaction.alphaIndicationClickable
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeState
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
+import androidx.compose.runtime.SideEffect
+import me.ash.reader.brief.feeds.add.AddFeedPage
+import me.ash.reader.brief.feeds.add.AddFeedPrefs
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.OptionSheetDialogs
+import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeUiState
 
 /**
  * Add a feed, as a floating dialog like Change URL (drawn in the app's window, so the keyboard and
@@ -91,7 +97,7 @@ fun AddFeedDialog(viewModel: SubscribeViewModel) {
         if (wasOpen) viewModel.restoreDrawer(typed)
         checked = true
     }
-    if (checked) androidx.compose.runtime.SideEffect { wasOpen = state is SubscribeState.Input }
+    if (checked) SideEffect { wasOpen = state is SubscribeState.Input }
     androidx.compose.runtime.LaunchedEffect((state as? SubscribeState.Input)?.linkState) {
         val box = (state as? SubscribeState.Input)?.linkState ?: return@LaunchedEffect
         androidx.compose.runtime.snapshotFlow { box.text.toString() }.collect { typed = it }
@@ -108,16 +114,16 @@ fun AddFeedDialog(viewModel: SubscribeViewModel) {
     // The address step is the full Add Feed page (country, search, categories, group); the found
     // feed's settings below stay the floating dialog.
     if (state is SubscribeState.Input) {
-        me.ash.reader.brief.feeds.add.AddFeedPage(viewModel, state, { launcher.launch(it) }) { close() }
+        AddFeedPage(viewModel, state, { launcher.launch(it) }) { close() }
         return
     }
     // The group picked on the page is the one preselected in the found feed's settings.
     val foundLink = (state as? SubscribeState.Configure)?.feedLink
     androidx.compose.runtime.LaunchedEffect(foundLink) {
         if (foundLink != null) {
-            me.ash.reader.brief.feeds.add.AddFeedPrefs.pendingGroupId?.let {
+            AddFeedPrefs.pendingGroupId?.let {
                 viewModel.selectedGroup(it)
-                me.ash.reader.brief.feeds.add.AddFeedPrefs.pendingGroupId = null
+                AddFeedPrefs.pendingGroupId = null
             }
         }
     }
@@ -125,7 +131,7 @@ fun AddFeedDialog(viewModel: SubscribeViewModel) {
     // In a window of its own (no dialog host), like the dialogs over the option sheets. Drawn in
     // the app's window, every frame of the keyboard sliding re-laid out the whole feeds page
     // under it, which made the dialog lag.
-    me.ash.reader.brief.ui.OptionSheetDialogs { AddFeedDialogContent(viewModel, state, uiState, { launcher.launch(it) }) { close() } }
+    OptionSheetDialogs { AddFeedDialogContent(viewModel, state, uiState, { launcher.launch(it) }) { close() } }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -133,7 +139,7 @@ fun AddFeedDialog(viewModel: SubscribeViewModel) {
 private fun AddFeedDialogContent(
     viewModel: SubscribeViewModel,
     state: SubscribeState,
-    uiState: me.ash.reader.ui.page.home.feeds.subscribe.SubscribeUiState,
+    uiState: SubscribeUiState,
     openFile: (Array<String>) -> Unit,
     close: () -> Unit,
 ) {
@@ -222,7 +228,7 @@ private fun AddFeedDialogContent(
                                 enter = expandVertically() + fadeIn(),
                                 exit = shrinkVertically() + fadeOut(),
                             ) {
-                                me.ash.reader.brief.ui.BriefLinearProgress(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                                BriefLinearProgress(modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                             }
                         }
                     }

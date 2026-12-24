@@ -120,6 +120,8 @@ import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeState
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.SoftwareKeyboardController
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from AddFeedPage.kt, which had grown to 1414 lines.
 
@@ -152,8 +154,8 @@ internal val LocalFollowing = androidx.compose.runtime.compositionLocalOf { empt
 
 /** Lede (12 Dec): the Add feeds Dialog's own focus and keyboard, so Add and Done can put the keyboard away. */
 internal class DialogInput {
-    var focus: androidx.compose.ui.focus.FocusManager? = null
-    var keyboard: androidx.compose.ui.platform.SoftwareKeyboardController? = null
+    var focus: FocusManager? = null
+    var keyboard: SoftwareKeyboardController? = null
 
     fun letGo() {
         keyboard?.hide()
@@ -165,7 +167,7 @@ internal class DialogInput {
 /** Lede (owner, 19 Dec, plan step 3): above "New feeds go to" while results are ticked. */
 @Composable
 internal fun SelectBar(count: Int, onAdd: () -> Unit, onFolder: () -> Unit) {
-    androidx.compose.material3.Surface(
+    Surface(
         shape = AddLook.r(16), color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
     ) {

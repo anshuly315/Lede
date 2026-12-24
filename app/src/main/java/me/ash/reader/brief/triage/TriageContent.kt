@@ -1,6 +1,6 @@
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+    ExperimentalLayoutApi::class,
 )
 
 package me.ash.reader.brief.triage
@@ -198,6 +198,14 @@ import androidx.compose.foundation.lazy.items
 import me.ash.reader.brief.ui.FilledTonalButton // Brief You
 import me.ash.reader.brief.ui.rowTitle
 import me.ash.reader.brief.backup.ledePrefs
+import android.os.SystemClock
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.DropdownMenu
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.perf.PerfLog
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.BriefStyle
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from TriageScreen.kt, which had grown to 3387 lines.
 
@@ -254,7 +262,7 @@ internal fun TriageContent(
         }
     // Lede (12 Dec): each card's reading time, for "about X min" (worked out away from the main thread).
     val cardMinutes by androidx.compose.runtime.produceState<List<Int?>?>(null, articles) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        value = kotlinx.coroutines.withContext(Dispatchers.Default) {
             // Lede (12 Dec fixes): only real word counts. List rows carry no article text, so a card without
             // one is unknown (null) instead of a made-up minute each.
             articles.map { a -> me.ash.reader.brief.reading.readingMinutes(a.article.rawDescription) }
@@ -359,8 +367,8 @@ internal fun TriageContent(
         if (!session.canGoBack || loadingNext) return
         loadingNext = true
         scope.launch {
-            if (done) doneExit.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Quick))
-            else stackRise.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Quick, easing = FastOutLinearInEasing))
+            if (done) doneExit.animateTo(1f, tween(LedeDuration.Quick))
+            else stackRise.animateTo(1f, tween(LedeDuration.Quick, easing = FastOutLinearInEasing))
             session.goBack()
             undoCard(flyBack = false)
             doneExit.snapTo(0f)
@@ -421,27 +429,27 @@ internal fun TriageContent(
     val next = nextNew ?: backTo
     // Cards loaded ahead: a place pressed in the sheet starts loading as the finger goes down, so
     // they are usually there by the time the sheet has closed. Used only while fresh.
-    val ahead = remember { mutableMapOf<String, Pair<Long, kotlinx.coroutines.Deferred<TriageLoad>>>() }
+    val ahead = remember { mutableMapOf<String, Pair<Long, Deferred<TriageLoad>>>() }
     fun loadAhead(target: TriageNext) {
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = SystemClock.uptimeMillis()
         ahead[target.id]?.let { (at, _) -> if (now - at < AHEAD_FRESH_MS) return }
         ahead[target.id] = now to scope.async { runCatching { loadNext(target, 0) }.getOrDefault(TriageLoad.EMPTY) }
     }
-    fun takeAhead(target: TriageNext): kotlinx.coroutines.Deferred<TriageLoad>? =
-        ahead.remove(target.id)?.takeIf { android.os.SystemClock.uptimeMillis() - it.first < AHEAD_FRESH_MS }?.second
+    fun takeAhead(target: TriageNext): Deferred<TriageLoad>? =
+        ahead.remove(target.id)?.takeIf { SystemClock.uptimeMillis() - it.first < AHEAD_FRESH_MS }?.second
     // Carries on with [target]: the end screen floats away (or the cards drop out of the way when
     // jumping from the middle of a group), then the new stack swipes up from the bottom.
     fun goTo(target: TriageNext) {
         if (loadingNext) return
         loadingNext = true
-        me.ash.reader.brief.perf.PerfLog.action("Triage: go to another place") // Nightly stutter log
+        PerfLog.action("Triage: go to another place") // Nightly stutter log
         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
         scope.launch {
             // Load the cards while the current screen moves out of the way (already started when the
             // place was pressed in the sheet).
             val loading = takeAhead(target) ?: async { runCatching { loadNext(target, 0) }.getOrDefault(TriageLoad.EMPTY) }
-            if (done) doneExit.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Quick))
-            else stackRise.animateTo(1f, tween(me.ash.reader.brief.ui.LedeDuration.Quick, easing = FastOutLinearInEasing))
+            if (done) doneExit.animateTo(1f, tween(LedeDuration.Quick))
+            else stackRise.animateTo(1f, tween(LedeDuration.Quick, easing = FastOutLinearInEasing))
             val load = loading.await()
             val cards = load.cards
             session.noteRows(target.id, load.rows, fromStart = true)
@@ -545,7 +553,7 @@ internal fun TriageContent(
                     (title ?: session.scopeLabel ?: stringResource(R.string.triage)).uppercase(),
                     if (current != null && total > 0) "${(index + 1).coerceAtMost(total)} OF $total" else null,
                 ).joinToString(" · ")
-                val accent = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+                val accent = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
                 Row(
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).then(
                         if (canJump && title != null && !loadingNext) Modifier.clickable {
@@ -607,18 +615,18 @@ internal fun TriageContent(
                         listOf(
                             TopBarAction(
                                 when (mode) {
-                                    TriageMode.Headlines -> androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ViewList
-                                    TriageMode.Deck -> androidx.compose.material.icons.Icons.Outlined.Layers
-                                    TriageMode.Cards -> androidx.compose.material.icons.Icons.Outlined.Style
+                                    TriageMode.Headlines -> Icons.AutoMirrored.Outlined.ViewList
+                                    TriageMode.Deck -> Icons.Outlined.Layers
+                                    TriageMode.Cards -> Icons.Outlined.Style
                                 },
                                 "Triage look",
                                 selected = modeMenuOpen,
                             ) { modeMenuOpen = true },
                         ),
                 )
-                androidx.compose.material3.DropdownMenu(expanded = modeMenuOpen, onDismissRequest = { modeMenuOpen = false }) {
+                DropdownMenu(expanded = modeMenuOpen, onDismissRequest = { modeMenuOpen = false }) {
                     TriageMode.entries.forEach { m ->
-                        androidx.compose.material3.DropdownMenuItem(
+                        DropdownMenuItem(
                             text = { Text(m.label, fontWeight = if (m == mode) FontWeight.SemiBold else FontWeight.Normal) },
                             trailingIcon = { if (m == mode) Icon(Icons.Outlined.Check, contentDescription = null) },
                             onClick = { modeMenuOpen = false; TriageModes.set(context, m) },
@@ -643,7 +651,7 @@ internal fun TriageContent(
         // A new group starts from where it is (empty), it doesn't slide down from the last one.
         val progressAnim = remember(hereId) { Animatable(targetProgress) }
         LaunchedEffect(progressAnim, targetProgress) {
-            progressAnim.animateTo(targetProgress, tween(durationMillis = me.ash.reader.brief.ui.LedeDuration.Emphasized))
+            progressAnim.animateTo(targetProgress, tween(durationMillis = LedeDuration.Emphasized))
         }
         // While swiping: this group's wavy bar. Once it's done: the whole run, one piece per
         // group, and the bar turns into one into the other (see TriageBar).

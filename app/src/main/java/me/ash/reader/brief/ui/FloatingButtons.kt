@@ -56,6 +56,16 @@ import androidx.core.content.edit
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.brief.backup.ledePrefs
+import android.graphics.Shader
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.runtime.DisposableEffect
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.brief.ui.glass.GlassOrSurface
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /*
  * Lede (owner, 18-19 Dec, after Smart RSS): the list's Mark as read and AI buttons can leave the top
@@ -143,13 +153,13 @@ object LedeButtons {
 
 /** The page's blur while a pop-out is open (Android 12 and later; older phones only get the dim). */
 fun Modifier.popOutBlur(): Modifier =
-    if (LedeButtons.popOpen && !BriefStyle.paper && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S)
+    if (LedeButtons.popOpen && !BriefStyle.paper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         this.then(Modifier.graphicsLayer { renderEffect = pageBlur() })
     else this
 
-@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.S)
+@RequiresApi(Build.VERSION_CODES.S)
 private fun pageBlur(): androidx.compose.ui.graphics.RenderEffect =
-    android.graphics.RenderEffect.createBlurEffect(28f, 28f, android.graphics.Shader.TileMode.CLAMP).asComposeRenderEffect()
+    android.graphics.RenderEffect.createBlurEffect(28f, 28f, Shader.TileMode.CLAMP).asComposeRenderEffect()
 
 /** One choice of a pop-out. [primary] is drawn filled (the main action). */
 data class PopItem(val label: String, val icon: ImageVector?, val badge: String? = null, val primary: Boolean = false, val onClick: () -> Unit)
@@ -172,12 +182,12 @@ fun LedeFloatingButton(
     val shape: Shape = if (paper) RoundedCornerShape(Corner.Inner) else if (round) CircleShape else RoundedCornerShape(Corner.Small)
     val fill = if (paper) MaterialTheme.colorScheme.surface else if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
     val ink = if (paper) MaterialTheme.colorScheme.onSurface else if (open) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
-    me.ash.reader.brief.ui.glass.GlassOrSurface(
+    GlassOrSurface(
         shape = shape,
         color = fill,
         contentColor = ink,
         shadowElevation = if (paper) 0.dp else LedeElevation.Floating,
-        enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass && !paper && !open,
+        enabled = BriefGlass.fabGlass && !paper && !open,
     ) {
         Box(
             modifier = modifier
@@ -213,7 +223,7 @@ fun PopOutMenu(
     onDismiss: () -> Unit,
     side: Dp = 16.dp,
 ) {
-    androidx.compose.runtime.DisposableEffect(open) {
+    DisposableEffect(open) {
         if (open) LedeButtons.popCount++
         onDispose { if (open) LedeButtons.popCount-- }
     }
@@ -232,11 +242,11 @@ fun PopOutMenu(
         // navigation bar as the button does (it overlapped the button before); its shape follows the design: Classic's small
         // corners, a rounded card in Expressive, square with an ink line in E-ink. Expressive's rows rise one after another;
         // Classic's menu fades and slides up once; E-ink's just appears.
-        val expressive = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive && !paper
+        val expressive = BriefStyle.design == DesignStyle.Expressive && !paper
         // Lede (owner, 21 Dec, note 11): the same surface as the app's other menus (BriefDropdownMenu) in each style:
         // E-ink square with an ink line and no shadow; Classic 4 dp with a hairline and no shadow; Expressive 20 dp with a
         // shadow; with glass a hairline too. Always solid, so it stays readable.
-        val classicLook = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !paper
+        val classicLook = BriefStyle.design == DesignStyle.Classic && !paper
         val glassLook = me.ash.reader.brief.ui.glass.glassActive()
         val cardShape = RoundedCornerShape(if (paper) 2.dp else if (classicLook) 4.dp else 20.dp)
         val rise by animateFloatAsState(
@@ -244,7 +254,7 @@ fun PopOutMenu(
             when {
                 LedeMotion.factor == 0f -> tween(0)
                 expressive -> spring(dampingRatio = LedeMotion.bounce(0.7f), stiffness = 480f)
-                else -> tween((200 * LedeMotion.factor).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                else -> tween((200 * LedeMotion.factor).toInt(), easing = FastOutSlowInEasing)
             },
             label = "popMenu",
         )
@@ -253,7 +263,7 @@ fun PopOutMenu(
                 .align(if (alignEnd) Alignment.BottomEnd else Alignment.BottomStart)
                 .navigationBarsPadding()
                 .padding(start = side, end = side, bottom = bottom)
-                .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                .width(IntrinsicSize.Max)
                 .graphicsLayer {
                     alpha = rise.coerceIn(0f, 1f)
                     translationY = (1f - rise) * 16.dp.toPx()
@@ -319,7 +329,7 @@ private fun PopRow(item: PopItem, alignEnd: Boolean, open: Boolean, delayMs: Int
             Box(
                 Modifier
                     .height(26.dp).widthIn(min = 26.dp) // Lede (21 Dec): grows for a count of two or three figures
-                    .clip(if (paper) RoundedCornerShape(Corner.Inner) else if (BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Expressive) CircleShape else RoundedCornerShape(6.dp))
+                    .clip(if (paper) RoundedCornerShape(Corner.Inner) else if (BriefStyle.design == DesignStyle.Expressive) CircleShape else RoundedCornerShape(6.dp))
                     .background(if (paper) Color.Transparent else if (item.primary) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -335,7 +345,7 @@ private fun PopRow(item: PopItem, alignEnd: Boolean, open: Boolean, delayMs: Int
 }
 
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 fun TitleAiButton(open: Boolean, description: String, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val paper = BriefStyle.paper
     val shape = if (paper) RoundedCornerShape(Corner.Inner) else CircleShape
@@ -375,7 +385,7 @@ data class BarAiButton(val open: Boolean, val onTap: () -> Unit)
 fun TitleAiSplit(onGist: () -> Unit, onTriage: () -> Unit) {
     val paper = BriefStyle.paper
     val scheme = MaterialTheme.colorScheme
-    val classic = BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic && !paper
+    val classic = BriefStyle.design == DesignStyle.Classic && !paper
     val shape = if (paper) RoundedCornerShape(Corner.Inner) else if (classic) RoundedCornerShape(4.dp) else CircleShape
     Row(
         Modifier.height(34.dp).clip(shape)

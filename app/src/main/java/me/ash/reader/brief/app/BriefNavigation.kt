@@ -25,6 +25,15 @@ import me.ash.reader.brief.ui.LocalPageKey
 import me.ash.reader.brief.ui.SharedFilterBar
 import me.ash.reader.brief.ui.backPreviewPopTransform
 import me.ash.reader.ui.page.nav3.key.Route
+import androidx.compose.ui.unit.IntOffset
+import androidx.navigation3.ui.NavDisplay
+import me.ash.reader.brief.motion.HoldMenuHost
+import me.ash.reader.brief.share.LocalNewspaperMaker
+import me.ash.reader.brief.share.NewspaperHost
+import me.ash.reader.brief.ui.adaptive.LedeListAlone
+import me.ash.reader.brief.ui.adaptive.LedeWidth
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.adaptive.TabletLayout
 
 /*
  * Brief You's additions to Read You's navigation (AppEntry), kept here so Read You's file only
@@ -76,24 +85,24 @@ fun BriefNavigationHost(backStack: NavBackStack<NavKey>, content: @Composable ()
         LocalBackPreviewPicture provides backPreviewPicture,
         LocalBackPreviewLeavingPicture provides backPreviewLeavingPicture,
         LocalFilterBarHost provides filterBarHost,
-        me.ash.reader.brief.share.LocalNewspaperMaker provides newspapers,
+        LocalNewspaperMaker provides newspapers,
     ) {
-        me.ash.reader.brief.motion.HoldMenuHost { // Lede (Batch E): the hold menu over every screen and the bottom bar
+        HoldMenuHost { // Lede (Batch E): the hold menu over every screen and the bottom bar
         Box(modifier = Modifier.fillMaxSize()) {
             content()
             SharedFilterBar(
                 host = filterBarHost,
                 top = backStack.lastOrNull(),
-                hasBar = { it == Route.Feeds || (it is Route.Reading && !(me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes && me.ash.reader.brief.ui.adaptive.LedeListAlone.listHidden)) }, // Lede (owner, 13 Dec): the list's bar goes when the story is widened over the list, and comes back with it
+                hasBar = { it == Route.Feeds || (it is Route.Reading && !(LedeListAlone.twoPanes && LedeListAlone.listHidden)) }, // Lede (owner, 13 Dec): the list's bar goes when the story is widened over the list, and comes back with it
                 // Lede (adaptive UI): beside the rail, not over it (its fade washed out the rail's Settings).
-                modifier = (if (backStack.lastOrNull() is Route.Reading && me.ash.reader.brief.ui.adaptive.LedeListAlone.twoPanes) // Lede (emulator test, 9 Dec): beside a story, under the list only, not over the story's own bar
+                modifier = (if (backStack.lastOrNull() is Route.Reading && LedeListAlone.twoPanes) // Lede (emulator test, 9 Dec): beside a story, under the list only, not over the story's own bar
                     Modifier.align(Alignment.BottomStart).padding(start = me.ash.reader.brief.ui.adaptive.ledeRailWidth(onStartup = false))
-                        .then(Modifier.width(me.ash.reader.brief.ui.adaptive.LedeListAlone.listWidth ?: if (me.ash.reader.brief.ui.adaptive.ledeDeskLayout() == me.ash.reader.brief.ui.adaptive.TabletLayout.ThreePanes) me.ash.reader.brief.ui.adaptive.LedeWidth.ListPaneNarrow else me.ash.reader.brief.ui.adaptive.listPaneWidth(me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current))) // Lede (owner, 9 Dec): Three panes' list
+                        .then(Modifier.width(LedeListAlone.listWidth ?: if (me.ash.reader.brief.ui.adaptive.ledeDeskLayout() == TabletLayout.ThreePanes) LedeWidth.ListPaneNarrow else me.ash.reader.brief.ui.adaptive.listPaneWidth(LocalLedeWindow.current))) // Lede (owner, 9 Dec): Three panes' list
                 else Modifier.align(Alignment.BottomCenter)
                     .then(Modifier.padding(start = me.ash.reader.brief.ui.adaptive.ledeRailWidth(onStartup = backStack.lastOrNull() == Route.Startup)))),
             )
             // Takes a newspaper's picture off screen, at the screen's width.
-            me.ash.reader.brief.share.NewspaperHost(newspapers)
+            NewspaperHost(newspapers)
         }
         } // Lede (Batch E): hold menu host
     }
@@ -106,15 +115,15 @@ fun BriefNavigationHost(backStack: NavBackStack<NavKey>, content: @Composable ()
  * dims behind it; going back slides the page out the way it came.
  */
 fun overlayPageTransitions(fromBottom: Boolean): Map<String, Any> {
-    val spec = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 1f, stiffness = 380f)
+    val spec = androidx.compose.animation.core.spring<IntOffset>(dampingRatio = 1f, stiffness = 380f)
     val fade = androidx.compose.animation.core.tween<Float>(320)
     fun enter() = if (fromBottom) androidx.compose.animation.slideInVertically(spec) { it } else androidx.compose.animation.slideInHorizontally(spec) { it }
     fun exit() = if (fromBottom) androidx.compose.animation.slideOutVertically(spec) { it } else androidx.compose.animation.slideOutHorizontally(spec) { it }
     val behindOut = androidx.compose.animation.scaleOut(fade, targetScale = 0.94f) + androidx.compose.animation.fadeOut(fade, targetAlpha = 0.55f)
     val behindIn = androidx.compose.animation.scaleIn(fade, initialScale = 0.94f) + androidx.compose.animation.fadeIn(fade, initialAlpha = 0.55f)
-    return androidx.navigation3.ui.NavDisplay.transitionSpec {
-        androidx.compose.animation.ContentTransform(enter(), behindOut, targetContentZIndex = 1f)
-    } + androidx.navigation3.ui.NavDisplay.popTransitionSpec {
-        androidx.compose.animation.ContentTransform(behindIn, exit(), targetContentZIndex = -1f)
+    return NavDisplay.transitionSpec {
+        ContentTransform(enter(), behindOut, targetContentZIndex = 1f)
+    } + NavDisplay.popTransitionSpec {
+        ContentTransform(behindIn, exit(), targetContentZIndex = -1f)
     }
 }

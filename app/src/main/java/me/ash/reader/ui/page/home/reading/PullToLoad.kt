@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 import me.ash.reader.ui.page.home.reading.PullToLoadDefaults.ContentOffsetMultiple
 import kotlin.math.abs
 import kotlin.math.sign
+import me.ash.reader.brief.ui.style.LedeMotion
 
 private const val TAG = "PullToLoad"
 
@@ -116,7 +117,7 @@ fun rememberPullToLoadState(
     onLoadNext: (() -> Unit)?,
     loadThreshold: Dp = PullToLoadDefaults.loadThreshold(),
     snapAnimationSpec: AnimationSpec<Float> = spring(
-        dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(Spring.DampingRatioLowBouncy), // Lede (polish 10): no bounce in Classic and E-ink
+        dampingRatio = LedeMotion.bounce(Spring.DampingRatioLowBouncy), // Lede (polish 10): no bounce in Classic and E-ink
         stiffness = Spring.StiffnessLow
     )
 ): PullToLoadState {

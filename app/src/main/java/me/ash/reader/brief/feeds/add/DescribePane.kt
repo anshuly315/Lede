@@ -100,6 +100,23 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.infrastructure.rss.RssHelper
 import java.util.concurrent.ConcurrentHashMap
 import me.ash.reader.brief.ui.openOrSay
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.platform.LocalResources
+import java.net.URLEncoder
+import java.util.Locale
+import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.TelegramFeed
+import me.ash.reader.brief.feeds.WebFeed
+import me.ash.reader.brief.foryou.GoogleNews
+import me.ash.reader.brief.motion.FollowMorphButton
+import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.ui.component.base.RYDialog
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from AddFeedsDiscover.kt, which had grown to 1950 lines.
 
@@ -119,7 +136,7 @@ internal fun NewsletterPlatformResults(term: String, pasted: Boolean, a: AddFeed
         return
     }
     if (!c.buttondown && !c.beehiiv) return
-    if (!me.ash.reader.brief.discover.OwnServices.searchReady) {
+    if (!OwnServices.searchReady) {
         ResultsTitle(listOfNotNull("Buttondown".takeIf { c.buttondown }, "Beehiiv".takeIf { c.beehiiv }).joinToString(" and "))
         Text(
             "These have no public search: Lede searches them through your own SearXNG (Advanced settings › Your own services). Pasting a newsletter's link works without it.",
@@ -174,7 +191,7 @@ private fun BeehiivRow(title: String, home: String, known: Boolean?, a: AddFeeds
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (f != null) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_by_email)) }
+        if (f != null) OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_by_email)) }
     }
 }
 
@@ -268,7 +285,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
         when {
             preview != null -> preview!!.items.forEach { StoryRow(it, entry.title) }
             failed -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_its_stories_now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
-            else -> me.ash.reader.brief.ui.BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+            else -> BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
     }
     Spacer(Modifier.height(12.dp))
@@ -284,7 +301,7 @@ fun SiteFollowBar(page: AddPage.Site, a: AddFeedsActions) {
     val busy = entry.url in LocalFollowing.current
     val unfollow = LocalUnfollow.current
     var confirm by remember { mutableStateOf(false) }
-    me.ash.reader.ui.component.base.RYDialog(
+    RYDialog(
         visible = confirm,
         onDismissRequest = { confirm = false },
         title = { Text("Unfollow ${entry.title}?") },
@@ -293,7 +310,7 @@ fun SiteFollowBar(page: AddPage.Site, a: AddFeedsActions) {
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) } },
     )
     // Lede (8 Dec motion batch): Follow shrinks into a spinner, then opens out as Following (TKSubmitTransition).
-    me.ash.reader.brief.motion.FollowMorphButton(
+    FollowMorphButton(
         followed = followed,
         busy = busy,
         onFollow = { a.follow(entry.url, entry.title) },
@@ -309,9 +326,9 @@ fun DescribePane(a: AddFeedsActions) {
     // is a button: the AI's picks (each home page searched for its feed) and the sources' own searches
     // (YouTube, Reddit, newsletters, Bluesky). No podcasts here; they have their own tab.
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val scope = rememberCoroutineScope()
-    val text = remember { androidx.compose.foundation.text.input.TextFieldState() }
+    val text = remember { TextFieldState() }
     var asked by remember { mutableStateOf("") }
     var fromLede by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
     var further by remember { mutableStateOf<List<Pair<String, List<FeedCatalogue.Entry>>>?>(null) }
@@ -325,7 +342,7 @@ fun DescribePane(a: AddFeedsActions) {
         asked = wanted; further = null; note = null
         val words = wanted.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 && it !in DESCRIBE_STOP }
         fromLede = FeedCatalogue.all(context).map { e ->
-            val lang = runCatching { java.util.Locale(e.language).getDisplayLanguage(java.util.Locale.ENGLISH) + " " + java.util.Locale(e.language).getDisplayLanguage(java.util.Locale(e.language)) }.getOrDefault("")
+            val lang = runCatching { Locale(e.language).getDisplayLanguage(Locale.ENGLISH) + " " + Locale(e.language).getDisplayLanguage(Locale(e.language)) }.getOrDefault("")
             val hay = (e.title + " " + e.desc + " " + lang + " " + e.region + " " + localResources.getString(e.category.title)).lowercase()
             e to words.count { it in hay }
         }.filter { it.second > 0 }.sortedByDescending { it.second }.take(10).map { it.first }
@@ -357,8 +374,8 @@ fun DescribePane(a: AddFeedsActions) {
         fun on(src: DescribeSource) = src.key in sources
         // Lede (owner, 19 Dec, step 5): a Google News search for the words, as a saved search (editable later).
         if (on(DescribeSource.GoogleNews)) parts += DescribePart("Google News", 25_000) {
-            val edition = me.ash.reader.brief.foryou.GoogleNews.edition(context)
-            val url = me.ash.reader.brief.foryou.GoogleNews.searchFeed(wanted, edition)
+            val edition = GoogleNews.edition(context)
+            val url = GoogleNews.searchFeed(wanted, edition)
             val n = Places.stories(url).size
             if (n == 0) emptyList<FeedCatalogue.Entry>() to null
             else listOf(FeedCatalogue.Entry("Google News: $wanted", url, "${edition.label} · $n stories now · a saved search", FeedCatalogue.Category.World, "", "")) to null
@@ -394,18 +411,18 @@ fun DescribePane(a: AddFeedsActions) {
         ).filter { on(it.first) }.forEach { (_, k) ->
             parts += DescribePart("On ${k.label}", 25_000) { SourceDirectory.searchChecked(k, wanted).let { it.list.take(4) to it.problem } }
         }
-        val ownSearch = me.ash.reader.brief.discover.OwnServices.searchReady
+        val ownSearch = OwnServices.searchReady
         // Lede (owner, 19 Dec, step 5): Telegram channels about it, through the owner's SearXNG.
         if (ownSearch && on(DescribeSource.Telegram)) parts += DescribePart("On Telegram", 45_000) {
             val skip = setOf("s", "share", "joinchat", "addstickers", "proxy", "iv", "addlist")
-            me.ash.reader.brief.discover.OwnServices.search("site:t.me $wanted").mapNotNull { r ->
-                val name = me.ash.reader.brief.discover.TelegramFeed.channelOf(r.url)?.takeIf { it.lowercase() !in skip } ?: return@mapNotNull null
-                FeedCatalogue.Entry("@$name", me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$name"), r.title.removeSuffix(" – Telegram").removeSuffix(" - Telegram").take(90), FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Telegram)
+            OwnServices.search("site:t.me $wanted").mapNotNull { r ->
+                val name = TelegramFeed.channelOf(r.url)?.takeIf { it.lowercase() !in skip } ?: return@mapNotNull null
+                FeedCatalogue.Entry("@$name", WebFeed.addressOf("https://t.me/s/$name"), r.title.removeSuffix(" – Telegram").removeSuffix(" - Telegram").take(90), FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Telegram)
             }.distinctBy { it.title.lowercase() }.take(4) to null
         }
         // Lede (owner, 19 Dec, step 2): the web, through the owner's own SearXNG, when one is set.
         if (ownSearch && on(DescribeSource.Web)) parts += DescribePart("From the web", 45_000) {
-            feedsOnSites(context, me.ash.reader.brief.discover.OwnServices.search(wanted)) to null
+            feedsOnSites(context, OwnServices.search(wanted)) to null
         }
         if (parts.isEmpty()) { working = false; further = null; note = "Pick at least one source." ; return }
         parts.forEach { run(it) }
@@ -466,17 +483,17 @@ fun DescribePane(a: AddFeedsActions) {
         if (further == null) {
             // Lede (owner, 19 Dec, step 5): choose where to look; the choice is remembered.
             val aiReady = remember { me.ash.reader.brief.ai.summarizerOf(context).canGenerate() }
-            val own = me.ash.reader.brief.discover.OwnServices.searchReady
+            val own = OwnServices.searchReady
             fun why(src: DescribeSource): String? = when (src) {
                 DescribeSource.Ai -> if (aiReady) null else "needs an AI model"
                 DescribeSource.Telegram, DescribeSource.Web -> if (own) null else "needs SearXNG"
                 else -> null
             }
             SectionTitle("Search further in")
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 DescribeSource.entries.forEach { src ->
                     val off = why(src)
-                    androidx.compose.material3.FilterChip(
+                    FilterChip(
                         selected = off == null && src.key in sources,
                         enabled = off == null,
                         onClick = { sources = if (src.key in sources) sources - src.key else sources + src.key; DescribeSource.save(context, sources) },
@@ -486,7 +503,7 @@ fun DescribePane(a: AddFeedsActions) {
             }
             val count = DescribeSource.entries.count { why(it) == null && it.key in sources }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.End) {
-                androidx.compose.material3.Button(onClick = { searchFurther() }, enabled = count > 0, shape = me.ash.reader.brief.ui.ledeButtonShape()) {
+                Button(onClick = { searchFurther() }, enabled = count > 0, shape = me.ash.reader.brief.ui.ledeButtonShape()) {
                     Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
                     Text("Search $count " + if (count == 1) "source" else "sources")
                 }
@@ -556,7 +573,7 @@ internal fun NewsletterByEmail() {
                 "Make a private address at Kill the Newsletter, subscribe to the newsletter with it, then paste the feed link it gives you in the box above.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(top = 4.dp),
             )
-            androidx.compose.material3.FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }, modifier = Modifier.padding(top = 8.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_an_address)) }
+            FilledTonalButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { openLink(context, "https://kill-the-newsletter.com/") }, modifier = Modifier.padding(top = 8.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_an_address)) }
         }
     }
 }
@@ -566,9 +583,9 @@ internal fun NewsletterByEmail() {
 internal fun TelegramPane(a: AddFeedsActions) {
     var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Lede (audit, 24 Dec, LIFE-02): kept when Android closes the app in the background
     // Lede (19 Dec, Telegram batch 1): several channels (commas or spaces between them) make one feed.
-    val channels = remember(name) { me.ash.reader.brief.discover.TelegramFeed.channelsOf(name) }
+    val channels = remember(name) { TelegramFeed.channelsOf(name) }
     Column(Modifier.padding(top = 12.dp)) {
-        androidx.compose.material3.OutlinedTextField(
+        OutlinedTextField(
             value = name, onValueChange = { name = it },
             placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_channel_names_or_t_me_links)) },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
@@ -577,10 +594,10 @@ internal fun TelegramPane(a: AddFeedsActions) {
         if (channels.isNotEmpty()) {
             val channel = channels.first()
             val label = channels.take(3).joinToString(", ") { "@$it" } + (if (channels.size > 3) " +${channels.size - 3}" else "")
-            androidx.compose.material3.Button(shape = me.ash.reader.brief.ui.ledeButtonShape(),
+            Button(shape = me.ash.reader.brief.ui.ledeButtonShape(),
                 onClick = {
-                    if (channels.size == 1) a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel"), "@$channel")
-                    else a.follow(me.ash.reader.brief.discover.TelegramFeed.addressOf(channels), "Telegram: $label")
+                    if (channels.size == 1) a.follow(WebFeed.addressOf("https://t.me/s/$channel"), "@$channel")
+                    else a.follow(TelegramFeed.addressOf(channels), "Telegram: $label")
                 },
                 modifier = Modifier.padding(top = 10.dp),
             ) { Text(if (channels.size == 1) "Follow @$channel" else "Follow ${channels.size} channels as one feed") }
@@ -588,25 +605,25 @@ internal fun TelegramPane(a: AddFeedsActions) {
             var card by remember { mutableStateOf(false) }
             var keepFor by remember { mutableStateOf(false) }
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (channels.size == 1) androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { card = true }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_see_the_channel)) }
-                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { keepFor = true }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_posts)) }
+                if (channels.size == 1) OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { card = true }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_see_the_channel)) }
+                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { keepFor = true }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_keep_posts)) }
             }
             if (card) TelegramChannelCard(channel, a) { card = false }
             if (keepFor) KeepPostsDialog(channels, a) { keepFor = false }
             // Lede (owner, 19 Dec, step 2): the same channel through the owner's own RSSHub, when one is set.
-            if (channels.size == 1) me.ash.reader.brief.discover.OwnServices.rsshubFeed("/telegram/channel/$channel")?.let { hub ->
-                androidx.compose.material3.OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(hub, "@$channel") }, modifier = Modifier.padding(top = 6.dp)) {
+            if (channels.size == 1) OwnServices.rsshubFeed("/telegram/channel/$channel")?.let { hub ->
+                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { a.follow(hub, "@$channel") }, modifier = Modifier.padding(top = 6.dp)) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_through_your_rsshub))
                 }
             }
             var words by remember { mutableStateOf("") }
-            androidx.compose.material3.OutlinedTextField(
+            OutlinedTextField(
                 value = words, onValueChange = { words = it },
                 placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_only_posts_about_words_hashtag_leave)) },
                 singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             )
             if (words.isNotBlank()) {
-                val parsed = remember(words) { me.ash.reader.brief.discover.TelegramFeed.wordsOf(words) }
+                val parsed = remember(words) { TelegramFeed.wordsOf(words) }
                 // One channel and plain words: Telegram's own search of that channel's page (t.me/s/name?q=…), as RSSHub
                 // does; it reaches further back. Several channels, several word groups or left-out words: Lede reads the
                 // channels' newest posts and keeps the matching ones on the phone.
@@ -616,12 +633,12 @@ internal fun TelegramPane(a: AddFeedsActions) {
                     if (simple) "Telegram searches the channel at every refresh; only matching posts come in."
                     else "Lede checks these channels' newest posts at every refresh and keeps the matching ones. Commas mean \"or\"; -word leaves posts out.",
                 ) {
-                    if (simple) a.follow(me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$channel?q=" + java.net.URLEncoder.encode(words.trim(), "UTF-8")), "@$channel: ${words.trim()}")
-                    else a.follow(me.ash.reader.brief.discover.TelegramFeed.addressOf(channels, parsed), "Telegram: ${words.trim()}")
+                    if (simple) a.follow(WebFeed.addressOf("https://t.me/s/$channel?q=" + URLEncoder.encode(words.trim(), "UTF-8")), "@$channel: ${words.trim()}")
+                    else a.follow(TelegramFeed.addressOf(channels, parsed), "Telegram: ${words.trim()}")
                 }
             }
         }
-        if (me.ash.reader.brief.discover.OwnServices.searchReady) TelegramChannelSearch(a)
+        if (OwnServices.searchReady) TelegramChannelSearch(a)
         Text(
             "Public channels only. Lede reads each channel's public page from your phone, so no Telegram account is needed. Private groups can't be followed, and this is not a search of all of Telegram.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
@@ -640,7 +657,7 @@ private fun TelegramChannelSearch(a: AddFeedsActions) {
     var problem by remember { mutableStateOf<String?>(null) }
     var retry by remember { mutableStateOf(0) }
     val skip = setOf("joinchat", "addstickers", "addemoji", "share", "proxy", "socks", "login", "contact", "iv", "setlanguage", "addtheme", "boost")
-    androidx.compose.material3.OutlinedTextField(
+    OutlinedTextField(
         value = words, onValueChange = { words = it },
         placeholder = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_find_channels_about_your_searxng)) },
         leadingIcon = { Icon(Icons.Outlined.Search, null) },
@@ -650,11 +667,11 @@ private fun TelegramChannelSearch(a: AddFeedsActions) {
     LaunchedEffect(words, retry) {
         found = null; problem = null
         kotlinx.coroutines.delay(600)
-        runCatching { me.ash.reader.brief.discover.OwnServices.search("site:t.me " + words.trim()) }
+        runCatching { OwnServices.search("site:t.me " + words.trim()) }
             .onSuccess { results ->
                 found = results.mapNotNull { r ->
-                    val name = me.ash.reader.brief.discover.TelegramFeed.channelOf(r.url)?.takeIf { it.lowercase() !in skip } ?: return@mapNotNull null
-                    FeedCatalogue.Entry("@$name", me.ash.reader.brief.feeds.WebFeed.addressOf("https://t.me/s/$name"), r.title.removeSuffix(" – Telegram").removeSuffix(" - Telegram").take(90), FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Telegram)
+                    val name = TelegramFeed.channelOf(r.url)?.takeIf { it.lowercase() !in skip } ?: return@mapNotNull null
+                    FeedCatalogue.Entry("@$name", WebFeed.addressOf("https://t.me/s/$name"), r.title.removeSuffix(" – Telegram").removeSuffix(" - Telegram").take(90), FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Telegram)
                 }.distinctBy { it.title.lowercase() }
             }
             .onFailure { problem = it.message ?: "No answer"; found = emptyList() }
@@ -678,22 +695,22 @@ private fun TelegramChannelSearch(a: AddFeedsActions) {
 fun GoogleNewsPane(a: AddFeedsActions) {
     val context = LocalContext.current
     var term by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Lede (audit, 24 Dec, LIFE-02): kept when Android closes the app in the background
-    val edition = me.ash.reader.brief.foryou.GoogleNews.edition(context)
+    val edition = GoogleNews.edition(context)
     Column(Modifier.padding(top = 12.dp)) {
-        androidx.compose.material3.OutlinedTextField(
+        OutlinedTextField(
             value = term, onValueChange = { term = it },
             placeholder = { Text("Follow a search, e.g. \"medical education\"") },
             leadingIcon = { Icon(Icons.Outlined.Search, null) },
             singleLine = true, shape = AddLook.r(14), modifier = Modifier.fillMaxWidth(),
         )
-        if (term.isNotBlank()) androidx.compose.material3.Button(shape = me.ash.reader.brief.ui.ledeButtonShape(),
-            onClick = { a.follow(me.ash.reader.brief.foryou.GoogleNews.searchFeed(term.trim(), edition), "Google News: " + term.trim()) },
+        if (term.isNotBlank()) Button(shape = me.ash.reader.brief.ui.ledeButtonShape(),
+            onClick = { a.follow(GoogleNews.searchFeed(term.trim(), edition), "Google News: " + term.trim()) },
             modifier = Modifier.padding(top = 10.dp),
         ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow_this_search)) }
         SectionTitle("Sections · " + edition.label)
-        me.ash.reader.brief.foryou.GoogleNews.Section.entries.forEach { sec ->
+        GoogleNews.Section.entries.forEach { sec ->
             SourceItem(
-                FeedCatalogue.Entry(title = "Google News: " + sec.label, url = me.ash.reader.brief.foryou.GoogleNews.sectionFeed(sec, edition), desc = sec.desc, category = FeedCatalogue.Category.World, region = "", language = edition.lang),
+                FeedCatalogue.Entry(title = "Google News: " + sec.label, url = GoogleNews.sectionFeed(sec, edition), desc = sec.desc, category = FeedCatalogue.Category.World, region = "", language = edition.lang),
                 a, card = false,
             )
         }

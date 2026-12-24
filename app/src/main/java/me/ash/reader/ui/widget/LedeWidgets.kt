@@ -63,6 +63,10 @@ import me.ash.reader.infrastructure.android.MainActivity
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.common.ExtraName
 import timber.log.Timber
+import androidx.glance.ColorFilter
+import androidx.glance.LocalContext
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import me.ash.reader.brief.intel.Story
 
 /*
  * Lede (10 Dec 2026, owner's picks from the widget mock-ups): five widgets of Lede's own, all
@@ -118,7 +122,7 @@ object LedeWidgetData {
             val recent = d.briefDao().queryRecentForFilters(d.accountService().getCurrentAccountId(), Date(System.currentTimeMillis() - 86_400_000L), 600)
                 .filter { source?.includes(it) ?: true } // Lede (11 Dec): a folder or feed picked for this widget
             StoryClusters.group(recent)
-                .sortedWith(compareByDescending<me.ash.reader.brief.intel.Story> { it.sources }.thenByDescending { it.lead.article.date.time })
+                .sortedWith(compareByDescending<Story> { it.sources }.thenByDescending { it.lead.article.date.time })
                 .take(limit)
                 .map { s -> WidgetStory(s.lead.article.id, s.lead.article.title, s.lead.feed.name, s.sources, s.lead.article.date.time) }
         }.onFailure { Timber.w(it, "widget: briefing") }.getOrDefault(emptyList())
@@ -153,7 +157,7 @@ object LedeWidgetData {
      */
     suspend fun source(context: Context, id: GlanceId): Pair<DataSource?, String?> = runCatching {
         val repo = WidgetRepository.get(context)
-        val appWidgetId = androidx.glance.appwidget.GlanceAppWidgetManager(context).getAppWidgetId(id)
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val ds = repo.getConfig(appWidgetId).dataSource
         if (ds is DataSource.Account) null to null else ds to repo.sourceName(ds)
     }.getOrDefault(null to null)
@@ -197,7 +201,7 @@ private fun WidgetTitle(title: String, icon: Int = R.drawable.ic_launcher_pure, 
         Image(
             provider = ImageProvider(icon),
             contentDescription = null,
-            colorFilter = if (tinted) androidx.glance.ColorFilter.tint(GlanceTheme.colors.tertiary) else null,
+            colorFilter = if (tinted) ColorFilter.tint(GlanceTheme.colors.tertiary) else null,
             modifier = GlanceModifier.size(18.dp).cornerRadius(5.dp),
         )
         Text(
@@ -277,7 +281,7 @@ private fun planRows(tallRow: Dp, shortRow: Dp = 34.dp): RowPlan {
  */
 @Composable
 private fun rowsLeft(rowHeight: Dp, top: Dp): Int {
-    val scale = androidx.glance.LocalContext.current.resources.configuration.fontScale.coerceAtLeast(1f)
+    val scale = LocalContext.current.resources.configuration.fontScale.coerceAtLeast(1f)
     return ((LocalSize.current.height - top * scale) / (rowHeight * scale)).toInt().coerceAtLeast(0)
 }
 
@@ -328,7 +332,7 @@ private suspend fun <T> GlanceAppWidget.ledeSourcedContent(
     content: @Composable (data: T, sourceName: String?) -> Unit,
 ) {
     val repo = WidgetRepository.get(context)
-    val appWidgetId = androidx.glance.appwidget.GlanceAppWidgetManager(context).getAppWidgetId(id)
+    val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
     val configFlow = repo.getConfigFlow(appWidgetId)
     val (source0, name0) = LedeWidgetData.source(context, id)
     val first = Sourced(source0, load(source0), name0)
@@ -541,7 +545,7 @@ private fun ListenContent(data: ListenData) {
                     Image(
                         provider = ImageProvider(if (data.playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play),
                         contentDescription = if (data.playing) "Pause" else "Play",
-                        colorFilter = androidx.glance.ColorFilter.tint(GlanceTheme.colors.onPrimary),
+                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
                         modifier = GlanceModifier.size(22.dp),
                     )
                 }

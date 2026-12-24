@@ -10,6 +10,10 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (owner, 6 Dec): finds podcasts the way GlassCast does (GlassCast for Android, PodcastSearch.kt,
@@ -19,7 +23,7 @@ import me.ash.reader.brief.backup.ledePrefs
 object PodcastDirectory {
     data class Show(val title: String, val author: String, val feedUrl: String, val artwork: String?, val genre: String, val language: String? = null)
 
-    private fun get(url: String): String? = me.ash.reader.brief.net.LedeHttp.text(url)
+    private fun get(url: String): String? = LedeHttp.text(url)
 
     /** Lede (owner, 19 Dec): set by Places & languages ("Podcasts in India"); null: the phone's own country. */
     @Volatile var countryOverride: String? = null
@@ -85,12 +89,12 @@ object PodcastIndex {
     var key by androidx.compose.runtime.mutableStateOf(""); private set
     var secret by androidx.compose.runtime.mutableStateOf(""); private set
     private var ready = false
-    fun init(context: android.content.Context) {
+    fun init(context: Context) {
         if (ready) return
         val p = context.applicationContext.ledePrefs("lede_podcast_index")
         key = p.getString("key", "").orEmpty(); secret = p.getString("secret", "").orEmpty(); ready = true
     }
-    fun set(context: android.content.Context, newKey: String, newSecret: String) {
+    fun set(context: Context, newKey: String, newSecret: String) {
         key = newKey.trim(); secret = newSecret.trim(); ready = true
         context.applicationContext.ledePrefs("lede_podcast_index").edit()
             .putString("key", key).putString("secret", secret).apply()
@@ -101,10 +105,10 @@ object PodcastIndex {
         if (!configured) return emptyList()
         return runCatching {
             val time = (System.currentTimeMillis() / 1000).toString()
-            val hash = java.security.MessageDigest.getInstance("SHA-1").digest((key + secret + time).toByteArray()).joinToString("") { "%02x".format(it) }
+            val hash = MessageDigest.getInstance("SHA-1").digest((key + secret + time).toByteArray()).joinToString("") { "%02x".format(it) }
             val conn = (URL("https://api.podcastindex.org/api/1.0/search/byterm?max=25&q=" + URLEncoder.encode(term.trim(), "UTF-8")).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 12_000; readTimeout = 15_000
-                setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
+                setRequestProperty("User-Agent", LedeHttp.APP)
                 setRequestProperty("X-Auth-Key", key)
                 setRequestProperty("X-Auth-Date", time)
                 setRequestProperty("Authorization", hash)
@@ -126,7 +130,7 @@ object PodcastIndex {
  * of every podcast feed). Only the first 16 KB is read; answers are kept for the session.
  */
 object PodcastLanguage {
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val cache = ConcurrentHashMap<String, String>()
     private val TAG = Regex("<(?:language|itunes:language|dc:language)>\\s*(?:<!\\[CDATA\\[)?\\s*([A-Za-z]{2,3})", RegexOption.IGNORE_CASE) // CDATA: Spotify/Anchor feeds
 
     suspend fun of(feedUrl: String): String? = withContext(Dispatchers.IO) {
@@ -139,7 +143,7 @@ object PodcastLanguage {
             while (true) {
                 conn = (URL(address).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8_000; readTimeout = 8_000; instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
+                    setRequestProperty("User-Agent", LedeHttp.APP)
                 }
                 val code = conn.responseCode
                 val next = conn.getHeaderField("Location")
@@ -194,5 +198,5 @@ object ScriptGuess {
 /** Lede (19 Dec, step 7): the languages the Podcasts tab keeps (empty: any). Starts from Places & languages. */
 object PodcastLanguageChoice {
     var chosen by androidx.compose.runtime.mutableStateOf<Set<String>?>(null)
-    fun langs(c: android.content.Context): Set<String> = chosen ?: Places.savedLangs(c)?.map { Places.base(it) }?.toSet().orEmpty()
+    fun langs(c: Context): Set<String> = chosen ?: Places.savedLangs(c)?.map { Places.base(it) }?.toSet().orEmpty()
 }

@@ -44,6 +44,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.ui.platform.LocalContext
+import me.ash.reader.brief.ui.FloatingBarGap
+import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.brief.ui.glass.GlassOrSurface
+import me.ash.reader.brief.ui.style.LedeMotion
 
 private val FabOrigin = TransformOrigin(.5f, 1f)
 
@@ -65,20 +72,20 @@ fun FlowActionsFab(
     // springy sink onto the bar with the labels folding away; it lifts back when you scroll up.
     val dock by androidx.compose.animation.core.animateFloatAsState(
         if (docked) 1f else 0f,
-        androidx.compose.animation.core.spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f), stiffness = 380f),
+        androidx.compose.animation.core.spring(dampingRatio = LedeMotion.bounce(0.62f), stiffness = 380f),
         label = "fabDock",
     )
     AnimatedVisibility(
         visible = visible,
         // Brief You: no fade or shrink while glass is on (a fading pill over glass leaves a ghost).
         enter =
-            if (me.ash.reader.brief.ui.glass.glassActive()) androidx.compose.animation.EnterTransition.None else
+            if (me.ash.reader.brief.ui.glass.glassActive()) EnterTransition.None else
             scaleIn(
                 transformOrigin = FabOrigin,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             ) + fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
         exit =
-            if (me.ash.reader.brief.ui.glass.glassActive()) androidx.compose.animation.ExitTransition.None else
+            if (me.ash.reader.brief.ui.glass.glassActive()) ExitTransition.None else
             scaleOut(
                 transformOrigin = FabOrigin,
                 animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -86,20 +93,20 @@ fun FlowActionsFab(
         modifier = modifier,
     ) {
         val haptic = LocalHapticFeedback.current
-        val tipContext = androidx.compose.ui.platform.LocalContext.current
+        val tipContext = LocalContext.current
         val content = MaterialTheme.colorScheme.onPrimaryContainer
         Box(Modifier.graphicsLayer {
             // Lede (5 Dec feedback): docked, it rests just above the bar (a 4 dp gap), never over or under its icons.
-            translationY = dock * (me.ash.reader.brief.ui.FloatingBarGap + 4.dp).toPx() // Lede (7 Dec): same docked spot as before; the resting spot moved up
+            translationY = dock * (FloatingBarGap + 4.dp).toPx() // Lede (7 Dec): same docked spot as before; the resting spot moved up
         }) {
         // Lede: glass like the bar under it, when glass is on.
-        me.ash.reader.brief.ui.glass.GlassOrSurface(
+        GlassOrSurface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = if (me.ash.reader.brief.ui.glass.glassActive()) me.ash.reader.brief.ui.glass.barContentColor() else content,
             tonalElevation = 3.dp,
             shadowElevation = (6f + 4f * dock).dp, // Lede: stands out more while docked
-            enabled = me.ash.reader.brief.ui.glass.BriefGlass.fabGlass, // Lede: Glass → Where the glass shows
+            enabled = BriefGlass.fabGlass, // Lede: Glass → Where the glass shows
         ) {
             Row(Modifier.clip(CircleShape), verticalAlignment = Alignment.CenterVertically) { // Lede (design system): press ripples stay inside the pill, also on glass
                 FabSegment(

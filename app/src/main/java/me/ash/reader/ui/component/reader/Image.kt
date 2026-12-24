@@ -35,6 +35,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import me.ash.reader.ui.ext.extractDomain
 import org.jsoup.nodes.Element
+import java.net.URL
 
 @Composable
 internal fun ArticleImage(
@@ -224,7 +225,7 @@ internal class ImageCandidates(val baseUrl: String, val srcSet: String, val absS
         // Lede (21 Dec): jsoup 1.24 (brought in by NewPipeExtractor) no longer has org.jsoup.helper.StringUtil,
         // and opening an article with pictures crashed. java.net.URL resolves the address the same way.
         val rel = setCandidate.takeIf { it.isNotBlank() } ?: absSrc
-        return runCatching { java.net.URL(java.net.URL(baseUrl), rel).toString() }.getOrDefault(rel)
+        return runCatching { URL(URL(baseUrl), rel).toString() }.getOrDefault(rel)
     }
 }
 

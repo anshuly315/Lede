@@ -32,6 +32,7 @@ import me.ash.reader.domain.repository.FeedDao
 import me.ash.reader.domain.repository.GroupDao
 import me.ash.reader.domain.service.AccountService
 import me.ash.reader.infrastructure.di.ApplicationScope
+import me.ash.reader.domain.model.article.ArticleWithFeed
 
 internal val Context.widgetDataStore by preferencesDataStore("widgets")
 
@@ -200,7 +201,7 @@ constructor(
 }
 
 /** Lede (11 Dec): whether an article belongs to a widget's chosen feed or folder ("all" for an account). */
-fun DataSource.includes(article: me.ash.reader.domain.model.article.ArticleWithFeed): Boolean =
+fun DataSource.includes(article: ArticleWithFeed): Boolean =
     when (this) {
         is DataSource.Account -> true
         is DataSource.Feed -> article.feed.id == feedId

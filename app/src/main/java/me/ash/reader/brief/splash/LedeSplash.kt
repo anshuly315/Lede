@@ -43,6 +43,13 @@ import me.ash.reader.brief.brand.MARK_X
 import me.ash.reader.brief.brand.MARK_Y
 import me.ash.reader.brief.brand.ledeLettersVector
 import me.ash.reader.brief.brand.ledeSwishVector
+import androidx.compose.ui.platform.LocalContext
+import me.ash.reader.brief.looks.EinkMasthead
+import me.ash.reader.brief.looks.HAND_PATH
+import me.ash.reader.brief.looks.LookOpening
+import me.ash.reader.brief.looks.StartStyle
+import me.ash.reader.brief.looks.StartupLook
+import me.ash.reader.brief.ui.style.BriefStyle
 
 private fun seg(t: Float, from: Float, to: Float): Float = ((t - from) / (to - from)).coerceIn(0f, 1f)
 private fun ease(t: Float): Float = t * t * (3f - 2f * t)
@@ -63,10 +70,10 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     // Lede (startup v2, owner 14 Dec): the opening follows the app's design style. After an update the Night edition
     // opening plays (then What's new); otherwise Expressive plays its configurable opening, Classic plays Classic
     // Signal and E-ink shows its still masthead. Play full screen in Advanced settings plays the Expressive one.
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     OpeningPrefs.init(context)
-    me.ash.reader.brief.ui.style.BriefStyle.init(context)
-    val updated = remember { me.ash.reader.brief.ui.style.BriefStyle.takeUpdated() or OpeningPrefs.takePlayUpdate() } // Lede (22 Dec): or asked for in Advanced settings
+    BriefStyle.init(context)
+    val updated = remember { BriefStyle.takeUpdated() or OpeningPrefs.takePlayUpdate() } // Lede (22 Dec): or asked for in Advanced settings
     val expressiveOnly = remember { OpeningPrefs.takePlayExpressive() }
     // Lede (owner, 19 Dec): the Icon opening is the default for Expressive and Classic; "By style" (Advanced settings →
     // Motion → Opening animation) brings back each style's own. E-ink keeps its still masthead (no motion on paper).
@@ -75,13 +82,13 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
         expressiveOnly -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
         // Lede (owner, 22 Dec): on paper the Night opening is all motion, so nothing showed after an update; E-ink
         // prints its masthead then too.
-        updated && me.ash.reader.brief.ui.style.BriefStyle.paper -> me.ash.reader.brief.looks.EinkMasthead(onFinished)
-        updated -> me.ash.reader.brief.looks.LookOpening(me.ash.reader.brief.looks.StartupLook.Night, onFinished, modifier)
-        else -> when (me.ash.reader.brief.looks.StartStyle.current()) {
+        updated && BriefStyle.paper -> EinkMasthead(onFinished)
+        updated -> LookOpening(StartupLook.Night, onFinished, modifier)
+        else -> when (StartStyle.current()) {
             // Lede (owner, 24 Dec): E-ink has the Icon opening too (the icon alone, in ink); "By style" is its masthead, the icon leading the name.
-            me.ash.reader.brief.looks.StartStyle.Eink -> if (icon) IconOpening(onFinished, modifier, paper = true) else me.ash.reader.brief.looks.EinkMasthead(onFinished)
-            me.ash.reader.brief.looks.StartStyle.Classic -> if (icon) IconOpening(onFinished, modifier, signal = true) else ClassicSignal(onFinished, modifier) // Lede (owner, 20 Dec): Classic's Icon opening has Signal's moment in the middle
-            me.ash.reader.brief.looks.StartStyle.Expressive -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
+            StartStyle.Eink -> if (icon) IconOpening(onFinished, modifier, paper = true) else EinkMasthead(onFinished)
+            StartStyle.Classic -> if (icon) IconOpening(onFinished, modifier, signal = true) else ClassicSignal(onFinished, modifier) // Lede (owner, 20 Dec): Classic's Icon opening has Signal's moment in the middle
+            StartStyle.Expressive -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
         }
     }
 }
@@ -234,7 +241,7 @@ private fun ClassicSignalFrame(ms: () -> Float, modifier: Modifier, disc: Offset
             if (hand > 0f) {
                 val hk = 34.dp.toPx() / 24f * (r / r0)
                 withTransform({ translate(c.x - 12f * hk, c.y - 12f * hk); scale(hk, hk, Offset.Zero) }) {
-                    drawPath(me.ash.reader.brief.looks.HAND_PATH, if (dark) Color(0xFFE3EBFA) else Color(0xFF0E244D), alpha = hand)
+                    drawPath(HAND_PATH, if (dark) Color(0xFFE3EBFA) else Color(0xFF0E244D), alpha = hand)
                 }
             }
         }

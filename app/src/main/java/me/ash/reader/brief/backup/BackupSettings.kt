@@ -58,13 +58,24 @@ import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.ext.showToastLong
 import me.ash.reader.ui.ext.toString
 import me.ash.reader.ui.page.settings.SettingItem
+import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.platform.LocalResources
+import dagger.hilt.android.qualifiers.ApplicationContext
+import me.ash.reader.brief.ui.LedeActionCard
+import me.ash.reader.brief.ui.LedeBrand
+import me.ash.reader.brief.ui.LedeCardButton
+import me.ash.reader.brief.ui.LedeValuePill
 
 /** Creates and restores Brief You's full backup file (used by [BackupSettingItems]). */
 @HiltViewModel
 class BackupViewModel
 @Inject
 constructor(
-    @param:dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
+    @param:ApplicationContext private val appContext: Context,
     private val backupService: BackupService,
     @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
@@ -141,7 +152,7 @@ constructor(
 @Composable
 fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val scope = rememberCoroutineScope()
     var pendingRestore by remember { mutableStateOf<ByteArray?>(null) }
     // Lede (owner, 24 Dec: "Exact, with a switch"): off each time the dialog opens, and offered only for a backup
@@ -200,20 +211,20 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
     // Lede (owner, 12 Dec): Back up and Restore as two cards of Backup & move → Everything (same actions).
     val backUp = { backupLauncher.launch("Lede-backup-" + "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.zip") }
     val restore = { restoreLauncher.launch(arrayOf(MimeType.ANY)) }
-    me.ash.reader.brief.ui.LedeActionCard(
-        icon = androidx.compose.material.icons.Icons.Outlined.Backup,
+    LedeActionCard(
+        icon = Icons.Outlined.Backup,
         title = stringResource(R.string.backup_everything),
         desc = "Save everything to one file",
         tint = MaterialTheme.colorScheme.tertiary,
         onClick = backUp,
-    ) { me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.Download, "Back up", backUp) }
-    me.ash.reader.brief.ui.LedeActionCard(
-        icon = androidx.compose.material.icons.Icons.Outlined.SettingsBackupRestore,
+    ) { LedeCardButton(Icons.Outlined.Download, "Back up", backUp) }
+    LedeActionCard(
+        icon = Icons.Outlined.SettingsBackupRestore,
         title = stringResource(R.string.restore_from_backup),
         desc = "Bring back a Lede backup file",
         tint = MaterialTheme.colorScheme.tertiary,
         onClick = restore,
-    ) { me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.UploadFile, "Restore", restore) }
+    ) { LedeCardButton(Icons.Outlined.UploadFile, "Restore", restore) }
 
     RYDialog(
         visible = pendingRestore != null,
@@ -273,7 +284,7 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
 
 /** "Restored: subscriptions, filters…", plus what couldn't be restored, if anything. */
 internal fun restoreMessage(
-    context: android.content.Context,
+    context: Context,
     r: BackupService.RestoreResult,
 ): String {
     fun names(parts: List<BackupService.Part>) =
@@ -303,7 +314,7 @@ internal fun restoreMessage(
 @Composable
 fun StarredExportItem(accountId: Int, viewModel: BackupViewModel = hiltViewModel()) {
     val context = LocalContext.current
-    val localResources = androidx.compose.ui.platform.LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
+    val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
     val scope = rememberCoroutineScope()
     var format by remember { mutableStateOf(StarredExport.Format.Markdown) }
     val launcher =
@@ -322,24 +333,24 @@ fun StarredExportItem(accountId: Int, viewModel: BackupViewModel = hiltViewModel
     // Lede (owner, 12 Dec): one card; the pill picks Markdown, CSV or JSON, the button saves the file.
     var formatMenu by remember { mutableStateOf(false) }
     val export = { launcher.launch("Lede-starred-${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.${format.ext}") }
-    me.ash.reader.brief.ui.LedeActionCard(
-        icon = androidx.compose.material.icons.Icons.Outlined.StarOutline,
+    LedeActionCard(
+        icon = Icons.Outlined.StarOutline,
         title = "Export starred articles",
         desc = "A list you can open in other apps",
-        tint = me.ash.reader.brief.ui.LedeBrand.StarGold,
+        tint = LedeBrand.StarGold,
         onClick = export,
     ) {
-        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            androidx.compose.foundation.layout.Box {
-                me.ash.reader.brief.ui.LedeValuePill(format.label) { formatMenu = true }
-                androidx.compose.material3.DropdownMenu(expanded = formatMenu, onDismissRequest = { formatMenu = false }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                LedeValuePill(format.label) { formatMenu = true }
+                DropdownMenu(expanded = formatMenu, onDismissRequest = { formatMenu = false }) {
                     StarredExport.Format.entries.forEach { f ->
-                        androidx.compose.material3.DropdownMenuItem(text = { Text(f.label) }, onClick = { format = f; formatMenu = false })
+                        DropdownMenuItem(text = { Text(f.label) }, onClick = { format = f; formatMenu = false })
                     }
                 }
             }
-            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.size(8.dp))
-            me.ash.reader.brief.ui.LedeCardButton(androidx.compose.material.icons.Icons.Outlined.Download, "Export", export)
+            Spacer(Modifier.size(8.dp))
+            LedeCardButton(Icons.Outlined.Download, "Export", export)
         }
     }
 }

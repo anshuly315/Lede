@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package me.ash.reader.brief.filters
 
@@ -101,6 +101,17 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.graphics.shapes.RoundedPolygon
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.util.Locale
+import me.ash.reader.brief.ui.Group
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from FiltersPage.kt, which had grown to 1391 lines.
 
@@ -120,8 +131,8 @@ internal fun FilterTabs(page: Int, onSelect: (Int) -> Unit) {
             )
             .forEachIndexed { position, (icon, label, index) ->
                 val selected = page == index
-                val outer = me.ash.reader.brief.ui.Group.Outer
-                val inner = me.ash.reader.brief.ui.Group.Inner
+                val outer = Group.Outer
+                val inner = Group.Inner
                 val color by
                     androidx.compose.animation.animateColorAsState(
                         if (selected) MaterialTheme.colorScheme.secondaryContainer
@@ -581,7 +592,7 @@ internal const val GROUP_PAGE = 5
 @Composable
 internal fun ShapeIcon(
     icon: ImageVector,
-    shape: androidx.graphics.shapes.RoundedPolygon,
+    shape: RoundedPolygon,
     tonal: Boolean = false,
     label: String? = null, // Brief You: a number on the shape instead of the icon (days in the log)
 ) {
@@ -619,33 +630,33 @@ internal fun groupShape(position: Int, size: Int): RoundedCornerShape =
 
 /** The day a time falls on, as days since the epoch in the phone's time zone. */
 internal fun dayOf(millis: Long): Long =
-    java.time.Instant.ofEpochMilli(millis)
-        .atZone(java.time.ZoneId.systemDefault())
+    Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
         .toLocalDate()
         .toEpochDay()
 
 /** The time of day a filtered article was caught, in the phone's own style (14:32 or 2:32 PM). */
 private fun timeOf(millis: Long): String =
-    java.time.Instant.ofEpochMilli(millis)
-        .atZone(java.time.ZoneId.systemDefault())
+    Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
         .toLocalTime()
-        .format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
+        .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
 
 /** "November 2026". */
-internal fun monthLabel(month: java.time.YearMonth): String =
-    month.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale.getDefault()) + " " + month.year
+internal fun monthLabel(month: YearMonth): String =
+    month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()) + " " + month.year
 
 @Composable
 internal fun dayLabel(day: Long): String {
-    val today = java.time.LocalDate.now().toEpochDay()
+    val today = LocalDate.now().toEpochDay()
     return when (day) {
         today -> stringResource(R.string.filters_today)
         today - 1 -> stringResource(R.string.filters_yesterday)
         else ->
-            java.time.LocalDate.ofEpochDay(day)
+            LocalDate.ofEpochDay(day)
                 .format(
-                    java.time.format.DateTimeFormatter.ofLocalizedDate(
-                        java.time.format.FormatStyle.MEDIUM
+                    DateTimeFormatter.ofLocalizedDate(
+                        FormatStyle.MEDIUM
                     )
                 )
     }

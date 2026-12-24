@@ -44,6 +44,16 @@ import me.ash.reader.brief.ui.style.LedeMotion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import android.content.Context
+import android.os.Build
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.glass.BriefGlass
 
 /**
  * Lede (owner, 14 Dec): the Feeds page's top card (Unread / Starred / All) gets artwork behind its words, in the
@@ -75,13 +85,13 @@ fun FeedsBannerArt(pulse: Int, modifier: Modifier = Modifier) {
     // Lede (owner, 21 Dec, note 6, board 3): with Glass on the art is no longer faded. A frosty glass look (Soft,
     // Frosted) lays a frosted pane over it, so the art shows softly through (A); a clear one (Crystal, Liquid) keeps
     // the art sharp and the glass shows as light on its edges (B).
-    val frosted = glass && frostedGlass(androidx.compose.ui.platform.LocalContext.current)
-    val blurPx = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toPx() }
-    val cornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { me.ash.reader.brief.ui.Corner.Banner.toPx() }
+    val frosted = glass && frostedGlass(LocalContext.current)
+    val blurPx = with(LocalDensity.current) { 14.dp.toPx() }
+    val cornerPx = with(LocalDensity.current) { Corner.Banner.toPx() }
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().graphicsLayer {
-            if (frosted && android.os.Build.VERSION.SDK_INT >= 31) {
-                renderEffect = androidx.compose.ui.graphics.BlurEffect(blurPx, blurPx, androidx.compose.ui.graphics.TileMode.Clamp)
+            if (frosted && Build.VERSION.SDK_INT >= 31) {
+                renderEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
             }
         }) {
             val t = loop.value
@@ -96,9 +106,9 @@ fun FeedsBannerArt(pulse: Int, modifier: Modifier = Modifier) {
 }
 
 /** Lede (owner, 21 Dec): a frosty glass look (Soft, Frosted, or a custom one with as much frost) gets the frosted pane. */
-private fun frostedGlass(context: android.content.Context): Boolean {
-    me.ash.reader.brief.ui.glass.BriefGlass.init(context)
-    return me.ash.reader.brief.ui.glass.BriefGlass.frostPct() >= 25f
+private fun frostedGlass(context: Context): Boolean {
+    BriefGlass.init(context)
+    return BriefGlass.frostPct() >= 25f
 }
 
 /**
@@ -108,7 +118,7 @@ private fun frostedGlass(context: android.content.Context): Boolean {
  * No grain any more: on the phone it showed as specks.
  */
 private fun DrawScope.glassLight(night: Boolean, t: Float, frosted: Boolean, cornerPx: Float) {
-    val corner = androidx.compose.ui.geometry.CornerRadius(cornerPx, cornerPx)
+    val corner = CornerRadius(cornerPx, cornerPx)
     val w = size.width
     val h = size.height
     if (frosted) {
@@ -159,8 +169,8 @@ fun CardGlassLight(pulse: Int, modifier: Modifier = Modifier) {
             loop.snapTo(0f)
         }
     }
-    val frosted = frostedGlass(androidx.compose.ui.platform.LocalContext.current)
-    val cornerPx = with(androidx.compose.ui.platform.LocalDensity.current) { me.ash.reader.brief.ui.Corner.Banner.toPx() }
+    val frosted = frostedGlass(LocalContext.current)
+    val cornerPx = with(LocalDensity.current) { Corner.Banner.toPx() }
     Canvas(modifier.fillMaxSize()) { glassLight(night, loop.value, frosted, cornerPx) }
 }
 
@@ -230,7 +240,7 @@ private fun DrawScope.expressiveArt(night: Boolean, u: Float, t: Float, wave: Fl
     // down, radius 46 dp): a golden sun by day, a deep blue cookie holding the full moon at night. A tap spins it
     // once round (growing a little at the start), as in the mock-up.
     val c = Offset(size.width - 82.dp.toPx(), 15.dp.toPx())
-    val e = if (t <= 0f) 0f else androidx.compose.animation.core.FastOutSlowInEasing.transform((t / 0.96f).coerceAtMost(1f))
+    val e = if (t <= 0f) 0f else FastOutSlowInEasing.transform((t / 0.96f).coerceAtMost(1f))
     val turn = e * 2f * PI.toFloat()
     val grow = 1f + 0.08f * sin((e.coerceAtMost(0.5f) / 0.5f) * PI.toFloat())
     val r = 46.dp.toPx() * grow

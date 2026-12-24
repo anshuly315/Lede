@@ -13,6 +13,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import kotlin.coroutines.resume
+import android.os.SystemClock
+import android.util.Log
+import java.net.URI
+import java.util.Collections
+import org.jsoup.Jsoup
 
 /**
  * Lede (owner, 21 Dec): some free sites (The Times of India) refuse Lede's plain request for a page
@@ -61,7 +66,7 @@ object HiddenPage {
     private const val STORY_JS = "(function(){try{if(typeof Readability!=='function')return '';" +
         "var a=new Readability(document.cloneNode(true),{charThreshold:200}).parse();return a&&a.content?a.content:'';}catch(e){return '';}})()"
     private var readabilitySource: String? = null
-    private val stories = java.util.Collections.synchronizedMap(object : LinkedHashMap<String, String>() {
+    private val stories = Collections.synchronizedMap(object : LinkedHashMap<String, String>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 4
     })
 
@@ -69,14 +74,14 @@ object HiddenPage {
     fun story(url: String): String? = stories[url]
 
     /** Sites (hosts) whose page asked for a human check the last time Lede loaded it, this run of the app. */
-    val askedForCheck: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+    val askedForCheck: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
 
-    private fun host(url: String): String = runCatching { java.net.URI(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
+    private fun host(url: String): String = runCatching { URI(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
 
     @SuppressLint("SetJavaScriptEnabled")
     suspend fun html(context: Context, url: String): String? = withContext(Dispatchers.Main) {
         val web = runCatching { WebView(context.applicationContext) }.getOrNull() ?: return@withContext null
-        val started = android.os.SystemClock.elapsedRealtime()
+        val started = SystemClock.elapsedRealtime()
         try {
             web.settings.apply {
                 javaScriptEnabled = true
@@ -117,13 +122,13 @@ object HiddenPage {
             if (source != null) {
                 ask("$source;0")
                 ask(STORY_JS)?.let { runCatching { JSONArray("[$it]").getString(0) }.getOrNull() }
-                    ?.takeIf { org.jsoup.Jsoup.parse(it).text().length >= 500 }?.let { stories[url] = it }
+                    ?.takeIf { Jsoup.parse(it).text().length >= 500 }?.let { stories[url] = it }
             }
             val raw = ask("(function(){return document.documentElement.outerHTML;})()") ?: return@withContext null
             // evaluateJavascript hands back a JSON string; read it as one.
             val page = runCatching { JSONArray("[$raw]").getString(0) }.getOrNull() ?: return@withContext null
-            val words = org.jsoup.Jsoup.parse(page).body()?.text()?.length ?: 0
-            android.util.Log.d("LedeHiddenPage", "took ${android.os.SystemClock.elapsedRealtime() - started} ms, finished=$finished, text=$words, readability=${stories[url]?.length ?: 0}")
+            val words = Jsoup.parse(page).body()?.text()?.length ?: 0
+            Log.d("LedeHiddenPage", "took ${android.os.SystemClock.elapsedRealtime() - started} ms, finished=$finished, text=$words, readability=${stories[url]?.length ?: 0}")
             page.takeIf { words >= MIN_TEXT || stories.containsKey(url) }
         } finally {
             runCatching { web.stopLoading(); web.destroy() }

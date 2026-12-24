@@ -35,6 +35,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ash.reader.brief.ui.style.LedeMotion
 import kotlin.math.roundToInt
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.AndroidUiDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
 
 /**
  * Lede (8 Dec motion batch): motion for the article lists.
@@ -59,8 +64,8 @@ object ListMotion {
     var morphing by mutableStateOf(false)
         private set
     private val scope = MainScope()
-    private val frameScope = kotlinx.coroutines.CoroutineScope(androidx.compose.ui.platform.AndroidUiDispatcher.Main)
-    private var morphJob: kotlinx.coroutines.Job? = null
+    private val frameScope = CoroutineScope(AndroidUiDispatcher.Main)
+    private var morphJob: Job? = null
 
     /** Called when a list's layout is changed (ListLook.setMode). */
     /**
@@ -72,7 +77,7 @@ object ListMotion {
     var partY by mutableStateOf(0f)
         private set
     val part = Animatable(0f)
-    private var partJob: kotlinx.coroutines.Job? = null
+    private var partJob: Job? = null
 
     fun partAround(y: Float) {
         if (MotionExtras.open != OpenStyle.Part || LedeMotion.factor <= 0f) return
@@ -105,12 +110,12 @@ object ListMotion {
      */
     @Composable
     fun waveIn(source: Any, index: Int): Modifier {
-        if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.LedeMotion.still) return Modifier
+        if (LedeMotion.factor == 0f || LedeMotion.still) return Modifier
         val start = remember(source) { firstSeen(source) }
         val fresh = remember(source) { SystemClock.uptimeMillis() - start < 400 && index <= ROWS + 1 }
         if (!fresh) return Modifier
         val progress = remember(source) { Animatable(0f) }
-        val width = with(LocalDensity.current) { me.ash.reader.brief.ui.adaptive.LocalLedeWindow.current.widthDp.toPx() } // adaptive UI: the window's (or pane's) width
+        val width = with(LocalDensity.current) { LocalLedeWindow.current.widthDp.toPx() } // adaptive UI: the window's (or pane's) width
         LaunchedEffect(source) {
             delay(((index.coerceAtLeast(0).toFloat() / ROWS) * MAX_DELAY * LedeMotion.factor).toLong())
             progress.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.75f), stiffness = Spring.StiffnessLow))
@@ -171,7 +176,7 @@ fun RollingNumber(value: Int, style: TextStyle = LocalTextStyle.current, color: 
     // a 1 next to a 0 got a different gap than a 1 next to a 7, and fonts without "tnum" still
     // came out uneven.
     val figureStyle = remember(style, fontWeight) { style.merge(TextStyle(fontFeatureSettings = "tnum", letterSpacing = 0.sp, fontWeight = fontWeight)) }
-    if (LedeMotion.factor == 0f || me.ash.reader.brief.ui.style.LedeMotion.still) {
+    if (LedeMotion.factor == 0f || LedeMotion.still) {
         Text(text, style = figureStyle, color = color); return
     }
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
@@ -219,7 +224,7 @@ private fun RollingFigure(target: Int, up: Boolean, delayMillis: Int, style: Tex
             val v = position.value
             val frac = v - kotlin.math.floor(v)
             translationY = -frac * (size.height / 3f)
-        }, horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) { // Lede: a narrow figure (1) sat at the left of its column
+        }, horizontalAlignment = Alignment.CenterHorizontally) { // Lede: a narrow figure (1) sat at the left of its column
             val v = position.value
             val base = kotlin.math.floor(v).roundToInt()
             for (k in -1..1) {

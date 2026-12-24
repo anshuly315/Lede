@@ -19,6 +19,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontFamily
+import me.ash.reader.brief.brand.LedeWordmark
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /*
  * The big page title (Feeds' account name, "Settings" and its pages) moving into the top bar as
@@ -56,8 +60,8 @@ class CollapsingTitle {
  * (a serif with a rule under the bar in E-ink), not the big wide Expressive heading above the page.
  */
 val plainTitles: Boolean
-    get() = me.ash.reader.brief.ui.style.BriefStyle.paper ||
-        me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    get() = BriefStyle.paper ||
+        BriefStyle.design == DesignStyle.Classic
 
 /** Lede: the title of a page that has no big title, shown in the bar from the start. */
 @Composable
@@ -111,7 +115,7 @@ fun CollapsedTitle() {
     val text = title.text ?: return
     if (title.logo) {
         // Lede: the small logo, no swish, fading and sliding in like the small title.
-        me.ash.reader.brief.brand.LedeWordmark(
+        LedeWordmark(
             height = 26.dp,
             swish = false,
             showTag = false,
@@ -132,8 +136,8 @@ fun CollapsedTitle() {
         overflow = TextOverflow.Clip,
         onTextLayout = { fits = !it.hasVisualOverflow },
         // Like the article list's collapsed title. Lede: a serif in E-ink, like a page header in print.
-        style = if (me.ash.reader.brief.ui.style.BriefStyle.paper)
-            MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+        style = if (BriefStyle.paper)
+            MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif)
         else MaterialTheme.typography.titleLarge.copy(fontSize = if (title.plain) 20.sp else 18.sp, fontWeight = FontWeight.Medium),
         modifier =
             Modifier.graphicsLayer {

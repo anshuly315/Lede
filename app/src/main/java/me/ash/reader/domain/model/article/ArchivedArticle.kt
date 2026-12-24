@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import me.ash.reader.domain.model.feed.Feed
+import androidx.room.Index
 
 @Entity(
     tableName = "archived_article",
@@ -14,7 +15,7 @@ import me.ash.reader.domain.model.feed.Feed
         onDelete = ForeignKey.CASCADE,
         onUpdate = ForeignKey.CASCADE
     )],
-    indices = [androidx.room.Index(value = ["feedId"])], // Brief You: a feed's notes are found without reading them all
+    indices = [Index(value = ["feedId"])], // Brief You: a feed's notes are found without reading them all
 )
 data class ArchivedArticle(
     @PrimaryKey(autoGenerate = true)

@@ -33,6 +33,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import me.ash.reader.R
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.interaction.alphaIndicationSelectable
+import me.ash.reader.brief.ui.InWindowAlertDialog
 
 @Composable
 private fun SingleChoiceItem(
@@ -74,7 +75,7 @@ fun AllAllowNotificationDialog(
     if (groupOptionUiState.allAllowNotificationDialogVisible) {
         var enabled by remember { mutableStateOf(true) }
 
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { groupOptionViewModel.hideAllAllowNotificationDialog() },
             confirmButton = {
                 ApplyButton(
@@ -131,7 +132,7 @@ fun AllOpenInBrowserDialog(
     if (groupOptionUiState.allOpenInBrowserDialogVisible) {
         var enabled by remember { mutableStateOf(true) }
 
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { groupOptionViewModel.hideAllOpenInBrowserDialog() },
             confirmButton = {
                 ApplyButton(
@@ -188,7 +189,7 @@ fun AllParseFullContentDialog(
     if (groupOptionUiState.allParseFullContentDialogVisible) {
         var enabled by remember { mutableStateOf(true) }
 
-        me.ash.reader.brief.ui.InWindowAlertDialog(
+        InWindowAlertDialog(
             onDismissRequest = { groupOptionViewModel.hideAllParseFullContentDialog() },
             confirmButton = {
                 ApplyButton(

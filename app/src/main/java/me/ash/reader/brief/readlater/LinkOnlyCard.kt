@@ -17,14 +17,40 @@ import androidx.compose.ui.unit.dp
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.ui.ext.openURL
+import android.annotation.SuppressLint
+import android.util.Log
+import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import java.net.URI
+import me.ash.reader.brief.ui.Button
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (owner, 21 Dec, board 4 item 2): a saved page whose site refused the fetch has no text, so the reader was an
  * empty page (seen on the phone with a New York Times link). The reader now says why and offers the page itself.
  * The list opens such a page directly; this card is for every other way in (the Front page, Up next, a shortcut).
  */
-@dagger.hilt.EntryPoint
-@dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)
+@EntryPoint
+@InstallIn(SingletonComponent::class)
 interface ReadLaterEntryPoint {
     fun readLater(): ReadLater
 }
@@ -45,7 +71,7 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
             // hidden blocks (noscript, templates, display:none) made an empty story look long enough.
             val seen = ReadLater.seenLength(a.article.rawDescription)
             val full = a.article.fullContent?.let { ReadLater.seenLength(it) }
-            android.util.Log.d("LedeSaved", "saved story text: ${seen} seen, ${org.jsoup.Jsoup.parse(a.article.rawDescription).text().length} in all, full article ${full ?: "none"}")
+            Log.d("LedeSaved", "saved story text: ${seen} seen, ${org.jsoup.Jsoup.parse(a.article.rawDescription).text().length} in all, full article ${full ?: "none"}")
             seen < 500 && (full ?: 0) < 500
         }
     val forced = SavedReload.asked[a.article.id] ?: 0 // the full-article button asked for the page again
@@ -57,16 +83,16 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
     var round by androidx.compose.runtime.remember(a.article.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     var inside by androidx.compose.runtime.remember(a.article.id) { androidx.compose.runtime.mutableStateOf(false) }
     val fetched by androidx.compose.runtime.rememberUpdatedState(onFetched)
-    androidx.compose.runtime.LaunchedEffect(a.article.id, round, forced) {
+    LaunchedEffect(a.article.id, round, forced) {
         trying = true
         // The retry gives up after half a minute (a site that never answers left the card waiting for ever).
         val ok = kotlinx.coroutines.withTimeoutOrNull(30_000L) {
             runCatching {
-                dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, ReadLaterEntryPoint::class.java)
+                EntryPointAccessors.fromApplication(context.applicationContext, ReadLaterEntryPoint::class.java)
                     .readLater().refetch(a.article.id)
             }.getOrDefault(false)
         } ?: false
-        android.util.Log.d("LedeSaved", "loaded again: $ok")
+        Log.d("LedeSaved", "loaded again: $ok")
         trying = false
         if (ok) fetched()
     }
@@ -74,21 +100,21 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
     // card offers the page itself instead of leaving the story empty.
     // (Shown while it tries too: a hidden retry looked like an empty story.)
     if (!linkOnly && !thin && !trying) return // a readable story loaded again by the button: nothing to say once done
-    val site = runCatching { java.net.URI(a.article.link).host.removePrefix("www.") }.getOrNull() ?: "The site"
+    val site = runCatching { URI(a.article.link).host.removePrefix("www.") }.getOrNull() ?: "The site"
     val check = !trying && site in HiddenPage.askedForCheck
     if (inside) SitePage(a.article.link, site, onDone = { inside = false; round++ })
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
-    androidx.compose.material3.Surface(
+    val paper = BriefStyle.paper
+    val shape = RoundedCornerShape(Corner.Card)
+    Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         shape = shape,
         color = if (paper) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = if (paper) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
+        border = if (paper) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(if (trying) "Loading the page…" else if (check) "$site wants to check you're a person" else if (thin) "Lede couldn't get the whole story" else "Lede couldn't load this page", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
-            if (trying) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp))
+            if (trying) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp))
             Text(
                 if (trying) "$site didn't let Lede fetch the text when it was saved; trying again the way a browser opens it."
                 else if (check) "The page asked for a human check, so Lede couldn't read the story. Do the check here, then tap Done and Lede loads the story."
@@ -98,10 +124,10 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
-            if (trying) me.ash.reader.brief.ui.Button(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }
-            else androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                me.ash.reader.brief.ui.Button(onClick = { inside = true }) { Text(if (check) "Do the check here" else "Load it inside Lede") }
-                androidx.compose.material3.TextButton(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }
+            if (trying) Button(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { inside = true }) { Text(if (check) "Do the check here" else "Load it inside Lede") }
+                TextButton(onClick = { context.openURL(a.article.link, OpenLinkPreference.CustomTabs) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_the_page)) }
             }
         }
     }
@@ -112,36 +138,36 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
  * shows the story. It uses the same browser store as the hidden loader, so what the site allows after this, Lede can
  * read; Lede answers nothing itself. Done closes it and loads the story again.
  */
-@android.annotation.SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun SitePage(url: String, site: String, onDone: () -> Unit) {
-    androidx.compose.ui.window.Dialog(
+    Dialog(
         onDismissRequest = onDone,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        androidx.compose.material3.Surface(Modifier.fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.surface) {
+        Surface(Modifier.fillMaxWidth().padding(vertical = 24.dp), color = MaterialTheme.colorScheme.surface) {
             Column {
-                androidx.compose.foundation.layout.Row(
+                Row(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(site, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
-                    me.ash.reader.brief.ui.Button(onClick = onDone) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_done)) }
+                    Button(onClick = onDone) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_done)) }
                 }
-                androidx.compose.ui.viewinterop.AndroidView(
+                AndroidView(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     factory = { c ->
-                        android.webkit.WebView(c).apply {
+                        WebView(c).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
-                            webViewClient = object : android.webkit.WebViewClient() {
-                                override fun shouldOverrideUrlLoading(view: android.webkit.WebView, request: android.webkit.WebResourceRequest): Boolean =
+                            webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                                     !(request.url.scheme == "http" || request.url.scheme == "https")
                             }
                             loadUrl(url)
                         }
                     },
-                    onRelease = { runCatching { android.webkit.CookieManager.getInstance().flush(); it.stopLoading(); it.destroy() } },
+                    onRelease = { runCatching { CookieManager.getInstance().flush(); it.stopLoading(); it.destroy() } },
                 )
             }
         }

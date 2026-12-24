@@ -32,6 +32,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 
 /**
  * Lede (owner, 9 Dec): the one way to show hidden options. The WORD that names them (a section title
@@ -109,16 +114,16 @@ fun RevealTitle(
 fun RevealSubtitle(text: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     // Lede (owner, 24 Dec): the held heading's touch area is 48 dp tall (it was cut off at 44). The row is 48 dp
     // whatever the text's own height, with the words in the middle; 12 dp of padding still measured 46 on the phone.
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier.padding(start = 24.dp, end = 24.dp).heightIn(min = 48.dp),
-        contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+        contentAlignment = Alignment.CenterStart,
     ) {
         RevealTitle(
             text = text,
             open = open,
             onToggle = onToggle,
             color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit(0.6f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = TextUnit(0.6f, TextUnitType.Sp)),
             maxLines = 1,
         )
     }

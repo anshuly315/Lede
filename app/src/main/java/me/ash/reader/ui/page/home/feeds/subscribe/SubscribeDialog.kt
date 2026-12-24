@@ -38,14 +38,16 @@ import me.ash.reader.ui.ext.MimeType
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.roundClick
 import me.ash.reader.ui.page.home.feeds.FeedOptionView
+import androidx.compose.ui.ExperimentalComposeUiApi
+import me.ash.reader.brief.feeds.AddFeedDialog
 
 @OptIn(
-    androidx.compose.ui.ExperimentalComposeUiApi::class,
+    ExperimentalComposeUiApi::class,
     ExperimentalAnimationApi::class
 )
 @Composable
 fun SubscribeDialog(
     subscribeViewModel: SubscribeViewModel = hiltViewModel(),
 ) {
-    me.ash.reader.brief.feeds.AddFeedDialog(subscribeViewModel) // Brief You: a floating dialog in the app's design (was Read You's own)
+    AddFeedDialog(subscribeViewModel) // Brief You: a floating dialog in the app's design (was Read You's own)
 }

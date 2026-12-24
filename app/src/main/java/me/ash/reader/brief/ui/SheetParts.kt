@@ -51,6 +51,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /*
  * Pieces every Brief You sheet is built from, so they all look and move alike: the head (title,
@@ -62,13 +73,13 @@ import androidx.compose.ui.unit.dp
  * The state every Brief You sheet uses: opens fully, no half-way stop (Material 3 1.5 replaces
  * the old rememberModalBottomSheetState(skipPartiallyExpanded = true) with this).
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun rememberFullSheetState(): androidx.compose.material3.SheetState =
+fun rememberFullSheetState(): SheetState =
     androidx.compose.material3.rememberBottomSheetState(
-        initialValue = androidx.compose.material3.SheetValue.Hidden,
+        initialValue = SheetValue.Hidden,
         enabledValues =
-            setOf(androidx.compose.material3.SheetValue.Hidden, androidx.compose.material3.SheetValue.Expanded),
+            setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
 
 /**
@@ -84,61 +95,61 @@ fun BriefSlider(
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
-    val state = androidx.compose.runtime.remember(steps, valueRange) { androidx.compose.material3.SliderState(value, steps, valueRange) }
+    val state = androidx.compose.runtime.remember(steps, valueRange) { SliderState(value, steps, valueRange) }
     state.value = value
     // Lede: drawn in the current look, so every slider in the app matches it.
     // Classic: a thin straight line with a small round handle, like Smart RSS. Expressive: a
     // slim rounded track with a short pill handle (Material's own is much bulkier). Glass: a
     // see-through track with a light rim and a white glass handle. E-ink: an ink line on a
     // hairline, with a square ink handle.
-    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
     val glass = !paper && me.ash.reader.brief.ui.glass.glassActive()
-    val classic = !paper && !glass && me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
+    val classic = !paper && !glass && BriefStyle.design == DesignStyle.Classic
     val dark = scheme.surface.luminance() < 0.5f
     val active = if (paper) scheme.onSurface else scheme.primary
     val inactive = when {
         paper -> scheme.onSurface.copy(alpha = 0.25f)
-        glass -> androidx.compose.ui.graphics.Color.White.copy(alpha = if (dark) 0.14f else 0.5f)
+        glass -> Color.White.copy(alpha = if (dark) 0.14f else 0.5f)
         classic -> scheme.outlineVariant
         else -> scheme.secondaryContainer
     }
     val trackHeight = when { paper -> 2.dp; classic -> 2.dp; glass -> 10.dp; else -> 8.dp }
-    val trackShape = if (classic || paper) androidx.compose.ui.graphics.RectangleShape else CircleShape
-    val rim = if (glass) androidx.compose.ui.graphics.Color.White.copy(alpha = if (dark) 0.35f else 0.8f) else null
+    val trackShape = if (classic || paper) RectangleShape else CircleShape
+    val rim = if (glass) Color.White.copy(alpha = if (dark) 0.35f else 0.8f) else null
     // Lede (9 Dec): a light tick at each stop of a stepped slider, and at the two ends of a smooth one.
     val lastStop = androidx.compose.runtime.remember(steps, valueRange) { intArrayOf(Int.MIN_VALUE) }
     val ticking: (Float) -> Unit = { v ->
         val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
         val stop = if (steps > 0) Math.round((v - valueRange.start) / span * (steps + 1))
             else when { v <= valueRange.start -> -1; v >= valueRange.endInclusive -> 1; else -> 0 }
-        if (lastStop[0] != Int.MIN_VALUE && stop != lastStop[0] && (steps > 0 || stop != 0)) me.ash.reader.brief.ui.LedeHaptics.tick()
+        if (lastStop[0] != Int.MIN_VALUE && stop != lastStop[0] && (steps > 0 || stop != 0)) LedeHaptics.tick()
         lastStop[0] = stop
         onValueChange(v)
     }
-    androidx.compose.material3.Slider(
+    Slider(
         state = state,
         onValueChange = ticking,
         modifier = modifier,
         onValueChangeFinished = onValueChangeFinished,
-        thumb = { _: androidx.compose.material3.SliderState ->
+        thumb = { _: SliderState ->
             when {
-                paper -> androidx.compose.foundation.layout.Box(Modifier.size(14.dp).background(active))
-                glass -> androidx.compose.foundation.layout.Box(
+                paper -> Box(Modifier.size(14.dp).background(active))
+                glass -> Box(
                     Modifier.size(22.dp)
                         .shadow(3.dp, CircleShape)
-                        .background(androidx.compose.ui.graphics.Color.White, CircleShape)
+                        .background(Color.White, CircleShape)
                         .border(1.dp, active.copy(alpha = 0.6f), CircleShape)
                 )
-                classic -> androidx.compose.foundation.layout.Box(Modifier.size(14.dp).background(active, CircleShape))
-                else -> androidx.compose.foundation.layout.Box(Modifier.width(5.dp).height(28.dp).background(active, CircleShape))
+                classic -> Box(Modifier.size(14.dp).background(active, CircleShape))
+                else -> Box(Modifier.width(5.dp).height(28.dp).background(active, CircleShape))
             }
         },
-        track = { sliderState: androidx.compose.material3.SliderState ->
+        track = { sliderState: SliderState ->
             val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
             val fraction = ((sliderState.value - valueRange.start) / span).coerceIn(0f, 1f)
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(trackHeight)) {
-            androidx.compose.foundation.layout.Box(
+            Box(Modifier.fillMaxWidth().height(trackHeight)) {
+            Box(
                 Modifier
                     .fillMaxWidth()
                     .height(trackHeight)
@@ -146,7 +157,7 @@ fun BriefSlider(
                     .background(inactive)
                     .then(if (rim != null) Modifier.border(0.8.dp, rim, trackShape) else Modifier)
             ) {
-                androidx.compose.foundation.layout.Box(
+                Box(
                     Modifier
                         .fillMaxWidth(fraction)
                         .height(trackHeight)
@@ -155,13 +166,13 @@ fun BriefSlider(
             }
             // Lede (owner, 11 Dec): a faint mark at each stop of a stepped slider, the same in every look: dots on the
             // rounded tracks (Expressive, Glass), short ticks across the line (Classic, E-ink).
-            if (steps > 0) androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            if (steps > 0) Canvas(Modifier.matchParentSize()) {
                 val w = size.width; val h = size.height; val dp = 1.dp.toPx()
                 for (i in 1..steps) {
                     val x = i / (steps + 1f) * w
                     val on = x <= fraction * w
                     if (classic || paper) drawLine(if (on) active else inactive, Offset(x, h / 2 - 4 * dp), Offset(x, h / 2 + 4 * dp), dp)
-                    else drawCircle(if (on) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f) else active.copy(alpha = 0.55f), 1.5f * dp, Offset(x, h / 2))
+                    else drawCircle(if (on) Color.White.copy(alpha = 0.8f) else active.copy(alpha = 0.55f), 1.5f * dp, Offset(x, h / 2))
                 }
             }
             }
@@ -205,7 +216,7 @@ fun ChoiceRow(
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
     // Lede (owner, 9 Dec): the shared selected look (Selected.kt): soft fill, 2 dp ring, bold title and a
     // primary tick at the end; it was a solid primaryContainer fill that swallowed the row's own colour dots.
-    val container by animateColorAsState(if (selected) (if (me.ash.reader.brief.ui.style.BriefStyle.paper) scheme.surfaceContainerHighest else scheme.secondaryContainer) else scheme.surfaceContainerHigh, effects, label = "choice")
+    val container by animateColorAsState(if (selected) (if (BriefStyle.paper) scheme.surfaceContainerHighest else scheme.secondaryContainer) else scheme.surfaceContainerHigh, effects, label = "choice")
     val content = SelectedLook.content(selected)
     val press = rememberPressFeel(rest = 0.dp, held = 0.dp, squeezeTo = 0.98f)
     Surface(
@@ -213,7 +224,7 @@ fun ChoiceRow(
         shape = shape,
         color = container,
         contentColor = content,
-        border = if (selected) androidx.compose.foundation.BorderStroke(SelectedLook.Ring, SelectedLook.ring(true)) else null,
+        border = if (selected) BorderStroke(SelectedLook.Ring, SelectedLook.ring(true)) else null,
         interactionSource = press.interaction,
         modifier = with(press) { Modifier.fillMaxWidth().squeeze() },
     ) {
@@ -272,10 +283,10 @@ fun JoinedChoices(
             // Lede (owner, 12 Dec): E-ink draws the row nearly square in the shared selected look (ink ring on the
             // chosen one, a hairline on the others); the other looks keep the rounded joined row.
             // Lede (owner, 21 Dec, board 5 pick A): Classic too, so its sheets have one control shape (the tiles' own).
-            val classic = me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
-            val paper = me.ash.reader.brief.ui.style.BriefStyle.paper || classic
+            val classic = BriefStyle.design == DesignStyle.Classic
+            val paper = BriefStyle.paper || classic
             val shape =
-                if (paper) RoundedCornerShape(if (classic && !me.ash.reader.brief.ui.style.BriefStyle.paper) Corner.Small else Corner.Inner)
+                if (paper) RoundedCornerShape(if (classic && !BriefStyle.paper) Corner.Small else Corner.Inner)
                 else RoundedCornerShape(
                     topStart = if (i == 0) outer else inner,
                     bottomStart = if (i == 0) outer else inner,
@@ -293,7 +304,7 @@ fun JoinedChoices(
                 shape = shape,
                 color = container,
                 contentColor = content,
-                border = if (paper) androidx.compose.foundation.BorderStroke(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on)) else null,
+                border = if (paper) BorderStroke(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on)) else null,
                 interactionSource = press.interaction,
                 modifier = with(press) { Modifier.weight(1f).height(52.dp).squeeze() },
             ) {
@@ -383,7 +394,7 @@ fun ValueStepper(
 
 @Composable
 private fun StepButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     description: String,
     enabled: Boolean,
     onClick: () -> Unit,

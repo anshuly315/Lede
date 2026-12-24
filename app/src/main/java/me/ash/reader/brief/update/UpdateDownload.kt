@@ -34,6 +34,8 @@ import me.ash.reader.ui.ext.getLatestApk
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
+import androidx.core.content.pm.PackageInfoCompat
+import java.io.IOException
 
 /**
  * Downloads an app update in the background, the way the AI model is downloaded: a job with a
@@ -83,7 +85,7 @@ object UpdateDownload {
         val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
         if (archive == null || installed == null || archive.packageName != context.packageName ||
             // Lede (audit, 24 Dec, Lint): longVersionCode itself does not exist on Android 8.0 and 8.1 (the app's lowest), where this crashed.
-            androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(archive) <= androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(installed)
+            PackageInfoCompat.getLongVersionCode(archive) <= PackageInfoCompat.getLongVersionCode(installed)
         ) {
             file.delete() // not an update (already installed, or not this app)
             return null
@@ -192,7 +194,7 @@ class UpdateDownloadWorker(context: Context, params: WorkerParameters) : Corouti
                 Result.success()
             } catch (e: Exception) {
                 Timber.w(e, "update download failed")
-                if (runAttemptCount < 5 && e is java.io.IOException) {
+                if (runAttemptCount < 5 && e is IOException) {
                     Result.retry()
                 } else {
                     part.delete()

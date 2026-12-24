@@ -35,6 +35,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LocalInSettingGroup
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class) // Brief You
 private val settingShapes =
@@ -59,7 +63,7 @@ fun SelectableSettingGroupItem(
     onClick: () -> Unit,
 ) {
     val view = LocalView.current
-    val inGroup = me.ash.reader.brief.ui.LocalInSettingGroup.current // Brief You: in a joined card
+    val inGroup = LocalInSettingGroup.current // Brief You: in a joined card
 
     Surface(
         modifier = modifier
@@ -76,7 +80,7 @@ fun SelectableSettingGroupItem(
                 .padding(horizontal = if (inGroup) 0.dp else 16.dp) // Brief You: the card has its own
                 .background(
                     color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Unspecified,
-                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
+                    shape = RoundedCornerShape(Corner.Card)
                 )
                 .padding(8.dp, if (inGroup) 12.dp else 16.dp), // Brief You: a little tighter in a card
             verticalAlignment = Alignment.CenterVertically,
@@ -95,7 +99,7 @@ fun SelectableSettingGroupItem(
                         }
                     }
                 // Brief You: Classic Material 3 shows a plain icon, no shape behind it (like Smart RSS).
-                if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) {
+                if (BriefStyle.design == DesignStyle.Classic) {
                     Box(modifier = Modifier.padding(start = 4.dp, end = 16.dp).size(40.dp), contentAlignment = Alignment.Center) {
                         Icon(imageVector = it, contentDescription = title, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
                     }

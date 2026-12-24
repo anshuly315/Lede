@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalFoundationApi::class)
 
 package me.ash.reader.brief.feeds
 
@@ -59,12 +59,20 @@ import kotlinx.coroutines.flow.flowOf
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.repository.ArticleDao
 import me.ash.reader.brief.backup.ledePrefs
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import me.ash.reader.brief.reading.FeedContent
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.webview.LedeYouTube
+import me.ash.reader.domain.repository.GroupDao
+import me.ash.reader.ui.component.base.RYAsyncImage
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface SavedCardDependencies {
     fun articleDao(): ArticleDao
-    fun groupDao(): me.ash.reader.domain.repository.GroupDao
+    fun groupDao(): GroupDao
 }
 
 /** Lede: the account's Saved folder, found whatever the Starred / Unread / All filter shows. */
@@ -75,7 +83,7 @@ fun rememberSavedGroup(accountId: Int?): Group? {
     androidx.compose.runtime.LaunchedEffect(accountId) {
         if (accountId == null) return@LaunchedEffect
         val dao = EntryPointAccessors.fromApplication(context.applicationContext, SavedCardDependencies::class.java).groupDao()
-        group = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { dao.queryAll(accountId).firstOrNull { isSavedGroup(it) } }.getOrNull() }
+        group = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { dao.queryAll(accountId).firstOrNull { isSavedGroup(it) } }.getOrNull() }
     }
     return group
 }
@@ -98,7 +106,7 @@ object SavedPrefs {
     var open by mutableStateOf(false)
         private set
 
-    fun init(context: android.content.Context) {
+    fun init(context: Context) {
         if (ready) return
         val p = context.applicationContext.ledePrefs(FILE)
         style = SavedStyle.entries.firstOrNull { it.name == p.getString("style", null) } ?: SavedStyle.Bookmark
@@ -106,12 +114,12 @@ object SavedPrefs {
         ready = true
     }
 
-    fun setStyle(context: android.content.Context, value: SavedStyle) {
+    fun setStyle(context: Context, value: SavedStyle) {
         style = value
         context.applicationContext.ledePrefs(FILE).edit().putString("style", value.name).apply()
     }
 
-    fun setOpen(context: android.content.Context, value: Boolean) {
+    fun setOpen(context: Context, value: Boolean) {
         open = value
         context.applicationContext.ledePrefs(FILE).edit().putBoolean("open", value).apply()
     }
@@ -133,11 +141,11 @@ fun SavedBookmarkCard(
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
     // Lede (owner, 8 Dec): no colour in E-ink: ink and paper greys.
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val rust = if (paper) scheme.onSurface else Rust
     val ink = if (paper) scheme.onSurface else if (dark) Color(0xFFFFCFA8) else Color(0xFF7A3E0E)
     val chip = if (paper) scheme.surfaceContainerHigh else if (dark) Color(0xFF3A2A1D) else Color(0xFFF6DCC4)
-    val shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small) // Lede: follows Classic and E-ink
+    val shape = RoundedCornerShape(Corner.Small) // Lede: follows Classic and E-ink
     Column(
         modifier
             .padding(horizontal = 16.dp)
@@ -163,7 +171,7 @@ fun SavedBookmarkCard(
                         color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clip(me.ash.reader.brief.ui.Corner.Full).background(chip).clickable { onOpenPart(feed) }.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.clip(Corner.Full).background(chip).clickable { onOpenPart(feed) }.padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                 }
             }
@@ -189,14 +197,14 @@ fun SavedSlimRow(
         modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(18.dp))) // Lede: follows Classic and E-ink
+            .clip(RoundedCornerShape(Corner.row(18.dp))) // Lede: follows Classic and E-ink
             .background(scheme.surfaceContainerHigh)
     ) {
         Row(
             Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onLongClick).padding(start = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Bookmark, contentDescription = null, tint = if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Bookmark, contentDescription = null, tint = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust, modifier = Modifier.size(20.dp))
             Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 10.dp))
             if (unread > 0) Text("$unread", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             IconButton(onClick = { SavedPrefs.setOpen(context, !open) }) {
@@ -228,17 +236,17 @@ private fun SavedStrip(group: Group, onOpenArticle: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(articles, key = { it.id }) { a ->
-            Column(Modifier.width(104.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(12.dp, eink = 2.dp))).clickable { onOpenArticle(a.id) }) {
-                val picture = me.ash.reader.brief.reading.FeedContent.listImage(a.img, a.link) ?: me.ash.reader.brief.webview.LedeYouTube.thumbnail(a.link)
+            Column(Modifier.width(104.dp).clip(RoundedCornerShape(Corner.row(12.dp, eink = 2.dp))).clickable { onOpenArticle(a.id) }) {
+                val picture = FeedContent.listImage(a.img, a.link) ?: LedeYouTube.thumbnail(a.link)
                 if (picture != null) {
-                    me.ash.reader.ui.component.base.RYAsyncImage(
-                        modifier = Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(10.dp, eink = 2.dp))),
+                    RYAsyncImage(
+                        modifier = Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(Corner.row(10.dp, eink = 2.dp))),
                         data = picture,
                         contentScale = ContentScale.Crop,
                     )
                 } else {
-                    Box(Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(me.ash.reader.brief.ui.Corner.row(10.dp, eink = 2.dp))).background(scheme.surface), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Bookmark, contentDescription = null, tint = (if (me.ash.reader.brief.ui.style.BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust).copy(alpha = 0.6f))
+                    Box(Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(Corner.row(10.dp, eink = 2.dp))).background(scheme.surface), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Bookmark, contentDescription = null, tint = (if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else Rust).copy(alpha = 0.6f))
                     }
                 }
                 Text(

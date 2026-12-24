@@ -20,6 +20,9 @@ import androidx.paging.compose.LazyPagingItems
 import me.ash.reader.brief.intel.StoryClusters
 import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
+import java.util.LinkedHashMap
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.WordCutText
 
 /**
  * Lede: stories with alike titles, grouped in the list. The first one stays in the list; the rest
@@ -56,7 +59,7 @@ private val lastLock = Any()
 private var lastSignature = 0L
 private var lastResult: SimilarGroups? = null
 
-private val tokenCache = object : java.util.LinkedHashMap<String, Set<String>>(256, 0.75f, true) {
+private val tokenCache = object : LinkedHashMap<String, Set<String>>(256, 0.75f, true) {
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Set<String>>?) = size > 2000
 }
 
@@ -105,12 +108,12 @@ fun SimilarStrip(stories: List<Pair<ArticleWithFeed, Int>>, onClick: (ArticleWit
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(stories, key = { it.first.article.id }) { (a, index) ->
                 Surface(
-                    shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small),
+                    shape = RoundedCornerShape(Corner.Small),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.width(220.dp).alpha(if (a.article.isUnread) 1f else 0.5f).clickable { onClick(a, index) },
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        me.ash.reader.brief.ui.WordCutText(a.feed.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
+                        WordCutText(a.feed.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary) // Lede (21 Dec, note 29)
                         Text(a.article.title, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     }
                 }

@@ -68,6 +68,14 @@ import me.ash.reader.brief.ui.NewsreaderFontFamily
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.Constraints
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import me.ash.reader.brief.brand.MAST_RATIO
+import me.ash.reader.brief.ui.LedeText
 
 // Lede (startup v2, owner 14 Dec): the E-ink tour, a newspaper. Paper and ink only, square corners, no motion: pages
 // step. Welcome is a front page whose picture is "Plate VIII", a small front page with a woodcut sun and a small
@@ -86,9 +94,9 @@ internal fun BoxScope.EinkShared(f: TourFrame) {
             val dark = startupDark()
             val letters = remember(dark) { me.ash.reader.brief.brand.ledeMastLetters(if (dark) WarmWhite else Navy) }
             val waves = remember { me.ash.reader.brief.brand.ledeMastWaves(null) }
-            Box(Modifier.height(29.dp).aspectRatio(me.ash.reader.brief.brand.MAST_RATIO)) {
-                androidx.compose.foundation.Image(letters, "Lede", Modifier.matchParentSize())
-                androidx.compose.foundation.Image(waves, null, Modifier.matchParentSize())
+            Box(Modifier.height(29.dp).aspectRatio(MAST_RATIO)) {
+                Image(letters, "Lede", Modifier.matchParentSize())
+                Image(waves, null, Modifier.matchParentSize())
             }
             Spacer(Modifier.weight(1f))
             val page = (f.pos() + .5f).toInt().coerceIn(0, TOUR_PAGES - 1)
@@ -135,12 +143,12 @@ internal fun EinkPage(f: TourFrame, index: Int) {
 @Composable
 private fun EinkWelcome(f: TourFrame) {
     val scheme = MaterialTheme.colorScheme
-    val date = remember { java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.getDefault()).format(java.util.Date()).uppercase() }
+    val date = remember { SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date()).uppercase() }
     PageColumn(f, topGap = 70.dp, horizontal = 22.dp) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 listOf("WELCOME", date, "YOUR EDITION").forEachIndexed { i, t ->
-                    Text(t, style = sans.copy(fontWeight = FontWeight.Medium, fontSize = me.ash.reader.brief.ui.LedeText.Floor, letterSpacing = .08.em), color = scheme.onSurface, maxLines = 1)
+                    Text(t, style = sans.copy(fontWeight = FontWeight.Medium, fontSize = LedeText.Floor, letterSpacing = .08.em), color = scheme.onSurface, maxLines = 1)
                     if (i < 2) Spacer(Modifier.weight(1f))
                 }
             }
@@ -210,7 +218,7 @@ private fun EinkWelcome(f: TourFrame) {
 private fun PlateEight(modifier: Modifier, live: Boolean) {
     val ink = MaterialTheme.colorScheme.onSurface
     val clock = remember { androidx.compose.runtime.mutableFloatStateOf(-1f) }
-    if (live) androidx.compose.runtime.LaunchedEffect(Unit) {
+    if (live) LaunchedEffect(Unit) {
         // By frames: E-ink turns the app's animations off, and this one is the page's own.
         val t0 = androidx.compose.runtime.withFrameNanos { it }
         while (true) clock.floatValue = (androidx.compose.runtime.withFrameNanos { it } - t0) / 1_000_000f
@@ -231,11 +239,11 @@ private fun PlateEight(modifier: Modifier, live: Boolean) {
             drawPlateBody(0f, 40.5f * u, size.width, size.height - 40.5f * u, u, big = false, ink = ink, first = 2, alphaOf = ::alphaOf)
         }
         // The small masthead: Lede's letters only, in ink.
-        androidx.compose.foundation.Image(
+        Image(
             remember(ink) { me.ash.reader.brief.brand.ledeMastLetters(ink) }, "Lede",
             Modifier.fillMaxWidth().layout { m, c ->
                 val uw = c.maxWidth / 134f
-                val p = m.measure(androidx.compose.ui.unit.Constraints.fixed((52f * uw).toInt(), (52f * uw / me.ash.reader.brief.brand.MAST_RATIO).toInt()))
+                val p = m.measure(Constraints.fixed((52f * uw).toInt(), (52f * uw / MAST_RATIO).toInt()))
                 layout(c.maxWidth, (22f * uw).toInt()) { p.place((64f * uw).toInt(), (22f * uw).toInt() - p.height) }
             }.graphicsLayer { alpha = alphaOf(0) },
         )

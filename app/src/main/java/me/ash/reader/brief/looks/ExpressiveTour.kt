@@ -71,6 +71,7 @@ import me.ash.reader.brief.ui.groupShape
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 
 // Lede (startup v2, owner 14 Dec): the Expressive tour. A soft lilac and peach page (deep violet at night), the small
 // wordmark top left, Skip top right, three progress bars, and one coloured shape in the middle that turns and changes
@@ -171,7 +172,7 @@ internal fun BoxScope.ExpressiveBackground(f: TourFrame) {
 }
 
 /** Expressive's page: soft lilac into peach by day; deep violet with a soft violet and blue glow at night. */
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawExpressiveSky(dark: Boolean) {
+internal fun DrawScope.drawExpressiveSky(dark: Boolean) {
     val w = size.width; val h = size.height
     if (!dark) {
         // Lede (owner, 22 Dec, as the mock-up): soft lilac with three patches of colour, clearly there.
@@ -239,7 +240,7 @@ internal fun BoxScope.ExpressiveShared(f: TourFrame) {
 private fun Modifier.drawFill(part: () -> Pair<Float, Color>): Modifier = this.drawWithContent {
     drawContent()
     val (k, c) = part()
-    if (k > 0f) drawRect(c, size = androidx.compose.ui.geometry.Size(size.width * k, size.height))
+    if (k > 0f) drawRect(c, size = Size(size.width * k, size.height))
 }
 
 @Composable
@@ -352,7 +353,7 @@ private fun ExpressiveTiles(f: TourFrame) {
         val shown = if (expanded) all else ordered.take(rows * 3 + 1)
         Column {
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap), userScrollEnabled = expanded) {
-                items(shown.size, key = { shown[it].key }, span = { androidx.compose.foundation.lazy.grid.GridItemSpan(if (shown[it].key == Interests.MIX) maxLineSpan else 1) }) { i ->
+                items(shown.size, key = { shown[it].key }, span = { GridItemSpan(if (shown[it].key == Interests.MIX) maxLineSpan else 1) }) { i ->
                     val interest = shown[i]
                     val on = interest.key in chosen
                     val shape = RoundedCornerShape(24.dp)

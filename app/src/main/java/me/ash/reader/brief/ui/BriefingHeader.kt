@@ -51,6 +51,11 @@ import java.util.Locale
 import me.ash.reader.brief.brand.LedeOrange
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontStyle
 
 /** Lede: the time of day the Briefing header paints (morning, afternoon, evening, night). */
 private enum class DayPart(val greeting: String) { Morning("Good morning"), Afternoon("Good afternoon"), Evening("Good evening"), Night("Good night") }
@@ -236,7 +241,7 @@ private fun ClassicMasthead(title: String, countLine: String?, glass: Boolean, o
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(
                     part.greeting + (LedeProfile.name?.let { ", $it" } ?: ""),
-                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic),
+                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic),
                     color = subInk,
                     modifier = Modifier.padding(top = 24.dp, bottom = 10.dp).clickable { asking = true },
                 )
@@ -296,10 +301,10 @@ private fun QuarterMark(modifier: Modifier, colour: Color = LedeOrange) {
         val stroke = s * 0.12f
         val r = (s - stroke) / 2f
         val c = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(colour, radius = r, center = c, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        drawCircle(colour, radius = r, center = c, style = Stroke(stroke))
         drawArc(
             colour, startAngle = -90f, sweepAngle = 90f, useCenter = true,
-            topLeft = c - Offset(r, r), size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
+            topLeft = c - Offset(r, r), size = Size(r * 2, r * 2),
         )
     }
 }
@@ -309,16 +314,16 @@ private fun QuarterMark(modifier: Modifier, colour: Color = LedeOrange) {
 private fun NameDialog(onDone: () -> Unit) {
     val context = LocalContext.current
     var text by remember { mutableStateOf(LedeProfile.name.orEmpty()) }
-    me.ash.reader.brief.ui.InWindowAlertDialog(
+    InWindowAlertDialog(
         onDismissRequest = onDone,
         title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_name)) },
         text = {
             Column {
                 Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_for_the_greeting_at_the_top), style = MaterialTheme.typography.bodyMedium)
-                androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.padding(top = 12.dp))
+                OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, modifier = Modifier.padding(top = 12.dp))
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { LedeProfile.setName(context, text); onDone() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
+        confirmButton = { TextButton(onClick = { LedeProfile.setName(context, text); onDone() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save)) } },
+        dismissButton = { TextButton(onClick = onDone) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },
     )
 }

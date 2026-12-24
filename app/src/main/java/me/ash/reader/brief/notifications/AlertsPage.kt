@@ -65,6 +65,12 @@ import me.ash.reader.ui.component.base.Tips
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import android.content.Context
+import android.content.Intent
+import android.text.format.DateFormat
+import androidx.compose.foundation.shape.RoundedCornerShape
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
  * Lede (owner, 12 Dec, "Brief You ideas" phase 5): Settings → Notifications, a page of its own (it was
@@ -94,7 +100,7 @@ fun AlertsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewM
     }
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
 
     RYScaffold(
         containerColor = scheme.surface onLight scheme.inverseOnSurface,
@@ -155,7 +161,7 @@ fun AlertsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewM
                                     TimePickerDialog(context, { _, h, m ->
                                         times = (times + (h * 60 + m)).distinct().sorted()
                                         LedeAlerts.setTimes(context, times)
-                                    }, 12, 0, android.text.format.DateFormat.is24HourFormat(context)).show()
+                                    }, 12, 0, DateFormat.is24HourFormat(context)).show()
                                 },
                                 label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_time)) },
                                 leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp)) },
@@ -243,7 +249,7 @@ private fun PreviewCard(preview: Pair<String, List<String>>?, paper: Boolean) {
     Surface(
         color = fill,
         border = border,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+        shape = RoundedCornerShape(Corner.Card),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -264,12 +270,12 @@ private fun PreviewCard(preview: Pair<String, List<String>>?, paper: Boolean) {
     }
 }
 
-internal fun openAndroidNotificationSettings(context: android.content.Context) {
+internal fun openAndroidNotificationSettings(context: Context) {
     runCatching {
         context.startActivity(
-            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
     }
 }

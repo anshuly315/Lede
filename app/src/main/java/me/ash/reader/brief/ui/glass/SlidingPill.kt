@@ -44,6 +44,18 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.platform.LocalDensity
+import me.ash.reader.brief.ui.GlassPiece
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.style.BarFeel
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /*
  * Lede: the sliding tab pill, after SimpMusic's liquid-glass tab bar (LiquidGlassTabBar.android.kt,
@@ -115,7 +127,7 @@ fun Modifier.tabPillSlot(state: TabPillState, index: Int, insetX: Float = 0f, in
  * read in the draw phase so the bar does not recompose every frame.
  */
 fun Modifier.tabPillNear(state: TabPillState, index: Int): Modifier = graphicsLayer {
-    val n = if (me.ash.reader.brief.ui.style.BriefStyle.barFeel() == me.ash.reader.brief.ui.style.BarFeel.Spring) state.nearness(index) else 0f // Lede (12 Dec): Spring only
+    val n = if (BriefStyle.barFeel() == BarFeel.Spring) state.nearness(index) else 0f // Lede (12 Dec): Spring only
     val k = 1f + 0.14f * n * n * (3f - 2f * n) // smoothstep, so the growth starts and ends softly
     scaleX = k; scaleY = k
 }
@@ -125,7 +137,7 @@ fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier =
     // Lede: SolCube-style lift while a finger is down (watched on the Initial pass, nothing consumed).
     awaitPointerEventScope {
         while (true) {
-            val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+            val e = awaitPointerEvent(PointerEventPass.Initial)
             val wasPressed = state.pressed
             state.pressed = e.changes.any { it.pressed }
             // Lede: the pill sets off the moment a finger touches a tab, not when it lifts (a tap's
@@ -148,7 +160,7 @@ fun Modifier.tabPillDrag(state: TabPillState, onPick: (Int) -> Unit): Modifier =
             val last = state.local(state.bounds.keys.maxOrNull() ?: return@detectHorizontalDragGestures)?.center?.x ?: 0f
             state.dragCenter = ((state.dragCenter ?: 0f) + dx).coerceIn(minOf(first, last), maxOf(first, last))
             // Lede (9 Dec, #40): a light tick each time the pill slides onto another tab
-            state.dragCenter?.let { state.nearest(it) }?.let { n -> if (n != near) { me.ash.reader.brief.ui.LedeHaptics.tick(); near = n } }
+            state.dragCenter?.let { state.nearest(it) }?.let { n -> if (n != near) { LedeHaptics.tick(); near = n } }
         },
         onDragEnd = {
             val c = state.dragCenter
@@ -168,7 +180,7 @@ fun SlidingTabPill(
     color: Color,
 ) {
     if (state.local(selected) == null) return
-    val ring = me.ash.reader.brief.ui.SelectedLook.ring(true)
+    val ring = SelectedLook.ring(true)
     val drag = state.dragCenter
     val dragging = drag != null
     // Lede: SolCube's motion (HerrKaizer/SolCube, BottomNavPill): the pill's place is a position in tab
@@ -178,11 +190,11 @@ fun SlidingTabPill(
     // Lede (owner, 12 Dec): the motion follows the style (BriefStyle.barFeel): Spring springs past the
     // tab and settles, stretching while it flies; Glide eases in with no overshoot; Still (E-ink, motion
     // Off) jumps straight to the tab, and while a finger drags it hops from tab to tab.
-    val feel = me.ash.reader.brief.ui.style.BriefStyle.barFeel()
-    val solCube = feel == me.ash.reader.brief.ui.style.BarFeel.Spring
-    val still = feel == me.ash.reader.brief.ui.style.BarFeel.Still || me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f // Lede (polish 11): its physics stop with Motion off
-    val timeScale = me.ash.reader.brief.ui.style.LedeMotion.factor.coerceAtLeast(0.05f) // Fast halves the time
-    val springDamping = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.62f)
+    val feel = BriefStyle.barFeel()
+    val solCube = feel == BarFeel.Spring
+    val still = feel == BarFeel.Still || LedeMotion.factor <= 0f // Lede (polish 11): its physics stop with Motion off
+    val timeScale = LedeMotion.factor.coerceAtLeast(0.05f) // Fast halves the time
+    val springDamping = LedeMotion.bounce(0.62f)
     val keys = state.bounds.keys.sorted()
     val pos = remember { androidx.compose.runtime.mutableFloatStateOf(selected.toFloat()) }
     val lift = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -203,7 +215,7 @@ fun SlidingTabPill(
     val pressed = state.pressed
     // Lede (owner, 12 Dec): E-ink and motion Off: no frames at all, the pill is simply drawn on its tab.
     val stillAt = if (still) (drag?.let { kotlin.math.round(dragPos(it)) } ?: selected.toFloat()) else null
-    if (stillAt != null) androidx.compose.runtime.SideEffect { pos.floatValue = stillAt; lift.floatValue = 0f; speedState.floatValue = 0f; velocity.floatValue = 0f }
+    if (stillAt != null) SideEffect { pos.floatValue = stillAt; lift.floatValue = 0f; speedState.floatValue = 0f; velocity.floatValue = 0f }
     LaunchedEffect(selected, drag, pressed, solCube, still) {
         if (still) return@LaunchedEffect
         var last = 0L
@@ -254,16 +266,16 @@ fun SlidingTabPill(
     val r1 = state.local(i1) ?: r0
     fun lerp(a: Float, b: Float) = a + (b - a) * frac
     val overNow = kotlin.math.round(p).toInt()
-    androidx.compose.runtime.SideEffect { state.over = overNow }
+    SideEffect { state.over = overNow }
     val travelling = solCube && (dragging || abs(p - selected) > 0.01f)
     val leftNow = lerp(r0.left, r1.left)
     val rightNow = lerp(r0.right, r1.right)
     val centerNow = (leftNow + rightNow) / 2f
-    androidx.compose.runtime.SideEffect { state.travelCenter = if (travelling) centerNow else null }
+    SideEffect { state.travelCenter = if (travelling) centerNow else null }
     val moving = (speedState.floatValue / 4f).coerceIn(0f, 1f) // 0 at rest, 1 when flying across
-    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 5.dp.toPx() }
-    val liftX = with(androidx.compose.ui.platform.LocalDensity.current) { 3.5.dp.toPx() } * lift.floatValue
-    val liftY = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.toPx() } * lift.floatValue
+    val margin = with(LocalDensity.current) { 5.dp.toPx() }
+    val liftX = with(LocalDensity.current) { 3.5.dp.toPx() } * lift.floatValue
+    val liftY = with(LocalDensity.current) { 4.dp.toPx() } * lift.floatValue
     var top = lerp(r0.top, r1.top)
     var bottom = lerp(r0.bottom, r1.bottom)
     if (state.boxHeight > 0f) { top = top.coerceAtLeast(margin); bottom = bottom.coerceAtMost(state.boxHeight - margin) }
@@ -277,11 +289,11 @@ fun SlidingTabPill(
     val left = leftNow - liftX - stretchX
     val widthPx = (rightNow + liftX + stretchX - left).roundToInt().coerceAtLeast(1)
     val heightPx = (bottom - top).roundToInt().coerceAtLeast(1)
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.runtime.SideEffect {
+    val density = LocalDensity.current
+    SideEffect {
         state.pillRect = Rect(left, top, left + widthPx, top + heightPx)
-        state.pillRadius = (shape as? androidx.compose.foundation.shape.RoundedCornerShape)
-            ?.topStart?.toPx(androidx.compose.ui.geometry.Size(widthPx.toFloat(), heightPx.toFloat()), density) ?: (heightPx / 2f)
+        state.pillRadius = (shape as? RoundedCornerShape)
+            ?.topStart?.toPx(Size(widthPx.toFloat(), heightPx.toFloat()), density) ?: (heightPx / 2f)
         state.pillLift = lift.floatValue
     }
     Box(
@@ -297,7 +309,7 @@ fun SlidingTabPill(
                     Modifier.drawBackdrop(
                         backdrop = backdrop,
                         shape = { shape },
-                        highlight = { if (me.ash.reader.brief.ui.GlassPiece.edge == 0) null else Highlight(width = 1.dp, alpha = (if (me.ash.reader.brief.ui.GlassPiece.edge == 2) 0.5f else 0.25f) + 0.35f * moving) },
+                        highlight = { if (GlassPiece.edge == 0) null else Highlight(width = 1.dp, alpha = (if (GlassPiece.edge == 2) 0.5f else 0.25f) + 0.35f * moving) },
                         effects = {
                             vibrancy()
                             // Lede: at rest the pill is frosted like the bar's own glass (so the text under
@@ -311,22 +323,22 @@ fun SlidingTabPill(
                         },
                         onDrawSurface = { drawRect(color) },
                     )
-                } else if (me.ash.reader.brief.ui.style.BriefStyle.paper) {
+                } else if (BriefStyle.paper) {
                     // Lede (owner, 12 Dec): E-ink marks the picked tab with a square ink outline, no fill.
-                    Modifier.border(2.dp, androidx.compose.material3.MaterialTheme.colorScheme.onSurface, shape)
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, shape)
                 } else {
                     // Lede (owner, 21 Dec): the plain pill's Edge setting on the sliding pill too.
                     Modifier.clip(shape).background(color).then(
-                        when (me.ash.reader.brief.ui.GlassPiece.edgePlain) {
-                            1 -> Modifier.border(1.dp, androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape)
-                            2 -> Modifier.border(1.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), shape)
+                        when (GlassPiece.edgePlain) {
+                            1 -> Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), shape)
+                            2 -> Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), shape)
                             else -> Modifier
                         }
                     )
                 }
             )
             // Lede (owner, 9 Dec, pill mock-up): a soft inner highlight instead of the hard clear ring
-            .then(if (backdrop == null && !me.ash.reader.brief.ui.style.BriefStyle.paper) Modifier.glassEdgeFor(shape, ring) else Modifier)
+            .then(if (backdrop == null && !BriefStyle.paper) Modifier.glassEdgeFor(shape, ring) else Modifier)
     )
 }
 

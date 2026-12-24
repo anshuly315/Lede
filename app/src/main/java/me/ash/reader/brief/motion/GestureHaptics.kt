@@ -11,6 +11,12 @@ import me.ash.reader.brief.ui.LedeHaptics
 import kotlin.random.Random
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.graphicsLayer
+import android.annotation.SuppressLint
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.runtime.Composable
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.LedeMotion
 
 /**
  * Lede (9 Dec, gesture batch #35–#38): haptics that move with a gesture, after Android's haptics
@@ -35,7 +41,7 @@ object GestureHaptics {
     private val scale get() = if (LedeHaptics.strength == HapticStrength.Strong) 1f else 0.55f
     private fun on(switch: Boolean) = switch && LedeHaptics.strength != HapticStrength.Off
 
-    @android.annotation.SuppressLint("WrongConstant") // Lede (audit, 24 Dec, Lint): the numbers are VibrationEffect.Composition's own constants, passed along in a list
+    @SuppressLint("WrongConstant") // Lede (audit, 24 Dec, Lint): the numbers are VibrationEffect.Composition's own constants, passed along in a list
     private fun compose(vararg parts: Triple<Int, Float, Int>): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         val v = vibrator ?: return false
@@ -121,16 +127,16 @@ object GestureHaptics {
  * #38: the lifted row tilts gently back and forth while it is held, after the Wobble sample's
  * shape (Lede's own small version: ±1.2° and a little lift). Still with motion off.
  */
-@androidx.compose.runtime.Composable
+@Composable
 fun androidx.compose.ui.Modifier.dragWobble(): androidx.compose.ui.Modifier {
-    if (me.ash.reader.brief.ui.style.LedeMotion.factor <= 0f) return this
+    if (LedeMotion.factor <= 0f) return this
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "wobble")
     val a = t.animateFloat(
         initialValue = -1.2f,
         targetValue = 1.2f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            androidx.compose.animation.core.RepeatMode.Reverse,
+            androidx.compose.animation.core.tween(LedeDuration.Standard, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
         ),
         label = "wobble",
     )

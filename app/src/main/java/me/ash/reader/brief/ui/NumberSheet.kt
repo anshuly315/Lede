@@ -33,6 +33,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import me.ash.reader.R
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import java.util.Locale
+import me.ash.reader.brief.motion.SheetDepth
 
 /**
  * A number setting as a sheet, like the speed one: the value large with − and + to step it, a
@@ -63,13 +78,13 @@ fun NumberSheet(
     var typing by remember { mutableStateOf(false) }
     // What is typed, with its cursor: it starts all selected, so the first digit replaces it, and
     // the cursor stays where you put it (a plain String put it back at the start).
-    var field by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue("")) }
+    var field by remember { mutableStateOf(TextFieldValue("")) }
     val text = field.text
     fun setText(new: String) {
-        field = androidx.compose.ui.text.input.TextFieldValue(new, androidx.compose.ui.text.TextRange(new.length))
+        field = TextFieldValue(new, TextRange(new.length))
     }
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     fun stopTyping() {
         keyboard?.hide()
         focusManager.clearFocus()
@@ -79,7 +94,7 @@ fun NumberSheet(
     val focus = remember { FocusRequester() }
     LaunchedEffect(typing) { if (typing) focus.requestFocus() }
 
-    me.ash.reader.brief.motion.SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
+    SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = me.ash.reader.brief.ui.rememberFullSheetState(),
@@ -93,7 +108,7 @@ fun NumberSheet(
             val typed = text.toFloatOrNull()
             fun startTyping() {
                 val now = format(current, decimals, "")
-                field = androidx.compose.ui.text.input.TextFieldValue(now, androidx.compose.ui.text.TextRange(0, now.length))
+                field = TextFieldValue(now, TextRange(0, now.length))
                 typing = true
             }
             // Typing goes into the big number itself; − and + then step the typed number.
@@ -130,7 +145,7 @@ fun NumberSheet(
                                 focus = focus,
                                 onField = { new ->
                                     val clean = new.text.filter { it.isDigit() || (decimals > 0 && (it == '.' || it == ',')) }.replace(',', '.')
-                                    field = if (clean == new.text) new else androidx.compose.ui.text.input.TextFieldValue(clean, androidx.compose.ui.text.TextRange(clean.length))
+                                    field = if (clean == new.text) new else TextFieldValue(clean, TextRange(clean.length))
                                 },
                                 onDone = {
                                     text.toFloatOrNull()?.let { t ->
@@ -224,45 +239,45 @@ fun NumberSheet(
 /** The number typed straight into the stepper's pill, with the cursor, the keyboard and the unit after it. */
 @Composable
 private fun NumberEditor(
-    field: androidx.compose.ui.text.input.TextFieldValue,
+    field: TextFieldValue,
     suffix: String,
     decimals: Int,
     focus: FocusRequester,
-    onField: (androidx.compose.ui.text.input.TextFieldValue) -> Unit,
+    onField: (TextFieldValue) -> Unit,
     onDone: () -> Unit,
 ) {
     val style =
         MaterialTheme.typography.displaySmall.copy(
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             textAlign = TextAlign.Center,
         )
     // The whole pill is the field (centred), with the unit drawn after the number but not typed:
     // a field sized to its text scrolled its digits out of sight as they were typed.
     val unit =
-        androidx.compose.ui.text.input.VisualTransformation { typed ->
-            androidx.compose.ui.text.input.TransformedText(
-                androidx.compose.ui.text.AnnotatedString(typed.text + suffix),
-                object : androidx.compose.ui.text.input.OffsetMapping {
+        VisualTransformation { typed ->
+            TransformedText(
+                AnnotatedString(typed.text + suffix),
+                object : OffsetMapping {
                     override fun originalToTransformed(offset: Int): Int = offset
                     override fun transformedToOriginal(offset: Int): Int = minOf(offset, typed.text.length)
                 },
             )
         }
-    androidx.compose.foundation.text.BasicTextField(
+    BasicTextField(
         value = field,
         onValueChange = onField,
         singleLine = true,
         textStyle = style,
         visualTransformation = unit,
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.onPrimaryContainer),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onPrimaryContainer),
         keyboardOptions =
             KeyboardOptions(
                 keyboardType = if (decimals > 0) KeyboardType.Decimal else KeyboardType.Number,
-                imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                imeAction = ImeAction.Done,
             ),
         // The keyboard's tick saves, like Done.
-        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
     )
 }
@@ -271,4 +286,4 @@ private fun snap(v: Float, start: Float, step: Float): Float =
     (((v - start) / step).roundToInt() * step + start).let { (it * 1000).roundToInt() / 1000f }
 
 private fun format(v: Float, decimals: Int, suffix: String): String =
-    (if (decimals == 0) v.roundToInt().toString() else "%.${decimals}f".format(java.util.Locale.US, v)) + suffix
+    (if (decimals == 0) v.roundToInt().toString() else "%.${decimals}f".format(Locale.US, v)) + suffix

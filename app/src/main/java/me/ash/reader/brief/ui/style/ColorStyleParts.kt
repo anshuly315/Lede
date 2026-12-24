@@ -65,6 +65,22 @@ import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.checkColorHex
+import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.CoroutineScope
+import me.ash.reader.brief.list.LedeTheme
+import me.ash.reader.brief.list.ListLook
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.JoinedChoices
+import me.ash.reader.brief.ui.JoinedLabel
+import me.ash.reader.brief.ui.LEDE_COLOUR
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.LedeFilterChip
+import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.infrastructure.preference.AmoledDarkThemePreference
 
 /*
  * Lede: Color & Style's new sections (from the mockups, joined with Read You's colour choices):
@@ -111,10 +127,10 @@ fun ThemeModeCard() {
     var scheduleShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // Lede (owner, 9 Dec): hold the words "Theme mode" for the day and night times
     if (BriefStyle.paper) Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Paper")
-    else me.ash.reader.brief.ui.RevealSubtitle("Theme mode", open = scheduleShown, onToggle = { scheduleShown = !scheduleShown })
+    else RevealSubtitle("Theme mode", open = scheduleShown, onToggle = { scheduleShown = !scheduleShown })
     Surface(
         modifier = Modifier.padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card),
+        shape = RoundedCornerShape(Corner.Card),
         color = lookCardColor(),
     ) {
         Column(Modifier.padding(bottom = if (!system || scheduleShown || BriefStyle.paper) 16.dp else 4.dp)) {
@@ -138,8 +154,8 @@ fun ThemeModeCard() {
                     ) { i ->
                         when (i) {
                             0 -> DarkThemePreference.OFF.put(context, scope)
-                            1 -> { DarkThemePreference.ON.put(context, scope); me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF.put(context, scope) }
-                            else -> { DarkThemePreference.ON.put(context, scope); me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON.put(context, scope) }
+                            1 -> { DarkThemePreference.ON.put(context, scope); AmoledDarkThemePreference.OFF.put(context, scope) }
+                            else -> { DarkThemePreference.ON.put(context, scope); AmoledDarkThemePreference.ON.put(context, scope) }
                         }
                     }
                 }
@@ -167,7 +183,7 @@ private fun ThemeTiles(selected: Int, onPick: (Int) -> Unit) {
         "Dark" to Icons.Outlined.DarkMode,
         "AMOLED" to Icons.Outlined.Brightness1,
     )
-    me.ash.reader.brief.ui.JoinedChoices(
+    JoinedChoices(
         count = options.size,
         selected = selected,
         onPick = onPick,
@@ -176,7 +192,7 @@ private fun ThemeTiles(selected: Int, onPick: (Int) -> Unit) {
         val (label, icon) = options[i]
         Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
-        me.ash.reader.brief.ui.JoinedLabel(label, on)
+        JoinedLabel(label, on)
     }
 }
 
@@ -189,9 +205,9 @@ private fun DayNightLooksRow(system: Boolean, darkTheme: DarkThemePreference, am
     val showDay = system || darkTheme == DarkThemePreference.OFF
     val showNight = system || darkTheme != DarkThemePreference.OFF
     var looksOpen by remember { mutableStateOf(true) }
-    me.ash.reader.brief.list.ListLook.init(context)
-    @Suppress("UNUSED_VARIABLE") val looksVersion = me.ash.reader.brief.list.ListLook.version
-    val dayName = me.ash.reader.brief.list.ListLook.theme(null).label
+    ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val looksVersion = ListLook.version
+    val dayName = ListLook.theme(null).label
     val nightName = if (amoledOn) "AMOLED" else "Dark"
     Column {
         SettingItem(
@@ -211,17 +227,17 @@ private fun DayNightChoices(day: Boolean, night: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val amoled = LocalAmoledDarkTheme.current
-    me.ash.reader.brief.list.ListLook.init(context)
-    @Suppress("UNUSED_VARIABLE") val lookVersion = me.ash.reader.brief.list.ListLook.version
-    val dayLook = me.ash.reader.brief.list.ListLook.theme(null)
+    ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val lookVersion = ListLook.version
+    val dayLook = ListLook.theme(null)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) {
         if (day) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_by_day), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
-                    me.ash.reader.brief.ui.LedeFilterChip(
+                LedeTheme.entries.forEach { t ->
+                    LedeFilterChip(
                         selected = dayLook == t,
-                        onClick = { me.ash.reader.brief.list.ListLook.setTheme(context, null, t) },
+                        onClick = { ListLook.setTheme(context, null, t) },
                         label = { Text(t.label, maxLines = 1) },
                         modifier = Modifier.weight(1f),
                     )
@@ -232,9 +248,9 @@ private fun DayNightChoices(day: Boolean, night: Boolean) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_at_night), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = if (day) 8.dp else 0.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Dark" to false, "AMOLED" to true).forEach { (name, black) ->
-                    me.ash.reader.brief.ui.LedeFilterChip(
+                    LedeFilterChip(
                         selected = amoled.value == black,
-                        onClick = { (if (black) me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON else me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF).put(context, scope) },
+                        onClick = { (if (black) AmoledDarkThemePreference.ON else AmoledDarkThemePreference.OFF).put(context, scope) },
                         label = { Text(name, maxLines = 1) },
                         modifier = Modifier.weight(1f),
                     )
@@ -253,17 +269,17 @@ fun DayNightLooks() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val amoled = LocalAmoledDarkTheme.current
-    me.ash.reader.brief.list.ListLook.init(context)
-    @Suppress("UNUSED_VARIABLE") val lookVersion = me.ash.reader.brief.list.ListLook.version
-    val day = me.ash.reader.brief.list.ListLook.theme(null)
-    val amoledOn = me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON
-    val amoledOff = me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF
+    ListLook.init(context)
+    @Suppress("UNUSED_VARIABLE") val lookVersion = ListLook.version
+    val day = ListLook.theme(null)
+    val amoledOn = AmoledDarkThemePreference.ON
+    val amoledOff = AmoledDarkThemePreference.OFF
     var opened by remember { mutableStateOf(false) }
-    val on = opened || amoled.value || day != me.ash.reader.brief.list.LedeTheme.Normal
+    val on = opened || amoled.value || day != LedeTheme.Normal
     val toggle = {
         if (on) {
             opened = false
-            me.ash.reader.brief.list.ListLook.setTheme(context, null, me.ash.reader.brief.list.LedeTheme.Normal)
+            ListLook.setTheme(context, null, LedeTheme.Normal)
             amoledOff.put(context, scope)
         } else opened = true
     }
@@ -277,10 +293,10 @@ fun DayNightLooks() {
         if (on) Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_by_day), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                me.ash.reader.brief.list.LedeTheme.entries.forEach { t ->
-                    me.ash.reader.brief.ui.LedeFilterChip(
+                LedeTheme.entries.forEach { t ->
+                    LedeFilterChip(
                         selected = day == t,
-                        onClick = { me.ash.reader.brief.list.ListLook.setTheme(context, null, t) },
+                        onClick = { ListLook.setTheme(context, null, t) },
                         label = { Text(t.label, maxLines = 1) },
                         modifier = Modifier.weight(1f),
                     )
@@ -289,7 +305,7 @@ fun DayNightLooks() {
             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_at_night), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Dark" to false, "AMOLED" to true).forEach { (name, black) ->
-                    me.ash.reader.brief.ui.LedeFilterChip(
+                    LedeFilterChip(
                         selected = amoled.value == black,
                         onClick = { (if (black) amoledOn else amoledOff).put(context, scope) },
                         label = { Text(name, maxLines = 1) },
@@ -313,7 +329,7 @@ private fun PaperChoices(system: Boolean, darkOn: Boolean, black: Boolean) {
             if (label != null) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEachIndexed { i, (name, selected) ->
-                    me.ash.reader.brief.ui.LedeFilterChip(
+                    LedeFilterChip(
                         selected = selected,
                         onClick = { onPick(i) },
                         label = { Text(name, maxLines = 1) },
@@ -323,8 +339,8 @@ private fun PaperChoices(system: Boolean, darkOn: Boolean, black: Boolean) {
             }
         }
     }
-    val amoledOn = me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.ON
-    val amoledOff = me.ash.reader.infrastructure.preference.AmoledDarkThemePreference.OFF
+    val amoledOn = AmoledDarkThemePreference.ON
+    val amoledOff = AmoledDarkThemePreference.OFF
     if (system) {
         ChipRow("By day", listOf("White" to white, "Sepia" to !white)) { BriefStyle.setPaperWhite(context, it == 0) }
         Spacer(Modifier.height(4.dp))
@@ -352,7 +368,7 @@ private fun PaperChoices(system: Boolean, darkOn: Boolean, black: Boolean) {
 @Composable
 private fun DesignStylePicker() {
     val context = LocalContext.current
-    Surface(shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card), color = lookCardColor(), modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(Corner.Card), color = lookCardColor(), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
@@ -384,7 +400,7 @@ private fun DesignStylePicker() {
                                 Text(
                                     if (option == null) stringResource(me.ash.reader.R.string.eink_look) else stringResource(option.title),
                                     style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 if (selected) Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                             }
@@ -436,13 +452,13 @@ private fun DesignThumb(option: DesignStyle?) {
 /** The page fades briefly when the design style changes, so the new shapes don't snap in. */
 @Composable
 fun Modifier.designChangeFade(): Modifier {
-    val fade = remember { androidx.compose.animation.core.Animatable(1f) }
+    val fade = remember { Animatable(1f) }
     var shown by remember { mutableStateOf(BriefStyle.design to BriefStyle.paper) }
-    androidx.compose.runtime.LaunchedEffect(BriefStyle.design, BriefStyle.paper) {
+    LaunchedEffect(BriefStyle.design, BriefStyle.paper) {
         if (shown != (BriefStyle.design to BriefStyle.paper)) {
             shown = BriefStyle.design to BriefStyle.paper
             fade.snapTo(0.25f)
-            fade.animateTo(1f, androidx.compose.animation.core.tween(me.ash.reader.brief.ui.LedeDuration.Emphasized))
+            fade.animateTo(1f, androidx.compose.animation.core.tween(LedeDuration.Emphasized))
         }
     }
     return this.graphicsLayer { alpha = fade.value }
@@ -453,7 +469,7 @@ fun Modifier.designChangeFade(): Modifier {
 fun lookCardColor(): Color =
     if (BriefStyle.design == DesignStyle.Classic || BriefStyle.paper) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh
 
-private fun toggleSystem(context: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, system: Boolean, systemDark: Boolean) {
+private fun toggleSystem(context: Context, scope: CoroutineScope, system: Boolean, systemDark: Boolean) {
     if (system) (if (systemDark) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
     else DarkThemePreference.UseDeviceTheme.put(context, scope)
 }
@@ -502,7 +518,7 @@ fun NamedColourGrid(onCustom: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             // Lede: the brand colour first, drawn as the logo's navy, blue and orange together.
             ColourTile("Lede", Color(0xFF2D7FF9), ledeSelected, Modifier.weight(1f), lede = true) {
-                CustomPrimaryColorPreference.put(context, scope, me.ash.reader.brief.ui.LEDE_COLOUR)
+                CustomPrimaryColorPreference.put(context, scope, LEDE_COLOUR)
                 ThemeIndexPreference.put(context, scope, 4)
             }
             firstRow.forEach { tile(it, Modifier.weight(1f)) }
@@ -534,7 +550,7 @@ private fun ColourTile(name: String, colour: Color?, selected: Boolean, modifier
             Box(
                 Modifier.size(30.dp).clip(CircleShape).then(
                     if (lede) Modifier.background(
-                        androidx.compose.ui.graphics.Brush.sweepGradient(
+                        Brush.sweepGradient(
                             0f to Color(0xFF0E244D), 0.33f to Color(0xFF0E244D),
                             0.33f to Color(0xFF2D7FF9), 0.66f to Color(0xFF2D7FF9),
                             0.66f to Color(0xFFF25200), 1f to Color(0xFFF25200),

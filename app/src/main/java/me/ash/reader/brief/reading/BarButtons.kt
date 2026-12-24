@@ -56,6 +56,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.VectorGroup
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import java.util.concurrent.ConcurrentHashMap
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.ui.component.base.RYSwitch
 
 /**
  * Lede (owner, 21 Dec, bar-button-picker mock-ups): the article page's actions, reachable from either bar. The top bar
@@ -85,17 +95,17 @@ object ArticleActions {
  * an arrow, which is a thin shape and would look heavy at 20. It is worked out from the icon's own outline, so any
  * button added to the bar later is evened too.
  */
-fun barIconSize(icon: ImageVector): androidx.compose.ui.unit.Dp {
+fun barIconSize(icon: ImageVector): Dp {
     val ink = barInk.getOrPut(icon.name) {
         runCatching {
             var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
-            fun walk(group: androidx.compose.ui.graphics.vector.VectorGroup) {
+            fun walk(group: VectorGroup) {
                 for (node in group) when (node) {
-                    is androidx.compose.ui.graphics.vector.VectorPath -> {
-                        val box = androidx.compose.ui.graphics.vector.PathParser().addPathNodes(node.pathData).toPath().getBounds()
+                    is VectorPath -> {
+                        val box = PathParser().addPathNodes(node.pathData).toPath().getBounds()
                         if (!box.isEmpty) { l = minOf(l, box.left); t = minOf(t, box.top); r = maxOf(r, box.right); b = maxOf(b, box.bottom) }
                     }
-                    is androidx.compose.ui.graphics.vector.VectorGroup -> walk(node)
+                    is VectorGroup -> walk(node)
                 }
             }
             walk(icon.root)
@@ -107,7 +117,7 @@ fun barIconSize(icon: ImageVector): androidx.compose.ui.unit.Dp {
     val arrow = icon.name.contains("Chevron") || icon.name.contains("KeyboardArrow")
     return ((if (arrow) 15f else 20f) / ink).coerceIn(18f, 32f).dp
 }
-private val barInk = java.util.concurrent.ConcurrentHashMap<String, Float>()
+private val barInk = ConcurrentHashMap<String, Float>()
 
 /** The icon an item has in the bar (a joined pair: its first half; see [ItemIcons]). */
 fun ArticleButtons.Item.icon(): ImageVector = when (this) {
@@ -130,7 +140,7 @@ fun ArticleButtons.Item.icon(): ImageVector = when (this) {
 
 /** An item's icon, or both halves of a joined pair. */
 @Composable
-fun ItemIcons(item: ArticleButtons.Item, tint: androidx.compose.ui.graphics.Color = androidx.compose.material3.LocalContentColor.current) {
+fun ItemIcons(item: ArticleButtons.Item, tint: Color = LocalContentColor.current) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(item.icon(), contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
         when (item) {
@@ -156,7 +166,7 @@ fun BarButtonsEditor() {
     val style = ArticleButtons.barStyle
     val list = ArticleButtons.itemsFor(style)
     val scheme = MaterialTheme.colorScheme
-    val step = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    val step = with(LocalDensity.current) { 56.dp.toPx() }
     Column(Modifier.fillMaxWidth()) {
         Text(
             "${ArticleButtons.weight(list)} of ${ArticleButtons.MOST} places used · hold a button on the bar above and drag it, or drag ≡ here",
@@ -194,7 +204,7 @@ fun BarButtonsEditor() {
                             }
                         },
                     )
-                    me.ash.reader.ui.component.base.RYSwitch(activated = on, enable = fits, label = item.label) { flip() }
+                    RYSwitch(activated = on, enable = fits, label = item.label) { flip() }
                 }
             }
         }
@@ -210,26 +220,26 @@ fun BarButtonsEditor() {
  * Lede (owner, 21 Dec): a sample of the article page's top bar for the Bar & buttons page: close on the left, then
  * read aloud, translate and share as they are switched on, and the ⋮ menu.
  */
-@androidx.compose.runtime.Composable
-fun ArticleTopBarPreview(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, framed: Boolean = true) {
-    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+@Composable
+fun ArticleTopBarPreview(modifier: Modifier = Modifier, framed: Boolean = true) {
+    val scheme = MaterialTheme.colorScheme
     val ink = scheme.onSurface
-    androidx.compose.foundation.layout.Row(
+    Row(
         modifier
             .fillMaxWidth()
-            .then(if (framed) androidx.compose.ui.Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)).background(scheme.surfaceContainerLow) else androidx.compose.ui.Modifier)
+            .then(if (framed) Modifier.clip(RoundedCornerShape(Corner.Card)).background(scheme.surfaceContainerLow) else Modifier)
             .height(48.dp)
             .padding(horizontal = 14.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        @androidx.compose.runtime.Composable fun i(v: ImageVector) =
-            androidx.compose.material3.Icon(v, null, tint = ink, modifier = androidx.compose.ui.Modifier.size(22.dp))
-        i(androidx.compose.material.icons.Icons.Outlined.Close)
-        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.weight(1f))
-        if (ArticleButtons.on(ArticleButtons.Button.ReadAloud)) i(androidx.compose.material.icons.Icons.Outlined.Headphones)
-        if (ArticleButtons.on(ArticleButtons.Button.Translate)) i(androidx.compose.material.icons.Icons.Outlined.Translate)
-        if (ArticleButtons.on(ArticleButtons.Button.Share)) i(androidx.compose.material.icons.Icons.Outlined.IosShare)
-        i(androidx.compose.material.icons.Icons.Outlined.MoreVert)
+        @Composable fun i(v: ImageVector) =
+            Icon(v, null, tint = ink, modifier = Modifier.size(22.dp))
+        i(Icons.Outlined.Close)
+        Spacer(Modifier.weight(1f))
+        if (ArticleButtons.on(ArticleButtons.Button.ReadAloud)) i(Icons.Outlined.Headphones)
+        if (ArticleButtons.on(ArticleButtons.Button.Translate)) i(Icons.Outlined.Translate)
+        if (ArticleButtons.on(ArticleButtons.Button.Share)) i(Icons.Outlined.IosShare)
+        i(Icons.Outlined.MoreVert)
     }
 }

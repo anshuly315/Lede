@@ -12,6 +12,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.core.content.edit
 import me.ash.reader.brief.backup.ledePrefs
+import android.annotation.SuppressLint
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 
 /** Lede: how strongly Lede buzzes (Gestures → Haptics). */
 enum class HapticStrength(val label: String) { Off("Off"), Light("Light"), Strong("Strong") }
@@ -108,11 +115,11 @@ object LedeHaptics {
      */
     private fun systemAllows(): Boolean {
         val c = app ?: return true
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = SystemClock.uptimeMillis()
         if (now - systemCheckedAt > 2000) {
             systemCheckedAt = now
             systemOn = runCatching {
-                android.provider.Settings.System.getInt(c.contentResolver, android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
+                Settings.System.getInt(c.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
             }.getOrDefault(true)
         }
         return systemOn
@@ -123,7 +130,7 @@ object LedeHaptics {
         if (!systemAllows()) return
         // Lede (9 Dec): one buzz when a press is reported twice (a long press both by Compose's own
         // haptics and by the code that handles it).
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = SystemClock.uptimeMillis()
         if (kind == lastKind && now - lastAt < 80) return
         lastKind = kind; lastAt = now
         val v = vibrator ?: return
@@ -132,7 +139,7 @@ object LedeHaptics {
         runCatching { v.vibrate(effectFor(v, kind, strong)) }
     }
 
-    @android.annotation.SuppressLint("WrongConstant") // Lede (audit, 24 Dec, Lint): the numbers are VibrationEffect.Composition's own constants, passed along in a list
+    @SuppressLint("WrongConstant") // Lede (audit, 24 Dec, Lint): the numbers are VibrationEffect.Composition's own constants, passed along in a list
     private fun effectFor(v: Vibrator, kind: Kind, strong: Boolean): VibrationEffect {
         val k = if (strong) 1f else 0.55f
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -195,9 +202,9 @@ object LedeHaptics {
  * Lede (9 Dec): a light tick when a list, scrolled by a finger or a fling, runs into its top or bottom
  * edge: once per arrival, never while it simply sits there. Put it next to any LazyColumn/LazyRow.
  */
-@androidx.compose.runtime.Composable
-fun ScrollEdgeTicks(state: androidx.compose.foundation.gestures.ScrollableState) {
-    androidx.compose.runtime.LaunchedEffect(state) {
+@Composable
+fun ScrollEdgeTicks(state: ScrollableState) {
+    LaunchedEffect(state) {
         var wasBack = state.canScrollBackward
         var wasForward = state.canScrollForward
         androidx.compose.runtime.snapshotFlow { Triple(state.canScrollBackward, state.canScrollForward, state.isScrollInProgress) }
@@ -213,9 +220,9 @@ fun ScrollEdgeTicks(state: androidx.compose.foundation.gestures.ScrollableState)
  * Lede (9 Dec): a tick each time a picker (a pager of choices, a row you swipe through) settles on a new
  * item while it is being moved; nothing when the page is set from code without a finger.
  */
-@androidx.compose.runtime.Composable
-fun PagerTicks(state: androidx.compose.foundation.pager.PagerState) {
-    androidx.compose.runtime.LaunchedEffect(state) {
+@Composable
+fun PagerTicks(state: PagerState) {
+    LaunchedEffect(state) {
         var last = state.currentPage
         androidx.compose.runtime.snapshotFlow { state.currentPage to state.isScrollInProgress }.collect { (page, moving) ->
             if (page != last && moving) LedeHaptics.tick()

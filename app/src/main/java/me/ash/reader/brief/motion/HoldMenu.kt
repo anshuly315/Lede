@@ -60,6 +60,17 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import android.os.Build
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import me.ash.reader.brief.reading.ArticleOrigin
+import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.LedeMotion
+import me.ash.reader.brief.ui.style.MotionLevel
 
 /**
  * Lede: the press-and-hold menu (Batch E). The held row lifts off the page on a frosted plate, the
@@ -91,8 +102,8 @@ object HoldMenu {
 
     /** Whether the hold menu should be used (off when every animation is off). */
     // Lede (owner, 12 Dec): E-ink is always still, but its hold menu stays (it simply appears, without motion) unless motion is set to Off.
-    val enabled: Boolean get() = me.ash.reader.brief.ui.style.LedeMotion.factor > 0f ||
-        (me.ash.reader.brief.ui.style.BriefStyle.paper && me.ash.reader.brief.ui.style.LedeMotion.level != me.ash.reader.brief.ui.style.MotionLevel.Off)
+    val enabled: Boolean get() = LedeMotion.factor > 0f ||
+        (BriefStyle.paper && LedeMotion.level != MotionLevel.Off)
 }
 
 /** What one row needs to be lifted: where it is and a way to take its picture. */
@@ -103,15 +114,15 @@ class HoldCapture internal constructor(internal val layer: GraphicsLayer, privat
 
     /** Notes where this row sits on screen, for the article that opens from it (ArticleOrigin). */
     fun noteOrigin() {
-        val c = coordinates?.takeIf { it.isAttached } ?: run { me.ash.reader.brief.reading.ArticleOrigin.y = null; return }
+        val c = coordinates?.takeIf { it.isAttached } ?: run { ArticleOrigin.y = null; return }
         val rootH = c.findRootCoordinates().size.height.toFloat().coerceAtLeast(1f)
-        me.ash.reader.brief.reading.ArticleOrigin.y = ((c.positionInWindow().y + c.size.height / 2f) / rootH).coerceIn(0f, 1f)
+        ArticleOrigin.y = ((c.positionInWindow().y + c.size.height / 2f) / rootH).coerceIn(0f, 1f)
     }
 
     /** Takes the row's picture on the next frame, then calls [ready] with its bounds and picture. */
     fun capture(ready: (Rect, ImageBitmap?) -> Unit) {
         val c = coordinates?.takeIf { it.isAttached } ?: return ready(Rect.Zero, null)
-        then = { _, img -> ready(Rect(c.positionInWindow(), androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat())), img) }
+        then = { _, img -> ready(Rect(c.positionInWindow(), Size(c.size.width.toFloat(), c.size.height.toFloat())), img) }
         record = true
     }
 
@@ -156,11 +167,11 @@ fun openHoldMenu(capture: HoldCapture, onTap: (() -> Unit)? = null, wide: Boolea
 
 /** The page under the menu: blurred as the menu opens (Android 12 and later). */
 fun Modifier.holdMenuBackdrop(): Modifier =
-    if (android.os.Build.VERSION.SDK_INT >= 31) this.graphicsLayer {
+    if (Build.VERSION.SDK_INT >= 31) this.graphicsLayer {
         // read here, in the layer, so the app's content is only redrawn (not recomposed) as it blurs
         // Lede (owner, 11 Dec): no blur in E-ink (no glass there); the scrim alone dims the page.
-        val r = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 0f else 14.dp.toPx() * HoldMenu.depth
-        renderEffect = if (r > 0.5f) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
+        val r = if (BriefStyle.paper) 0f else 14.dp.toPx() * HoldMenu.depth
+        renderEffect = if (r > 0.5f) BlurEffect(r, r, TileMode.Clamp) else null
     } else this
 
 private class Jelly(private val scope: CoroutineScope) {
@@ -179,14 +190,14 @@ private class Jelly(private val scope: CoroutineScope) {
         val ty = (dy * 0.07f).coerceIn(-18f, 18f)
         val ax = (abs(dx) / w.coerceAtLeast(1f) * 0.22f).coerceAtMost(0.06f)
         val ay = (abs(dy) / h.coerceAtLeast(1f) * 0.22f).coerceAtMost(0.06f)
-        val follow = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.6f), stiffness = 500f)
+        val follow = spring<Float>(dampingRatio = LedeMotion.bounce(0.6f), stiffness = 500f)
         scope.launch { shiftX.animateTo(tx, follow) }
         scope.launch { shiftY.animateTo(ty, follow) }
         scope.launch { stretchX.animateTo(1f + ax - ay * 0.5f, follow) }
         scope.launch { stretchY.animateTo(1f + ay - ax * 0.5f, follow) }
     }
     fun finish() {
-        val wobble = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.34f), stiffness = 260f)
+        val wobble = spring<Float>(dampingRatio = LedeMotion.bounce(0.34f), stiffness = 260f)
         scope.launch { shiftX.animateTo(0f, wobble) }
         scope.launch { shiftY.animateTo(0f, wobble) }
         scope.launch { stretchX.animateTo(1f, wobble) }
@@ -207,7 +218,7 @@ fun HoldMenuHost(content: @Composable () -> Unit) {
 private fun HoldMenuLayer() {
     val requested = HoldMenu.request
     var last by remember { mutableStateOf<HoldMenu.Request?>(null) }
-    if (requested != null && requested !== last) androidx.compose.runtime.SideEffect { last = requested }
+    if (requested != null && requested !== last) SideEffect { last = requested }
     val shown = requested ?: last ?: return
     val open = requested != null
     val scope = rememberCoroutineScope()
@@ -217,9 +228,9 @@ private fun HoldMenuLayer() {
         if (open) {
             progress.snapTo(0f)
             // Under-damped on purpose: the small overshoot is the row coming off the page.
-            progress.animateTo(1f, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.72f), stiffness = 420f)) { HoldMenu.depth = value.coerceIn(0f, 1f) } // Lede (polish 10): no bounce in Classic and E-ink
+            progress.animateTo(1f, spring(dampingRatio = LedeMotion.bounce(0.72f), stiffness = 420f)) { HoldMenu.depth = value.coerceIn(0f, 1f) } // Lede (polish 10): no bounce in Classic and E-ink
         } else {
-            progress.animateTo(0f, tween(me.ash.reader.brief.ui.LedeDuration.Standard, easing = FastOutSlowInEasing)) { HoldMenu.depth = value.coerceIn(0f, 1f) }
+            progress.animateTo(0f, tween(LedeDuration.Standard, easing = FastOutSlowInEasing)) { HoldMenu.depth = value.coerceIn(0f, 1f) }
             HoldMenu.depth = 0f
             last = null
         }
@@ -227,14 +238,14 @@ private fun HoldMenuLayer() {
     BackHandler(enabled = open) { HoldMenu.close() }
 
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val plate = (if (dark) Color.Black else Color.White).copy(alpha = if (android.os.Build.VERSION.SDK_INT >= 31) 0.55f else 0.88f)
+    val plate = (if (dark) Color.Black else Color.White).copy(alpha = if (Build.VERSION.SDK_INT >= 31) 0.55f else 0.88f)
     val hairline = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
     val scrim = if (dark) Color.Black.copy(alpha = 0.32f) else Color.Black.copy(alpha = 0.12f)
     // Lede (owner, 11 Dec): E-ink: a flat paper card, a 1 dp ink hairline, small corners and no shadow.
-    val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
+    val paper = BriefStyle.paper
     val ink = MaterialTheme.colorScheme.onSurface
-    val cardShape = if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small) else RoundedCornerShape(20.dp)
-    val menuShape = if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small) else RoundedCornerShape(18.dp)
+    val cardShape = if (paper) RoundedCornerShape(Corner.Small) else RoundedCornerShape(20.dp)
+    val menuShape = if (paper) RoundedCornerShape(Corner.Small) else RoundedCornerShape(18.dp)
     val edge = if (paper) 1.dp else 0.5.dp
     val edgeColor = if (paper) ink else hairline
     val pad = 8.dp
@@ -268,7 +279,7 @@ private fun HoldMenuLayer() {
                     .padding(pad),
             ) {
                 shown.image?.let {
-                    Image(it, null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize().clip(if (paper) RoundedCornerShape(me.ash.reader.brief.ui.Corner.Inner) else RoundedCornerShape(12.dp)))
+                    Image(it, null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize().clip(if (paper) RoundedCornerShape(Corner.Inner) else RoundedCornerShape(12.dp)))
                 }
             }
             Column(

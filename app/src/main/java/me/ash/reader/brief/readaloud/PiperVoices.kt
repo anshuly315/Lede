@@ -22,6 +22,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import me.ash.reader.brief.backup.ledePrefs
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKittenModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import java.io.RandomAccessFile
+import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede: the voices that run on the phone (roadmap items 15 and 16–19), all made by sherpa-onnx:
@@ -313,7 +321,7 @@ object PiperVoices {
                 if (!isPackDownloaded(app, KOKORO)) {
                     val offset = v.speaker * STUDIO_SLICE
                     val bytes = fetchRange(p.repo + "voices.bin", offset, STUDIO_SLICE)
-                    java.io.RandomAccessFile(bin, "rw").use { f ->
+                    RandomAccessFile(bin, "rw").use { f ->
                         if (f.length() < STUDIO_VOICES_SIZE) f.setLength(STUDIO_VOICES_SIZE)
                         f.seek(offset); f.write(bytes)
                     }
@@ -334,7 +342,7 @@ object PiperVoices {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 30_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
+            setRequestProperty("User-Agent", LedeHttp.APP)
             setRequestProperty("Range", "bytes=$offset-${offset + length - 1}")
         }
         try {
@@ -449,7 +457,7 @@ object PiperVoices {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 30_000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", me.ash.reader.brief.net.LedeHttp.APP)
+            setRequestProperty("User-Agent", LedeHttp.APP)
         }
         try {
             if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
@@ -506,7 +514,7 @@ private class Clip(val piece: Int, val offset: Int, val samples: FloatArray, val
  * sentence is made while the current one plays, and [onSentence] reports where each starts.
  */
 object PiperEngine {
-    private var tts: com.k2fsa.sherpa.onnx.OfflineTts? = null
+    private var tts: OfflineTts? = null
     private var loadedId: String? = null
     private var job: Job? = null
     private var track: AudioTrack? = null
@@ -518,7 +526,7 @@ object PiperEngine {
     private val native = Any()
 
     @Synchronized
-    private fun load(context: Context, v: PiperVoices.Voice): com.k2fsa.sherpa.onnx.OfflineTts {
+    private fun load(context: Context, v: PiperVoices.Voice): OfflineTts {
         // One loaded engine per model (and, for the studio voices, per language: each has its own
         // pronunciation rules); voices in the same model switch by speaker without reloading.
         val key = "${v.packId}|${v.variant}"
@@ -526,16 +534,16 @@ object PiperEngine {
         unload()
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
         val model = when (v.engine) {
-            PiperVoices.Engine.Piper -> com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
-                vits = com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig(
+            PiperVoices.Engine.Piper -> OfflineTtsModelConfig(
+                vits = OfflineTtsVitsModelConfig(
                     model = PiperVoices.modelFile(context, v).absolutePath,
                     tokens = PiperVoices.tokensFile(context, v).absolutePath,
                     dataDir = PiperVoices.espeakDir(context).absolutePath,
                 ),
                 numThreads = threads, debug = false, provider = "cpu",
             )
-            PiperVoices.Engine.Kitten -> com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
-                kitten = com.k2fsa.sherpa.onnx.OfflineTtsKittenModelConfig(
+            PiperVoices.Engine.Kitten -> OfflineTtsModelConfig(
+                kitten = OfflineTtsKittenModelConfig(
                     model = PiperVoices.modelFile(context, v).absolutePath,
                     voices = PiperVoices.voicesFile(context, v).absolutePath,
                     tokens = PiperVoices.tokensFile(context, v).absolutePath,
@@ -543,8 +551,8 @@ object PiperEngine {
                 ),
                 numThreads = threads, debug = false, provider = "cpu",
             )
-            PiperVoices.Engine.Kokoro -> com.k2fsa.sherpa.onnx.OfflineTtsModelConfig(
-                kokoro = com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig(
+            PiperVoices.Engine.Kokoro -> OfflineTtsModelConfig(
+                kokoro = OfflineTtsKokoroModelConfig(
                     model = PiperVoices.modelFile(context, v).absolutePath,
                     voices = PiperVoices.voicesFile(context, v).absolutePath,
                     tokens = PiperVoices.tokensFile(context, v).absolutePath,
@@ -556,8 +564,8 @@ object PiperEngine {
                 numThreads = threads, debug = false, provider = "cpu",
             )
         }
-        val config = com.k2fsa.sherpa.onnx.OfflineTtsConfig(model = model)
-        return synchronized(native) { com.k2fsa.sherpa.onnx.OfflineTts(null, config).also { tts = it; loadedId = key } }
+        val config = OfflineTtsConfig(model = model)
+        return synchronized(native) { OfflineTts(null, config).also { tts = it; loadedId = key } }
     }
 
     @Synchronized

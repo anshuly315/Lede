@@ -15,6 +15,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /*
  * Lede (adaptive UI, phase 2): the width and spacing tokens that change with the window.
@@ -174,7 +179,7 @@ object LedeListAlone {
     var listHidden by androidx.compose.runtime.mutableStateOf(false)
 
     /** Lede (emulator, 21 Dec): the list pane's real width once the divider has been dragged; the list's bar follows it. */
-    var listWidth by androidx.compose.runtime.mutableStateOf<androidx.compose.ui.unit.Dp?>(null)
+    var listWidth by androidx.compose.runtime.mutableStateOf<Dp?>(null)
 
     suspend fun leave() {
         if (opening || !active) return
@@ -199,10 +204,10 @@ object LedeWideList {
  * story sit side by side; there the two bars meet at one height, with an upright rule where the list ends.
  * Other looks (Expressive, E-ink, glass) and Classic on an upright phone keep their bars.
  */
-@androidx.compose.runtime.Composable
+@Composable
 fun ledeClassicEdgeBar(): Boolean =
-    me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic &&
-        !me.ash.reader.brief.ui.style.BriefStyle.paper && !me.ash.reader.brief.ui.glass.glassActive() &&
+    BriefStyle.design == DesignStyle.Classic &&
+        !BriefStyle.paper && !me.ash.reader.brief.ui.glass.glassActive() &&
         // Owner, 21 Dec (tablet): with the list alone on a wide window the bar was a short box in the middle; it is a
         // strip across its pane on every wide window now.
         (LocalLedeWindow.current.isShort || LedeListAlone.twoPanes || !LocalLedeWindow.current.isCompact)
@@ -211,12 +216,12 @@ fun ledeClassicEdgeBar(): Boolean =
 val LedeEdgeBarHeight = 64.dp
 
 /** The edge-to-edge bar's double rule along its top, and an upright rule at its end (the list's bar beside a story). */
-fun Modifier.ledeEdgeRules(color: androidx.compose.ui.graphics.Color, endRule: Boolean = false, top: Boolean = true): Modifier = drawWithContent {
+fun Modifier.ledeEdgeRules(color: Color, endRule: Boolean = false, top: Boolean = true): Modifier = drawWithContent {
     drawContent()
     val w = 1.dp.toPx()
     if (top) { // Lede (owner, 17 Dec): Classic's top line can be switched off (Bottom bar > Look)
-        drawRect(color, topLeft = androidx.compose.ui.geometry.Offset.Zero, size = androidx.compose.ui.geometry.Size(size.width, w))
-        drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(0f, 3.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width, w))
+        drawRect(color, topLeft = Offset.Zero, size = Size(size.width, w))
+        drawRect(color, topLeft = Offset(0f, 3.dp.toPx()), size = Size(size.width, w))
     }
-    if (endRule) drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height))
+    if (endRule) drawRect(color, topLeft = Offset(size.width - w, 0f), size = Size(w, size.height))
 }

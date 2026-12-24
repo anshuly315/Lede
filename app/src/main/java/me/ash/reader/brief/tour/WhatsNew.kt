@@ -67,6 +67,14 @@ import androidx.core.content.edit
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.brief.backup.ledePrefs
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.layout.PaddingValues
+import me.ash.reader.brief.brand.LogoAnchor
+import me.ash.reader.brief.looks.EinkDoubleRule
+import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.style.DesignStyle
 
 /**
  * Lede (owner, 9 Dec): What's new. It covers every release since the one the person last saw, newest first, so
@@ -184,7 +192,7 @@ object WhatsNew {
 /** Draws What's new over the app while it has releases to show. */
 @Composable
 fun WhatsNewHost() {
-    val list = if (me.ash.reader.brief.brand.LogoAnchor.away) emptyList() else WhatsNew.shown
+    val list = if (LogoAnchor.away) emptyList() else WhatsNew.shown
     val f = LedeMotion.factor
     AnimatedVisibility(
         visible = list.isNotEmpty(),
@@ -193,7 +201,7 @@ fun WhatsNewHost() {
     ) {
         val releases = remember(list.isNotEmpty()) { list }
         if (releases.isEmpty()) return@AnimatedVisibility
-        androidx.activity.compose.BackHandler { WhatsNew.dismiss() }
+        BackHandler { WhatsNew.dismiss() }
         WhatsNewPage(releases, WhatsNew.sinceLast)
     }
 }
@@ -207,7 +215,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
     val rest = releases.map { r -> r to r.notes.filter { it !in highlights } }.filter { it.second.isNotEmpty() }
     val restCount = rest.sumOf { it.second.size }
     var seeAll by rememberSaveable { mutableStateOf(false) }
-    val card = RoundedCornerShape(if (paper) 4.dp else if (BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) 12.dp else 22.dp)
+    val card = RoundedCornerShape(if (paper) 4.dp else if (BriefStyle.design == DesignStyle.Classic) 12.dp else 22.dp)
     Surface(color = scheme.surface, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -223,7 +231,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
                 if (paper) {
                     // E-ink: set as a newspaper page: a "Stop press" line between rules.
                     Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp)) {
-                        me.ash.reader.brief.looks.EinkDoubleRule()
+                        EinkDoubleRule()
                         Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_stop_press), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp), color = scheme.onSurface, modifier = Modifier.padding(vertical = 6.dp))
                         Box(Modifier.fillMaxWidth().height(1.dp).background(scheme.onSurface))
                     }
@@ -239,7 +247,7 @@ private fun WhatsNewPage(releases: List<WhatsNew.Release>, sinceLast: Boolean) {
                 )
                 highlights.forEachIndexed { i, n -> Highlight(n, i, card) }
                 if (restCount > 0) {
-                    TextButton(onClick = { me.ash.reader.brief.ui.LedeHaptics.tick(); seeAll = !seeAll }, modifier = Modifier.padding(top = 4.dp)) {
+                    TextButton(onClick = { LedeHaptics.tick(); seeAll = !seeAll }, modifier = Modifier.padding(top = 4.dp)) {
                         Text(if (seeAll) "Show less" else "See all $restCount more changes")
                     }
                     AnimatedVisibility(
@@ -285,11 +293,11 @@ private fun f() = LedeMotion.factor
 private fun Highlight(n: WhatsNew.Note, index: Int, shape: RoundedCornerShape) {
     val scheme = MaterialTheme.colorScheme
     val paper = BriefStyle.paper
-    val p = remember { androidx.compose.animation.core.Animatable(if (f() <= 0f) 1f else 0f) }
+    val p = remember { Animatable(if (f() <= 0f) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (p.value < 1f) {
             kotlinx.coroutines.delay((120 + index * 60 * f()).toLong())
-            p.animateTo(1f, androidx.compose.animation.core.tween((320 * f()).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            p.animateTo(1f, androidx.compose.animation.core.tween((320 * f()).toInt(), easing = FastOutSlowInEasing))
         }
     }
     Row(
@@ -313,8 +321,8 @@ private fun Highlight(n: WhatsNew.Note, index: Int, shape: RoundedCornerShape) {
         }
         if (n.target != null) FilledTonalButton(
             shape = me.ash.reader.brief.ui.ledeButtonShape(),
-            onClick = { me.ash.reader.brief.ui.LedeHaptics.tick(); WhatsNew.reopenAfterTry = !WhatsNew.sinceLast; WhatsNew.dismiss(); LedeTour.showMe = n.target },
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            onClick = { LedeHaptics.tick(); WhatsNew.reopenAfterTry = !WhatsNew.sinceLast; WhatsNew.dismiss(); LedeTour.showMe = n.target },
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_try_it), maxLines = 1, softWrap = false) }
     }
 }

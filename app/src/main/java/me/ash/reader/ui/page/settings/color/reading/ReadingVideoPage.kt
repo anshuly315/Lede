@@ -46,6 +46,12 @@ import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
+import androidx.compose.foundation.layout.Column
+import me.ash.reader.brief.ui.LedeSettingsPage
+import me.ash.reader.brief.ui.NumberSheet
+import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.style.LookSlider
+import me.ash.reader.brief.ui.style.MediaPreview
 
 @Composable
 fun ReadingVideoPage(
@@ -74,17 +80,17 @@ fun ReadingVideoPage(
             )
         },
         content = {
-            me.ash.reader.brief.ui.LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
+            LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.videos), desc = "")
                 }
 
                 // Lede: a live sample of a video in an article, pinned at the top (owner, 7 Dec: like Images)
                 stickyHeader {
-                    val imgCorners = me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners.current
-                    val imgPadding = me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding.current
-                    androidx.compose.foundation.layout.Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
-                        me.ash.reader.brief.ui.style.MediaPreview(
+                    val imgCorners = LocalReadingImageRoundedCorners.current
+                    val imgPadding = LocalReadingImageHorizontalPadding.current
+                    Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
+                        MediaPreview(
                             corners = if (corners == SAME_AS_IMAGES) imgCorners else corners,
                             padding = if (padding == SAME_AS_IMAGES) imgPadding else padding,
                             maximize = maximize, video = true,
@@ -108,7 +114,7 @@ fun ReadingVideoPage(
 
     // Brief You: empty means "same as images".
     // Brief You: number settings are a slider sheet (NumberSheet); Reset goes back to "same as images"
-    if (cornersDialogVisible) me.ash.reader.brief.ui.NumberSheet(
+    if (cornersDialogVisible) NumberSheet(
         title = stringResource(R.string.rounded_corners),
         value = (if (corners == SAME_AS_IMAGES) LocalReadingImageRoundedCorners.current else corners).toFloat(),
         range = 0f..48f,
@@ -126,7 +132,7 @@ fun ReadingVideoPage(
         },
         onDismiss = { cornersDialogVisible = false },
     )
-    if (paddingDialogVisible) me.ash.reader.brief.ui.NumberSheet( // Brief You
+    if (paddingDialogVisible) NumberSheet( // Brief You
         title = stringResource(R.string.horizontal_padding),
         value = (if (padding == SAME_AS_IMAGES) LocalReadingImageHorizontalPadding.current else padding).toFloat(),
         range = 0f..64f,
@@ -158,14 +164,14 @@ fun ReadingVideoRows(showTitle: Boolean) {
     val padding = LocalReadingVideoHorizontalPadding.current
     val maximize = LocalReadingVideoMaximize.current
     val sameAsImages = "Same as pictures"
-    val imgCorners = me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners.current
-    val imgPadding = me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding.current
+    val imgCorners = LocalReadingImageRoundedCorners.current
+    val imgPadding = LocalReadingImageHorizontalPadding.current
     val same = corners == SAME_AS_IMAGES && padding == SAME_AS_IMAGES
     if (showTitle) Subtitle(
         modifier = Modifier.padding(horizontal = 24.dp),
         text = stringResource(R.string.videos)
     )
-    me.ash.reader.brief.ui.SettingGroup { // Brief You
+    SettingGroup { // Brief You
         SettingItem(
             title = sameAsImages,
             desc = "Videos use the pictures' corners and padding",
@@ -192,9 +198,9 @@ fun ReadingVideoRows(showTitle: Boolean) {
             }
         }
     }
-    if (!same) androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        me.ash.reader.brief.ui.style.LookSlider(
-            icon = androidx.compose.material.icons.Icons.Outlined.RoundedCorner,
+    if (!same) Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        LookSlider(
+            icon = Icons.Outlined.RoundedCorner,
             label = stringResource(R.string.rounded_corners),
             value = (if (corners == SAME_AS_IMAGES) imgCorners else corners).toFloat(), range = 0f..48f, steps = 11,
             onChange = {
@@ -202,8 +208,8 @@ fun ReadingVideoRows(showTitle: Boolean) {
                 ReadingThemePreference.Custom.put(context, scope)
             },
         )
-        me.ash.reader.brief.ui.style.LookSlider(
-            icon = androidx.compose.material.icons.Icons.Outlined.SpaceBar,
+        LookSlider(
+            icon = Icons.Outlined.SpaceBar,
             label = stringResource(R.string.horizontal_padding),
             value = (if (padding == SAME_AS_IMAGES) imgPadding else padding).toFloat(), range = 0f..64f, steps = 15,
             onChange = {
@@ -213,7 +219,7 @@ fun ReadingVideoRows(showTitle: Boolean) {
         )
     }
     Spacer(Modifier.height(8.dp))
-    me.ash.reader.brief.ui.SettingGroup { // Brief You
+    SettingGroup { // Brief You
     SettingItem(
         title = stringResource(R.string.maximize) + " videos",
         onClick = {

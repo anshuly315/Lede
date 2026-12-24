@@ -51,6 +51,18 @@ import me.ash.reader.ui.page.settings.tips.UpdateViewModel
 import me.ash.reader.ui.theme.palette.onLight
 import java.util.Locale
 import me.ash.reader.brief.ui.adaptive.ledeWideCap // Lede (adaptive UI, phase 3)
+import androidx.compose.material3.Surface
+import me.ash.reader.brief.search.SettingsSearchResults
+import me.ash.reader.brief.tour.BriefHints
+import me.ash.reader.brief.tour.HintLine
+import me.ash.reader.brief.ui.FlatSettingsHome
+import me.ash.reader.brief.ui.LedeAdvanced
+import me.ash.reader.brief.ui.PinchStep
+import me.ash.reader.brief.ui.SettingsGlassWash
+import me.ash.reader.brief.ui.SettingsHeader
+import me.ash.reader.brief.ui.SettingsStickySearch
+import me.ash.reader.brief.ui.adaptive.LedeWidth
+import me.ash.reader.ui.page.nav3.key.Route
 
 @Composable
 fun SettingsPage(
@@ -65,7 +77,7 @@ fun SettingsPage(
     navigateToFilters: () -> Unit,
     navigateToTroubleshooting: () -> Unit,
     navigateToTipsAndSupport: () -> Unit,
-    navigateToRoute: (me.ash.reader.ui.page.nav3.key.Route) -> Unit = {}, // Brief You: from the settings search
+    navigateToRoute: (Route) -> Unit = {}, // Brief You: from the settings search
 ) {
     val context = LocalContext.current
     val newVersion = LocalNewVersionNumber.current
@@ -74,14 +86,14 @@ fun SettingsPage(
     var searchQuery by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") } // Brief You
 
     // Lede: the Settings header from the owner's placeholders: no top bar, the banner runs under the status bar.
-    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) { // Lede (owner, 8 Dec): the page colour of the other settings pages; inverseOnSurface came out a muddy grey with some app colours
+    Surface(color = MaterialTheme.colorScheme.surface) { // Lede (owner, 8 Dec): the page colour of the other settings pages; inverseOnSurface came out a muddy grey with some app colours
         run {
             // Brief You: swiping right (from the Feeds page's Starred tab you came in the same way) goes back to the Feeds page.
             var swiped by remember { mutableStateOf(0f) }
             val listState = androidx.compose.foundation.lazy.rememberLazyListState() // Lede (8 Dec): for the pinned search box
-            androidx.compose.foundation.layout.Box {
-            val ledeCtx = androidx.compose.ui.platform.LocalContext.current
-            me.ash.reader.brief.ui.SettingsGlassWash(Modifier.matchParentSize()) // Lede (owner, 9 Dec): the glass banner's wash behind the list
+            Box {
+            val ledeCtx = LocalContext.current
+            SettingsGlassWash(Modifier.matchParentSize()) // Lede (owner, 9 Dec): the glass banner's wash behind the list
             LazyColumn(
                 state = listState,
                 modifier = (if (asPage) Modifier else Modifier.pointerInput(Unit) {
@@ -90,28 +102,28 @@ fun SettingsPage(
                         onDragEnd = { if (swiped > 72.dp.toPx()) onBack(); swiped = 0f },
                         onDragCancel = { swiped = 0f },
                     ) { _, drag -> swiped += drag }
-                }).ledeWideCap(me.ash.reader.brief.ui.adaptive.LedeWidth.Form) // Lede (adaptive UI, phase 3): capped and centred on wider windows
+                }).ledeWideCap(LedeWidth.Form) // Lede (adaptive UI, phase 3): capped and centred on wider windows
                     // Lede (owner, 12 Dec): one 4-step ladder: Compact + Flat, Title + Flat, Banner + List, Banner + Tiles
                     // Lede (owner, 19 Dec, pinch mock-up): the step is named and previewed while pinching, made on lifting,
                     // and the first and last looks resist.
                     .pinchToStep(
                         onStep = { d ->
-                            val adv = me.ash.reader.brief.ui.LedeAdvanced
+                            val adv = LedeAdvanced
                             adv.setSettingsStep(ledeCtx, adv.settingsStep + d)
-                            me.ash.reader.brief.ui.PinchStep.show(settingsStepNames[adv.settingsStep], adv.settingsStep, adv.STEPS)
+                            PinchStep.show(settingsStepNames[adv.settingsStep], adv.settingsStep, adv.STEPS)
                         },
                         commitOnRelease = true,
-                        canStep = { d -> (me.ash.reader.brief.ui.LedeAdvanced.settingsStep + d) in 0 until me.ash.reader.brief.ui.LedeAdvanced.STEPS },
+                        canStep = { d -> (LedeAdvanced.settingsStep + d) in 0 until LedeAdvanced.STEPS },
                         onPreview = { d, allowed ->
-                            val adv = me.ash.reader.brief.ui.LedeAdvanced
+                            val adv = LedeAdvanced
                             val at = if (allowed) adv.settingsStep + d else adv.settingsStep
-                            me.ash.reader.brief.ui.PinchStep.show(settingsStepNames[at], at, adv.STEPS)
-                            if (!allowed) me.ash.reader.brief.ui.PinchStep.nudge()
+                            PinchStep.show(settingsStepNames[at], at, adv.STEPS)
+                            if (!allowed) PinchStep.nudge()
                         },
                     )
             ) {
                 item {
-                    me.ash.reader.brief.ui.SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header
+                    SettingsHeader(stringResource(R.string.settings), onBack, searchQuery, { searchQuery = it }) // Lede: the search bar sits in the header
                 }
                 item {
                     Box {
@@ -144,15 +156,15 @@ fun SettingsPage(
                 }
                 // Brief You: search the settings; while something is typed, the matches replace the sections.
                 if (searchQuery.isNotBlank()) item { // Brief You
-                    me.ash.reader.brief.search.SettingsSearchResults(searchQuery, navigateToRoute) // Brief You
+                    SettingsSearchResults(searchQuery, navigateToRoute) // Brief You
                 } else item { // Lede: a flat settings home (see FlatSettingsHome)
                     // Lede (owner, 23 Dec): the Settings tip, as a line here where it applies (it was a bubble on Feeds).
-                    me.ash.reader.brief.tour.HintLine(
-                        me.ash.reader.brief.tour.BriefHints.HOME_SETTINGS,
+                    HintLine(
+                        BriefHints.HOME_SETTINGS,
                         me.ash.reader.brief.tour.hintText("Hold for more.", "Words with a dotted outline, like Look, unfold more options when you hold them."),
                         Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
                     )
-                    me.ash.reader.brief.ui.FlatSettingsHome(
+                    FlatSettingsHome(
                         onColorAndStyle = navigateToColorAndStyle,
                         onInteraction = navigateToInteraction,
                         onLanguages = navigateToLanguages,
@@ -168,7 +180,7 @@ fun SettingsPage(
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
             }
-            if (searchQuery.isBlank()) me.ash.reader.brief.ui.SettingsStickySearch(listState, searchQuery, onBack) { searchQuery = it }
+            if (searchQuery.isBlank()) SettingsStickySearch(listState, searchQuery, onBack) { searchQuery = it }
             PinchStepPill() // Lede (owner, 12 Dec): "Settings look N of 4" while pinching
             } // Lede: end of the box holding the list and the pinned search
         }
