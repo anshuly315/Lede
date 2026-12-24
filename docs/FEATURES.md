@@ -142,9 +142,9 @@ The full feature list, section by section. For the short version, see the [READM
 - **Opening**: the app icon builds itself (pages fan out, the orange first line sweeps in, sparkles and
   feed waves), then glides into the Lede logo on Feeds. In Classic the name, the blue swish and "News,
   understood." join it in the middle first. In E-ink the icon is printed in ink on paper and steps to the bar (Icon), or leads the name across a printed masthead (By style, and after an update). Advanced settings → Motion →
-  Opening animation → *By style* brings back each style's own opening instead: in Expressive the Lede
-  mark builds itself and opens onto your feeds like a lens (choose the ring colour, Lens or Shapes, and
-  a background: none, a headline ticker or an old newspaper); in Classic, the Signal opening.
+  Opening animation → *By style* brings back each style's own opening instead, and these stay on a little
+  longer: in Expressive the Lede mark builds itself, an orange ring grows round it and the feeds open through
+  shapes (one opening, no choices, since 24 Dec); in Classic, the Signal opening inside fine rings.
 - **Feeds top card**: three looks in Settings → Feeds page → Top card. *Lede art* (the default): the
   sun by day and the moon by night. *Greeting*: a greeting for the time of day, the count in a cookie
   and your busiest folder (Brief You's animated card; quieter in Classic, a paper card in E-ink).

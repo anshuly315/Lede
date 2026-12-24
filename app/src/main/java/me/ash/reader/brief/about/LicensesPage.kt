@@ -100,8 +100,7 @@ private fun Context.asset(name: String): String =
 
 private const val OFL_FONTS =
     "Alegreya, Atkinson Hyperlegible, Google Sans Flex, IBM Plex Sans, Inter, Jost, Lato, Lexend, Literata, Lora, " +
-        "Manrope, Merriweather, Newsreader, Noto Sans, Noto Serif, Nunito Sans, Old Standard, Playfair Display, PT Serif, " +
-        "Source Serif 4, UnifrakturMaguntia and Vollkorn"
+        "Manrope, Merriweather, Newsreader, Noto Sans, Noto Serif, Nunito Sans, PT Serif, Source Serif 4 and Vollkorn"
 
 private fun origins(context: Context) = listOf(
     Credit("Read You", "Ashinch and contributors", "GPL-3.0", "https://github.com/ReadYouApp/ReadYou") { context.asset("Lede-GPL-3.0.txt") },
@@ -110,7 +109,7 @@ private fun origins(context: Context) = listOf(
 
 private fun bundled(context: Context) = listOf(
     Credit("Fonts", "$OFL_FONTS. From github.com/google/fonts", "OFL-1.1", "https://openfontlicense.org") {
-        listOf("Literata-OFL.txt", "Merriweather-OFL.txt", "OldStandard-OFL.txt", "PlayfairDisplay-OFL.txt", "UnifrakturMaguntia-OFL.txt")
+        listOf("Literata-OFL.txt", "Merriweather-OFL.txt") // Lede (24 Dec): the opening's three newspaper fonts left with its old-newspaper background
             .joinToString("\n\n") { context.asset(it) }
     },
     Credit("Roboto and Roboto Slab", "Google", "Apache-2.0", "https://github.com/googlefonts/roboto-3-classic") { context.asset("Roboto-Apache.txt") },
