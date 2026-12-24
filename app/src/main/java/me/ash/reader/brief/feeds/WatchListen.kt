@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -243,7 +244,10 @@ private fun MediaStrip(group: Group, kind: MediaFolders.Kind, tint: MediaTint, o
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(articles, key = { it.id }) { a ->
-            val picture = FeedContent.listImage(a.img, a.link) ?: LedeYouTube.thumbnail(a.link)
+            val listed = FeedContent.listImage(a.img, a.link) ?: LedeYouTube.thumbnail(a.link)
+            // Lede (24 Dec): an episode's cover is often kept only with its audio details, where the mini player finds
+            // it. A tile without a list picture looks there too, so it shows the same cover and is not left plain.
+            val picture by produceState(listed, a.id) { if (listed == null) value = runCatching { ArticleMedia.of(a.id, a.img)?.image }.getOrNull() }
             Box(
                 Modifier
                     .width(if (wide && LedeYouTube.isShortLink(a.link)) 44.dp else if (wide) 132.dp else 76.dp) // Lede (owner, 9 Dec): a Short stands upright (9:16)
