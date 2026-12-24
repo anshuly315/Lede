@@ -982,6 +982,7 @@ fun ArticleItemMenuContent(
         NewspaperMenuItem(articleWithFeed, iconSize, onItemClick) // Brief You
     }
     LedeAiMenuItems(articleWithFeed, iconSize, onItemClick) // Brief You (Lede): clickbait title, see fewer
+    me.ash.reader.brief.readlater.SavedDeleteMenuItem(articleWithFeed, iconSize, onItemClick) // Lede (owner, 24 Dec): one saved page can be deleted
 }
 
 @Preview

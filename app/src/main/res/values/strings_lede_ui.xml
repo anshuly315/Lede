@@ -74,6 +74,7 @@
     <string name="lede_t_custom_colour">Custom colour</string>
     <string name="lede_t_d_feeds" formatted="false">%,d feeds</string>
     <string name="lede_t_delete">Delete</string>
+    <string name="lede_t_delete_this_saved_page">Delete this saved page</string>
     <string name="lede_t_describe_what_you_want_to_read">Describe what you want to read. Lede looks in its own list first; you can then search further.</string>
     <string name="lede_t_developing_3_sources">DEVELOPING · 3 SOURCES</string>
     <string name="lede_t_disconnect">Disconnect</string>
@@ -277,6 +278,7 @@
     <string name="lede_t_sample_article_1_100_words">Sample article · 1,100 words</string>
     <string name="lede_t_save">Save</string>
     <string name="lede_t_save_for_later">Save for later</string>
+    <string name="lede_t_saved_page_deleted">Saved page deleted</string>
     <string name="lede_t_saved_searches">Saved searches</string>
     <string name="lede_t_say_it_as">Say it as</string>
     <string name="lede_t_search_libraries">Search libraries</string>
@@ -305,6 +307,7 @@
     <string name="lede_t_swipe_for_other_days">Swipe for other days</string>
     <string name="lede_t_tap_a_gap_then_slide">tap a gap, then slide</string>
     <string name="lede_t_tap_a_part_to_show_or">tap a part to show or hide it</string>
+    <string name="lede_t_tap_again_to_delete">Tap again to delete</string>
     <string name="lede_t_tap_the_ones_you_read_about">Tap the ones you read about.</string>
     <string name="lede_t_templates">Templates</string>
     <string name="lede_t_test">Test</string>

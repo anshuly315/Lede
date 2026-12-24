@@ -286,6 +286,13 @@ constructor(
      * shared) is loaded again, in the hidden browser view if need be, and filled in with its story.
      * Returns whether it now has its text.
      */
+    /**
+     * Lede (owner, 24 Dec: "a way to delete a single saved article"): removes one saved page for good. Only a page
+     * of the Saved or For you list is removed this way: a story of a real feed would only come back with the next
+     * refresh, so for one of those nothing is touched and the answer is false.
+     */
+    suspend fun delete(articleId: String): Boolean = withContext(ioDispatcher) { deleteSaved(articleDao, articleId) }
+
     suspend fun refetch(articleId: String): Boolean = withContext(ioDispatcher) {
         val a = articleDao.queryById(articleId)?.article ?: return@withContext false
         val url = a.link.takeIf { it.startsWith("http") } ?: return@withContext false
@@ -462,6 +469,14 @@ constructor(
         }.getOrDefault(0)
 
         fun isSavedFeed(feed: Feed): Boolean = feed.url == SAVED_FEED_URL || feed.url == FOR_YOU_URL
+
+        /** The rule of [delete], on its own so a test can run it against a real database. */
+        suspend fun deleteSaved(articleDao: ArticleDao, articleId: String): Boolean {
+            val a = articleDao.queryById(articleId) ?: return false
+            if (!isSavedFeed(a.feed)) return false
+            articleDao.delete(a.article)
+            return true
+        }
 
         /**
          * Lede (owner, 21 Dec, board 4 item 2): a saved page whose site refused the fetch (the New York Times, for one),
