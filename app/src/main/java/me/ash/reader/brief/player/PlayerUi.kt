@@ -459,6 +459,10 @@ internal fun PlayButton(
     moving: Boolean = true,
     /** Turns for this long after playing starts and then settles (the pill), instead of all along. */
     spinFor: Long? = null,
+    /** Lede (owner, 24 Dec): the cookie while paused too (the mini player in Expressive); elsewhere a circle until it plays. */
+    cookieAlways: Boolean = false,
+    /** Its colour and its mark's while playing, for a button on a bar that is itself the accent (the mini player). */
+    playingColors: Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val scheme = MaterialTheme.colorScheme
@@ -471,8 +475,8 @@ internal fun PlayButton(
             { spring(dampingRatio = LedeMotion.bounce(Spring.DampingRatioMediumBouncy), stiffness = Spring.StiffnessMedium) },
             label = "size",
         ) { if (it || flat) size else size * 0.86f }
-    val container by transition.animateColor(label = "colour") { if (it) scheme.primaryContainer else scheme.primary }
-    val content by transition.animateColor(label = "icon colour") { if (it) scheme.onPrimaryContainer else scheme.onPrimary }
+    val container by transition.animateColor(label = "colour") { if (it) playingColors?.first ?: scheme.primaryContainer else scheme.primary }
+    val content by transition.animateColor(label = "icon colour") { if (it) playingColors?.second ?: scheme.onPrimaryContainer else scheme.onPrimary }
     val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
     // Lede (owner, 17 Dec): Classic (and E-ink) has no turning cookie: a flat rounded square in the
     // style's corner, the same while playing and paused (only the colour and icon change).
@@ -510,7 +514,7 @@ internal fun PlayButton(
                         scaleY = press.scale
                         rotationZ = turn.value
                     }
-                    .clip(if (flat) RoundedCornerShape(if (BriefStyle.paper) Corner.Inner else Corner.Card) else MorphShape(morph, shapeProgress.coerceIn(0f, 1f)))
+                    .clip(if (flat) RoundedCornerShape(if (BriefStyle.paper) Corner.Inner else Corner.Card) else MorphShape(morph, if (cookieAlways) 1f else shapeProgress.coerceIn(0f, 1f)))
                     .background(container)
         )
         if (buffering) {

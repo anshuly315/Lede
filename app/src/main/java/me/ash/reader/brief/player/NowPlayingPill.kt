@@ -338,6 +338,7 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
     // Lede (owner, 24 Dec, mock-up pick A): Classic's play button is a rounded square, which sat badly in a pill's round
     // end. In Classic the bar takes Classic's corners; Expressive and E-ink are as they were.
     val pillShape: Shape = if (BriefStyle.design == DesignStyle.Classic && !BriefStyle.paper) RoundedCornerShape(Corner.Banner) else CircleShape
+    val expressiveBar = BriefStyle.design == DesignStyle.Expressive && !BriefStyle.paper
     Row(
         modifier = Modifier.matchParentSize().clip(pillShape)
             .background(scheme.errorContainer.copy(alpha = if (dragX.value == 0f) 0f else 1f))
@@ -416,6 +417,11 @@ fun NowPlayingPill(modifier: Modifier = Modifier) {
                 size = 48.dp,
                 // Always on screen: turns for a few seconds after play, then settles.
                 spinFor = 4_000,
+                // Lede (owner, 24 Dec, mock-up pick 1: "the play button can be cookie shaped"): in Expressive the button is
+                // the big player's cookie, paused too. While it plays it is drawn in the bar's text colour with the bar's
+                // colour for its mark: it used to be the bar's own colour, so only the pause mark showed.
+                cookieAlways = expressiveBar,
+                playingColors = if (expressiveBar) scheme.onPrimaryContainer to scheme.primaryContainer else null,
             )
         }
     }
