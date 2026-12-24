@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /** Lede (owner, 8 Dec): how Pocket AI's brain is coloured. E-ink always draws the outline. */
 enum class PocketAiLook(val label: String) { Glow("Glow"), LedeColours("Lede colours") }
@@ -142,7 +143,9 @@ fun PocketAiIcon(
     LaunchedEffect(plays) {
         if (plays > 0 && !still && ready) { burst.snapTo(0f); burst.animateTo(1f, tween(1300, easing = LinearEasing)) }
     }
-    val tapMod = if (tappable) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+    // Lede (audit, 24 Dec, accessibility): the tap only plays with the picture. A screen reader was offered it as a
+    // button with no name; it is now left out of what a screen reader sees (the card beside it says what this is).
+    val tapMod = if (tappable) Modifier.clearAndSetSemantics { }.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
         LedeHaptics.tap()
         plays++
     } else Modifier
