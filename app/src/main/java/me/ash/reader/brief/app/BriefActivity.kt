@@ -117,6 +117,9 @@ object BriefActivity {
             // On paper nothing fades.
             LaunchIcon.show()
             activity.splashScreen.setOnExitAnimationListener { view ->
+                // Lede (audit, 25 Dec): the colour this launch page really has (vivo paints it dark at night whatever
+                // Lede's look is); a light opening starts on it and fades to its own page instead of cutting.
+                LaunchIcon.seenArgb = launchColourOf(view)
                 // The opening waits for [LaunchIcon.lifted], its icon held exactly under this one, so the two never show
                 // apart (seen on the phone: the opening had already moved its icon up when this lifted).
                 if (BriefStyle.paper) { view.remove(); LaunchIcon.lifted = true }
@@ -180,6 +183,16 @@ object BriefActivity {
      * Android which one the app uses (its Dark theme setting), so the splash on the next launch
      * matches the app: a light splash for a light app on a dark phone, and the other way round.
      */
+    /** The launch view's own solid colour: its background colour, else its corner pixel; null when neither is solid. */
+    private fun launchColourOf(view: android.view.View): Int? = runCatching {
+        val argb = (view.background as? android.graphics.drawable.ColorDrawable)?.color ?: run {
+            val one = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(one).apply { translate(-4f, -4f) })
+            one.getPixel(0, 0)
+        }
+        argb.takeIf { android.graphics.Color.alpha(it) == 255 }
+    }.getOrNull()
+
     private fun syncSplashNightMode(activity: ComponentActivity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val uiModeManager = activity.getSystemService(UiModeManager::class.java) ?: return

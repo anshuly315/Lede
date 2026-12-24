@@ -1,8 +1,6 @@
 package me.ash.reader.brief.splash
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -48,6 +46,7 @@ import me.ash.reader.brief.brand.ledeLettersVector
 import me.ash.reader.brief.brand.ledeSwishVector
 import androidx.compose.ui.platform.LocalContext
 import me.ash.reader.brief.looks.EinkMasthead
+import me.ash.reader.brief.looks.playHeld
 import me.ash.reader.brief.looks.HAND_PATH
 import me.ash.reader.brief.looks.LookOpening
 import me.ash.reader.brief.looks.StartStyle
@@ -124,6 +123,7 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val ms = remember { Animatable(0f) }
+    val fromLaunch = remember { LaunchIcon.take() }
     DisposableEffect(Unit) {
         LogoAnchor.splashShowing = true
         onDispose { LogoAnchor.splashShowing = false }
@@ -133,8 +133,11 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
         // the opening ripple and curves were spent on dropped frames and the start looked laggy.
         withFrameNanos { }
         withFrameNanos { }
+        // Lede (audit, 25 Dec): as Expressive's, it waits until the launch page has faded away (two seconds at most)
+        // instead of running under it, and a late frame at its start counts as 50 ms at most.
+        if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!LaunchIcon.lifted) withFrameNanos { } }
         // Lede (owner, 24 Dec): opening "By style" stays on (two seconds with the whole picture) and has the fine rings.
-        ms.animateTo(SIGNAL_LATER.total, tween(durationMillis = SIGNAL_LATER.total.toInt(), easing = LinearEasing))
+        ms.playHeld(SIGNAL_LATER.total, SIGNAL_LATER.total, me.ash.reader.brief.ui.style.LedeMotion.factor)
         LogoAnchor.splashShowing = false
         onFinished()
     }

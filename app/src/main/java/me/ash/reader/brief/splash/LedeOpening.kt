@@ -92,6 +92,8 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import me.ash.reader.brief.looks.StartStyle
+import me.ash.reader.brief.looks.playHeld
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import me.ash.reader.brief.looks.drawExpressiveSky
@@ -220,13 +222,25 @@ private val Orange2 = Color(0xFFF25200)
  * appear. Four orange ripples pulse from the waves' point, the final ring grows out of it, and the feeds
  * are revealed from there through opening shapes while "Lede" glides onto the top bar's logo, arriving as the
  * reveal reaches it. Lede (owner, 24 Dec): one opening without choices (the orange ring, the shapes, no background);
- * the whole picture stands [LEDE_STAY] seconds before the shapes open, so it plays about 5.2 s.
+ * the whole picture stands [LEDE_STAY] seconds before it opens, so it plays about 4.8 s. Lede (owner, 25 Dec): the
+ * orange ring opens completely: it keeps opening a little while the picture stands, then grows until it has left the
+ * screen, with Feeds showing through it (it used to fade where it stood).
  */
 @Composable
 fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false) {
     val context = LocalContext.current
     OpeningPrefs.init(context)
     val clock = remember { Animatable(0f) }
+    // Lede (audit, 25 Dec; recorded on the owner's phone in night mode): this opening never asked whether it follows the
+    // launch page. Its clock ran under that page and the app's next frames came late, so on a cold start the L's rise
+    // and half of the ring's sweep were never seen, and vivo's dark launch page cut to the light page in one step.
+    // Like the other two openings it now waits until the launch page has faded away, a late frame at its start counts
+    // as 50 ms at most, and under a dark launch page a light look starts on that page's own colour and fades to its own page
+    // ([LaunchIcon.darkStart]: the colour is read off the launch view).
+    val fromLaunch = remember { !preview && LaunchIcon.take() }
+    val lookIsDark = MaterialTheme.colorScheme.surface.luminance() < .5f
+    val dayIn = remember { Animatable(if (fromLaunch) 0f else 1f) }
+    val launchDark = if (fromLaunch && dayIn.value < 1f) LaunchIcon.darkStart(lookIsDark) else null
     DisposableEffect(Unit) {
         if (!preview) { LogoAnchor.splashShowing = true; OpeningApp.scale = .84f }
         onDispose { if (!preview) { LogoAnchor.splashShowing = false; OpeningApp.scale = 1f } }
@@ -244,14 +258,18 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                 kotlinx.coroutines.delay(900)
             }
         }
-        clock.animateTo(LEDE_PLAYS * 1000f, tween((LEDE_PLAYS * 1000).toInt(), easing = LinearEasing))
+        if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!LaunchIcon.lifted) withFrameNanos { } }
+        if (fromLaunch) launch { dayIn.playHeld(1f, LaunchIcon.DAY_MS, heldMs = LaunchIcon.DAY_MS, maxStepMs = LaunchIcon.DAY_STEP_MS, budgetMs = LaunchIcon.DAY_WAITS_MS) }
+        // Real time, at the speed the Animation setting asks for, as the tween before it; only its start is held.
+        clock.playHeld(LEDE_PLAYS * 1000f, LEDE_PLAYS * 1000f, LedeMotion.factor)
         LogoAnchor.splashShowing = false
         OpeningApp.scale = 1f
         onFinished()
     }
     val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     val ink = if (dark) Color.White else Color(0xFF0E244D)
-    val base = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
+    val ownBase = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
+    val base = if (launchDark != null) androidx.compose.ui.graphics.lerp(launchDark, ownBase, ease(dayIn.value)) else ownBase
     val letters = remember { PathParser().parsePathString(LEDE_LETTERS_PATH).toPath() }
     val swish = remember { PathParser().parsePathString(LEDE_SWISH_PATH).toPath() }
     val measurer = rememberTextMeasurer()
@@ -302,7 +320,7 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             val rx = (w - rw) / 2f
             val ry = (h - rh) / 2f - rh * .15f
             val anchor = if (preview || LogoAnchor.away) null else LogoAnchor.bounds
-            val glow = ease(span(t, 0f, 450f))
+            val glow = ease(span(t, 0f, 450f)) * (if (launchDark != null) ease(dayIn.value) else 1f) // the sky comes with the day, never light over dark
 
             // Where the final ring and the reveal start: the waves' point at rest.
             val c = Offset(rx + (OX - MARK_X) * kk, ry + (OY - MARK_Y) * kk)
@@ -334,9 +352,19 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             // ---- The reveal: holes cleared through everything drawn so far ----
             // Lede (owner, 24 Dec: "orange final ring reveal in the form of shapes and no background"): the one opening
             // now. The blue ring, the lens and the two backgrounds went with their choices.
+            // Lede (owner, 25 Dec: "that orange ring ... was supposed to open completely and reveal the screen, not hold
+            // up there longer"): the ring is never still once it is whole, and it does not fade where it stands. It
+            // opens until its whole band is past the farthest corner, and Feeds shows through it from the moment
+            // the opening goes on (its window grows out of the waves' point and has caught the band up in .28 s).
+            val md = hypot(max(c.x, w - c.x), max(c.y, h - c.y))
+            val ringGone = (md + w2) * 1.08f
+            val ringNow = r2 * ledeRingGrowth(real, ringGone / r2)
+            val ringFrom = (-PI / 2).toFloat()
+            val ringTo = (1.5 * PI).toFloat()
             if (hg > 0f) {
+                val ringWindow = emph(span(u, LEDE_WHOLE, LEDE_WHOLE + .28f))
+                drawPath(ringPath(c.x, c.y, ringNow * ringWindow, ringFrom, ringTo, d2, rot2, true), Color.Black, blendMode = BlendMode.Clear)
                 val rp = span(u, 2.8f, 3.46f).pow(1.5f)
-                val md = hypot(max(c.x, w - c.x), max(c.y, h - c.y))
                 val live = mutableListOf<Pair<Path, Float>>()
                 for (s in seeds) {
                     val px = if (s.centre) c.x else s.x * w
@@ -356,14 +384,12 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                         drawPath(s.path, Orange2, alpha = (1f - stickerOpen(u)) * .7f, style = Stroke(w * .012f / k))
                     }
                 }
-                val ra = 1f - span(u, 2.6f, 2.85f)
-                if (ra > 0f) {
-                    drawPath(ringPath(c.x, c.y, r2 * mix(1.15f, 1f, ra), (-PI / 2).toFloat(), (1.5 * PI).toFloat(), d2, rot2, true), ringBrush(c.x, c.y, r2), alpha = ra,
-                        style = Stroke(w2 * ra, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
-            } else if (sw2 > 0f) {
-                // The final ring grows out of the waves' point.
-                drawPath(ringPath(c.x, c.y, r2 * max(.04f, sw2), (-PI / 2).toFloat(), (1.5 * PI).toFloat(), d2, rot2, true), ringBrush(c.x, c.y, r2),
+            }
+            // The final ring: it grows out of the waves' point, keeps opening while the picture stands, and opens on
+            // until it has left the screen. Its band keeps its colour and width all the way.
+            if (sw2 > 0f && ringNow < ringGone) {
+                val r = if (sw2 < 1f) r2 * max(.04f, sw2) else ringNow
+                drawPath(ringPath(c.x, c.y, r, ringFrom, ringTo, d2, rot2, true), ringBrush(c.x, c.y, max(r2, r)),
                     alpha = min(1f, sw2 * 3f), style = Stroke(w2 * mix(.3f, 1f, sw2), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
 

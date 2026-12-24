@@ -26,6 +26,20 @@ class EinkOpeningRulesTest {
         assertEquals(LaunchIcon.MAKER_DARK, LaunchIcon.pageColour(lookIsDark = false, makerPaintedDark = true))
     }
 
+    // Audit, 25 Dec, the owner's phone at night with a light look: the launch page was dark, and the app's own night
+    // mode said "day" (Lede sets it from its look), so the guess never held and the page cut from dark to light.
+    @Test fun aLightLookStartsOnTheDarkTheLaunchPageReallyHad_readOffTheLaunchView() {
+        val vivoNight = 0xFF080C12.toInt()
+        assertEquals(Color(vivoNight), LaunchIcon.darkStart(lookIsDark = false, seen = vivoNight, guessed = false))
+        assertEquals("Lede's own light launch page: nothing to fade from", null, LaunchIcon.darkStart(lookIsDark = false, seen = 0xFFF3F6FB.toInt(), guessed = true))
+        assertEquals("a dark look has Lede's dark page under it already", null, LaunchIcon.darkStart(lookIsDark = true, seen = vivoNight, guessed = true))
+        assertEquals("no colour from the view: the old guess", LaunchIcon.MAKER_DARK, LaunchIcon.darkStart(lookIsDark = false, seen = null, guessed = true))
+        assertEquals(null, LaunchIcon.darkStart(lookIsDark = false, seen = null, guessed = false))
+        // E-ink's first step takes the colour that was seen, too, whatever the guess says.
+        assertEquals(Color(vivoNight), LaunchIcon.pageColour(lookIsDark = false, makerPaintedDark = false, seen = vivoNight))
+        assertEquals(Color(0xFFF3F6FB), LaunchIcon.pageColour(lookIsDark = false, makerPaintedDark = true, seen = 0xFFF3F6FB.toInt()))
+    }
+
     @Test fun aLateFrame_holdsThePicture_itDoesNotLeapOverTheOnesBetween() {
         // The app drew nothing for half a second while starting: on paper that counts as 50 ms, so the grey step
         // and the first ink page (250 ms each) are still shown. Recorded on the phone: both were skipped before.

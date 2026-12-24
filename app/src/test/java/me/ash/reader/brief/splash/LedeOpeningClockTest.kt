@@ -33,9 +33,111 @@ class LedeOpeningClockTest {
         }
     }
 
-    @Test fun theNameAndTaglineStayTwoSeconds_asClassicsDo() {
-        assertEquals(SIGNAL_LATER.stay / 1000f, LEDE_WHOLE - LEDE_NAME_WHOLE + LEDE_STAY, 1e-5f)
-        assertEquals(5.2f, LEDE_PLAYS, 1e-5f)
+    // Owner, 25 Dec: the ring was "not [to] hold up there longer": the stay went from 1.6 s to 1.2 s.
+    @Test fun theNameAndTaglineStayOneAndAHalfSeconds_andItPlaysUnderFive() {
+        assertEquals(1.6f, LEDE_WHOLE - LEDE_NAME_WHOLE + LEDE_STAY, 1e-5f)
+        assertEquals(4.8f, LEDE_PLAYS, 1e-5f)
         assertTrue(LEDE_WHOLE < LEDE_TIMELINE)
+    }
+
+    // ---- The orange ring opens completely (owner, 25 Dec) ----
+
+    private val gone = 3.7f // about what a phone needs: the farthest corner over the ring's size
+    private val opensAt = LEDE_WHOLE + LEDE_STAY
+
+    @Test fun theRing_isNeverStillOnceItIsWhole_andNeverShrinks() {
+        assertEquals(1f, ledeRingGrowth(0f, gone), 0f)
+        assertEquals(1f, ledeRingGrowth(LEDE_WHOLE, gone), 0f)
+        var last = 1f
+        var ms = (LEDE_WHOLE * 1000f).toInt() + 50
+        while (ms <= ((opensAt + LEDE_RING_OPENS) * 1000f).toInt()) {
+            val now = ledeRingGrowth(ms / 1000f, gone)
+            assertTrue("still opening at $ms ms", now > last)
+            last = now
+            ms += 50
+        }
+    }
+
+    @Test fun theRing_opensUntilItHasLeftTheScreen_insideTheTimeline() {
+        assertEquals(1f + LEDE_RING_CREEP, ledeRingGrowth(opensAt, gone), 1e-4f)
+        assertEquals(gone, ledeRingGrowth(opensAt + LEDE_RING_OPENS, gone), 1e-3f)
+        assertEquals("and stays gone", gone, ledeRingGrowth(LEDE_PLAYS + 1f, gone), 1e-3f)
+        assertTrue("it has left before the opening ends", LEDE_WHOLE + LEDE_RING_OPENS <= LEDE_TIMELINE)
+        assertTrue("the stickers are not run over while they are read", LEDE_RING_CREEP <= 0.15f)
+    }
+
+    @Test fun theRing_hasNoStepInSpeedWhereTheStayEnds() {
+        val before = ledeRingGrowth(opensAt, gone) - ledeRingGrowth(opensAt - 0.02f, gone)
+        val after = ledeRingGrowth(opensAt + 0.02f, gone) - ledeRingGrowth(opensAt, gone)
+        assertTrue("it does not slow down: $before then $after", after >= before * 0.99f)
+        assertTrue("it does not leap: $before then $after", after <= before * 1.5f)
+    }
+
+    @Test fun aSmallScreenWhereTheRingIsNearlyGoneAlready_neverGoesBack() {
+        var last = 1f
+        var ms = 0
+        while (ms <= 6000) {
+            val now = ledeRingGrowth(ms / 1000f, 1.05f)
+            assertTrue("never back at $ms ms", now >= last)
+            last = now
+            ms += 25
+        }
+    }
+
+    // ---- A clock that is held at its start and cannot hang (audit, 25 Dec) ----
+
+    private fun held() = me.ash.reader.brief.looks.HeldClock(heldMs = 700f, maxStepMs = 50f, budgetMs = 400f)
+
+    @Test fun ordinaryFrames_countWhole() {
+        val c = held()
+        var at = 0f
+        repeat(100) { at += c.step(at, 8.3f) }
+        assertEquals(830f, at, 0.01f)
+        assertEquals(0f, c.forgiven, 0f)
+    }
+
+    @Test fun aLateFrameAtTheStart_holdsThePicture() {
+        // The owner's phone, recorded: the frame after the launch page lifted came 130 ms late and the L's rise was leapt over.
+        val c = held()
+        assertEquals(50f, c.step(8f, 130f), 0f)
+        assertEquals(80f, c.forgiven, 0f)
+    }
+
+    @Test fun aBusyPhone_isNeverShownInSlowMotion() {
+        // Recorded the same night: two seconds at one frame a second. Held without limit, the opening crawled.
+        val c = held()
+        var at = 0f
+        var real = 0f
+        repeat(6) { at += c.step(at, 1000f); real += 1000f }
+        assertTrue("at most 400 ms behind real time: $at of $real", real - at <= 400f)
+        assertEquals("once that is used up a late frame counts whole", 1000f, c.step(at, 1000f), 0f)
+    }
+
+    @Test fun afterTheStart_aLateFrameCountsWhole() {
+        assertEquals(300f, held().step(700f, 300f), 0f)
+        assertEquals(300f, held().step(2600f, 300f), 0f)
+    }
+
+    // ---- From a dark launch page to the light page (audit, 25 Dec) ----
+
+    private fun day() = me.ash.reader.brief.looks.HeldClock(LaunchIcon.DAY_MS, LaunchIcon.DAY_STEP_MS, LaunchIcon.DAY_WAITS_MS)
+
+    @Test fun aLateFrame_cannotSkipTheFadeFromTheDarkLaunchPage() {
+        val c = day()
+        var at = 0f
+        var shown = 0
+        at += c.step(at, 8f); shown++
+        at += c.step(at, 130f); shown++
+        assertTrue("the late frame moves it a sixth at most, not most of the way: ${at / LaunchIcon.DAY_MS}", at / LaunchIcon.DAY_MS <= 0.17f)
+        while (at < LaunchIcon.DAY_MS) { at += c.step(at, 8f); shown++ }
+        assertTrue("the fade is drawn in many frames: $shown", shown >= 8)
+    }
+
+    @Test fun theFade_endsInHalfASecond_howeverLateTheFramesAre() {
+        val c = day()
+        var at = 0f
+        var real = 0f
+        while (at < LaunchIcon.DAY_MS) { at += c.step(at, 200f); real += 200f }
+        assertTrue("it took $real ms", real <= LaunchIcon.DAY_MS + LaunchIcon.DAY_WAITS_MS + 200f)
     }
 }

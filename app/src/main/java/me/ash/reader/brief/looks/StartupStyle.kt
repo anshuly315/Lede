@@ -216,6 +216,50 @@ internal suspend fun androidx.compose.animation.core.Animatable<Float, *>.fadeTo
     }
 }
 
+/**
+ * Lede (audit, 25 Dec): an opening's clock on real time that cannot be leapt over at its start and cannot hang later.
+ * In its first [heldMs] a late frame counts as [maxStepMs] at most (the app's first frames after the launch page come
+ * late, and the opening's first pictures were never seen), but only until [budgetMs] of waiting has been forgiven in
+ * all; after that, and after [heldMs], it is plain real time. Recorded on the owner's phone: with every late frame
+ * held, a phone that was busy for two seconds showed the opening in slow motion, a frame a second.
+ */
+internal class HeldClock(private val heldMs: Float, private val maxStepMs: Float, private val budgetMs: Float) {
+    var forgiven = 0f
+        private set
+
+    /** What a frame [dtMs] after the one before adds, with the clock standing at [atMs]. */
+    fun step(atMs: Float, dtMs: Float): Float {
+        val dt = dtMs.coerceAtLeast(0f)
+        if (atMs >= heldMs || dt <= maxStepMs || forgiven >= budgetMs) return dt
+        val give = minOf(dt - maxStepMs, budgetMs - forgiven)
+        forgiven += give
+        return dt - give
+    }
+}
+
+/**
+ * Runs this clock from its value to [target] in [ms] of real time, times [factor] (the Animation setting's own, as a
+ * tween has it), held at its start as [HeldClock] says.
+ */
+internal suspend fun androidx.compose.animation.core.Animatable<Float, *>.playHeld(
+    target: Float, ms: Float, factor: Float = 1f, heldMs: Float = 700f, maxStepMs: Float = 50f, budgetMs: Float = 400f,
+) {
+    val from = value
+    val total = ms * factor
+    if (total <= 0f) { snapTo(target); return }
+    val held = HeldClock(heldMs * factor, maxStepMs, budgetMs)
+    var last = -1L
+    var at = 0f
+    while (true) {
+        val now = androidx.compose.runtime.withFrameNanos { it }
+        if (last >= 0L) at += held.step(at, (now - last) / 1_000_000f)
+        last = now
+        val k = (at / total).coerceIn(0f, 1f)
+        snapTo(from + (target - from) * k)
+        if (k >= 1f) break
+    }
+}
+
 /** How much one frame, [nanos] after the one before, adds to a [fadeTo] clock. */
 internal fun stepMs(nanos: Long, maxStepMs: Float): Float = (nanos / 1_000_000f).coerceIn(0f, maxStepMs)
 

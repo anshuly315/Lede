@@ -14,6 +14,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -39,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import me.ash.reader.brief.brand.LogoAnchor
 import me.ash.reader.brief.brand.MARK_H
 import me.ash.reader.brief.brand.MARK_W
@@ -47,6 +51,7 @@ import me.ash.reader.brief.brand.MARK_Y
 import me.ash.reader.brief.brand.ledeLettersVector
 import me.ash.reader.brief.brand.ledeSwishVector
 import me.ash.reader.brief.looks.fadeTo
+import me.ash.reader.brief.looks.playHeld
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
@@ -97,12 +102,14 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     val fromLaunch = remember { !preview && LaunchIcon.take() }
     // Lede (owner, 24 Dec, pick 1): vivo and iQOO phones paint their own dark launch page while the phone is in night
     // mode, whatever Lede's theme says (measured on the owner's phone: about #080C12). With Lede on a light theme
-    // that page then cut to light in one frame. On those phones only, the opening starts on that dark and fades to
-    // its own page. Other makers show Lede's own launch colour, where this would add a dark flash, so they are left alone.
-    val fromDarkLaunch = remember {
-        fromLaunch && LaunchIcon.makerPaintsDarkLaunch() &&
-            (Resources.getSystem().configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    }
+    // that page then cut to light in one frame. The opening starts on that dark and fades to its own page.
+    // Lede (audit, 25 Dec; recorded on the owner's phone in night mode): that fade had never run there. The dark page
+    // was guessed from the maker's name and the app's night mode, and the app's own night mode says "day" whenever
+    // Lede's look is light (BriefActivity sets it so). The launch page's colour is now read off the launch view
+    // itself ([LaunchIcon.darkStart]), on any phone, and the fade has its own clock, on which one late frame counts
+    // as [LaunchIcon.DAY_STEP_MS] at most (the app's first frames after the launch page come late), for no more
+    // than [LaunchIcon.DAY_WAITS_MS] of waiting in all.
+    val dayIn = remember { Animatable(if (fromLaunch) 0f else 1f) }
     val lead = if (paper && fromLaunch) EINK_LEAD_MS else 0f
     val total = if (paper) lead + EINK_ICON_MS else if (signal) ICON_SIGNAL_MS else ICON_MS
     val ms = remember { Animatable(0f) }
@@ -128,6 +135,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         // Lede (review, 24 Dec): on paper each step is one picture, so the clock may not leap over one. On a slow
         // start the app drew nothing for half a second and the grey step and the first ink page never showed
         // (recorded on the phone); one late frame now counts as 50 ms at most.
+        if (fromLaunch && !paper) launch { dayIn.playHeld(1f, LaunchIcon.DAY_MS, heldMs = LaunchIcon.DAY_MS, maxStepMs = LaunchIcon.DAY_STEP_MS, budgetMs = LaunchIcon.DAY_WAITS_MS) }
         if (paper) ms.fadeTo(total, total.toInt(), maxStepMs = 50f) else ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
         LogoAnchor.splashShowing = false
         onFinished()
@@ -206,11 +214,12 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             val own = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
             if (paper) {
                 // E-ink: the launch page's colour, one hard step halfway to paper, then paper. No glow.
-                val launch = LaunchIcon.pageColour(dark, makerPaintedDark = fromDarkLaunch)
+                val launch = LaunchIcon.pageColour(dark)
                 drawRect(if (lead > 0f && t < lead / 2f) launch else if (lead > 0f && t < lead) androidx.compose.ui.graphics.lerp(launch, paperColour, 0.5f) else paperColour)
                 return@Canvas
             }
-            val base = if (fromDarkLaunch && !dark) androidx.compose.ui.graphics.lerp(LaunchIcon.MAKER_DARK, own, ease(seg(t, 0f, 260f))) else own
+            val darkStart = if (fromLaunch && dayIn.value < 1f) LaunchIcon.darkStart(dark) else null
+            val base = if (darkStart != null) androidx.compose.ui.graphics.lerp(darkStart, own, ease(dayIn.value)) else own
             drawRect(base)
             val c = if (dark) Color(0xFF16316B) else Color.White
             drawRect(Brush.radialGradient(listOf(c.copy(alpha = glow), base.copy(alpha = 0f)), center = Offset(size.width / 2f, size.height * 0.4f), radius = size.maxDimension * 0.6f))
@@ -311,6 +320,10 @@ object LaunchIcon {
 
     /** The dark page vivo's launcher paints behind the launch icon in night mode (sampled from a recording, 24 Dec). */
     val MAKER_DARK = Color(0xFF080C12)
+    /** From that dark to Lede's own light page: how long (ms), the most one late frame may add (ms), and how much waiting for late frames it forgives in all (ms). */
+    const val DAY_MS = 260f
+    const val DAY_STEP_MS = 34f
+    const val DAY_WAITS_MS = 300f
 
     /** The phone itself is in night mode (the launch page follows this on vivo, whatever Lede's look is). */
     fun phoneInNightMode(): Boolean =
@@ -322,8 +335,31 @@ object LaunchIcon {
      * launch page was that dark blue, and a first step on vivo's near-black showed as a jump). A light look starts
      * on Lede's light launch colour, or on vivo's own dark when that maker painted the page (night mode).
      */
-    fun pageColour(lookIsDark: Boolean, makerPaintedDark: Boolean = makerPaintsDarkLaunch() && phoneInNightMode()): Color =
-        if (lookIsDark) Color(0xFF0A1A3A) else if (makerPaintedDark) MAKER_DARK else Color(0xFFF3F6FB)
+    fun pageColour(lookIsDark: Boolean, makerPaintedDark: Boolean = makerPaintsDarkLaunch() && phoneInNightMode(), seen: Int? = seenArgb): Color =
+        seen?.let { Color(it) } ?: if (lookIsDark) Color(0xFF0A1A3A) else if (makerPaintedDark) MAKER_DARK else Color(0xFFF3F6FB)
+
+    /**
+     * Lede (audit, 25 Dec): the colour the launch page really had, read off the system's launch view as it is handed
+     * to the app (BriefActivity; null until then, and when the view gave no solid colour). The guess above asks the
+     * app's own night mode, which says "day" whenever Lede's look is light, so at night on the owner's phone it was
+     * always wrong.
+     */
+    var seenArgb: Int? by mutableStateOf(null)
+
+    /** A launch page darker than this under a light look is a dark one (Lede's own light page is near white). */
+    const val DARK_START_LUMINANCE = 0.2f
+
+    /**
+     * The dark colour a light look's opening starts on and fades away from, or null when the launch page was not dark
+     * (or the look is dark itself: Lede's own dark page is under it already). [seen] is the colour read off the
+     * launch view; with none, the old guess (vivo and iQOO in night mode).
+     */
+    fun darkStart(lookIsDark: Boolean, seen: Int? = seenArgb, guessed: Boolean = makerPaintsDarkLaunch() && phoneInNightMode()): Color? = when {
+        lookIsDark -> null
+        seen != null -> Color(seen).takeIf { it.luminance() < DARK_START_LUMINANCE }
+        guessed -> MAKER_DARK
+        else -> null
+    }
 
     fun makerPaintsDarkLaunch(): Boolean = (Build.MANUFACTURER + " " + Build.BRAND).lowercase().let { "vivo" in it || "iqoo" in it }
     @Volatile var onScreen = false
