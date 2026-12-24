@@ -333,7 +333,9 @@ installs over the owner's apps.
   (`lede`). Whether the owner has put the new key there is his decision; ask before relying on it.
 
 **Before a build goes to the owner's phone or to a release:** `bash tools/check.sh` (Lede's unit
-tests; stops on a failure), or `bash tools/check.sh --nightly` to build the Nightly after them.
+tests; stops on a failure). **To make a Nightly that may leave the laptop:** `bash tools/publish.sh`
+(committed sources, tests, build, signer check, a copy with the rotation record; both land in
+`dist/`). It never installs or uploads: those need the owner's word each time.
 
 **Reading build results from the command line** (what the assistant did):
 

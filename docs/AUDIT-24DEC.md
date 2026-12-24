@@ -41,7 +41,7 @@ The second weakness is testing: 54 unit tests for 150,000 lines, no automatic te
 
 The rest is technical debt of a known shape: one very large module, settings spread over 67 singletons and two storage systems, some screens that mix drawing with network calls, and heavy dependence on unofficial web endpoints that can change without notice.
 
-Counts as first written: 0 critical, 1 high, 5 medium, 12 low, 6 informational (24 in all); BUG-03 was added later the same day by a new test (25). After the same day's follow-up reading, PERF-03 moved from low to informational.
+Counts as first written: 0 critical, 1 high, 5 medium, 12 low, 6 informational (24 in all); BUG-03, BUG-04 and DEP-01 were added later the same day by new tests and a library scan (27). After the same day's follow-up reading, PERF-03 moved from low to informational.
 
 ## 2. Architecture assessment
 
@@ -184,6 +184,7 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 **LIFE-02. Most screen state is not saved across a kill.** Low. Potential.
 - 398 `remember { mutableStateOf }` against 96 `rememberSaveable` in `brief/`; no view model uses `SavedStateHandle`. Navigation is restored (LIFE-01), so the page comes back, but typed text, open sheets and expanded sections on it do not. Acceptable for most pages; worth fixing for forms (add feed, account, filters).
 - r147: six typed-text fields on pages (Web page, Telegram, Google News and "News about" in Add feed; the question on the Briefing page) are saved now. **Checked on the phone and it does not yet help after a kill**: the Add feed page is opened from a view model flag that is not saved, so the app comes back on Feeds and the text has nowhere to return to. The change still keeps the text when the activity is rebuilt in place (the switch to dark mode, a font-size or language change); that was not tested. Bringing the Add feed page itself back needs the subscribe view model to save its state, which is more than a small fix. The account forms already saved their fields.
+- **r149, done for Add Feed** (the owner: "and the add feed fix"): the host composable saves "the page was open" and its search text with the screen and reopens it once on restore (`brief/feeds/AddFeedDialog.kt`, `SubscribeViewModel.restoreDrawer`). Seen on the phone after `am kill`: the Web page pane came back with its typed word; the search box came back with its text and results; a page that had been closed stayed closed. Sheets on other pages are unchanged.
 
 **PERF-02. 47 network replies are read whole into memory with no size limit.** Low. Potential.
 - Examples: `brief/foryou/ForYou.kt`, `brief/feeds/add/AddFeedsDiscover.kt`, `brief/backup/OnlineCopy.kt`. A very large or hostile reply could exhaust memory.
@@ -203,6 +204,14 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 **BUG-03. A JSON Feed without "date_modified" did not load.** Medium for anyone following such a feed. Confirmed by a test, fixed in r147.
 - Where: `brief/feeds/JsonFeed.kt` line 42. The feed library throws on a missing "updated" date, so one item without `date_modified` (most JSON feeds have none) failed the whole feed.
 - Found by the new `JsonFeedTest`, not by reading. Fix: set the dates only when the feed gives them. Not tried with a live feed on the phone.
+
+**BUG-04. The sign-in header for a Fever server behind a web password ends in a line break.** Informational: no screen passes such a password today. Confirmed by a test, fixed in r149.
+- Where: `ui/ext/StringExt.kt` line 38 (`Base64.DEFAULT`), used by `infrastructure/rss/provider/fever/FeverAPI.kt` line 31. The network library refuses a header with a line break, so the request would fail before leaving the phone. Inherited from Read You.
+- Found by `FeverApiTest`. Fix: `Base64.NO_WRAP`.
+
+**DEP-01. One shipped library has a known advisory.** Low: not reachable. Fixed.
+- A scan of the 349 libraries on the Nightly's runtime classpath against the OSV database (24 Dec) found one: Guava 33.5.0-android (brought by the media library), advisory GHSA-xxph-c9ww-hj94, rated high, about reading Java-serialized Guava collections. Lede has no `ObjectInputStream` use at all, so it cannot be reached here.
+- Fixed all the same: `app/build.gradle.kts` pins Guava 33.7.2-android. The Nightly builds and the 112 tests pass with it. The scan was done by hand; it is not yet part of the publish script.
 
 **A11Y-01. Tappable areas rarely say what they are.** Low. Confirmed by count, not by TalkBack.
 - 401 `clickable` uses, 36 with a role or click label. Icons are mostly labelled (505 with a description, 248 decorative; no icon-only button without a label was found). 264 text sizes are fixed in `sp`, which is fine, but nothing was checked at large font scale.
@@ -280,13 +289,13 @@ Each score reflects only what was checked; where little was checked the score sa
 | Functionality | 7 | No placeholders or fake data; about a third of the features were seen working in the last two days; half were not re-run; one is broken for outside reasons. JSON feeds without a "date modified" field did not load at all until r147 (BUG-03). |
 | Architecture | 6 | Sensible layers for the size; let down by 67 settings singletons, two settings stores and UI files that fetch. |
 | Code quality | 6.5 | Few forced not-nulls that matter, no global scopes, comments explain intent; 48 long files and about 700 lines of likely dead code. |
-| Stability | 7.5 | No crash records and no error lines from the app on the phone; process-death restore works, with one confirmed back-history fault (LIFE-01). |
-| Security | 8.5 | Was 5 while every build was signed with a public key. The private key is on both installed apps, server logins are sealed with the phone's Keystore (SEC-03) and the account form warns about an unencrypted server address (SEC-04). Left: no dependency vulnerability scan; the login change has not been run against a real sync server. |
+| Stability | 8.5 | No crash records and no error lines from the app on the phone. After Android closes the app in the background, Settings (LIFE-01) and Add Feed with its typed text (LIFE-02) now come back; both seen on the phone. Not tried from an article page or Discover. |
+| Security | 9 | Was 5 while every build was signed with a public key. The private key is on both installed apps, server logins are sealed with the phone's Keystore (SEC-03), the account form warns about an unencrypted server address (SEC-04), and all 349 shipped libraries were checked against the OSV database (one advisory, in Guava, not reachable here and pinned to the fixed version). Left: the login change has not been run against a real sync server. |
 | Performance | 7 | Sound structure; the release build on the phone shows a 7 ms median frame and a 44 ms 99th percentile on start-up and Feeds scrolling; lists and article pages not measured yet. (Was 6 before the release build was measured.) |
 | UI/UX | 8 | Three audits and constant device checking; consistent identity. |
 | Accessibility | 6 | Icons labelled; roles sparse; never run with TalkBack or large fonts. |
-| Testing | 5.5 | Was 3 (54 tests). Now 96: migrations for both databases, the mark-as-read and older-than queries, saved searches, JSON feeds, link helpers, a setting's round trip, the login vault, backup rules; `tools/check.sh` is the gate and stops on a failure. The new tests found one real bug (BUG-03). Still none for workers, the sync services or whole pages, and the gate is run by hand. |
-| Production readiness | 6.5 | Was 5. The signing key, the release-build measurements and a test gate (`tools/check.sh`) are done; a clean Lint run and a single publish script are still missing. |
+| Testing | 6.5 | Was 3 (54 tests). Now 112: migrations for both databases, the mark-as-read and older-than queries, the Fever sync client against a small local server, saved searches, JSON feeds, Telegram, YouTube searches, podcasts, link helpers, a setting's round trip, the login vault, backup rules. `tools/check.sh` is the gate; `tools/publish.sh` will not build without it. The new tests found two real bugs (BUG-03, BUG-04). Still none for the refresh worker, the Google Reader client or whole pages. |
+| Production readiness | 7.5 | Was 5. The signing key, the release-build measurements, a test gate and a publish script that was run end to end (`tools/publish.sh`) are done; a clean Lint run is still missing, and GitHub builds have no key. |
 
 ## 11. Repair plan
 
@@ -315,15 +324,15 @@ Ordered by how much each step moves the number. "Now" is the score after today's
 
 | Area | Now | What raises it | To |
 |---|---|---|---|
-| Security | 8.5 | 1. (Done) the private key on the real Lede. 2. (Done, r147) server logins sealed with the Android Keystore. 3. (Done, r147) a warning for `http://` server addresses. 4. Run a dependency vulnerability scan with each release. 5. Try the login change against a real FreshRSS or Fever server. | 9 |
-| Testing | 5.5 | 1. (Done) `tools/check.sh` before every build that leaves the laptop. 2. (Done) tests for the list queries. 3. (Started: one setting) round-trip tests for the settings objects. 4. (Started: JSON feeds, saved searches) parser tests with saved replies for each outside source. 5. One emulator smoke test of first run. 6. Tests for the refresh worker and the sync services. | 7 |
-| Production readiness | 6.5 | 1. (Done) the signature on the real app. 2. (Half done: `tools/check.sh --nightly` tests then builds) one publish script that also signs with the rotation record and uploads. 3. A clean Android Lint run. 4. The key in GitHub's secrets if GitHub builds are to be used again. | 8 |
+| Security | 9 | 1. (Done) the private key on the real Lede. 2. (Done) server logins sealed with the Android Keystore. 3. (Done) a warning for `http://` server addresses. 4. (Done once, by hand) a scan of the shipped libraries; make it part of `tools/publish.sh`. 5. Try the login change against a real FreshRSS or Fever server. | 9.5 |
+| Testing | 6.5 | 1. (Done) `tools/check.sh` before every build that leaves the laptop. 2. (Done) tests for the list queries. 3. (Done for Fever) the sync clients against a local server; the Google Reader client next. 4. (Done: JSON feeds, saved searches, Telegram, YouTube searches, podcasts) parser tests for the outside sources; communities and research already had some. 5. One emulator smoke test of first run. 6. A test for the refresh worker (needs the `work-testing` library). | 7.5 |
+| Production readiness | 7.5 | 1. (Done) the signature on the real app. 2. (Done) `tools/publish.sh`: committed sources, tests, Nightly build, signer check, a rotated copy; it never installs or uploads. 3. A clean Android Lint run. 4. The key in GitHub's secrets if GitHub builds are to be used again. | 8.5 |
 | Accessibility | 6 | 1. A TalkBack pass over Feeds, the list, an article, Add feed and Settings. 2. Roles and click labels where it reads badly (401 tappable areas, 36 labelled). 3. A check at 130% and 200% font size. | 8 |
 | Architecture | 6 | 1. One registry of settings files (name, "holds a secret") that backup rules and backup code read. 2. Split the nine files that both draw and fetch. 3. Fold the inherited web view package into Lede's. | 7.5 |
 | Code quality | 6.5 | 1. Break up `FlowPage.kt`'s 960-line function. 2. Remove the remaining unused files (three removed today). 3. Fix what Lint reports. | 7.5 |
 | Performance | 7 | 1. Measure the article list and an article page on a release build. 2. Find which frames miss the deadline at start-up. 3. Decide whether the web view kept alive on Feeds is worth its memory. | 8.5 |
 | Functionality | 7 | 1. Run the unverified half of the feature matrix once. 2. A "services check" action that calls every outside source. 3. The first-run checks on an emulator. | 8.5 |
-| Stability | 7.5 → 8 | 1. Keep typed text and open sheets across a background kill on the forms (LIFE-02). 2. The same kill test from an article page and from Discover. | 9 |
+| Stability | 8.5 | 1. (Done) Add Feed and its typed text return after a background kill. 2. The same kill test from an article page and from Discover. 3. Open sheets on other pages (filters, a folder's sheet). | 9 |
 | UI/UX | 8 | The device checks still owed: the dark launch fade, first run, the tour in Classic and E-ink. | 9 |
 
 ## Fixes made after the audit
@@ -351,6 +360,17 @@ Ordered by how much each step moves the number. "Now" is the score after today's
 | r147 | SEC-01 | The build guard, tested with the key file moved aside for a moment | A nightly build stops with the error; a debug build still configures |
 
 96 unit tests pass on r147. On the phone r147 opens with its data (865 unread), no crash record and no error lines from the app itself.
+
+| Build | Issue | Change | Check |
+|---|---|---|---|
+| r149 | LIFE-02 | Add Feed and its typed text come back after a background kill | Seen on the phone (r148 file, same code): three cases |
+| r149 | BUG-04 | The Basic sign-in header no longer ends in a line break | `FeverApiTest` (failed before the fix) |
+| r149 | TEST-01, NET-01 | `FeverApiTest` (8), `TelegramFeedTest` (4), `YouTubeAndPodcastsTest` (4) | 112 tests pass |
+| after r149 | DEP-01 | Guava pinned to 33.7.2-android | Nightly built; 112 tests pass |
+| after r149 | Release | `tools/publish.sh` | Run end to end: stopped once on a mistake in its own fingerprint check (fixed), then produced `dist/Lede-nightly-a29bcc2b.apk` and its rotated copy. Neither is installed anywhere |
+| after r149 | PERF-01 | `-PperfAsDev=true` builds the release-type variant under Lede Dev's app ID | Built (not debuggable, Lede's key). **Not installed and not measured: the phone was disconnected** |
+
+Still waiting on a device: the article-list and article-page figures (phone), and the first-run checks, the tour in Classic and E-ink, TalkBack, large fonts and a real sync server (emulator; another session's emulator held the laptop's memory).
 
 ## Addendum: Android Lint
 

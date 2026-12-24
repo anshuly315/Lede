@@ -35,7 +35,7 @@ import sign_rotated
 out = subprocess.run([sign_rotated.apksigner(), "verify", "--print-certs", sys.argv[1]], capture_output=True, text=True)
 if out.returncode:
     sys.exit("does not verify: " + (out.stdout + out.stderr)[-400:])
-print(" ".join(l.split(":", 1)[1].strip() for l in out.stdout.splitlines() if "certificate SHA-256" in l))
+print(" ".join(l.rsplit(":", 1)[1].strip() for l in out.stdout.splitlines() if "certificate SHA-256" in l))
 PY
 ) || stop "the Nightly APK $signer"
 [ "$signer" = "$LEDE_KEY" ] || stop "the Nightly APK is not signed by Lede's key alone (found: $signer)."

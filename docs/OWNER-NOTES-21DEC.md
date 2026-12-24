@@ -484,3 +484,13 @@ The owner: "improve the score with needed test", "do the fixes and tell me what 
 - **A warning under the server address** in the add-account forms when it starts with `http://` (red for the internet, quiet for the home network). Seen on the phone. Built without a mockup on the owner's "do the fixes"; show him the screenshot.
 - **Typed text** on four Add feed panes and the Briefing question is saved, but after Android closes the app the Add feed page itself does not come back, so this does not help there yet (seen on the phone).
 - Lede Dev runs r147. The real Lede still runs the 23 Dec build (re-signed); nothing since then is on it and nothing is pushed.
+
+## 24 Dec, late morning: Add Feed after a kill, more tests, publish script (r149)
+
+The owner: "yes go ahead with your picks and the add feed fix".
+
+- **Add Feed comes back** after Android closes the app in the background, with what was typed (search box and the panes). Seen on the phone.
+- **Tests, 96 to 112**: the Fever sync client against a small server on the laptop, Telegram, YouTube searches, podcasts. They found a dormant inherited bug (the sign-in header for a Fever server behind a web password ended in a line break); fixed.
+- **Library scan**: 349 shipped libraries against the OSV database; one advisory (Guava, not reachable in Lede); pinned to the fixed version.
+- **`bash tools/publish.sh`**: stops unless sources are committed, tests pass, the Nightly builds and is signed by Lede's key; leaves the APK and a rotated copy in `dist/`. It never installs or uploads. A Nightly from `a29bcc2b` is there now, not installed.
+- **Waiting on a device**: the phone went offline before the release-type measuring build (`perf-as-dev.apk` in the scratch folder, built with `-PperfAsDev=true`) could be installed on Lede Dev; an emulator could not start (1.2 GB free, another session's emulator running). Lede Dev on the phone runs r148 (r149 differs only by the dormant header fix).
