@@ -134,7 +134,7 @@ object BriefLook {
     }
 
     /** Lede: pinch the list to resize it (Text, then Cards, then Magazine). */
-    var pinchResize by mutableStateOf(true)
+    var pinchResize by mutableStateOf(false) // Lede (owner, 25 Dec): off to start with in every look; the switch is on the List defaults page
         private set
 
     /** Lede: in the All and Unread lists, similar stories sit under the first one in a sideways strip. */
@@ -278,7 +278,7 @@ object BriefLook {
         shortenTitles = prefs.getBoolean("shortenTitles", false)
         imageLeftPicked = prefs.contains("imageLeft")
         imageLeftStored = prefs.getBoolean("imageLeft", false)
-        pinchResize = prefs.getBoolean("pinchResize", true)
+        pinchResize = prefs.getBoolean("pinchResize", false) // Lede (owner, 25 Dec): off unless it was switched on
         groupSimilar = prefs.getBoolean("groupSimilar", true)
         ready = true
     }

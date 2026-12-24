@@ -329,6 +329,7 @@
     <string name="lede_t_translate_to_english">Translate to English</string>
     <string name="lede_t_trending">Trending</string>
     <string name="lede_t_trending_stories_covered_by_the_most">Trending = stories covered by the most sites in Lede\'s catalogue, worked out on your phone. Pinch to change the size; ⋮ changes the layout, as in your feeds.</string>
+    <string name="lede_t_trending_stories_covered_plain">Trending = stories covered by the most sites in Lede\'s catalogue, worked out on your phone. ⋮ changes the layout, as in your feeds.</string>
     <string name="lede_t_try_again">Try again</string>
     <string name="lede_t_try_it">Try it</string>
     <string name="lede_t_try_the_voice_in_use">Try the voice in use</string>

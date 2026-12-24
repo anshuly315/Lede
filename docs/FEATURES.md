@@ -188,8 +188,8 @@ The full feature list, section by section. For the short version, see the [READM
 - **Article heading**: the feed and author with its icon above the headline, the date, time and reading time below it.
 - **Eight layouts**: Headlines, Text, Magazine, Social, Audio (▶ plays an episode without opening it),
   Cards, Video (wide pictures with the length) and Pictures (two to a row; hold one to see it large).
-  **Pinch the list** with two fingers to step through them (all but Audio). Podcast and video feeds
-  start as Cards.
+  **Pinch the list** with two fingers to step through them (all but Audio), once "Pinch to resize the
+  list" is switched on in List defaults: it is off to start with. Podcast and video feeds start as Cards.
 - **View menu** (⋮ on any article list, ideas from FeedMe and NewsBlur): a full-page sheet whose title,
   scope chip and tabs stay put, with a preview row that changes as you choose. **Style**: Normal,
   Warm or Gray (by day only), list font, a live two-story sample over the *Text size* and *Line spacing*

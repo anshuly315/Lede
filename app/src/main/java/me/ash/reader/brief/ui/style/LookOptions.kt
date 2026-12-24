@@ -521,7 +521,7 @@ fun DisplayModeTiles() {
     }
     } // Lede: rows of four
     Text(
-        stringResource(BriefLook.mode.desc) + "  ·  Pinch the list with two fingers to change it there too.",
+        stringResource(BriefLook.mode.desc) + if (BriefLook.pinchResize) "  ·  Pinch the list with two fingers to change it there too." else "", // Lede (25 Dec): the pinch is named only while its switch is on
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),

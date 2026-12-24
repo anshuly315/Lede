@@ -731,7 +731,7 @@ fun TrendingPage(a: AddFeedsActions) {
         else if (list.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_nothing_yet_for_this_window), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
         else list.take(40).forEach { t -> StoryRow(t.item, t.source + if (t.sources > 1) " · ${t.sources} sites" else "") }
     }
-    Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_trending_stories_covered_by_the_most),
+    Text(androidx.compose.ui.res.stringResource(if (me.ash.reader.brief.ui.style.BriefLook.pinchResize) me.ash.reader.R.string.lede_t_trending_stories_covered_by_the_most else me.ash.reader.R.string.lede_t_trending_stories_covered_plain), // Lede (25 Dec): the pinch is named only while its switch is on
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
 }
 
