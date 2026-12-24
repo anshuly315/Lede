@@ -192,6 +192,12 @@ kotlin {
 }
 
 dependencies {
+    constraints {
+        // Lede (audit, 24 Dec, dependency scan): the media library brings Guava 33.5.0, which has the advisory
+        // GHSA-xxph-c9ww-hj94 (reading Java-serialized Guava collections can be made to exhaust memory). Lede never
+        // reads serialized objects, so it cannot be reached here; the fixed version is pinned all the same.
+        implementation("com.google.guava:guava:33.7.2-android") { because("GHSA-xxph-c9ww-hj94") }
+    }
     // AboutLibraries
     // Read aloud: the system media notification and controls. // Brief You
     implementation(libs.androidx.media)
