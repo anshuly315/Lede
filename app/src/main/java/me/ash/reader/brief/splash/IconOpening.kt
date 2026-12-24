@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -45,9 +46,13 @@ import me.ash.reader.brief.brand.MARK_X
 import me.ash.reader.brief.brand.MARK_Y
 import me.ash.reader.brief.brand.ledeLettersVector
 import me.ash.reader.brief.brand.ledeSwishVector
+import me.ash.reader.brief.looks.fadeTo
 
 private const val ICON_MS = 2350f
 private const val ICON_SIGNAL_MS = 2900f
+/** E-ink: the launch page's two hard steps to paper (only on a cold start), then the icon's own time. */
+private const val EINK_LEAD_MS = 500f
+private const val EINK_ICON_MS = 2400f
 private fun seg(t: Float, from: Float, to: Float): Float = ((t - from) / (to - from)).coerceIn(0f, 1f)
 private fun ease(t: Float): Float = t * t * (3f - 2f * t)
 private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
@@ -67,9 +72,16 @@ private fun mix(a: Float, b: Float, k: Float): Float = a + (b - a) * k
  * a ripple spreads from the first line's end, the icon steps left, "Lede" is drawn out beside it, the blue swish and
  * the two orange curves follow, and "News, understood." shows for a moment. Then icon and name glide to the Feeds
  * logo together. About 2.9 s.
+ *
+ * Lede (owner, 24 Dec: "in the eink icon opening only the icon would be there that goes without the masthead"): with
+ * [paper] (E-ink's Icon opening) nothing glides or eases. From the launch screen the page and the icon lose their
+ * blue in one hard step; then the icon stands on paper in ink (front page; back pages; the orange line; the waves,
+ * a step each), steps to the Feeds bar in four jumps, and the bar's ink mark prints out of it in eight steps while
+ * the paper clears softly. About 2.4 s, half a second more on a cold start. The clock runs on real time (E-ink
+ * switches the app's animations off, which would end an ordinary one at once).
  */
 @Composable
-fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false, signal: Boolean = false) {
+fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false, signal: Boolean = false, paper: Boolean = false) {
     // Lede (owner, 24 Dec): on a cold start the launch screen already shows this icon (132 dp, in the middle of the
     // window), so it does not fade or pop in: it starts there and settles to its resting place.
     val fromLaunch = remember { !preview && LaunchIcon.take() }
@@ -81,7 +93,8 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         fromLaunch && LaunchIcon.makerPaintsDarkLaunch() &&
             (android.content.res.Resources.getSystem().configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
-    val total = if (signal) ICON_SIGNAL_MS else ICON_MS
+    val lead = if (paper && fromLaunch) EINK_LEAD_MS else 0f
+    val total = if (paper) lead + EINK_ICON_MS else if (signal) ICON_SIGNAL_MS else ICON_MS
     val ms = remember { Animatable(0f) }
     DisposableEffect(Unit) {
         if (!preview) LogoAnchor.splashShowing = true
@@ -98,17 +111,21 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             // The Opening animation page's small preview plays on a loop.
             while (true) {
                 ms.snapTo(0f)
-                ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
+                if (paper) ms.fadeTo(total, total.toInt()) else ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
                 delay(900)
             }
         }
-        ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
+        if (paper) ms.fadeTo(total, total.toInt()) else ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
         LogoAnchor.splashShowing = false
         onFinished()
     }
     val t = ms.value
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val ink = if (dark) Color.White else Color(0xFF0E244D)
+    val paperColour = MaterialTheme.colorScheme.surface
+    val ink = if (paper) MaterialTheme.colorScheme.onSurface else if (dark) Color.White else Color(0xFF0E244D)
+    // E-ink: a thing is there or it is not ([on]), and what moves goes in jumps ([jumps]).
+    fun on(from: Float): Float = if (t >= lead + from) 1f else 0f
+    fun jumps(x: Float, n: Int): Float = if (x >= 1f) 1f else kotlin.math.floor(x * n) / n
     val letters = remember(ink) { ledeLettersVector(ink) }
     val swish = remember { ledeSwishVector() }
     val squircle = remember {
@@ -122,20 +139,20 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         }
     }
 
-    val settle = pop(seg(t, 0f, 550f))
-    val appear = if (fromLaunch) 1f else ease(seg(t, 0f, 200f))
-    val glow = ease(seg(t, 0f, 450f))
-    val fan = easeOut(seg(t, 300f, 750f))
-    val bar = ease(seg(t, 550f, 950f))
-    val s1 = pop(seg(t, 850f, 1150f))
-    val s2 = pop(seg(t, 970f, 1270f))
-    val s3 = pop(seg(t, 1050f, 1350f))
-    val w1 = easeOut(seg(t, 1000f, 1300f))
-    val w2 = easeOut(seg(t, 1120f, 1420f))
-    val fly = if (signal) easeInOut(seg(t, 2150f, 2750f)) else easeInOut(seg(t, 1350f, 1950f))
-    val wipe = if (signal) ease(seg(t, 1400f, 1850f)) else ease(seg(t, 1650f, 2100f))
-    val melt = if (signal) ease(seg(t, 2500f, 2850f)) else ease(seg(t, 1950f, 2300f))
-    val fade = if (signal) ease(seg(t, 2250f, 2800f)) else ease(seg(t, 1500f, 2100f))
+    val settle = if (paper) 1f else pop(seg(t, 0f, 550f))
+    val appear = if (fromLaunch || paper) 1f else ease(seg(t, 0f, 200f))
+    val glow = if (paper) 0f else ease(seg(t, 0f, 450f))
+    val fan = if (paper) on(250f) else easeOut(seg(t, 300f, 750f))
+    val bar = if (paper) on(500f) else ease(seg(t, 550f, 950f))
+    val s1 = if (paper) on(500f) else pop(seg(t, 850f, 1150f))
+    val s2 = if (paper) on(500f) else pop(seg(t, 970f, 1270f))
+    val s3 = if (paper) on(500f) else pop(seg(t, 1050f, 1350f))
+    val w1 = if (paper) on(750f) else easeOut(seg(t, 1000f, 1300f))
+    val w2 = if (paper) on(750f) else easeOut(seg(t, 1120f, 1420f))
+    val fly = if (paper) jumps(seg(t, lead + 1300f, lead + 1700f), 4) else if (signal) easeInOut(seg(t, 2150f, 2750f)) else easeInOut(seg(t, 1350f, 1950f))
+    val wipe = if (paper) jumps(seg(t, lead + 1700f, lead + 2200f), 8) else if (signal) ease(seg(t, 1400f, 1850f)) else ease(seg(t, 1650f, 2100f))
+    val melt = if (paper) on(1700f) else if (signal) ease(seg(t, 2500f, 2850f)) else ease(seg(t, 1950f, 2300f))
+    val fade = if (paper) seg(t, lead + 1300f, lead + 2000f) else if (signal) ease(seg(t, 2250f, 2800f)) else ease(seg(t, 1500f, 2100f))
     // Signal's moment (Classic): the ripple, the step to the left, the swish, the curves and the line of words.
     val ripple = seg(t, 1000f, 1600f)
     val slide = if (signal) easeInOut(seg(t, 1300f, 1750f)) else 0f
@@ -154,7 +171,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             else -> LogoAnchor.bounds
         }
         val restS = minOf(screenW * 0.34f, screenH * 0.34f, with(density) { 132.dp.toPx() })
-        val restC = Offset(screenW / 2f, screenH * 0.46f)
+        val restC = Offset(screenW / 2f, if (paper) screenH / 2f else screenH * 0.46f) // E-ink: it stays where the launch screen had it
         val markW = anchor?.width ?: 0f
         val markH = markW * MARK_H / MARK_W
         // With a logo to land on: it lands on the start of the mark, as tall as the mark, then shrinks away into it.
@@ -174,6 +191,12 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         // The background: the system splash's flat colour with a soft glow, clearing as the icon lands.
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = if (preview) 1f else 1f - fade }) {
             val own = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
+            if (paper) {
+                // E-ink: the launch page's colour, one hard step halfway to paper, then paper. No glow.
+                val launch = if (fromDarkLaunch && !dark) LaunchIcon.MAKER_DARK else own
+                drawRect(if (lead > 0f && t < lead / 2f) launch else if (lead > 0f && t < lead) androidx.compose.ui.graphics.lerp(launch, paperColour, 0.5f) else paperColour)
+                return@Canvas
+            }
             val base = if (fromDarkLaunch && !dark) androidx.compose.ui.graphics.lerp(LaunchIcon.MAKER_DARK, own, ease(seg(t, 0f, 260f))) else own
             drawRect(base)
             val c = if (dark) Color(0xFF16316B) else Color.White
@@ -200,7 +223,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                     val k = size.width / MARK_W
                     val o = Offset((475.57f - MARK_X) * k, (130f - MARK_Y) * k)
                     val st = Stroke(16f * k, cap = StrokeCap.Round)
-                    val orange = Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
+                    val orange: Brush = if (paper) androidx.compose.ui.graphics.SolidColor(ink) else Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
                     if (curves > 0f) {
                         drawArc(orange, -90f, 90f * curves, false, topLeft = o - Offset(40f * k, 40f * k), size = Size(80f * k, 80f * k), style = st)
                         drawArc(orange, -90f, 90f * curves, false, topLeft = o - Offset(72f * k, 72f * k), size = Size(144f * k, 144f * k), style = st)
@@ -226,13 +249,13 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                     .size(with(density) { markW.toDp() }, with(density) { markH.toDp() })
                     .drawWithContent { clipRect(right = size.width * wipe) { this@drawWithContent.drawContent() } },
             ) {
-                Image(swish, null, Modifier.fillMaxSize())
+                if (!paper) Image(swish, null, Modifier.fillMaxSize()) // E-ink's bar logo is all ink and has no swish
                 Image(letters, "Lede", Modifier.fillMaxSize())
                 Canvas(Modifier.fillMaxSize()) {
                     val k = size.width / MARK_W
                     val o = Offset((475.57f - MARK_X) * k, (130f - MARK_Y) * k)
                     val st = Stroke(16f * k, cap = StrokeCap.Round)
-                    val orange = Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
+                    val orange: Brush = if (paper) androidx.compose.ui.graphics.SolidColor(ink) else Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
                     drawArc(orange, -90f, 90f, false, topLeft = o - Offset(40f * k, 40f * k), size = Size(80f * k, 80f * k), style = st)
                     drawArc(orange, -90f, 90f, false, topLeft = o - Offset(72f * k, 72f * k), size = Size(144f * k, 144f * k), style = st)
                 }
@@ -245,6 +268,11 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             if (s <= 0.5f) return@Canvas
             val k = s / 72f
             val rise = if (fromLaunch) (screenH / 2f - restC.y) * (1f - ease(seg(t, 0f, 550f))) else 0f // from the launch screen's middle
+            if (paper) {
+                val stage = when { lead > 0f && t < lead / 2f -> 0; lead > 0f && t < lead -> 1; w1 > 0f -> 5; bar > 0f -> 4; fan > 0f -> 3; else -> 2 }
+                drawEinkOpeningIcon(Offset(centre.x, centre.y + rise), s, dark, stage, ink, paperColour)
+                return@Canvas
+            }
             withTransform({
                 translate(centre.x - s / 2f, centre.y + rise - s / 2f)
                 scale(k, k, Offset.Zero)
@@ -278,6 +306,87 @@ object LaunchIcon {
     @Volatile var lifted = false
     fun show() { lifted = false; onScreen = true }
     fun take(): Boolean = onScreen.also { onScreen = false }
+}
+
+private val launchSquircle by lazy {
+    Path().apply {
+        moveTo(54f, 18f)
+        cubicTo(80f, 18f, 90f, 28f, 90f, 54f)
+        cubicTo(90f, 80f, 80f, 90f, 54f, 90f)
+        cubicTo(28f, 90f, 18f, 80f, 18f, 54f)
+        cubicTo(18f, 28f, 28f, 18f, 54f, 18f)
+        close()
+    }
+}
+
+/**
+ * Lede (owner, 24 Dec): the icon for E-ink's openings, [side] wide around [centre]. [stage] 0 is the launch screen's
+ * own icon in colour, 1 the same in greys, and from 2 it is printed in ink on [paper]: the front page, then the back
+ * pages (3), the orange first line (4) and the waves (5).
+ */
+internal fun DrawScope.drawEinkOpeningIcon(centre: Offset, side: Float, dark: Boolean, stage: Int, ink: Color, paper: Color) {
+    if (side <= 0.5f) return
+    val k = side / 72f
+    withTransform({
+        translate(centre.x - side / 2f, centre.y - side / 2f)
+        scale(k, k, Offset.Zero)
+        translate(-18f, -18f)
+    }) {
+        when (stage) {
+            0 -> clipPath(launchSquircle) { drawIcon(dark, 0f, 0f, 0f, 0f, 0f, 0f, 0f) }
+            1 -> drawIntoCanvas { c ->
+                val grey = androidx.compose.ui.graphics.Paint().apply {
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+                }
+                c.saveLayer(Rect(0f, 0f, 108f, 108f), grey)
+                clipPath(launchSquircle) { drawIcon(dark, 0f, 0f, 0f, 0f, 0f, 0f, 0f) }
+                c.restore()
+            }
+            else -> drawInkIcon(ink, paper, back = stage >= 3, line = stage >= 4, waves = stage >= 5)
+        }
+    }
+}
+
+/** For the masthead (another package): the same drawing, called inside a draw scope. */
+internal object EinkIcon {
+    fun DrawScope.draw(centre: Offset, side: Float, dark: Boolean, stage: Int, ink: Color, paper: Color) = drawEinkOpeningIcon(centre, side, dark, stage, ink, paper)
+}
+
+/** The icon without its tile, as a print: ink outlines on paper, the first line and the inner wave in Lede's orange. */
+private fun DrawScope.drawInkIcon(ink: Color, paper: Color, back: Boolean, line: Boolean, waves: Boolean) {
+    val pivot = Offset(45f, 54f)
+    val orange = Color(0xFFF25200)
+    fun page(x: Float, y: Float, w: Float, h: Float) {
+        rr(x, y, w, h, 7f, paper)
+        drawRoundRect(ink, topLeft = Offset(x, y), size = Size(w, h), cornerRadius = CornerRadius(7f, 7f), style = Stroke(1.5f))
+    }
+    withTransform({
+        scale(0.8f, 0.8f, Offset(54f, 54f))
+        translate(6f, -1.5f)
+    }) {
+        if (back) {
+            rotate(12f, pivot) { page(20f, 33f, 38f, 52f) }
+            rotate(4f, pivot) {
+                page(22f, 31f, 38f, 52f)
+                for (y in floatArrayOf(58f, 65f, 72f)) rr(25f, y, 9f, 3.6f, 1.8f, ink)
+            }
+        }
+        rotate(-7f, pivot) {
+            page(26f, 27f, 38f, 54f)
+            rr(33f, 57f, 24f, 5.5f, 2.75f, ink)
+            rr(33f, 66f, 16f, 5.5f, 2.75f, ink)
+            if (line) {
+                rr(17f, 34f, 42f, 15f, 7.5f, orange)
+                sparkle(46f, 41.8f, 4.8f, 1f, paper)
+                sparkle(51f, 38.4f, 2.1f, 1f, paper)
+                sparkle(51.4f, 45.2f, 1.7f, 1f, paper)
+            }
+        }
+        if (waves) {
+            wave(10.5f, 1f, orange)
+            wave(19f, 1f, ink)
+        }
+    }
 }
 
 /** The icon in its own 108 units: tile, the two back pages ([fan] 0..1), the front page, first line, sparkles, waves. */

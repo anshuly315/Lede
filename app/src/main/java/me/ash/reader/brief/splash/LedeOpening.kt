@@ -718,13 +718,13 @@ fun OpeningPage(onBack: () -> Unit) {
                     // Lede (startup v2): only Expressive's opening has choices; Classic and E-ink have their own.
                     // Lede (owner, 19 Dec): the Icon opening is the default; "By style" brings back each style's own.
                     androidx.compose.runtime.key(p.kind, p.ring, p.reveal, p.background) {
-                        if (p.kind == OpeningKind.Icon) IconOpening(onFinished = {}, preview = true, signal = me.ash.reader.brief.looks.StartStyle.current() == me.ash.reader.brief.looks.StartStyle.Classic) else LedeOpening(onFinished = {}, preview = true)
+                        if (p.kind == OpeningKind.Icon) IconOpening(onFinished = {}, preview = true, signal = me.ash.reader.brief.looks.StartStyle.current() == me.ash.reader.brief.looks.StartStyle.Classic, paper = me.ash.reader.brief.ui.style.BriefStyle.paper) else LedeOpening(onFinished = {}, preview = true)
                     }
                 }
                 OpeningChoices("Opening", OpeningKind.entries.map { k -> Triple(k.label, if (k == OpeningKind.Icon) Icons.Outlined.Newspaper else Icons.Outlined.Category, k == p.kind) }) { p.setKind(context, OpeningKind.entries[it]) }
                 androidx.compose.material3.Text(
-                    if (p.kind == OpeningKind.Icon) "The app icon builds itself, then glides into the Feeds bar. In Classic the name, the blue swish and \"News, understood.\" join it in the middle. E-ink keeps its still masthead."
-                    else "Each style plays its own: the choices below are for Expressive. Classic plays Classic Signal and E-ink shows its still masthead.",
+                    if (p.kind == OpeningKind.Icon) "The app icon builds itself, then glides into the Feeds bar. In Classic the name, the blue swish and \"News, understood.\" join it in the middle. In E-ink it turns to ink on paper and steps to the bar."
+                    else "Each style plays its own: the choices below are for Expressive. Classic plays Classic Signal and E-ink prints its masthead, the icon leading the name.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )

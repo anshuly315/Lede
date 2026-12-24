@@ -363,6 +363,8 @@ internal fun PaperEdition(
     vol: String? = null,
     print: () -> Float = { 1f },
     at: () -> Float = { 1e9f },
+    /** Lede (owner, 24 Dec): the icon, in ink, travels at the head of the name as it prints, and is gone when the name is whole. */
+    headIcon: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val ink = scheme.onSurface
@@ -397,6 +399,16 @@ internal fun PaperEdition(
                         if (q >= 1f) drawContent() else if (q > 0f) clipRect(right = size.width * .84f * q) { this@drawWithContent.drawContent() }
                     })
                     Image(waves, null, Modifier.matchParentSize().graphicsLayer { alpha = seg(at(), 950f, 1450f) })
+                    if (headIcon) {
+                        val paperColour = scheme.surface
+                        Canvas(Modifier.matchParentSize()) {
+                            val a = at()
+                            if (a < 0f || a >= 950f) return@Canvas
+                            val q = kotlin.math.floor(seg(a, 250f, 950f) * 8f) / 8f
+                            val side = size.height * 1.5f
+                            with(me.ash.reader.brief.splash.EinkIcon) { draw(Offset(size.width * .84f * q + side * .56f, size.height / 2f), side, dark, 5, ink, paperColour) }
+                        }
+                    }
                 }
             }
             Ear(ears.second, Modifier.weight(1f).printedAt(at, 1250f))
@@ -479,26 +491,48 @@ fun EinkMasthead(onFinished: () -> Unit) {
     // its number, so it never showed. Counted afresh here; the ears print at 1.25 s, long after this has answered.
     LaunchedEffect(Unit) { EinkEdition.countTopics(context) }
     val clock = remember { Animatable(0f) }
+    // Lede (owner, 24 Dec: "the masthead opening with that icon thing can be the opening animation by style"): before
+    // the masthead prints, the icon stands in the middle. From the launch screen it loses its blue with the page in
+    // one hard step; then it is printed in ink in four steps. It then steps up and leads the name as the print head.
+    val fromLaunch = remember { me.ash.reader.brief.splash.LaunchIcon.take() }
+    val launchLead = if (fromLaunch) 500f else 0f
+    val lead = launchLead + 900f
     // No tip bubble points at Feeds while the masthead is over it.
     DisposableEffect(Unit) { EinkEdition.showing = true; onDispose { EinkEdition.showing = false } }
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        clock.fadeTo(MAST_HOLD + EINK_FADE, (MAST_HOLD + EINK_FADE).toInt())
+        // Started from the launch screen, the clock waits until that screen is off (two seconds at most).
+        if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!me.ash.reader.brief.splash.LaunchIcon.lifted) withFrameNanos { } }
+        clock.fadeTo(lead + MAST_HOLD + EINK_FADE, (lead + MAST_HOLD + EINK_FADE).toInt())
         onFinished()
     }
     StartupScale {
         StartupTheme(StartStyle.Eink) {
             val scheme = MaterialTheme.colorScheme
             LookSystemBars(!startupDark())
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - seg(clock.value, MAST_HOLD, MAST_HOLD + EINK_FADE) }.background(scheme.surface)) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - seg(clock.value, lead + MAST_HOLD, lead + MAST_HOLD + EINK_FADE) }.background(scheme.surface)) {
                 PaperEdition(
                     top = { },
                     topRight = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_edition), style = edLabel, color = scheme.onSurface) },
                     columns = false,
                     ears = EinkEdition.ears,
                     vol = "VOL. I · NO. $number",
-                    at = { clock.value },
+                    at = { clock.value - lead },
+                    headIcon = true,
                 )
+                val dark = startupDark()
+                val realDensity = context.resources.displayMetrics.density // the launch screen's icon is 132 real dp, whatever the startup scale
+                Canvas(Modifier.fillMaxSize()) {
+                    val t = clock.value
+                    if (t >= lead) return@Canvas
+                    val launch = if (!dark) androidx.compose.ui.graphics.Color(0xFFF3F6FB)
+                        else if (me.ash.reader.brief.splash.LaunchIcon.makerPaintsDarkLaunch()) me.ash.reader.brief.splash.LaunchIcon.MAKER_DARK
+                        else androidx.compose.ui.graphics.Color(0xFF0A1A3A)
+                    if (t < launchLead) drawRect(if (t < launchLead / 2f) launch else androidx.compose.ui.graphics.lerp(launch, scheme.surface, 0.5f))
+                    val b = t - launchLead
+                    val stage = when { t < launchLead / 2f -> 0; t < launchLead -> 1; b >= 600f -> 5; b >= 400f -> 4; b >= 200f -> 3; else -> 2 }
+                    with(me.ash.reader.brief.splash.EinkIcon) { draw(Offset(size.width / 2f, size.height / 2f), me.ash.reader.brief.splash.LaunchIcon.SIZE_DP * realDensity, dark, stage, scheme.onSurface, scheme.surface) }
+                }
             }
         }
     }

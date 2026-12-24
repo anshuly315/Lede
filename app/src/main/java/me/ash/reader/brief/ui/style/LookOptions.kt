@@ -11,7 +11,7 @@ import androidx.compose.material.icons.outlined.ImageSearch
 
 import androidx.compose.material.icons.outlined.RadioButtonChecked
 
-import androidx.compose.material.icons.outlined.ChromeReaderMode
+import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
 
 import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.outlined.ViewAgenda
@@ -418,7 +418,7 @@ fun GlassCustomSections() {
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.barGlass) { g.setBarGlass(context, !g.barGlass) } }
         SettingItem(
             title = stringResource(R.string.glass_reading),
-            icon = Icons.Outlined.ChromeReaderMode,
+            icon = Icons.AutoMirrored.Outlined.ChromeReaderMode,
             desc = stringResource(R.string.glass_reading_desc),
             onClick = { g.setReadingGlass(context, !g.readingGlass) },
         ) { me.ash.reader.ui.component.base.RYSwitch(activated = g.readingGlass) { g.setReadingGlass(context, !g.readingGlass) } }

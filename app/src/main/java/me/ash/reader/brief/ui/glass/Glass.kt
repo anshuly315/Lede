@@ -3,7 +3,7 @@ package me.ash.reader.brief.ui.glass
 import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material.icons.outlined.Subject
+import androidx.compose.material.icons.automirrored.outlined.Subject
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.ui.draw.clip
@@ -334,7 +334,7 @@ fun GlassPreview(modifier: Modifier = Modifier) {
                     listOf(
                         androidx.compose.material.icons.Icons.Outlined.StarOutline,
                         androidx.compose.material.icons.Icons.Outlined.FiberManualRecord,
-                        androidx.compose.material.icons.Icons.Outlined.Subject,
+                        androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Subject,
                     ).forEachIndexed { i, icon ->
                         Box(
                             Modifier.tabPillSlot(pill, i)

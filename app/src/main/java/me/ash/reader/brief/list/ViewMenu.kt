@@ -16,10 +16,10 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Label
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Restore
 import me.ash.reader.brief.ui.selectedLookClip
@@ -344,13 +344,13 @@ fun ViewSheet(listKey: String?, listName: String, onDismiss: () -> Unit) {
                         TilesCaption("TOP LINE")
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             OptionTile("Feed icon", androidx.compose.material.icons.Icons.Outlined.RssFeed, showIcon, Modifier.weight(1f)) { toggle("icon") }
-                            OptionTile("Feed name", androidx.compose.material.icons.Icons.Outlined.Label, showName, Modifier.weight(1f)) { toggle("name") }
+                            OptionTile("Feed name", androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Label, showName, Modifier.weight(1f)) { toggle("name") }
                             OptionTile("Author", androidx.compose.material.icons.Icons.Outlined.Person, showAuthor, Modifier.weight(1f)) { toggle("author") }
                             OptionTile("Time", androidx.compose.material.icons.Icons.Outlined.Schedule, showTime, Modifier.weight(1f)) { toggle("time") }
                         }
                         TilesCaption("STORY")
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OptionTile("Summary", androidx.compose.material.icons.Icons.Outlined.Notes, showDesc, Modifier.weight(1f)) { toggle("desc") }
+                            OptionTile("Summary", androidx.compose.material.icons.Icons.AutoMirrored.Outlined.Notes, showDesc, Modifier.weight(1f)) { toggle("desc") }
                             OptionTile("Thumbnail", androidx.compose.material.icons.Icons.Outlined.Image, showImage, Modifier.weight(1f)) { toggle("image") }
                             // Lede (owner, 9 Dec): NewsBlur's thin line in each feed's colour, bright while unread.
                             OptionTile("Colour line", colourLineIcon(), colourLine, Modifier.weight(1f), keepColours = true) { toggle("line") }

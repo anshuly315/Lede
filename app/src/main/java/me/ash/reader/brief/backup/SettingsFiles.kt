@@ -25,11 +25,18 @@ object SettingsFiles {
         "brief_look", "brief_style", "brief_glass", "brief_player", "lede_ai_actions", "lede_gestures",
         "read_aloud", "translate", "notification_digest", "lede_learn", "lede_pronunciation", "lede_voice_eq",
         "lede_settings_header",
+        // Lede (owner, 24 Dec: "lede backup can carry the looks"): how the app looks and moves. Fixed key names only,
+        // nothing keyed by a feed, folder or article (those IDs differ on another phone).
+        "lede_top_card", "lede_feeds_layout", "lede_feed_density", "lede_list_look", "lede_list_shapes",
+        "lede_motion_extras", "lede_look_pairs", "lede_colour_card", "lede_colours", "lede_article_buttons",
+        "lede_buttons", "lede_classic_calm", "lede_briefing_look", "lede_glass_piece", "lede_soft_background",
+        "lede_summary_box", "lede_tab_marks", "lede_reader_hero", "lede_motion", "lede_haptics",
+        "lede_opening", "lede_switches", "lede_advanced", "lede_desk", "lede_adaptive",
     )
 
     /**
-     * Stay on this phone as far as Lede's own backup goes: looks and layouts not yet in the backup, caches,
-     * counters, what was dismissed, and things that would be wrong on another phone. Android's cloud backup
+     * Stay on this phone as far as Lede's own backup goes: caches, counters, what was dismissed, anything keyed by
+     * a feed, folder or article, and things that would be wrong on another phone (pane widths, voices). Android's cloud backup
      * still carries them. Moving a file from here to [inBackup] changes what a restore brings back.
      */
     val thisPhoneOnly: List<String> = listOf(
@@ -37,19 +44,14 @@ object SettingsFiles {
         "brief_feed_pictures_chosen", "brief_filters", "brief_foryou", "brief_hints", "brief_migration",
         "brief_picture_hosts", "brief_video_shapes", "direct_site_icons", "feed_accent_v3",
         "feed_icon_overrides", "feed_order", "folder_auto_icons", "group_colours", "group_icons",
-        "icon_lookups", "lede_adaptive", "lede_add_feeds", "lede_add_recent", "lede_advanced",
-        "lede_ai_folder_sort", "lede_ai_title_settings", "lede_alerts", "lede_article_buttons", "lede_artwork",
-        "lede_briefing_look", "lede_browser_sites", "lede_buttons", "lede_classic_calm", "lede_colour_card",
-        "lede_colours", "lede_describe", "lede_desk", "lede_feed_density", "lede_feed_health",
-        "lede_feeds_layout", "lede_follow_alias", "lede_full_articles", "lede_glass_piece", "lede_haptics",
-        "lede_inline_more", "lede_list_look", "lede_list_shapes", "lede_look_pairs", "lede_media_folders",
-        "lede_motion", "lede_motion_extras", "lede_open_mode", "lede_opening", "lede_panes", "lede_paused",
-        "lede_picks", "lede_pictures", "lede_piper", "lede_places", "lede_pocket_ai", "lede_podcast_extras",
-        "lede_profile", "lede_reader_hero", "lede_saved", "lede_shorts", "lede_soft_background",
-        "lede_summary_box", "lede_summary_length", "lede_switches", "lede_tab_marks", "lede_top_card",
-        "lede_topic_folders", "lede_tour", "lede_update_card", "lede_voice_gender", "new_since_refresh",
-        "newsletters", "offline_copies", "online_copy", "reading_stats", "safety_net", "splash_night_mode",
-        "triage", "update_check",
+        "icon_lookups", "lede_add_feeds", "lede_add_recent", "lede_ai_folder_sort", "lede_ai_title_settings",
+        "lede_alerts", "lede_artwork", "lede_browser_sites", "lede_describe", "lede_feed_health",
+        "lede_follow_alias", "lede_full_articles", "lede_inline_more", "lede_media_folders", "lede_open_mode",
+        "lede_panes", "lede_paused", "lede_picks", "lede_pictures", "lede_piper", "lede_places",
+        "lede_pocket_ai", "lede_podcast_extras", "lede_profile", "lede_saved", "lede_shorts",
+        "lede_summary_length", "lede_topic_folders", "lede_tour", "lede_update_card", "lede_voice_gender",
+        "new_since_refresh", "newsletters", "offline_copies", "online_copy", "reading_stats", "safety_net",
+        "splash_night_mode", "triage", "update_check",
     )
 
     val all: List<String> get() = secret + inBackup + thisPhoneOnly

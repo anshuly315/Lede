@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BrandingWatermark
+import androidx.compose.material.icons.automirrored.outlined.BrandingWatermark
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.GridView
 import me.ash.reader.brief.ui.LedeFilterChip as FilterChip
@@ -44,7 +44,7 @@ fun FeedsTitleSettings(viewModel: AccountViewModel = hiltViewModel()) {
     SettingItem(
         title = "Feeds page title",
         desc = if (BriefStyle.showLogo) "The Lede logo" else "Your name: " + (account?.name ?: ""),
-        icon = Icons.Outlined.BrandingWatermark,
+        icon = Icons.AutoMirrored.Outlined.BrandingWatermark,
         onClick = { BriefStyle.setShowLogo(context, !BriefStyle.showLogo) },
     ) {}
     Row(Modifier.padding(start = 24.dp, end = 16.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

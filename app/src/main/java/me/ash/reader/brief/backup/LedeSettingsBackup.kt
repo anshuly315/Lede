@@ -6,7 +6,8 @@ import org.json.JSONObject
 
 /**
  * Lede: the app's own settings files in the backup (`lede_settings.json`): looks, glass, gestures,
- * AI actions, read aloud and the player. Left out on purpose: the online AI settings (the key is
+ * AI actions, read aloud and the player; since 24 Dec also the top card, the Feeds and list layouts, the article
+ * and floating buttons, motion, haptics and the opening (see [SettingsFiles.inBackup]). Text sets are not written. Left out on purpose: the online AI settings (the key is
  * locked to this phone and must never be in a file), the speech engine and voice (they may not
  * exist on another phone), and which article was open.
  */
@@ -14,7 +15,11 @@ object LedeSettingsBackup {
     const val ENTRY = "lede_settings.json"
 
     private val FILES get() = SettingsFiles.inBackup // Lede (audit, 24 Dec, ARCH-01): the one list of settings files
-    private val SKIP = mapOf("read_aloud" to setOf("engine", "voice"), "lede_gestures" to setOf("lastArticle"))
+    private val SKIP = mapOf(
+        "read_aloud" to setOf("engine", "voice"),
+        "lede_gestures" to setOf("lastArticle"),
+        "lede_opening" to setOf("eink_edition", "eink_topics"), // a counter and a count of this phone's articles
+    )
 
     fun export(context: Context): String {
         val root = JSONObject()
