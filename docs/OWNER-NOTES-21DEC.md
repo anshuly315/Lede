@@ -709,3 +709,28 @@ Owner, in order: "the fine rings only in the opening by style animation"; "i fee
 - The phone's 10-minute screen timeout fell inside one recording: its lock screen showed, and my helper's Home key woke the phone, which opened without asking for the fingerprint. Nothing was entered. The helper now sends no key when the screen is asleep or locked.
 - The emulator was switched off during the work (not by me); its test app may be left on a trial look. It is not needed for now.
 - Lede Dev on the phone has the first r167 build (4:54 pm). The last rebuild only tidied the Licences page (the three removed fonts' names and texts); it was not installed because the owner was using the phone by then. Scratchpad copy of the final build: `r167dev-final.apk`.
+
+## 24 Dec, 5:30 pm: the date and the counts in Classic's and Expressive's openings (r168, on Lede Dev, not pushed)
+
+The owner's picks from the pictures: "get stickers and two figures". Both are built in the "By style" openings only (the icon opening and the first start are as they were).
+
+**Classic, two figures** (`efb2444f`): under the rings, once the name has landed, the day and date between two hairlines, then two Newsreader numerals with small capitals under them ("NEW SINCE YOU LAST READ", "OF YOUR TOPICS HAVE NEWS") and a short orange rule. They leave with the tagline as the name flies up. On a short screen the whole picture moves up just enough for them (`signalLift`); with no room they are left out.
+
+**Expressive, stickers** (`df15e569`): a date pill above the name on the left ("Thu 24 Dec"), a scalloped cookie with the new stories and a rounded square with the topics below, in the look's shape colours softened so the navy words read. They pop in one after another while the orange ring grows, stay with the picture, and are the first shapes to open onto Feeds. One with no number, or with no room (a phone or tablet on its side, the small preview in settings), is left out.
+
+The numbers are the ones E-ink's masthead shows (`OpeningDetails.kt` makes the same calls), so the three looks agree. New words: `lede_t_opening_new`, `lede_t_opening_new_since`, plurals `lede_t_opening_topics` and `lede_t_opening_topics_news`.
+
+**Checked**: the build passed with 184 unit tests, 0 failed (`OpeningDetailsTest`, 9 new). On the phone, Lede Dev, cold starts recorded twice each: Classic 6.57 and 6.77 s from tap to Feeds (3.30 and 3.27 s of it moving), Expressive 7.73 and 7.67 s (4.47 and 4.50 s moving), the same as r167 within the icon's own spread. Seen in the frames: Classic's date line, "20" and "8" with their words and the orange rule, fading in under the rings and out with the tagline; Expressive's three stickers ("Thu 24 Dec", "20 new", "8 topics") popping in with the ring, standing through the stay, and opening as windows onto Feeds.
+
+**Not seen**: dark theme; a short phone, a tablet or a foldable (the tests hold the placement rules, no device was tried); a first day with no count yet; large font sizes (Classic's words follow the font size up to 1.3 times; the stickers' words are sized from the sticker); languages other than English.
+
+**Shown as pictures, nothing built (the owner asked what else I would suggest)**
+- Expressive: the first start's soft sky (lilac with the orange and blue patches) behind the opening. My pick, with the next point.
+- Expressive: the orange ring centred round the name and tagline, so it frames them and no longer crosses the L and "NEWS,". The ring would grow from the middle of the name, not from the waves' point.
+- Classic: the Welcome page's two soft lights (warm where the curves start, cool from the top right). Offered, but my pick is to leave Classic's page plain: the rings are its background.
+- Still waiting from before: Classic's first start with the picker's circle.
+
+**On the way**
+- The first install printed nothing and the app's update time had not moved (the phone had dropped off adb for a moment), so the first four recordings were of the build before. Seen from the update time; installed again (5:16 pm, "Success"), recorded again. Only the second set is used above.
+- The owner's two settings files in Lede Dev (Expressive, By style) were saved before and put back byte for byte after both sets. The app was left closed, on the home screen. The real Lede was not touched (first installed 9 Dec, 8:20 pm, as before).
+- Lede Dev on the phone now has r168 (its Licences page is tidy too, since this build includes the last r167 rebuild). Scratchpad copy: `r168dev.apk`.
