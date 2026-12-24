@@ -1,5 +1,7 @@
 package me.ash.reader.brief.feeds.add
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import me.ash.reader.brief.motion.bubbleReveal
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -392,6 +394,7 @@ fun AddFeedPage(
                                 Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(10.dp))
                                 Box(modifier = Modifier.weight(1f)) {
+                                    val searchName = stringResource(R.string.add_page_search_hint)
                                     BasicTextField(
                                         state = linkState,
                                         readOnly = fetching || resolving,
@@ -400,7 +403,8 @@ fun AddFeedPage(
                                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                         onKeyboardAction = KeyboardActionHandler { AddFeedsRecent.add(context, query); inDialog.letGo() }, // Lede (9 Dec): kept in Recent
-                                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onFocusChanged { searchFocused = it.isFocused }, // Lede: typing here searches in place
+                                        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onFocusChanged { searchFocused = it.isFocused } // Lede: typing here searches in place
+                                            .semantics { contentDescription = searchName }, // Lede (audit, 24 Dec, A11Y-01): the box had no name for a screen reader
                                     )
                                     if (query.isEmpty()) {
                                         Text(

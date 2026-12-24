@@ -301,7 +301,7 @@ fun GroupColourPicker(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                me.ash.reader.ui.component.base.RYSwitch(activated = on) { GroupColours.setStories(context, groupId, !on) }
+                me.ash.reader.ui.component.base.RYSwitch(activated = on, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_colour_its_stories_too)) { GroupColours.setStories(context, groupId, !on) }
             }
         }
     }

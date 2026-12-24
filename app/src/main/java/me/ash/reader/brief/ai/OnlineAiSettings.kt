@@ -97,7 +97,7 @@ fun OnlineAiCard(online: OnlineAi) {
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                me.ash.reader.ui.component.base.RYSwitch(activated = config.enabled, onClick = { online.setEnabled(!config.enabled) })
+                me.ash.reader.ui.component.base.RYSwitch(activated = config.enabled, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_use_an_online_provider), onClick = { online.setEnabled(!config.enabled) })
             }
         }
         if (config.enabled) {

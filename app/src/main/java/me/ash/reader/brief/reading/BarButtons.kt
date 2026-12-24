@@ -194,7 +194,7 @@ fun BarButtonsEditor() {
                             }
                         },
                     )
-                    me.ash.reader.ui.component.base.RYSwitch(activated = on, enable = fits) { flip() }
+                    me.ash.reader.ui.component.base.RYSwitch(activated = on, enable = fits, label = item.label) { flip() }
                 }
             }
         }

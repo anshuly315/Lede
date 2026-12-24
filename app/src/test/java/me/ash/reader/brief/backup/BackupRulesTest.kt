@@ -8,11 +8,10 @@ import org.junit.Test
 /**
  * Lede (audit, 24 Dec, SEC-02): every settings file that holds a key, a secret or a login must stay out of Android's
  * cloud backup and out of a phone-to-phone transfer. The Podcast Index file had been left out of the lists.
- * A new secrets file goes in [secretFiles] and in both rule files.
+ * A new secrets file goes in [SettingsFiles.secret] and in both rule files.
  */
 class BackupRulesTest {
-    private val secretFiles =
-        listOf("brief_online_ai", "lede_cloud_backup", "lede_reddit_key", "lede_own_services", "lede_podcast_index")
+    private val secretFiles = SettingsFiles.secret // the one list (ARCH-01)
 
     private fun rules(name: String): String =
         listOf(File("src/main/res/xml/$name"), File("app/src/main/res/xml/$name")).first { it.isFile }.readText()

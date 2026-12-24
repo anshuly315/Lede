@@ -175,7 +175,7 @@ fun SheetRows(rows: List<SheetRow>) {
                     )
                     if (row.checked != null) {
                         Spacer(Modifier.width(12.dp))
-                        Box { me.ash.reader.ui.component.base.RYSwitch(activated = row.checked, onClick = row.onClick) }
+                        Box { me.ash.reader.ui.component.base.RYSwitch(activated = row.checked, label = row.title, onClick = row.onClick) }
                     }
                 }
             }

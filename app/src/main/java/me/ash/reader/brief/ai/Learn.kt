@@ -458,14 +458,14 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_english_under_each_paragraph), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    me.ash.reader.ui.component.base.RYSwitch(activated = showEnglish, onClick = { showEnglish = !showEnglish; LearnPrefs.setShowEnglish(context, showEnglish) })
+                    me.ash.reader.ui.component.base.RYSwitch(activated = showEnglish, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_english_under_each_paragraph), onClick = { showEnglish = !showEnglish; LearnPrefs.setShowEnglish(context, showEnglish) })
                 }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_slower_voice), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    me.ash.reader.ui.component.base.RYSwitch(activated = slow, onClick = { slow = !slow })
+                    me.ash.reader.ui.component.base.RYSwitch(activated = slow, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_slower_voice), onClick = { slow = !slow })
                 }
                 Spacer(Modifier.height(8.dp))
 

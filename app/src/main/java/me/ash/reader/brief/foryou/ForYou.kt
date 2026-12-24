@@ -1,5 +1,7 @@
 package me.ash.reader.brief.foryou
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.lastOrNull
 import me.ash.reader.brief.motion.slowDrift
 import me.ash.reader.brief.motion.tiltWithPhone
@@ -645,7 +647,8 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 18.dp, end = 16.dp).graphicsLayer { alpha = overlay },
         )
         Box(
-            Modifier.matchParentSize().combinedClickable(
+            Modifier.matchParentSize().semantics { contentDescription = "Picture of the day" } // Lede (audit, 24 Dec, A11Y-01): it had actions but no name
+                .combinedClickable(
                 onClickLabel = "Show the picture",
                 onLongClickLabel = "Full screen",
                 onClick = { revealed = !revealed },

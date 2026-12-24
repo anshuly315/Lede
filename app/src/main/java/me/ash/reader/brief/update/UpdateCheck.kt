@@ -63,6 +63,6 @@ fun UpdateCheckSetting() {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
             )
         }
-        me.ash.reader.ui.component.base.RYSwitch(activated = on, onClick = { toggle() })
+        me.ash.reader.ui.component.base.RYSwitch(activated = on, label = stringResource(R.string.update_check_on_start), onClick = { toggle() })
     }
 }

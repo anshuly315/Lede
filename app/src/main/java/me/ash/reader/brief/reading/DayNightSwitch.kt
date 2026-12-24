@@ -105,6 +105,7 @@ fun DayNightMenuRow() {
             // Lede (review, 13 Dec): the app's own switch, so E-ink draws its square one here too.
             me.ash.reader.ui.component.base.RYSwitch(
                 activated = followPhone,
+                label = "Follow phone",
                 modifier = Modifier.scale(0.75f),
                 onClick = {
                     if (!followPhone) DarkThemePreference.UseDeviceTheme.put(context, scope)

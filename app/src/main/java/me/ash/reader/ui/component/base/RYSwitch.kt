@@ -36,6 +36,8 @@ fun RYSwitch(
     modifier: Modifier = Modifier,
     activated: Boolean,
     enable: Boolean = true,
+    /** Lede (audit, 24 Dec, A11Y-01): what a screen reader calls this switch, for one that is not inside a settings row (those name it themselves). */
+    label: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     // Lede: drawn in the current look, so every switch in the app matches it.
@@ -43,8 +45,8 @@ fun RYSwitch(
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
     val paper = style.paper
     // Lede (round 1, 21 Dec): named after its row for a screen reader.
-    val label = me.ash.reader.ui.page.settings.LocalSwitchLabel.current
-    val named = if (label.isNullOrBlank()) modifier else modifier.semantics { contentDescription = label }
+    val spoken = label ?: me.ash.reader.ui.page.settings.LocalSwitchLabel.current
+    val named = if (spoken.isNullOrBlank()) modifier else modifier.semantics { contentDescription = spoken }
     val glass = !paper && me.ash.reader.brief.ui.glass.glassActive()
     val classic = !paper && style.design == me.ash.reader.brief.ui.style.DesignStyle.Classic
     val dark = scheme.surface.luminance() < 0.5f

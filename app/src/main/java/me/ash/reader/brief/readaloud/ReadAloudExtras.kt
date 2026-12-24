@@ -131,7 +131,7 @@ fun VoiceEqSheet(onTry: () -> Unit, onDismiss: () -> Unit) {
             Surface(shape = me.ash.reader.brief.ui.groupShape(0, 1), color = scheme.surfaceContainerHigh, onClick = { VoiceEq.setEnabled(context, !VoiceEq.enabled) }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_equalizer), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    me.ash.reader.ui.component.base.RYSwitch(activated = VoiceEq.enabled) { VoiceEq.setEnabled(context, !VoiceEq.enabled) }
+                    me.ash.reader.ui.component.base.RYSwitch(activated = VoiceEq.enabled, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_equalizer)) { VoiceEq.setEnabled(context, !VoiceEq.enabled) }
                 }
             }
             Spacer(Modifier.height(14.dp))

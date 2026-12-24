@@ -666,7 +666,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_stories_in_the_browser), style = MaterialTheme.typography.bodyLarge)
                             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_only_on_this_page_other_articles), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        me.ash.reader.ui.component.base.RYSwitch(activated = inBrowser, onClick = { inBrowser = !inBrowser; ForYouStore.setOpenInBrowser(context, inBrowser) })
+                        me.ash.reader.ui.component.base.RYSwitch(activated = inBrowser, label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_open_stories_in_the_browser), onClick = { inBrowser = !inBrowser; ForYouStore.setOpenInBrowser(context, inBrowser) })
                     }
                 }
             },

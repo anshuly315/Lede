@@ -605,7 +605,7 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
-                            RYSwitch(activated = dupes) { viewModel.filters.setHideDuplicates(!dupes) }
+                            RYSwitch(activated = dupes, label = stringResource(R.string.filters_dupes)) { viewModel.filters.setHideDuplicates(!dupes) }
                         }
                     }
                     Spacer(Modifier.height(28.dp))

@@ -358,6 +358,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                         }
                         me.ash.reader.ui.component.base.RYSwitch(
                             activated = me.ash.reader.brief.ui.LedeSwitches.collectStats,
+                            label = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_collect_reading_stats),
                             onClick = { me.ash.reader.brief.ui.LedeSwitches.setCollectStats(context, !me.ash.reader.brief.ui.LedeSwitches.collectStats) },
                         )
                     }
@@ -382,6 +383,7 @@ fun ReadingStatsPage(onBack: () -> Unit) {
                         }
                         me.ash.reader.ui.component.base.RYSwitch(
                             activated = ReadingStats.recapOnHome,
+                            label = stringResource(R.string.recap_on_home),
                             onClick = { ReadingStats.setRecapOnHome(context, !ReadingStats.recapOnHome) },
                         )
                     }
