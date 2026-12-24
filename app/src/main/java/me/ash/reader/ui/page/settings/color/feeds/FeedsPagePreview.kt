@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,13 +54,21 @@ fun FeedsPagePreview(
 ) {
     var filter by remember { mutableStateOf(Filter.Unread) }
 
+    // Lede (owner, 24 Dec): "the preview is still big… it is supposed to be representative of it, not the whole thing
+    // itself". It is drawn as a miniature now: the same pieces at three-quarter scale (a smaller density, so type,
+    // icons and gaps all shrink together) inside a narrower, outlined "screen" that stands on the tinted strip.
+    val real = androidx.compose.ui.platform.LocalDensity.current
+    val mini = remember(real) { androidx.compose.ui.unit.Density(real.density * MINI, real.fontScale) }
+    val screen = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides mini) {
     Column(
         modifier = Modifier
+            .padding(vertical = 12.dp)
+            .fillMaxWidth(MINI)
             .animateContentSize()
-            .background(
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Card)
-            )
+            .clip(screen)
+            .background(color = MaterialTheme.colorScheme.surface, shape = screen)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, screen)
     ) {
         TopAppBar(
             // Lede (owner, 21 Dec): compact; no status-bar space inside the preview.
@@ -116,7 +125,11 @@ fun FeedsPagePreview(
             filterOnClick = { filter = it }, // named: the bar's last parameter is now the AI button
         )
     }
+    }
 }
+
+/** How much smaller than life the preview is drawn, and how much of the strip's width its "screen" takes. */
+private const val MINI = 0.74f
 
 @Stable
 @Composable
