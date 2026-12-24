@@ -12,7 +12,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -65,8 +68,13 @@ class PlayerService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Lede (24 Dec): a podcast's file is often reached through a hop that changes between http and https (the
+        // BBC's are). The player's default refuses that hop: "Response code: 302" and "Couldn't play this episode",
+        // seen on the phone. Allow it, as browsers and other podcast players do.
+        val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
         val player =
             ExoPlayer.Builder(this)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
                 .setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA)
