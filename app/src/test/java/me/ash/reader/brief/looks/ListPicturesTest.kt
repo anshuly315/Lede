@@ -146,4 +146,13 @@ class ListPicturesTest {
         assertEquals(36f, WordCut.wholeWordSize(36f, 20f, 0f, 900f))
         assertEquals(36f, WordCut.wholeWordSize(36f, 20f, 500f, 0f))
     }
+
+    @Test fun aHeldTitle_keepsItsLinesInProportion() {
+        val sp = androidx.compose.ui.unit.TextUnitType.Sp
+        fun u(v: Float) = androidx.compose.ui.unit.TextUnit(v, sp)
+        assertEquals(22f, WordCut.lineHeightFor(u(44f), u(36f), u(18f)).value)
+        assertEquals("a title at its full size keeps its line height", 44f, WordCut.lineHeightFor(u(44f), u(36f), u(36f)).value)
+        val none = androidx.compose.ui.unit.TextUnit.Unspecified
+        assertTrue("no line height set: left alone", WordCut.lineHeightFor(none, u(36f), u(18f)) == none)
+    }
 }

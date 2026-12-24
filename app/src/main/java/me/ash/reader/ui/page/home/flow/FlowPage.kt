@@ -545,6 +545,8 @@ fun FlowPage(
                                         textStyle.copy(
                                             fontFamily = GoogleSansWideFontFamily,
                                             fontWeight = FontWeight.SemiBold,
+                                            // Lede (24 Dec): a title held smaller for a long word keeps its lines as close as the big one's.
+                                            lineHeight = me.ash.reader.brief.ui.WordCut.lineHeightFor(textStyle.lineHeight, textStyle.fontSize, mostSize),
                                         ),
                                     color = { color },
                                     onTextLayout = { l -> if (l.lineCount > 0) firstLineMid.floatValue = (l.getLineTop(0) + l.getLineBottom(0)) / 2f },

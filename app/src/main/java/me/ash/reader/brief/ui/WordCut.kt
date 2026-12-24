@@ -52,6 +52,11 @@ object WordCut {
         return (kotlin.math.floor(fits * 2f) / 2f).coerceIn(minOf(floor, max), max)
     }
 
+    /** [lineHeight], made for letters of [full] size, in the same proportion for letters held to [held] (sp only; otherwise as it is). */
+    fun lineHeightFor(lineHeight: androidx.compose.ui.unit.TextUnit, full: androidx.compose.ui.unit.TextUnit, held: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.unit.TextUnit =
+        if (!lineHeight.isSp || !full.isSp || !held.isSp || full.value <= 0f || held.value >= full.value) lineHeight
+        else androidx.compose.ui.unit.TextUnit(lineHeight.value * held.value / full.value, androidx.compose.ui.unit.TextUnitType.Sp)
+
     /** The width in px of [text]'s widest word at [style]'s size. */
     fun widestWord(measurer: androidx.compose.ui.text.TextMeasurer, text: String, style: TextStyle): Int =
         text.split(' ', '\n', '\t').filter { it.isNotEmpty() }.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0
