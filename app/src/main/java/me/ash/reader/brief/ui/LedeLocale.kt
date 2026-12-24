@@ -11,4 +11,4 @@ import java.util.Locale
  */
 @Composable
 @ReadOnlyComposable
-fun ledeLocale(): Locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+fun ledeLocale(): Locale = LocalConfiguration.current.locales[0] ?: Locale.ROOT

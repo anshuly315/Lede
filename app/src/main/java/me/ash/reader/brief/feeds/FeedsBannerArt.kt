@@ -304,7 +304,7 @@ fun FeedsBannerIcon(icon: ImageVector, popKey: Int = 0, onTap: () -> Unit) {
     Box(
         modifier = Modifier.size(40.dp)
             .graphicsLayer { rotationZ = (press?.turn ?: 0f) + tilt.value; scaleX = pop.value; scaleY = pop.value }
-            .clip(if (BriefStyle.design == DesignStyle.Classic) CircleShape else MaterialShapes.Cookie9Sided.toShape())
+            .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape()))
             .background(fill)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button) {
                 onTap()

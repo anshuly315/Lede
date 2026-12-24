@@ -105,9 +105,11 @@ fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifie
 
 /**
  * Lede: a badge's shape: Expressive's cookie, or a plain circle in Material Classic (the cookie is
- * an Expressive shape and looked out of place there).
+ * an Expressive shape and looked out of place there). Owner, 24 Dec: E-ink gets its nearly square
+ * icon tile, like the ones in Settings; Filters and Reading stats still drew cookies there.
  */
 @Composable
 fun ledeBadgeShape(expressive: androidx.compose.ui.graphics.Shape): androidx.compose.ui.graphics.Shape =
-    if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) androidx.compose.foundation.shape.CircleShape
+    if (me.ash.reader.brief.ui.style.BriefStyle.paper) androidx.compose.foundation.shape.RoundedCornerShape(me.ash.reader.brief.ui.Corner.IconTile)
+    else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) androidx.compose.foundation.shape.CircleShape
     else expressive

@@ -169,7 +169,7 @@ internal fun WatchedLogCard(entry: WatchedEntry, shape: RoundedCornerShape, onOp
             Box(
                 modifier =
                     Modifier.size(36.dp)
-                        .clip(MaterialShapes.Cookie7Sided.toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie7Sided.toShape()))
                         .background(MaterialTheme.colorScheme.tertiaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -241,7 +241,7 @@ internal fun FilterLogCard(
             Box(
                 modifier =
                     Modifier.size(36.dp)
-                        .clip((if (muted) MaterialShapes.Cookie7Sided else MaterialShapes.Cookie4Sided).toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape((if (muted) MaterialShapes.Cookie7Sided else MaterialShapes.Cookie4Sided).toShape()))
                         .background(
                             if (muted) MaterialTheme.colorScheme.tertiaryContainer
                             else MaterialTheme.colorScheme.secondaryContainer
@@ -401,7 +401,7 @@ internal fun DuplicateGroupCard(
                 Box(
                     modifier =
                         Modifier.size(36.dp)
-                            .clip(MaterialShapes.Cookie4Sided.toShape())
+                            .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie4Sided.toShape()))
                             .background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -588,7 +588,7 @@ internal fun ShapeIcon(
     Box(
         modifier =
             Modifier.size(40.dp)
-                .clip(shape.toShape())
+                .clip(me.ash.reader.brief.list.ledeBadgeShape(shape.toShape())) // Lede (owner, 24 Dec): a square tile in E-ink, a circle in Classic
                 .background(
                     if (tonal) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.1f)
                     else MaterialTheme.colorScheme.secondaryContainer

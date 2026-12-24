@@ -472,8 +472,12 @@ fun EinkMasthead(onFinished: () -> Unit) {
     remember {
         me.ash.reader.brief.feeds.NewSinceRefresh.init(context)
         EinkEdition.newSinceLast = runCatching { me.ash.reader.brief.feeds.NewSinceRefresh.of(context.currentAccountId) }.getOrNull()
+        EinkEdition.recallTopics(context)
         0
     }
+    // Lede (owner, 24 Dec: "supposed to have that another box on the right like the image"): the right ear never got
+    // its number, so it never showed. Counted afresh here; the ears print at 1.25 s, long after this has answered.
+    LaunchedEffect(Unit) { EinkEdition.countTopics(context) }
     val clock = remember { Animatable(0f) }
     // No tip bubble points at Feeds while the masthead is over it.
     DisposableEffect(Unit) { EinkEdition.showing = true; onDispose { EinkEdition.showing = false } }
@@ -504,12 +508,32 @@ fun EinkMasthead(onFinished: () -> Unit) {
 internal object EinkEdition {
     /** Set by the app when it knows them; an ear is hidden while its count is unknown. */
     @Volatile var newSinceLast: Int? = null
-    @Volatile var topics: Int? = null
+    /** Folders with unread news from the last day ("News in N of your topics"). */
+    var topics by androidx.compose.runtime.mutableStateOf<Int?>(null)
     /** True while the masthead is on screen (tips wait for it). */
     var showing by androidx.compose.runtime.mutableStateOf(false)
 
     val ears: Pair<Triple<String, String, String>?, Triple<String, String, String>?>
         get() = newSinceLast?.let { Triple("Today", "$it", "new since you last read") } to topics?.let { Triple("News in", "$it", "of your topics") }
+
+    /** The count from the last start, so the ear has a number at once. */
+    fun recallTopics(context: android.content.Context) {
+        if (topics != null) return
+        topics = runCatching { context.applicationContext.getSharedPreferences("lede_opening", android.content.Context.MODE_PRIVATE).getInt("eink_topics", -1) }.getOrNull()?.takeIf { it >= 0 }
+    }
+
+    /** Counts it again from the articles (read only) and keeps it for the next start. */
+    suspend fun countTopics(context: android.content.Context) {
+        val app = context.applicationContext
+        val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val dao = dagger.hilt.android.EntryPointAccessors.fromApplication(app, me.ash.reader.brief.list.OlderCountDependencies::class.java).articleDao()
+                dao.countGroupsWithNews(app.currentAccountId, java.util.Date(System.currentTimeMillis() - 24 * 60 * 60 * 1000L))
+                    .also { app.getSharedPreferences("lede_opening", android.content.Context.MODE_PRIVATE).edit().putInt("eink_topics", it).apply() }
+            }.getOrNull()
+        } ?: return
+        topics = n
+    }
 
     fun next(context: android.content.Context): Int {
         val p = context.applicationContext.getSharedPreferences("lede_opening", android.content.Context.MODE_PRIVATE)

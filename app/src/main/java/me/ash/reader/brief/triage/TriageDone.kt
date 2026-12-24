@@ -257,10 +257,10 @@ internal fun TriageDone(
                         .graphicsLayer {
                             scaleX = pop.value
                             scaleY = pop.value
-                            rotationZ = (1f - pop.value) * -45f
+                            rotationZ = if (me.ash.reader.brief.ui.style.BriefStyle.paper) 0f else (1f - pop.value) * -45f
                         }
-                        .clip(
-                            if (nothingToDo) CircleShape else MaterialShapes.Cookie9Sided.toShape()
+                        .clip( // Lede (owner, 24 Dec): the look's own badge (a circle in Classic, a square tile in E-ink)
+                            me.ash.reader.brief.list.ledeBadgeShape(if (nothingToDo) CircleShape else MaterialShapes.Cookie9Sided.toShape())
                         )
                         // The same tick colour as everywhere else (Unread, end of article) for
                         // inbox zero; the accent's container for a group done.
@@ -467,7 +467,7 @@ private fun ProgressRing(fraction: Float) {
         Text(
             text = stringResource(R.string.triage_percent, (shown.value * 100).roundToInt()),
             style = MaterialTheme.typography.headlineSmall,
-            fontFamily = GoogleSansWideFontFamily,
+            fontFamily = me.ash.reader.brief.ui.ledeFigureFont(),
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -493,7 +493,7 @@ private fun SessionTile(
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.headlineSmall,
-                fontFamily = GoogleSansWideFontFamily,
+                fontFamily = me.ash.reader.brief.ui.ledeFigureFont(),
                 fontWeight = FontWeight.SemiBold,
             )
             Text(text = label, style = MaterialTheme.typography.labelMedium)
@@ -521,8 +521,10 @@ private fun NextCard(
     val pressed by interaction.collectIsPressedAsState()
     val bounce = spring<Float>(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow)
     val squeeze by animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 0.96f else 1f, bounce, label = "next press size") // Lede (polish 12)
-    val corner by animateDpAsState(if (pressed) 18.dp else 28.dp, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow), label = "next press corner")
-    val turn by animateFloatAsState(if (pressed) 360f / 7 else 0f, bounce, label = "next press turn")
+    // Lede (owner, 24 Dec): the card's corner follows the look too (it was Expressive's in all three).
+    val lookCorner = (if (pressed) 18.dp else 28.dp).let { if (me.ash.reader.brief.ui.style.BriefStyle.paper) me.ash.reader.brief.ui.Corner.Tile else if (me.ash.reader.brief.ui.style.BriefStyle.design == me.ash.reader.brief.ui.style.DesignStyle.Classic) it * 0.35f else it }
+    val corner by animateDpAsState(lookCorner, spring(dampingRatio = me.ash.reader.brief.ui.style.LedeMotion.bounce(0.45f), stiffness = Spring.StiffnessMediumLow), label = "next press corner")
+    val turn by animateFloatAsState(if (pressed && !me.ash.reader.brief.ui.style.BriefStyle.paper) 360f / 7 else 0f, bounce, label = "next press turn")
     Surface(
         onClick = onClick,
         enabled = !loading,
@@ -541,7 +543,7 @@ private fun NextCard(
                 modifier =
                     Modifier.size(52.dp)
                         .graphicsLayer { rotationZ = turn }
-                        .clip(MaterialShapes.Cookie7Sided.toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie7Sided.toShape()))
                         .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {

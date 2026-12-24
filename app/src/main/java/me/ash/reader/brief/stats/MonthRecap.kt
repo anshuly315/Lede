@@ -338,7 +338,7 @@ internal fun RecapHeading(title: String, since: LocalDate?, articles: Int, vs: S
             text = articles.toString(),
             style =
                 MaterialTheme.typography.displayMedium.copy(
-                    fontFamily = GoogleSansWideFontFamily,
+                    fontFamily = me.ash.reader.brief.ui.ledeFigureFont(),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 44.sp,
                     lineHeight = 44.sp,

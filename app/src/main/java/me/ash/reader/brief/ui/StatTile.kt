@@ -76,7 +76,7 @@ fun StatTile(
         interactionSource = press.interaction,
         color = container,
         contentColor = content,
-        shape = RoundedCornerShape(press.corner),
+        shape = RoundedCornerShape(if (me.ash.reader.brief.ui.style.BriefStyle.paper) Corner.Tile else press.corner), // Lede (owner, 24 Dec): E-ink's own corner
         modifier =
             with(press) { modifier.squeeze() }
                 .then(
@@ -88,7 +88,7 @@ fun StatTile(
                 modifier =
                     Modifier.size(40.dp)
                         .graphicsLayer { rotationZ = press.turn }
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape())) // Lede (owner, 24 Dec): the look's own badge, not always the cookie
                         .background(content.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -103,7 +103,7 @@ fun StatTile(
                 text = value,
                 style =
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontFamily = GoogleSansWideFontFamily,
+                        fontFamily = ledeFigureFont(),
                         fontWeight = FontWeight.SemiBold,
                     ),
                 maxLines = 1,

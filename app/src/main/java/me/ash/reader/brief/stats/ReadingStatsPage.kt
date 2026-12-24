@@ -487,7 +487,7 @@ private fun HeroCard(minutes: Long, daysRead: Int) {
                     text = minutes.toString(),
                     style =
                         MaterialTheme.typography.displayLarge.copy(
-                            fontFamily = GoogleSansWideFontFamily,
+                            fontFamily = me.ash.reader.brief.ui.ledeFigureFont(),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 64.sp,
                             lineHeight = 64.sp,
@@ -509,7 +509,7 @@ private fun HeroCard(minutes: Long, daysRead: Int) {
                 Box(
                     modifier =
                         Modifier.size(62.dp)
-                            .clip(MaterialShapes.Cookie9Sided.toShape())
+                            .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape()))
                             .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -570,7 +570,7 @@ private fun WeekChart(week: List<LocalDate>, today: LocalDate, values: List<Long
                             Box(
                                 modifier =
                                     Modifier.size(34.dp)
-                                        .clip(MaterialShapes.Cookie7Sided.toShape())
+                                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie7Sided.toShape()))
                                         .background(MaterialTheme.colorScheme.tertiary),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -722,7 +722,7 @@ private fun SmallTile(
             Box(
                 modifier =
                     Modifier.size(40.dp)
-                        .clip(MaterialShapes.Cookie4Sided.toShape())
+                        .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie4Sided.toShape()))
                         .background(MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center,
             ) {

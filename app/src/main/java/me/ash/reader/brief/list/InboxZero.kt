@@ -86,7 +86,9 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
           // The burst comes out of the tick itself.
-          val cookie = MaterialShapes.Cookie9Sided.toShape()
+          // Lede (owner, 24 Dec): the look's own badge: the cookie in Expressive, a circle in Classic, a square tile in E-ink (which does not spin or glow).
+          val cookie = ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape())
+          val paper = me.ash.reader.brief.ui.style.BriefStyle.paper
           Box(contentAlignment = Alignment.Center) {
             CelebrationBurst(progress = { burst.value })
             Box(
@@ -95,13 +97,14 @@ fun InboxZeroCelebration(visible: Boolean, onFinished: () -> Unit, modifier: Mod
                         .graphicsLayer {
                             scaleX = badge.value
                             scaleY = badge.value
-                            rotationZ = (1f - badge.value) * -45f
+                            rotationZ = if (paper) 0f else (1f - badge.value) * -45f
                         }
                         // A soft shadow under the tick, so it stands out from the articles
                         // underneath; it grows with it. Painted as a blurred round glow: a real
                         // elevation shadow on the cookie's wavy (concave) outline is so slow to
                         // work out on every frame that it froze the app.
                         .drawBehind {
+                            if (paper) return@drawBehind
                             val r = size.minDimension * 0.62f
                             drawCircle(
                                 brush =

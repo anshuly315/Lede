@@ -401,6 +401,18 @@ interface ArticleDao {
     )
 
     /** Lede (13 Dec): the unread stories a "Mark all as read" would change, so Undo can bring back exactly those. */
+    /** Lede (owner, 24 Dec): how many folders have an unread article newer than [since], for the E-ink masthead's right ear. Read only. */
+    @Query(
+        """
+        SELECT COUNT(DISTINCT f.groupId) FROM article AS a
+        JOIN feed AS f ON a.feedId = f.id
+        WHERE a.accountId = :accountId
+        AND a.isUnread = 1
+        AND a.date > :since
+        """
+    )
+    suspend fun countGroupsWithNews(accountId: Int, since: Date): Int
+
     @Query(
         """
         SELECT id FROM article

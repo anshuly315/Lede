@@ -75,6 +75,17 @@ class ArticleDaoTest {
         assertEquals(1, dao.countUnreadOlderThan(me, null, "f1", fiveDaysAgo))
     }
 
+    @Test fun foldersWithNews_countsFoldersNotStories_unreadOnly_newerOnly_thisAccountOnly() = runBlocking {
+        val dao = db.articleDao()
+        val day = 24 * 60 * 60 * 1000L
+        val now = System.currentTimeMillis()
+        assertEquals(2, dao.countGroupsWithNews(me, fiveDaysAgo)) // News (a2) and Science (c2); the read a3 and the old ones do not count
+        assertEquals(1, dao.countGroupsWithNews(me, java.util.Date(now - day - day / 2))) // only a2 is that new
+        assertEquals(0, dao.countGroupsWithNews(me, java.util.Date(now - day / 2)))
+        assertEquals(0, dao.countGroupsWithNews(other, fiveDaysAgo))
+        assertEquals(1, dao.countGroupsWithNews(other, java.util.Date(now - 20 * day)))
+    }
+
     @Test fun undoList_namesExactlyTheStoriesAMarkWouldChange() = runBlocking {
         val dao = db.articleDao()
         assertEquals(setOf("a1", "b1", "c1"), dao.queryUnreadIdsBefore(me, null, null, fiveDaysAgo).toSet())
