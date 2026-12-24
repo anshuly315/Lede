@@ -35,7 +35,9 @@ fun String.mask(): String = run {
     "\u2022".repeat(length)
 }
 
-fun String.encodeBase64(): String = Base64.encodeToString(toByteArray(), Base64.DEFAULT)
+// Lede (audit, 24 Dec; found by FeverApiTest): NO_WRAP, since DEFAULT ends the text with a line break and this goes
+// into an HTTP header (its one use, the Basic sign-in of a Fever server behind a password), which then fails.
+fun String.encodeBase64(): String = Base64.encodeToString(toByteArray(), Base64.NO_WRAP)
 
 fun String.decodeBase64(): String = String(Base64.decode(this, Base64.DEFAULT))
 

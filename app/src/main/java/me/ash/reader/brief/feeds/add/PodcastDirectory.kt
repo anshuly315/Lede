@@ -24,7 +24,7 @@ object PodcastDirectory {
     @Volatile var countryOverride: String? = null
     private fun country() = countryOverride ?: Locale.getDefault().country.ifBlank { "US" }
 
-    private fun shows(body: String?): List<Show> {
+    internal fun shows(body: String?): List<Show> { // internal for its test
         val results = runCatching { JSONObject(body ?: return emptyList()).optJSONArray("results") }.getOrNull() ?: return emptyList()
         val seen = HashSet<String>() // Apple lists the same show twice often enough
         return buildList {

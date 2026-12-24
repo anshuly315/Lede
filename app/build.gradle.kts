@@ -131,7 +131,10 @@ android {
         // app ID, name and icon (app/src/nightly), so they install next to Lede.
         create("nightly") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".nightly"
+            // Lede (audit, 24 Dec, PERF-01): -PperfAsDev=true builds this release-type variant under Lede Dev's app
+            // ID, so speed and memory can be measured on a real release build without touching the owner's Lede.
+            // Install the ordinary debug build over it afterwards.
+            applicationIdSuffix = if (providers.gradleProperty("perfAsDev").isPresent) ".dev" else ".nightly"
             versionNameSuffix = "-nightly"
             proguardFile("proguard-nightly.pro") // Brief You: readable names for the stutter log
             matchingFallbacks += listOf("release")

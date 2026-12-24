@@ -323,6 +323,16 @@ constructor(
         _subscribeState.value = SubscribeState.Hidden
     }
 
+    /**
+     * Lede (audit, 24 Dec, LIFE-02): Add Feed as it was before Android closed the app in the background, with
+     * what was typed in its search box. Does nothing when the page is already showing something.
+     */
+    fun restoreDrawer(typed: String) {
+        if (_subscribeState.value !is SubscribeState.Hidden) return
+        _subscribeState.value =
+            SubscribeState.Idle(linkState = TextFieldState(typed), importFromOpmlEnabled = rssService.get().importSubscription)
+    }
+
     fun showNewGroupDialog() {
         _subscribeUiState.update { it.copy(newGroupDialogVisible = true) }
     }

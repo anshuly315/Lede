@@ -81,6 +81,22 @@ fun AddFeedDialog(viewModel: SubscribeViewModel) {
             }
         }
 
+    // Lede (audit, 24 Dec, LIFE-02): whether Add Feed is open lives in the view model, which Android throws away
+    // with the app when it needs the memory; coming back then showed Feeds, and everything typed was gone. The
+    // fact that the page was open, and its search text, are saved with the screen and put back once.
+    var wasOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    var typed by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    var checked by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (wasOpen) viewModel.restoreDrawer(typed)
+        checked = true
+    }
+    if (checked) androidx.compose.runtime.SideEffect { wasOpen = state is SubscribeState.Input }
+    androidx.compose.runtime.LaunchedEffect((state as? SubscribeState.Input)?.linkState) {
+        val box = (state as? SubscribeState.Input)?.linkState ?: return@LaunchedEffect
+        androidx.compose.runtime.snapshotFlow { box.text.toString() }.collect { typed = it }
+    }
+
     if (state !is SubscribeState.Visible) return
     DisposableEffect(Unit) { onDispose { viewModel.cancelSearch() } }
 
