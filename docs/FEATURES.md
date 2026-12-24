@@ -141,7 +141,7 @@ The full feature list, section by section. For the short version, see the [READM
 ## Read your way
 - **Opening**: the app icon builds itself (pages fan out, the orange first line sweeps in, sparkles and
   feed waves), then glides into the Lede logo on Feeds. In Classic the name, the blue swish and "News,
-  understood." join it in the middle first. E-ink shows a still masthead. Advanced settings → Motion →
+  understood." join it in the middle first. In E-ink the icon is printed in ink on paper and steps to the bar (Icon), or leads the name across a printed masthead (By style, and after an update). Advanced settings → Motion →
   Opening animation → *By style* brings back each style's own opening instead: in Expressive the Lede
   mark builds itself and opens onto your feeds like a lens (choose the ring colour, Lens or Shapes, and
   a background: none, a headline ticker or an old newspaper); in Classic, the Signal opening.
@@ -340,7 +340,7 @@ The full feature list, section by section. For the short version, see the [READM
   digest notification.
 - **Reading stats**: your week, streaks, top feeds and a monthly recap.
 - **Read later**: share any link to Lede to save it with its full text, for reading offline.
-- **Backup**: your feeds, settings and more in one file.
+- **Backup**: your feeds, settings and more in one file. Since 24 Dec the file also carries how the app looks and moves (top card, Feeds and list layouts, buttons, colours, glass, motion, haptics, the opening); keys and passwords never go in it.
 
 ## Setting up the AI
 - **On the phone**: *Settings → AI features* → download the Gemma model once (a large file, best on Wi-Fi), or import

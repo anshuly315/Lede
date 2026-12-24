@@ -407,3 +407,7 @@ Memory on the article page: 389 MB in all, four web views alive (not looked into
 **Unused code (ARCH-06).** 14 inherited files removed in all (3 in r146, 11 in r151).
 
 **Scores after r152:** Security 9, Performance 8.5, Stability 8.5, UI/UX 8, Production readiness 8, Functionality 7, Code quality 7, Accessibility 7, Testing 6.5 (116 tests), Architecture 6.5.
+
+**After r154 (24 Dec, afternoon).** Lede's backup carries the looks: `SettingsFiles` is now 5 secret, 38 in the backup, 59 on this phone only (`LedeSettingsBackupTest`, 3 tests). Google Reader sync client covered (`GoogleReaderApiTest`, 8 tests): 127 tests, 0 failed. Memory on Lede Dev (debug): graphics about 160 MB, code 44, native heap 33, Java heap 28, about 370 MB swapped out; web views 1 on Feeds, 3 in an article, 1 again after leaving (no leak; the third one in an article is not identified). Signing key copied to the owner's Google Drive, checksums matched, upload seen in Drive's index. Lint not rerun.
+
+**Scores after r154:** Security 9, Performance 8.5, Stability 8.5, UI/UX 8, Production readiness 8, Functionality 7.5, Code quality 7, Accessibility 7, Testing 7 (127 tests), Architecture 6.5.
