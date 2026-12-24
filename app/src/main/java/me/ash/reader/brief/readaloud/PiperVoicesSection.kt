@@ -66,7 +66,10 @@ object VoiceSample {
             player = MediaPlayer().apply {
                 setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
                 fd.close()
-                setOnCompletionListener { stop() }
+                // Lede (audit, 25 Dec): inside this block a bare stop() is the player's own, which left the button on
+                // "Stop" after the sample had ended (seen on the emulator). The sample's stop() puts it back.
+                setOnCompletionListener { this@VoiceSample.stop() }
+                setOnErrorListener { _, _, _ -> this@VoiceSample.stop(); true }
                 prepare()
                 start()
             }
