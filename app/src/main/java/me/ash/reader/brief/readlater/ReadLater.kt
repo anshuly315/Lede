@@ -81,6 +81,17 @@ constructor(
      * anyway, titled [sharedTitle] when the sharing app gave one, so nothing shared is lost.
      */
     suspend fun save(url: String, sharedTitle: String? = null, star: Boolean = true, forYou: Boolean = false, sharedText: String? = null): Saved =
+        saveNow(url, sharedTitle, star, forYou, sharedText).also { savedListChanged() }
+
+    /**
+     * Lede (audit, 24 Dec): the home-screen widgets follow a page that was saved or deleted at once. Seen on the
+     * emulator: a page shared into Lede did not reach the Read later widget until the app was opened.
+     */
+    private suspend fun savedListChanged() {
+        runCatching { me.ash.reader.ui.widget.LedeWidgetStyle.updateAllWidgets(context) }
+    }
+
+    private suspend fun saveNow(url: String, sharedTitle: String?, star: Boolean, forYou: Boolean, sharedText: String?): Saved =
         withContext(ioDispatcher) {
             val account = accountService.getCurrentAccount()
             if (account.type.id != AccountType.Local.id) throw NotLocalAccount()
@@ -291,7 +302,8 @@ constructor(
      * of the Saved or For you list is removed this way: a story of a real feed would only come back with the next
      * refresh, so for one of those nothing is touched and the answer is false.
      */
-    suspend fun delete(articleId: String): Boolean = withContext(ioDispatcher) { deleteSaved(articleDao, articleId) }
+    suspend fun delete(articleId: String): Boolean =
+        withContext(ioDispatcher) { deleteSaved(articleDao, articleId) }.also { if (it) savedListChanged() }
 
     suspend fun refetch(articleId: String): Boolean = withContext(ioDispatcher) {
         val a = articleDao.queryById(articleId)?.article ?: return@withContext false
