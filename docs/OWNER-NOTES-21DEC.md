@@ -614,3 +614,16 @@ The owner: "phone is free, do the checks and push". All of this was seen on Lede
 - Three articles were marked read by opening them (unread 985 to 982).
 - **Asked by the owner while this ran**: is there a spinner while an article loads. Fetching the full article finished within two seconds and three pictures taken in that time show no loading mark, only a blank moment in the fade. The code shows a shimmering article shape, and only when the fetch lasts longer than a tenth of a second. There is no spinner.
 - **Still not seen**: TalkBack itself; first run in E-ink and Expressive on r164; Android 8; tablets and landscape; a real sync server; the openings at night.
+
+## 24 Dec, about 3 pm: the icon opening's timings (r165, on Lede Dev, not pushed)
+
+The owner: "optimise the timings of icon start in all three styles, its faster in expressive i think, eink takes longer".
+
+- **By the opening's own clock** (from the moment the launch screen lifts): Expressive 2.35 s, kept as the measure. Classic 2.9 s, now 2.6 s: Signal's moment starts 150 ms earlier, while the last wave still goes out, and the glide to the bar takes 550 ms. E-ink 2.9 s on a cold start, now 2.35 s: the two hard steps to paper take 300 ms (were 500), the parts print 200 ms apart (were 250), the jump and the printing of the mark are 50 ms shorter each.
+- **Recorded on the phone** (Lede Dev, two cold starts each, before and after): the moving part went 2.3 s to 2.0 s in Classic and 1.9 s to 1.67 s in E-ink; Expressive gave 1.9 s both times. Both new openings play every step in order (frames looked at).
+- **Tap to Feeds** on Lede Dev: Classic 5.2 s before and after (the saving was lost in a slower start), Expressive 4.9 to 5.0 s, E-ink 4.9 to 4.45 s. About 3 s of that is the still icon while the test build loads: the system's own log gives 1.7 to 1.9 s to the first frame for Lede Dev and 0.37 s for the real Lede on the one start seen (it may not have been a fully cold one). Not measured on the real Lede.
+- E-ink is stored as design "Classic" with `paper` on; choosing Classic again clears it (the look files were byte for byte the owner's after the test).
+- Tests 156, 0 failed. The real Lede is untouched (r159).
+- **Loading mark while an article is fetched** (owner asked): a two-choice mockup was shown (A, a ring and "Fetching the full article…" above the shining lines; B, a ring turning round the full-article button). Waiting for his pick; nothing built.
+- **"TL;DR" on an Android Authority article** (owner asked): it is the site's own box, already in the feed's text before the full article is fetched. Lede's code holds no such words.
+- One more article was marked read by opening it.
