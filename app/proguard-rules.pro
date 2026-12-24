@@ -26,16 +26,24 @@
 -keep class kotlinx.coroutines.CoroutineExceptionHandler
 -keep class kotlinx.coroutines.internal.MainDispatcherFactory
 
-# ksoap2 XmlPullParser confusion
--dontwarn org.xmlpull.v1.XmlPullParser
--dontwarn org.xmlpull.v1.XmlSerializer
--keep class org.xmlpull.v1.* {*;}
-
 # Rome
 -keep class com.rometools.** { *; }
 
-# Provider API
--keep class me.ash.reader.** { *; }
+# Lede (owner, 25 Dec: "do properly for the code so that the app isnt too large"): the app's own code is shrunk and
+# optimised like everything else. One line here (Read You's "-keep class me.ash.reader.** { *; }", there for the
+# server accounts' JSON) kept all of it as written: every unused function, and nothing joined or inlined.
+# Only what is found by its NAME while the app runs is kept now; each line says who looks for it.
+# ShrinkRulesTest fails when a new file uses Gson, so that a class read by its field names is added here first.
+#
+# Gson fills these by field name: the server accounts' answers, the saved logins, read/unread notes, the update check.
+-keep class me.ash.reader.infrastructure.rss.provider.fever.FeverDTO$* { *; }
+-keep class me.ash.reader.infrastructure.rss.provider.greader.GoogleReaderDTO$* { *; }
+-keep class * extends me.ash.reader.domain.model.account.security.SecurityKey { *; }
+-keep class me.ash.reader.domain.data.Diff { *; }
+-keep class me.ash.reader.infrastructure.net.LatestRelease { *; }
+-keep class me.ash.reader.infrastructure.net.AssetsItem { *; }
+# The open pages are saved by class name when Android closes the app in the background, and found again by it.
+-keep class * implements androidx.navigation3.runtime.NavKey { *; }
 
 # https://github.com/flutter/flutter/issues/127388
 -dontwarn org.kxml2.io.KXml**

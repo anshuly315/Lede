@@ -155,7 +155,11 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             // Robolectric 4.17 reaches into Java's own file handles; Java 25 (Android Studio's) refuses unless told.
-            all { it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED") }
+            // Mockito's Byte Buddy (5.11) does not know Java 25 by name; it works on it when told to go ahead (Read You's tests).
+            all {
+                it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED")
+                it.systemProperty("net.bytebuddy.experimental", "true")
+            }
         }
     }
     packaging {
@@ -169,6 +173,9 @@ android {
         // Brief You: the on-device AI library (22 MB) is compressed in the APK (about 12 MB smaller
         // to download); Android unpacks it when the app is installed.
         jniLibs.useLegacyPackaging = true
+        // Lede (owner, 25 Dec: "what if i want it to be store compressed only"): the code is zipped in the APK too. Since the app
+        // asks for Android 10 (minSdk 29) it was stored unzipped by default, which made the file about 20 MB larger.
+        dex.useLegacyPackaging = true
     }
     androidResources {
         generateLocaleConfig = true
@@ -243,7 +250,10 @@ dependencies {
 
     // AndroidX
     implementation(libs.android.svg)
-    implementation(libs.opml.parser)
+    // Lede (owner, 25 Dec, a smaller app): without the XML reader it brings. Android has the same one built in and always
+    // uses its own, and the second copy kept the release build's shrinker out of its full mode. Laptop tests still need it.
+    implementation(libs.opml.parser) { exclude(group = "net.sf.kxml", module = "kxml2") }
+    testImplementation("net.sf.kxml:kxml2:2.3.0")
     implementation(libs.readability4j)
     implementation(libs.rome)
     implementation(libs.newpipe.extractor) // Lede (19 Dec): YouTube search (channels, videos, playlists) and a fallback when a channel's RSS fails
