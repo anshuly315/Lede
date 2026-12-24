@@ -38,6 +38,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.AnimatedContent
@@ -123,7 +127,7 @@ fun TonalCircleButton(
                 val side = CircleSize.toPx(); val r = 4.dp.toPx()
                 drawRoundRect(patch, topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
                     size = Size(side, side), cornerRadius = CornerRadius(r, r))
-            } else Modifier).combinedClickable(
+            } else Modifier).semantics { contentDescription = description }.combinedClickable(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
@@ -143,6 +147,7 @@ fun TonalCircleButton(
                 height = CircleSize,
                 leadingCorner = corner,
                 trailingCorner = corner,
+                inside = true,
             )
         }
     }
@@ -216,6 +221,11 @@ private fun Segment(
     height: Dp,
     leadingCorner: Dp,
     trailingCorner: Dp,
+    /**
+     * Lede (audit, 25 Dec): drawn inside a round button's own touch area, which is the button for a keyboard and a
+     * screen reader; this one stays out of their way (each round button was two stops, the first without a name).
+     */
+    inside: Boolean = false,
 ) {
     val view = LocalView.current
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
@@ -260,7 +270,9 @@ private fun Segment(
     ) {
         Box(
             modifier =
-                Modifier.fillMaxSize().holdHint(action.onLongClick != null, interaction).combinedClickable( // Lede (9 Dec): dotted ring, fills while held
+                Modifier.fillMaxSize().holdHint(action.onLongClick != null, interaction)
+                    .then(if (inside) Modifier.clearAndSetSemantics {}.focusProperties { canFocus = false } else Modifier)
+                    .combinedClickable( // Lede (9 Dec): dotted ring, fills while held
                     interactionSource = interaction,
                     indication = ripple(),
                     enabled = action.enabled,

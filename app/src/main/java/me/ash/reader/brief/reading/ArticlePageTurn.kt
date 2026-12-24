@@ -71,11 +71,14 @@ fun ArticlePageTurn(
     // One more each way, so the page after the next is ready by the time the next one is reached.
     val toNext = g.swipeAction(true) == PullAction.Article // Lede: a swipe left turns to the next article
     val toPrevious = g.swipeAction(false) == PullAction.Article
+    // Lede (audit, 25 Dec): moving with keys, the pages out of sight beside this one took the focus (their links and
+    // buttons can be reached too) and it never came back. They are for swiping; a touch brings them back.
+    val byKeyboard = me.ash.reader.brief.ui.byKeyboard()
     LaunchedEffect(next?.index, toNext) { if (toNext) next?.let { viewModel.preloadBeyond(it.index, 1, count = 3) } } // Lede: 4 ready ahead
     LaunchedEffect(previous?.index, toPrevious) { if (toPrevious) previous?.let { viewModel.preloadBeyond(it.index, -1, count = 2) } } // 3 behind
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth.toFloat()
-        val pages = listOfNotNull(previous?.articleId?.takeIf { toPrevious }, next?.articleId?.takeIf { toNext }, handover).distinct()
+        val pages = listOfNotNull(previous?.articleId?.takeIf { toPrevious && !byKeyboard }, next?.articleId?.takeIf { toNext && !byKeyboard }, handover).distinct()
         for (id in pages) {
             key(id) {
                 val side = when (id) {

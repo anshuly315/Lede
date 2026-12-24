@@ -157,9 +157,10 @@ fun ReadingPage(
         readerState.articleId?.let { LedeGestures.setLastArticle(ledeContext, it) }
     }
 
+    val barsStay = me.ash.reader.brief.ui.barsStay() // Lede (audit, 25 Dec): keys and TalkBack need the buttons there
     val isShowToolBar =
         if (LocalReadingAutoHideToolbar.current.value) {
-            readerState.articleId != null && !isReaderScrollingDown
+            readerState.articleId != null && (!isReaderScrollingDown || barsStay)
         } else {
             true
         }
