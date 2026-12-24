@@ -245,6 +245,7 @@ fun YouTubePlayerCard(link: String?, modifier: Modifier = Modifier, picture: Str
                     modifier = Modifier.fillMaxSize(),
                     factory = { c ->
                         WebView(c).apply {
+                            noTouchFocus() // Lede (24 Dec): it sits in the story's list; see ListWebFocus
                             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true

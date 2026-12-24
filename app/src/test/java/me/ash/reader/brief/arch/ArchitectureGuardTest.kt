@@ -58,4 +58,27 @@ class ArchitectureGuardTest {
             sources.filter { (_, text) -> text.count { it == '\n' } + 1 > 1000 }.keys.sorted(),
         )
     }
+
+    /**
+     * 24 Dec, after a crash on the phone: a web view that sits in a scrolling list must not take the focus from a
+     * touch (why is in brief/webview/ListWebFocus.kt). Every file that puts a web view on a page is listed here.
+     * Those inside a list call noTouchFocus(); the others are whole pages, where people type, and sit in no list.
+     * A new file that shows a web view fails this until its author has put it on the right side.
+     */
+    @Test fun aWebViewInsideAList_cannotTakeFocusFromATouch() {
+        val hosts = sources.filter { (_, text) -> "AndroidView(" in text && "WebView" in text }
+        assertEquals(
+            "a new place shows a web view: call noTouchFocus() on it if it sits in a list, then add the file here",
+            listOf(
+                "brief/list/ListVideo.kt", "brief/reading/OpenMode.kt", "brief/readlater/LinkOnlyCard.kt",
+                "brief/webview/RYWebView.kt", "brief/webview/YouTubePlayer.kt", "ui/component/webview/RYWebView.kt",
+            ),
+            hosts.keys.sorted(),
+        )
+        assertEquals(
+            "the three that sit in lists: the video in a story list, the video on a story's page, the sample on a settings page",
+            listOf("brief/list/ListVideo.kt", "brief/webview/YouTubePlayer.kt", "ui/component/webview/RYWebView.kt"),
+            hosts.filter { (_, text) -> "noTouchFocus()" in text }.keys.sorted(),
+        )
+    }
 }

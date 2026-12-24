@@ -1,6 +1,7 @@
 package me.ash.reader.ui.component.webview
 
 import android.util.Log
+import me.ash.reader.brief.webview.noTouchFocus
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -84,7 +85,7 @@ fun RYWebView(
                             },
                         ),
                     onImageClick = onImageClick,
-                )
+                ).apply { noTouchFocus() } // Lede (24 Dec): this sample sits in the settings page's list; see ListWebFocus
             )
         }
 

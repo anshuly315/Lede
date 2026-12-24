@@ -57,6 +57,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
 import me.ash.reader.brief.ui.BriefLoading
 import me.ash.reader.brief.webview.LocalHidePlayMark
+import me.ash.reader.brief.webview.noTouchFocus
 
 /*
  * Lede (owner, 12 Dec, option B): YouTube videos play right in the article list, without opening
@@ -224,6 +225,7 @@ private fun BoxScope.InlineYouTube(id: String, muted: Boolean, poster: @Composab
         modifier = Modifier.fillMaxSize().alpha(if (started) 1f else 0f),
         factory = { c ->
             WebView(c).apply {
+                noTouchFocus() // Lede (24 Dec): it sits in a list; see ListWebFocus
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 addJavascriptInterface(object {
                     @JavascriptInterface fun playing() { post { started = true } }
