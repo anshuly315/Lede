@@ -47,6 +47,7 @@ import me.ash.reader.brief.brand.ledeSwishVector
 import androidx.compose.ui.platform.LocalContext
 import me.ash.reader.brief.looks.EinkMasthead
 import me.ash.reader.brief.looks.playHeld
+import kotlinx.coroutines.launch
 import me.ash.reader.brief.looks.HAND_PATH
 import me.ash.reader.brief.looks.LookOpening
 import me.ash.reader.brief.looks.StartStyle
@@ -124,6 +125,12 @@ fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
 private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val ms = remember { Animatable(0f) }
     val fromLaunch = remember { LaunchIcon.take() }
+    // Lede (audit, 25 Dec): where the launch page was dark under a light look (the owner's phone in night mode), the
+    // page starts on that dark colour and turns to its own as the launch page lifts, as the other openings do
+    // ([LaunchIcon.darkStart]). Without it the page went from dark to grey in a single frame.
+    val lookIsDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val dayIn = remember { Animatable(if (fromLaunch) 0f else 1f) }
+    val launchDark = if (fromLaunch && dayIn.value < 1f) LaunchIcon.darkStart(lookIsDark) else null
     DisposableEffect(Unit) {
         LogoAnchor.splashShowing = true
         onDispose { LogoAnchor.splashShowing = false }
@@ -136,12 +143,16 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
         // Lede (audit, 25 Dec): as Expressive's, it waits until the launch page has faded away (two seconds at most)
         // instead of running under it, and a late frame at its start counts as 50 ms at most.
         if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!LaunchIcon.lifted) withFrameNanos { } }
+        if (fromLaunch) launch { dayIn.playHeld(1f, LaunchIcon.DAY_MS, heldMs = LaunchIcon.DAY_MS, maxStepMs = LaunchIcon.DAY_STEP_MS, budgetMs = LaunchIcon.DAY_WAITS_MS) }
         // Lede (owner, 24 Dec): opening "By style" stays on (two seconds with the whole picture) and has the fine rings.
         ms.playHeld(SIGNAL_LATER.total, SIGNAL_LATER.total, me.ash.reader.brief.ui.style.LedeMotion.factor)
         LogoAnchor.splashShowing = false
         onFinished()
     }
-    ClassicSignalFrame({ ms.value }, modifier, clock = SIGNAL_LATER, rings = true, details = rememberOpeningDetails(), lights = true)
+    ClassicSignalFrame(
+        { ms.value }, modifier, clock = SIGNAL_LATER, rings = true, details = rememberOpeningDetails(), lights = true,
+        launchDark = launchDark, day = ease(dayIn.value),
+    )
 }
 
 /**
@@ -176,6 +187,10 @@ private fun ClassicSignalFrame(
     details: OpeningDetails? = null,
     /** Lede (owner, 24 Dec): the Welcome page's two coloured lights on the light page (later starts). */
     lights: Boolean = false,
+    /** Lede (audit, 25 Dec): the dark colour the launch page really had under a light look, while [day] is rising; else null. */
+    launchDark: Color? = null,
+    /** 0 = still the launch page's colour, 1 = the opening's own page. */
+    day: Float = 1f,
 ) {
     val raw = ms()
     val t = raw.coerceAtLeast(0f)
@@ -185,7 +200,7 @@ private fun ClassicSignalFrame(
     val letters = remember(ink) { ledeLettersVector(ink) }
     val swish = remember { ledeSwishVector() }
 
-    val glow = ease(seg(t, 0f, 450f))
+    val glow = ease(seg(t, 0f, 450f)) * (if (launchDark != null) day else 1f) // the lights come with the day, never light over dark
     val ripple = seg(t, 120f, 1000f)
     val ripple2 = seg(t, 380f, 1260f)
     val inner = ease(seg(t, 220f, 620f))
@@ -229,7 +244,8 @@ private fun ClassicSignalFrame(
         // Starts as the system splash's flat colour (values/colors_splash.xml), so the hand-over from
         // Android's own splash has no step; the glow rises in behind the mark.
         Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - fade) * ease(seg(lead, 0f, .7f)) }) {
-            val base = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
+            val own = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
+            val base = if (launchDark != null) androidx.compose.ui.graphics.lerp(launchDark, own, day) else own
             drawRect(base)
             // Lede (owner, 24 Dec: "classic own lights in classic"): the opening "By style" has the two coloured
             // lights of Classic's Welcome page (ClassicBackground in ClassicTour.kt, the same colours and sizes): a
