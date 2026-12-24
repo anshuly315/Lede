@@ -146,7 +146,8 @@ The full feature list, section by section. For the short version, see the [READM
   longer: in Expressive the Lede mark builds itself, an orange ring grows round it and the feeds open through
   shapes (one opening, no choices, since 24 Dec); in Classic, the Signal opening inside fine rings. Both
   say what E-ink's masthead says: the date, the stories new since you last read and the topics with news
-  (three stickers round Expressive's ring; the date and two figures under Classic's rings).
+  (three stickers round Expressive's ring; the date and two figures under Classic's rings). Expressive's
+  plays on the soft sky of its first-start pages, Classic's under the two soft lights of its Welcome page.
 - **Feeds top card**: three looks in Settings → Feeds page → Top card. *Lede art* (the default): the
   sun by day and the moon by night. *Greeting*: a greeting for the time of day, the count in a cookie
   and your busiest folder (Brief You's animated card; quieter in Classic, a paper card in E-ink).

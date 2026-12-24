@@ -734,3 +734,21 @@ The numbers are the ones E-ink's masthead shows (`OpeningDetails.kt` makes the s
 - The first install printed nothing and the app's update time had not moved (the phone had dropped off adb for a moment), so the first four recordings were of the build before. Seen from the update time; installed again (5:16 pm, "Success"), recorded again. Only the second set is used above.
 - The owner's two settings files in Lede Dev (Expressive, By style) were saved before and put back byte for byte after both sets. The app was left closed, on the home screen. The real Lede was not touched (first installed 9 Dec, 8:20 pm, as before).
 - Lede Dev on the phone now has r168 (its Licences page is tidy too, since this build includes the last r167 rebuild). Scratchpad copy: `r168dev.apk`.
+
+## 24 Dec, 5:40 pm: backgrounds for the two openings (r169, on Lede Dev, not pushed)
+
+The owner's picks from the pictures: "suggested one in expressive and classic own lights in classic". Read as: suggestion 1 for Expressive (the soft sky alone; the ring stays where it is, not centred) and the Welcome page's lights for Classic. Commit `091d87d6`.
+
+- **Expressive**: the soft sky of its first-start pages (`drawExpressiveSky`) is the opening's page now, in place of the plain page and its white glow. It rises in over the system splash's flat colour in the first 450 ms.
+- **Classic**: the two coloured lights of its Welcome page, same colours and sizes: cool blue from the top right, warm orange at the point the wordmark's curves start from. Light page only, as on Welcome; the dark page is as it was. They fade with the page as the name lands.
+- Only the openings "By style" changed. The icon opening and both first starts are as they were (Classic's first start does not pass the new flag).
+
+**Checked**: the build passed with 184 unit tests, 0 failed (no new tests: this is drawing only). On the phone, Lede Dev, cold starts recorded twice each: Classic 6.63 and 6.63 s from tap to Feeds (3.30 s moving), Expressive 7.70 and 8.10 s (4.50 and 4.40 s moving; the longer one is a longer still icon). Seen in the frames: Classic's warm light rising in round the curves over about a quarter second with no step from the icon's page, the blue at the top right, both gone with the page as Feeds comes; Expressive's lilac, orange and blue patches behind the L, the name, the ring and the stickers, opened through the shapes onto Feeds as before.
+
+Looked into: every Expressive recording, before and after, has one gap of 0.07 to 0.2 s in its frames about half a second in. The frames either side show the picture standing still there: it is the opening's own pause (the L in its finished ring, between the sweep ending at 1.0 and the unwinding starting at 1.25 on its clock), not lost frames. Frames slower than 34 ms in the five seconds: 7 and 10 of about 266 before, 5 and 11 of about 250 after.
+
+**Not seen**: dark theme (Expressive's night sky is the first start's deep violet, where the opening's page was navy until now; Classic's dark page has no lights and did not change); a tablet or foldable; the small preview and "Play full screen" on the Opening page.
+
+**Still waiting on the owner**: Classic's first start with the picker's circle (picture shown earlier); the ring centred round the name in Expressive was shown and not picked.
+
+**On the way**: the owner's two settings files in Lede Dev (Expressive, By style) were saved before and put back byte for byte after. The app was left closed, on the home screen. The real Lede was not touched. Lede Dev on the phone has r169 (5:25 pm); scratchpad copy `r169dev.apk`.
