@@ -74,7 +74,7 @@ object FolderIconRequest {
  * Lede (owner, 14 Dec): a held folder's menu as ONE card (it replaced the short list Open / Mark all as read /
  * Options / Colour and icon, which opened three different places): the folder with its counts and a pencil to
  * rename; Open, Mark read, Clear and More (the options sheet, for everything else); then, applied at once, its
- * colour, its icon, and how colour shows on every folder (side line, row tint, and in Expressive light feeds).
+ * colour, how that colour shows on this folder (side line, row tint, and in Expressive light feeds), and its icon.
  * In E-ink the colour rows are left out (folders have no colour there).
  *
  * Shown through the hold menu ([me.ash.reader.brief.motion.openHoldMenu] with `wide = true`), so the folder lifts
@@ -155,7 +155,26 @@ fun ColumnScope.FolderHoldCard(
             }
         }
 
-        // 4. Icon: the folder, a few quick picks, and the full picker.
+        // 4. How colour shows on THIS folder, right under the colours it applies to (owner, 24 Dec, mock-up "folder box",
+        // pick 2: it sat below Icon under a heading of its own, "Show colour as"). A screen reader still hears that
+        // heading with each chip. Owner, 18 Dec: they were switches for every folder, so a tap on one folder's
+        // card changed all of them). Settings keeps the switches for all folders, which a folder follows until set here.
+        if (!paper) {
+            Spacer(Modifier.height(8.dp))
+            val id = group.id
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val line = look?.line == true
+                val tint = look?.tint == true
+                Chip("Side line", "Show colour as: Side line", line) { GroupColours.setLine(context, id, !line) }
+                Chip("Row tint", "Show colour as: Row tint", tint) { GroupColours.setTint(context, id, !tint) }
+                if (!classic) {
+                    val light = GroupColours.lightOn(id)
+                    Chip("Light feeds", "Show colour as: Light feeds", light) { GroupColours.setLight(context, id, !light) }
+                }
+            }
+        }
+
+        // 5. Icon: the folder, a few quick picks, and the full picker.
         Label("Icon")
         val current = GroupIcons.icons[group.id]
         val quick = listOf("newspaper", "public", "computer", "science")
@@ -177,35 +196,17 @@ fun ColumnScope.FolderHoldCard(
                 Icon(Icons.Outlined.Apps, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
-
-        // 5. How colour shows on THIS folder (owner, 18 Dec: they were switches for every folder, so a tap on one folder's
-        // card changed all of them). Settings keeps the switches for all folders, which a folder follows until set here.
-        if (!paper) {
-            Label("Show colour as", note = "this folder")
-            val id = group.id
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val line = look?.line == true
-                val tint = look?.tint == true
-                Chip("Side line", line) { GroupColours.setLine(context, id, !line) }
-                Chip("Row tint", tint) { GroupColours.setTint(context, id, !tint) }
-                if (!classic) {
-                    val light = GroupColours.lightOn(id)
-                    Chip("Light feeds", light) { GroupColours.setLight(context, id, !light) }
-                }
-            }
-        }
     }
 }
 
 @Composable
-private fun Label(text: String, note: String? = null) {
+private fun Label(text: String) {
     Row(Modifier.padding(top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text.uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp, fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (note != null) Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp))
     }
 }
 
@@ -290,14 +291,14 @@ private fun IconPick(name: String, on: Boolean, ring: Color, onClick: () -> Unit
 }
 
 @Composable
-private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
+private fun Chip(label: String, said: String, on: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = Corner.Pill
     Box(
         Modifier.clip(shape)
             .then(if (on) Modifier.background(scheme.primary) else Modifier.border(1.dp, scheme.outlineVariant, shape))
             .clickable(role = Role.Switch, onClick = onClick)
-            .semantics { selected = on }
+            .semantics { selected = on; contentDescription = said }
             .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = if (on) scheme.onPrimary else scheme.onSurface, maxLines = 1)
