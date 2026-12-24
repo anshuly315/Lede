@@ -469,3 +469,17 @@ The owner: "install and do the checks properly for all the things and do a full 
 - Android 8, tablets and landscape, a real sync server, the openings at night on the vivo, AI summaries after the AI tidy.
 
 **Scores after r164:** Security 9, Performance 8.5 (not remeasured), Stability 8.5, UI/UX 8, Production readiness 8, Functionality 8 (was 7.5: a restore now brings Lede's settings back, seen end to end), Code quality 8 (was 7.5: imports, unused resources, Lint warnings down by a third), Accessibility 8 (was 7.5: first run and tour; TalkBack itself still not run), Testing 8 (was 7.5: 156 tests), Architecture 7.
+
+### r164 on the phone (24 Dec, about 2:45 pm)
+
+Seen on Lede Dev on the owner's phone, in Classic, before the push.
+
+- Advanced settings: Classic "Motion · 6" and "Glass · 2"; E-ink "Start-up · 1", no Glass. Look switched back; the four look files are identical to the copies taken before.
+- Tappable items without a name: Feeds 0 of 26, article list 0 of 13, article page 0 of 15, Settings 0 of 11, AI model 0 of 10, "Where do your feeds live?" 0 of 5, Backup & move 1 of 12 (a strip at the bottom edge, not looked into).
+- Under 48 dp: the "Filters" link on Settings (32 dp high) and the tour's page marks (18 dp wide).
+- Status icons on the feeds page: white over the banner, dark again on the page behind.
+- AI summary after the tidy: the headline-only answer on a short item, a full summary on a long one. The engine that wrote it was not checked.
+- Restore opens the system file screen (nothing picked). Cold start clean. No crash records. The real Lede (r159) starts; its first-install time is unchanged.
+- Found: no loading mark was visible while the full article was fetched (under two seconds); the shimmering shape shows only on slower fetches.
+
+This takes "anything on the phone's screen for r160 to r164" and "AI summaries after the AI tidy" off the not-verified list. TalkBack, first run in E-ink and Expressive, Android 8, tablets, a real sync server and the openings at night stay on it.

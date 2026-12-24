@@ -597,3 +597,20 @@ The owner answered ten open points, then: "phone is free, install and do the che
 - **Not verified**: anything on the phone's screen for r160 to r164 (the phone was locked for the whole afternoon pass); TalkBack itself; first run in E-ink and Expressive on r164; Android 8; tablets and landscape; a real sync server; the openings at night on the vivo.
 - **The emulator** was used as a test device: its Lede Dev data was copied out, cleared twice for first starts, and put back (186 unread, same folders and look). One test backup file stays in its Downloads. Opening an article there marked it read.
 - Tests 142 to 156, 0 failed. Lede Dev on the phone runs r164 (installed over its data; its look was not touched in this pass). The real Lede runs r159. A signed Nightly of r164 is built and checked (`dist/Lede-nightly-e7e16623.apk`), installed nowhere. GitHub is at r159: nothing from r160 on is pushed.
+
+## 24 Dec, about 2:45 pm: r164 seen on the phone, then pushed
+
+The owner: "phone is free, do the checks and push". All of this was seen on Lede Dev (r164) on the phone, in Classic.
+
+- **Advanced settings**: Classic lists "Motion · 6" and "Glass · 2". After switching to E-ink it lists "Start-up · 1" and no Glass. Switched back to Classic; the four look files are byte for byte what they were before.
+- **AI model page**: 10 things to tap, none without a name, none under 48 dp. The Pocket AI picture still swells on a tap.
+- **"Where do your feeds live?"** (Refresh & accounts, Add): the clock and status icons are white over the banner and dark again after Back.
+- **Restore** opens the system file screen. Left with Back; no file picked, no restore run on the phone.
+- **Names for a screen reader**: Feeds 26 to tap, 0 unnamed; article list 13, 0; article page 15, 0; Settings 11, 0 (the "Filters" link is 32 dp high); Backup & move 12, 1 unnamed (a strip at the bottom edge, most likely the next row cut off by the screen; not looked into).
+- **AI summary** after the AI tidy: a short item answers "This story is only a headline here"; a full article (The Register) got "The gist" and its points. Which engine wrote it was not checked (the on-device model is ready and online AI is on).
+- **Tour** (Help, "Everything Lede does"): the marks read "Page 1 of 9" to "Page 9 of 9", the open one selected. They are 18 dp wide, still under 48.
+- **Cold start**: the icon opening, then Feeds. No crash records for either app.
+- **The real Lede** was opened once and not touched: r159 starts. Its first-install time is unchanged (9 Dec).
+- Three articles were marked read by opening them (unread 985 to 982).
+- **Asked by the owner while this ran**: is there a spinner while an article loads. Fetching the full article finished within two seconds and three pictures taken in that time show no loading mark, only a blank moment in the fade. The code shows a shimmering article shape, and only when the fetch lasts longer than a tenth of a second. There is no spinner.
+- **Still not seen**: TalkBack itself; first run in E-ink and Expressive on r164; Android 8; tablets and landscape; a real sync server; the openings at night.
