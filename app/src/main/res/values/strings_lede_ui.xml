@@ -210,6 +210,16 @@
     <string name="lede_t_open_in_youtube">Open in YouTube</string>
     <string name="lede_t_open_reddit_com_prefs_apps">Open reddit.com/prefs/apps</string>
     <string name="lede_t_open_stories_in_the_browser">Open stories in the browser</string>
+    <string name="lede_t_opening_new">new</string>
+    <string name="lede_t_opening_new_since">NEW SINCE YOU LAST READ</string>
+    <plurals name="lede_t_opening_topics">
+        <item quantity="one">topic</item>
+        <item quantity="other">topics</item>
+    </plurals>
+    <plurals name="lede_t_opening_topics_news">
+        <item quantity="one">OF YOUR TOPICS HAS NEWS</item>
+        <item quantity="other">OF YOUR TOPICS HAVE NEWS</item>
+    </plurals>
     <string name="lede_t_open_the_page">Open the page</string>
     <string name="lede_t_open_the_release_page">Open the release page</string>
     <string name="lede_t_open_website">Open website</string>

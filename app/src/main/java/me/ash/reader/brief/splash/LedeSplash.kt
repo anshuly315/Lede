@@ -51,6 +51,27 @@ import me.ash.reader.brief.looks.LookOpening
 import me.ash.reader.brief.looks.StartStyle
 import me.ash.reader.brief.looks.StartupLook
 import me.ash.reader.brief.ui.style.BriefStyle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import me.ash.reader.R
+import me.ash.reader.brief.ui.NewsreaderFontFamily
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -114,7 +135,7 @@ private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier)
         LogoAnchor.splashShowing = false
         onFinished()
     }
-    ClassicSignalFrame({ ms.value }, modifier, clock = SIGNAL_LATER, rings = true)
+    ClassicSignalFrame({ ms.value }, modifier, clock = SIGNAL_LATER, rings = true, details = rememberOpeningDetails())
 }
 
 /**
@@ -145,6 +166,8 @@ private fun ClassicSignalFrame(
     leadMs: Float = 0f,
     clock: SignalClock = SIGNAL_FIRST,
     rings: Boolean = false,
+    /** Lede (owner, 24 Dec): the date and the two counts set under the rings (later starts); null draws none. */
+    details: OpeningDetails? = null,
 ) {
     val raw = ms()
     val t = raw.coerceAtLeast(0f)
@@ -174,7 +197,16 @@ private fun ClassicSignalFrame(
         val restW = minOf(screenW * 0.62f, with(density) { 260.dp.toPx() })
         val restH = restW * MARK_H / MARK_W
         val restX = (screenW - restW) / 2f
-        val restY = (screenH - restH) / 2f - restH * 0.15f
+        // Lede (owner, 24 Dec, the two figures): on a short screen the whole picture sits a little higher so that the
+        // figures fit under the rings; with no room at all the opening plays without them.
+        val ringMid0 = screenH / 2f + restH * 0.06f // the middle of the name and its tagline
+        val ringOut = restW * RING_PART * RING_OUTER
+        val lift = if (details == null) null else signalLift(
+            screenH, ringMid0 - ringOut, ringMid0 + ringOut, with(density) { FIGURES_NEED.toPx() },
+            WindowInsets.statusBars.getTop(density).toFloat(), WindowInsets.navigationBars.getBottom(density).toFloat(),
+        )
+        val up = lift ?: 0f
+        val restY = (screenH - restH) / 2f - restH * 0.15f - up
         // Where it lands: the top bar's logo, or (no logo on screen) where it is, a little larger.
         val endW = anchor?.width ?: (restW * 1.06f)
         val endX = anchor?.left ?: (restX - restW * 0.03f)
@@ -204,7 +236,7 @@ private fun ClassicSignalFrame(
             if (ringInk > 0f && drawn > 0f) Canvas(Modifier.fillMaxSize()) {
                 val r = restW * RING_PART
                 val u = r / 150f
-                val c = Offset(screenW / 2f, screenH / 2f + restH * 0.06f) // the middle of the name and its tagline
+                val c = Offset(screenW / 2f, ringMid0 - up)
                 val line = if (dark) Color.White else Color(0xFF0E244D)
                 drawCircle(line.copy(alpha = 0.14f * ringInk * (drawn * 1.4f).coerceAtMost(1f)), r - 18f * u, c, style = Stroke(0.7f * u))
                 drawCircle(line.copy(alpha = 0.10f * ringInk * (drawn * 1.6f - 0.6f).coerceAtLeast(0f)), r + 34f * u, c, style = Stroke(0.7f * u))
@@ -287,8 +319,76 @@ private fun ClassicSignalFrame(
             color = if (dark) Color(0xFFC9D6F2) else Color(0xFF4B5E86),
             modifier = Modifier
                 .align(Alignment.Center)
-                .offset(y = with(density) { (restH * 0.75f).toDp() })
+                .offset(y = with(density) { (restH * 0.75f - up).toDp() })
                 .graphicsLayer { alpha = tag * (1f - ease(seg(t, clock.tagOut, clock.tagOut + 250f))) },
         )
+        // Lede (owner, 24 Dec, his pick B): under the rings, the date between two rules and two figures, as E-ink's
+        // masthead has its date and its ears. They come in after the tagline and leave with it.
+        if (details != null && lift != null) {
+            val shown = ease(seg(t, 1300f, 1750f)) * (1f - ease(seg(t, clock.tagOut, clock.tagOut + 250f)))
+            if (shown > 0f) SignalFigures(
+                details, dark,
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .offset { IntOffset(0, (ringMid0 - up + ringOut + 22.dp.toPx()).toInt()) }
+                    .width(with(density) { (restW * 1.22f).toDp() })
+                    .graphicsLayer { alpha = shown },
+            )
+        }
+    }
+}
+
+/** Room the figures need under the rings: the gap, the date, the numerals, two lines of words, the orange rule. */
+private val FIGURES_NEED = 180.dp
+
+/** [sp] that follows the reader's font size up to 1.3 times and no further, so the opening's lines keep their places. */
+@Composable
+private fun cappedSp(sp: Float): TextUnit {
+    val scale = LocalDensity.current.fontScale
+    return (sp * minOf(scale, 1.3f) / scale).sp
+}
+
+/**
+ * Lede (owner, 24 Dec: "two figures"): Classic's details under its rings: the date between two hairlines, the two
+ * counts as serif numerals over a line of small capitals with a hairline between them, and Classic's short orange
+ * rule. A count the app does not know is left out; with neither, the date stands alone.
+ */
+@Composable
+private fun SignalFigures(details: OpeningDetails, dark: Boolean, modifier: Modifier) {
+    val ink = if (dark) Color.White else Color(0xFF0E244D)
+    val soft = if (dark) Color(0xFFC9D6F2) else Color(0xFF4B5E86)
+    val hair = if (dark) Color(0x33FFFFFF) else Color(0xFFC9D3E6)
+    val label = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium, color = soft)
+    val date = remember { openingDate(long = true).uppercase() }
+    val figures = buildList {
+        details.newSince?.let { add(it to stringResource(R.string.lede_t_opening_new_since)) }
+        details.topicsShown?.let { add(it to pluralStringResource(R.plurals.lede_t_opening_topics_news, it)) }
+    }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(1.dp).background(hair))
+            Text(
+                date, style = label.copy(fontSize = cappedSp(11f), letterSpacing = 2.3.sp),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            Box(Modifier.weight(1f).height(1.dp).background(hair))
+        }
+        if (figures.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.height(IntrinsicSize.Min)) {
+                figures.forEachIndexed { i, (n, words) ->
+                    if (i > 0) Box(Modifier.padding(top = 8.dp, bottom = 2.dp).width(1.dp).fillMaxHeight().background(hair))
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("$n", style = TextStyle(fontFamily = NewsreaderFontFamily, fontWeight = FontWeight.SemiBold, fontSize = cappedSp(38f), color = ink), maxLines = 1)
+                        Text(
+                            words, style = label.copy(fontSize = cappedSp(10f), letterSpacing = 1.6.sp, lineHeight = cappedSp(14f)),
+                            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.size(40.dp, 3.dp).background(Color(0xFFF25200), RoundedCornerShape(2.dp)))
     }
 }
