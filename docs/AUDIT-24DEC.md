@@ -558,3 +558,22 @@ Tests: 292, none failing (`LedeOpeningClockTest` 13, `EinkOpeningRulesTest` 4). 
 **On the owner's phone (Lede Dev only).** One test page was shared in and deleted again. Looks were switched for pictures and recordings and put back byte for byte each time (four settings files, compared by checksum). No story was marked read. The real Lede was not touched after its r176 install (22:41:53).
 
 **Scores.** Unchanged from r173 except Functionality 9 (was 8.5: backup and restore, all seven widgets, the digest at set times, Classic's first run and the dark start are now seen working, and four of the "found, not changed" items are fixed) and Testing 8.5 (292 tests).
+
+## Addendum: 25 Dec, 2:50 am (r180 and r181): readability, the phone offline, TalkBack, Android 10+
+
+| Row | Before | Now | How it was checked |
+|---|---|---|---|
+| Story bar icon contrast | 3.5 : 1, empty star 2.35 : 1 on a middle-tone pill | 7.1 : 1 and 4.55 : 1 (`b353c4b2`) | Phone, same story before and after, measured from screenshots; `ReadabilityTest` |
+| Front page banner at night | chips 1.2 : 1, status bar clock 1.2 : 1 | banner's ink on the chips, light status bar icons (`b353c4b2`) | Phone, Classic, night; `ReadabilityTest` for every sky |
+| Folder count with TalkBack | read figure by figure | one number (`b353c4b2`) | Screen's tree on the phone; `ReadabilityTest`. Speech not run again |
+| No connection | raw "Unable to resolve host" in the AI card, translation, Add feed | plain words (`6653bbd0`) | Phone offline for Summarize; `PlainErrorsTest` for the rest |
+| The phone with its network off | not verified | Verified on r179: opens, reads stored stories, reads aloud, saves a shared link | Phone, Wi-Fi and data off |
+| TalkBack | not verified | Partly: Feeds, a list, a story page | Phone, Tab-key stepping, speech shown on screen |
+| Month recap card | not verified | Rule verified (`d5027f2d`); drawing not seen | `MonthRecapRuleTest`, six tests |
+| Android 8 | not verified | Not applicable: minSdk 29 (`17de4541`) | Package manager on the phone reports minSdk=29 |
+
+Found and not changed: Summarize offline does not use the ready on-device model; "Parse full content" offline replaces the stored text; a failed refresh has no words with the numbers or art top card; a page saved offline blames the site; on a story page the Tab key stops at the star.
+
+Still not verified: Piper's engine speaking, "Only watched words" alerts (both need the phone's network), TalkBack on settings pages, sheets, first run, Classic and E-ink, tablet and foldable (the phone refuses to run an app on its simulated display), the in-app update, a sync server.
+
+Tests: 313, none failing.
