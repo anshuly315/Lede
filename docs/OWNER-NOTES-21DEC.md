@@ -627,3 +627,13 @@ The owner: "optimise the timings of icon start in all three styles, its faster i
 - **Loading mark while an article is fetched** (owner asked): a two-choice mockup was shown (A, a ring and "Fetching the full article…" above the shining lines; B, a ring turning round the full-article button). Waiting for his pick; nothing built.
 - **"TL;DR" on an Android Authority article** (owner asked): it is the site's own box, already in the feed's text before the full article is fetched. Lede's code holds no such words.
 - One more article was marked read by opening it.
+
+## 24 Dec, 3:20 pm: how Smart RSS shows loading (looked at, mockup shown, nothing built)
+
+The owner: "see how it is smart rss too its not just in fetching full article but there is small animation in the bottom bar too which btw looks more polished there".
+
+- **Seen on the phone today** (Smart RSS left open by the owner on an article; one tap on its full-article button, recorded): the button's icon becomes four dots that turn, close into one dot, come out as four small dots, turn and close again, about 2.2 s a round. The page text stays where it is. That fetch ended in Smart RSS's own notice that the page needs a human check; it was dismissed with Cancel and nothing else was touched.
+- **Seen in the 21 Dec recordings** (two saved articles opening): an empty page with Material's shape-changing loading mark in a dark circle, for 1.3 s and 2.4 s.
+- **From Smart RSS's package**: the dots are the Flutter package `loading_animation_widget` ("four rotating dots"; "wave dots" is compiled in too and was not seen on screen); the page mark is Material's contained loading indicator.
+- **Lede today**: `PillButton` in `brief/reading/ReadingBar.kt` has a `working` motion that no caller switches on, so no bar button moves while its job runs. The page shows the shining lines once a fetch lasts longer than 0.1 s.
+- **Mockup shown** (real Smart RSS frames, Lede today, and the proposal on a real Lede screenshot): the tapped bar button becomes the four dots while its job runs (full article, AI summary, read aloud), drawn in Compose with no new library; Classic in ink with an even turn, Expressive in Lede blue with a small bounce, E-ink one black dot stepping round. On the page the headline stays and the look's own spinner with a line of words sits above the shining lines from the first moment. Waiting for the owner's word; nothing built.
