@@ -199,17 +199,24 @@ internal suspend fun androidx.compose.animation.core.Animatable<Float, *>.turnTo
  * Runs to [target] in [ms] of real time, frame by frame. E-ink switches the app's animations off, which would make
  * an ordinary animation finish at once; its soft fades and its printing pages keep their time this way.
  */
-internal suspend fun androidx.compose.animation.core.Animatable<Float, *>.fadeTo(target: Float, ms: Int) {
+internal suspend fun androidx.compose.animation.core.Animatable<Float, *>.fadeTo(target: Float, ms: Int, maxStepMs: Float = Float.POSITIVE_INFINITY) {
     val from = value
-    var t0 = -1L
+    var last = -1L
+    var elapsed = 0f
     while (true) {
         val now = androidx.compose.runtime.withFrameNanos { it }
-        if (t0 < 0L) t0 = now
-        val k = ((now - t0) / 1_000_000f / ms.coerceAtLeast(1)).coerceIn(0f, 1f)
+        // [maxStepMs]: the most one frame may add. Left alone, this is plain real time; set, a frame that came late
+        // (the app busy starting) holds the picture instead of leaping over the ones in between.
+        if (last >= 0L) elapsed += stepMs(now - last, maxStepMs)
+        last = now
+        val k = (elapsed / ms.coerceAtLeast(1)).coerceIn(0f, 1f)
         snapTo(from + (target - from) * k)
         if (k >= 1f) break
     }
 }
+
+/** How much one frame, [nanos] after the one before, adds to a [fadeTo] clock. */
+internal fun stepMs(nanos: Long, maxStepMs: Float): Float = (nanos / 1_000_000f).coerceIn(0f, maxStepMs)
 
 /** The old page's text: gone in the first 45 % of a page change. */
 internal fun fadeOutOf(g: Float): Float = 1f - seg(g, 0f, .45f)

@@ -115,7 +115,10 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                 delay(900)
             }
         }
-        if (paper) ms.fadeTo(total, total.toInt()) else ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
+        // Lede (review, 24 Dec): on paper each step is one picture, so the clock may not leap over one. On a slow
+        // start the app drew nothing for half a second and the grey step and the first ink page never showed
+        // (recorded on the phone); one late frame now counts as 50 ms at most.
+        if (paper) ms.fadeTo(total, total.toInt(), maxStepMs = 50f) else ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
         LogoAnchor.splashShowing = false
         onFinished()
     }
@@ -193,7 +196,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             val own = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
             if (paper) {
                 // E-ink: the launch page's colour, one hard step halfway to paper, then paper. No glow.
-                val launch = if (fromDarkLaunch && !dark) LaunchIcon.MAKER_DARK else own
+                val launch = LaunchIcon.pageColour(dark, makerPaintedDark = fromDarkLaunch)
                 drawRect(if (lead > 0f && t < lead / 2f) launch else if (lead > 0f && t < lead) androidx.compose.ui.graphics.lerp(launch, paperColour, 0.5f) else paperColour)
                 return@Canvas
             }
@@ -298,6 +301,19 @@ object LaunchIcon {
 
     /** The dark page vivo's launcher paints behind the launch icon in night mode (sampled from a recording, 24 Dec). */
     val MAKER_DARK = Color(0xFF080C12)
+
+    /** The phone itself is in night mode (the launch page follows this on vivo, whatever Lede's look is). */
+    fun phoneInNightMode(): Boolean =
+        (android.content.res.Resources.getSystem().configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    /**
+     * Lede (review, 24 Dec): the colour the launch page had, for the E-ink openings' first step; one rule for both
+     * of them. A dark look starts on Lede's dark launch colour (recorded on the owner's vivo with dark paper: the
+     * launch page was that dark blue, and a first step on vivo's near-black showed as a jump). A light look starts
+     * on Lede's light launch colour, or on vivo's own dark when that maker painted the page (night mode).
+     */
+    fun pageColour(lookIsDark: Boolean, makerPaintedDark: Boolean = makerPaintsDarkLaunch() && phoneInNightMode()): Color =
+        if (lookIsDark) Color(0xFF0A1A3A) else if (makerPaintedDark) MAKER_DARK else Color(0xFFF3F6FB)
 
     fun makerPaintsDarkLaunch(): Boolean = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).lowercase().let { "vivo" in it || "iqoo" in it }
     @Volatile var onScreen = false

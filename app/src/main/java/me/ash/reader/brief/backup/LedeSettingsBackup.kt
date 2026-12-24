@@ -29,6 +29,7 @@ object LedeSettingsBackup {
             val obj = JSONObject()
             for ((k, v) in all) {
                 if (k in SKIP[file].orEmpty() || v == null) continue
+                if (v is Float && !v.isFinite()) continue // JSON has no such number; it would stop the whole backup
                 if (v is Set<*>) { // a list of text (since 24 Dec); an older Lede skips a kind it does not know
                     obj.put(k, JSONObject().put("t", "ss").put("v", org.json.JSONArray(v.filterIsInstance<String>().sorted())))
                     continue
@@ -46,17 +47,24 @@ object LedeSettingsBackup {
         for (file in root.keys()) {
             if (file !in FILES) continue // never write a file it didn't come from (or the online AI one)
             val obj = root.getJSONObject(file)
-            context.getSharedPreferences(file, Context.MODE_PRIVATE).edit {
+            val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
+            val had = prefs.all
+            prefs.edit {
                 for (k in obj.keys()) {
                     if (k in SKIP[file].orEmpty()) continue
-                    val e = obj.getJSONObject(k)
-                    when (e.getString("t")) {
-                        "b" -> putBoolean(k, e.getBoolean("v"))
-                        "i" -> putInt(k, e.getInt("v"))
-                        "l" -> putLong(k, e.getLong("v"))
-                        "f" -> putFloat(k, e.getDouble("v").toFloat())
-                        "s" -> putString(k, e.getString("v"))
-                        "ss" -> e.getJSONArray("v").let { a -> putStringSet(k, (0 until a.length()).map { a.getString(it) }.toSet()) }
+                    val e = obj.optJSONObject(k) ?: continue
+                    // A value kept here as one kind (a number, say) is never replaced by another kind (text): the app
+                    // would stop the next time it read it. A file made by hand or by another version can hold such a pair.
+                    val kind = when (had[k]) { null -> null; is Boolean -> "b"; is Int -> "i"; is Long -> "l"; is Float -> "f"; is String -> "s"; is Set<*> -> "ss"; else -> "?" }
+                    if (kind != null && kind != e.optString("t")) continue
+                    when (e.optString("t")) {
+                        // One value that does not read as its kind is left out; the others still come back.
+                        "b" -> (e.opt("v") as? Boolean)?.let { putBoolean(k, it) }
+                        "i" -> (e.opt("v") as? Number)?.let { putInt(k, it.toInt()) }
+                        "l" -> (e.opt("v") as? Number)?.let { putLong(k, it.toLong()) }
+                        "f" -> (e.opt("v") as? Number)?.let { putFloat(k, it.toFloat()) }
+                        "s" -> (e.opt("v") as? String)?.let { putString(k, it) }
+                        "ss" -> e.optJSONArray("v")?.let { a -> putStringSet(k, (0 until a.length()).mapNotNull { a.opt(it) as? String }.toSet()) }
                     }
                 }
             }

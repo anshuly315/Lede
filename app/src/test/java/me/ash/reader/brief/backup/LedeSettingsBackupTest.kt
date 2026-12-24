@@ -54,6 +54,51 @@ class LedeSettingsBackupTest {
         assertFalse(prefs("lede_top_card").contains("later"))
     }
 
+    @Test fun aNumberJsonCannotHold_isLeftOut_andTheRestStillGoes() {
+        prefs("lede_glass_piece").edit().putFloat("glow_size", Float.NaN).putFloat("edge", Float.POSITIVE_INFINITY).putFloat("tint", 0.25f).commit()
+        // Why it matters: this is what the export did with every value, and JSON refuses such a number outright.
+        assertTrue(runCatching { JSONObject().put("v", Float.NaN) }.isFailure)
+        val root = JSONObject(LedeSettingsBackup.export(context))
+        assertFalse(root.getJSONObject("lede_glass_piece").has("glow_size"))
+        assertFalse(root.getJSONObject("lede_glass_piece").has("edge"))
+        assertTrue(root.getJSONObject("lede_glass_piece").has("tint"))
+    }
+
+    @Test fun aValueOfAnotherKind_neverReplacesTheOneThatIsThere() {
+        // The app reads "level" as a number. Text written over it would stop the app the next time it read it.
+        prefs("lede_feed_density").edit().clear().putInt("level", 2).commit()
+        val file = JSONObject().put("lede_feed_density", JSONObject()
+            .put("level", JSONObject().put("t", "s").put("v", "three"))
+            .put("other", JSONObject().put("t", "i").put("v", 5)))
+        LedeSettingsBackup.restore(context, file.toString())
+        assertEquals(2, prefs("lede_feed_density").getInt("level", 0))
+        assertEquals(5, prefs("lede_feed_density").getInt("other", 0))
+    }
+
+    @Test fun aBrokenEntry_isSkipped_andTheOthersStillComeBack() {
+        prefs("lede_top_card").edit().clear().commit()
+        val file = JSONObject().put("lede_top_card", JSONObject()
+            .put("broken", "not an entry")
+            .put("wrong", JSONObject().put("t", "i").put("v", "words"))
+            .put("empty", JSONObject().put("t", "s"))
+            .put("look", JSONObject().put("t", "s").put("v", "Numbers")))
+        // Why it matters: each of these reads is what the restore did before, and each one stops with an error.
+        assertTrue(runCatching { file.getJSONObject("lede_top_card").getJSONObject("broken") }.isFailure)
+        assertTrue(runCatching { file.getJSONObject("lede_top_card").getJSONObject("wrong").getInt("v") }.isFailure)
+        assertTrue(runCatching { file.getJSONObject("lede_top_card").getJSONObject("empty").getString("v") }.isFailure)
+        LedeSettingsBackup.restore(context, file.toString())
+        assertEquals("Numbers", prefs("lede_top_card").getString("look", null))
+        assertFalse(prefs("lede_top_card").contains("wrong"))
+        assertFalse(prefs("lede_top_card").contains("empty"))
+    }
+
+    @Test fun afterARestoreThatBroughtSettings_theMessageSaysToReopen() {
+        val both = restoreMessage(context, BackupService.RestoreResult(listOf(BackupService.Part.Settings), emptyList()))
+        assertTrue(both, "reopen" in both)
+        val feedsOnly = restoreMessage(context, BackupService.RestoreResult(listOf(BackupService.Part.Subscriptions), emptyList()))
+        assertFalse(feedsOnly, "reopen" in feedsOnly)
+    }
+
     @Test fun aSecretsFile_isNeverWritten_andNeverReadBack() {
         SettingsFiles.secret.forEach { prefs(it).edit().putString("key", "do-not-leak").commit() }
         val file = LedeSettingsBackup.export(context)

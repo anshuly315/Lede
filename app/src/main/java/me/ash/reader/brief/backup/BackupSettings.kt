@@ -236,6 +236,8 @@ internal fun restoreMessage(
         }
     return buildList {
             if (r.restored.isNotEmpty()) add(context.getString(R.string.restore_done, names(r.restored)))
+            // Lede (review, 24 Dec): the looks are read once at start, so restored ones show after a reopen.
+            if (BackupService.Part.Settings in r.restored) add(context.getString(R.string.restore_reopen))
             if (r.failed.isNotEmpty()) {
                 add(context.getString(R.string.restore_partly_failed, names(r.failed)))
             }

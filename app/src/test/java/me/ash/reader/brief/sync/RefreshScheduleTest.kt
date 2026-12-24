@@ -75,6 +75,7 @@ class RefreshScheduleTest {
 
         SyncWorker.cancelPeriodicWork(wm)
         assertEquals(0, periodic(wm).size)
+        wm.cancelAllWork().result.get(20, TimeUnit.SECONDS) // leave nothing running under the tests that follow
     }
 
     @Test fun refreshNow_isOneJob_howeverOftenItIsAsked() {
@@ -84,5 +85,6 @@ class RefreshScheduleTest {
         val jobs = wm.getWorkInfosByTag(SyncWorker.ONETIME_WORK_TAG).get(20, TimeUnit.SECONDS).filter { SyncWorker.SYNC_TAG in it.tags }
         // Each new ask replaces the one before, so one job is left, not three.
         assertEquals(1, jobs.size)
+        wm.cancelAllWork().result.get(20, TimeUnit.SECONDS) // leave nothing running under the tests that follow
     }
 }

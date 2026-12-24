@@ -183,6 +183,7 @@
     <string name="backup_part_starred">starred articles</string>
     <string name="backup_part_account">sync settings</string>
     <string name="restore_done">Restored: %1$s</string>
+    <string name="restore_reopen">Close and reopen Lede to see the restored looks.</string>
     <string name="restore_partly_failed">Could not restore: %1$s</string>
     <string name="restore_failed">Could not restore: %1$s</string>
     

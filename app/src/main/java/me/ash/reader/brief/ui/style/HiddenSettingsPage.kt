@@ -108,7 +108,10 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     SettingGroup {
                         // (title, where it lives, how many, route, a key inside the group)
                         listOf(
-                            HiddenGroup("Motion", "Color & style \u203a hold Design style", 7, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Motion level"),
+                            // Lede (review, 24 Dec): six rows since Triage cards moved out on 21 Dec (it still said 7); in E-ink
+                            // the one row that is left there, under the name it has there.
+                            if (BriefStyle.paper) HiddenGroup("Start-up", "Color & style \u203a hold Design style", 1, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Motion level")
+                            else HiddenGroup("Motion", "Color & style \u203a hold Design style", 6, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Motion level"),
                             HiddenGroup("Glass", "Color & style \u203a hold Glass", 2, me.ash.reader.ui.page.nav3.key.Route.ColorAndStyle, "Glass looks and fine-tuning"),
                             HiddenGroup("Bottom bar", "Bar & buttons \u203a hold the bar's heading", 6, me.ash.reader.ui.page.nav3.key.Route.BottomBar, "Sliding tabs"),
                             HiddenGroup("Lists", "Lists \u203a hold Layouts", 4, me.ash.reader.ui.page.nav3.key.Route.FlowPageStyle, "Uneven layouts"),

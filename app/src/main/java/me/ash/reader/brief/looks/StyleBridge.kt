@@ -504,7 +504,7 @@ fun EinkMasthead(onFinished: () -> Unit) {
         withFrameNanos { }
         // Started from the launch screen, the clock waits until that screen is off (two seconds at most).
         if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!me.ash.reader.brief.splash.LaunchIcon.lifted) withFrameNanos { } }
-        clock.fadeTo(lead + MAST_HOLD + EINK_FADE, (lead + MAST_HOLD + EINK_FADE).toInt())
+        clock.fadeTo(lead + MAST_HOLD + EINK_FADE, (lead + MAST_HOLD + EINK_FADE).toInt(), maxStepMs = 50f) // no step is leapt over on a slow start
         onFinished()
     }
     StartupScale {
@@ -526,9 +526,7 @@ fun EinkMasthead(onFinished: () -> Unit) {
                 Canvas(Modifier.fillMaxSize()) {
                     val t = clock.value
                     if (t >= lead) return@Canvas
-                    val launch = if (!dark) androidx.compose.ui.graphics.Color(0xFFF3F6FB)
-                        else if (me.ash.reader.brief.splash.LaunchIcon.makerPaintsDarkLaunch()) me.ash.reader.brief.splash.LaunchIcon.MAKER_DARK
-                        else androidx.compose.ui.graphics.Color(0xFF0A1A3A)
+                    val launch = me.ash.reader.brief.splash.LaunchIcon.pageColour(dark) // the same rule as the icon opening
                     if (t < launchLead) drawRect(if (t < launchLead / 2f) launch else androidx.compose.ui.graphics.lerp(launch, scheme.surface, 0.5f))
                     val b = t - launchLead
                     val stage = when { t < launchLead / 2f -> 0; t < launchLead -> 1; b >= 600f -> 5; b >= 400f -> 4; b >= 200f -> 3; else -> 2 }
@@ -549,7 +547,7 @@ internal object EinkEdition {
     var showing by androidx.compose.runtime.mutableStateOf(false)
 
     val ears: Pair<Triple<String, String, String>?, Triple<String, String, String>?>
-        get() = newSinceLast?.let { Triple("Today", "$it", "new since you last read") } to topics?.let { Triple("News in", "$it", "of your topics") }
+        get() = newSinceLast?.let { Triple("Today", "$it", "new since you last read") } to topics?.takeIf { it > 0 }?.let { Triple("News in", "$it", "of your topics") } // nothing new anywhere: no box
 
     /** The count from the last start, so the ear has a number at once. */
     fun recallTopics(context: android.content.Context) {
