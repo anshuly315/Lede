@@ -77,6 +77,7 @@ class BackupViewModel
 constructor(
     @param:ApplicationContext private val appContext: Context,
     private val backupService: BackupService,
+    private val rssService: me.ash.reader.domain.service.RssService,
     @param:IODispatcher private val ioDispatcher: CoroutineDispatcher,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     @param:MainDispatcher private val mainDispatcher: CoroutineDispatcher,
@@ -123,8 +124,18 @@ constructor(
                 val bytes = OnlineCopy.file(appContext).inputStream().use { BackupService.readBackupFile(it) }
                 backupService.restore(bytes).also { OnlineCopy.answered(appContext) }
             }
+            refreshAfter(result)
             withContext(mainDispatcher) { callback(result) }
         }
+    }
+
+    /**
+     * Lede (owner, 24 Dec: "one automatic refresh after a restore"): a restore brings the feeds but not their stories,
+     * so until the next refresh the folders it brought were empty and the Unread view did not show them at all. One
+     * refresh is started when the restore brought feeds; a restore that failed, or brought none, starts nothing.
+     */
+    private fun refreshAfter(result: Result<BackupService.RestoreResult>) {
+        if (result.getOrNull()?.broughtFeeds == true) runCatching { rssService.get().doSyncOneTime() }
     }
 
     /** Restores a backup file; [callback] gets the result, or the error message, on the main thread. */
@@ -132,6 +143,7 @@ constructor(
         // Not tied to the screen, so leaving the page can't stop a restore half way.
         applicationScope.launch(ioDispatcher) {
             val result = runCatching { backupService.restore(bytes, replaceLooks) }
+            refreshAfter(result)
             withContext(mainDispatcher) { callback(result) }
         }
     }

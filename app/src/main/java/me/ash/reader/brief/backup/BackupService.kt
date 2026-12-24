@@ -155,7 +155,10 @@ constructor(
     }
 
     /** Which parts were restored, and which could not be. */
-    data class RestoreResult(val restored: List<Part>, val failed: List<Part>)
+    data class RestoreResult(val restored: List<Part>, val failed: List<Part>) {
+        /** Lede (owner, 24 Dec): the restore brought feeds, whose stories only come with a refresh. */
+        val broughtFeeds: Boolean get() = Part.Subscriptions in restored
+    }
 
     enum class Part {
         Subscriptions,
