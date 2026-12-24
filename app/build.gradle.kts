@@ -32,6 +32,18 @@ if (releaseKeyPropsFile.exists()) {
     println("Loading keystore properties from ${releaseKeyPropsFile.absolutePath}")
     keyProps.load(FileInputStream(releaseKeyPropsFile))
 } else if (debugKeyPropsFile.exists()) {
+    // Lede (audit, 24 Dec, SEC-01): signature/keystore.properties is Read You's PUBLIC key: anyone can sign an
+    // "update" with it. Lede has its own key now (signature/keystore_release.properties, never in git; see
+    // tools/sign_rotated.py). A release or nightly build without it stops here instead of quietly using the public
+    // key. Debug builds may still fall back to it, but such a build will not install over a Lede signed with the
+    // private key. -PallowPublicKey=true is the way round, for someone building their own copy.
+    val wantsRelease = gradle.startParameter.taskNames.any { Regex("(?i)release|nightly").containsMatchIn(it) }
+    if (wantsRelease && !providers.gradleProperty("allowPublicKey").isPresent) {
+        throw GradleException(
+            "No signature/keystore_release.properties: a release or nightly build would be signed with Read You's " +
+                "public key. Put the private key's properties file there, or pass -PallowPublicKey=true."
+        )
+    }
     keyProps.load(FileInputStream(debugKeyPropsFile))
 }
 

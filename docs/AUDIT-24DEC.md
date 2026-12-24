@@ -41,7 +41,7 @@ The second weakness is testing: 54 unit tests for 150,000 lines, no automatic te
 
 The rest is technical debt of a known shape: one very large module, settings spread over 67 singletons and two storage systems, some screens that mix drawing with network calls, and heavy dependence on unofficial web endpoints that can change without notice.
 
-Counts: 0 critical, 1 high, 5 medium, 12 low, 6 informational (24 in all).
+Counts as first written: 0 critical, 1 high, 5 medium, 12 low, 6 informational (24 in all). After the same day's follow-up reading, PERF-03 moved from low to informational.
 
 ## 2. Architecture assessment
 
@@ -114,7 +114,13 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 - Risk: Android accepts any APK with the same package name and this signature as an update, keeping Lede's data readable by it. The in-app updater (UPD-01) relies on that same check.
 - Fix: create a private keystore outside git, add `signature/keystore_release.properties` (already ignored by git), and sign the next build with a rotation record from the old key to the new one (APK signature scheme v3), so phones on Android 9 and later update in place without losing data. Then remove the fallback for release and nightly builds so a missing key fails the build.
 - Size: small in code; needs care in handling the key. The keystore file and its password must be backed up by the owner: losing them means no further updates.
-- Needs the owner's approval. Not started.
+- **Done on 24 Dec** with the owner's word ("private signing key is a must", then "yes install on my real lede"):
+  - Private key (RSA 4096, alias `lede`, certificate SHA-256 `a737a80b…c63c`) in `C:\Users\Ansh\lede-signing\`, outside every repository, with its password file, the rotation record and a README. The owner must back that folder up.
+  - `signature/keystore_release.properties` (ignored by git) points this checkout's builds at it. A release or nightly build without it now stops with an error (`app/build.gradle.kts`); `-PallowPublicKey=true` is the way round for someone building their own copy.
+  - `tools/sign_rotated.py` signs an APK with both keys and attaches the rotation record (the new key counts from Android 9).
+  - **Lede Dev** on the phone: the rotated r145 installed over it with data kept (first-install time unchanged, 853 unread, AI settings and model still there). A build signed with the old key alone was then refused: `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
+  - **The real Lede Nightly** on the phone: the very build it already ran (23 Dec, byte-identical to the laptop's file) re-signed and installed over it. Signature record now `signatures:[a43f112a], past signatures:[1878470 …]`, first-install time still 9 Dec 20:20:08; it opens with its seven folders and 1,245 unread.
+- What remains of the risk: a phone on Android 8.0 or 8.1 has no rotation, so the old key stays the identity there (nobody uses Lede on one). An emulator or another checkout with an old-key Lede needs one build from `tools/sign_rotated.py`, or the properties file copied in. GitHub builds need the key in the repository's secrets, which is the owner's decision.
 
 ### Medium
 
@@ -141,11 +147,12 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 - Fix, gradual and without a rewrite: one small base class for "a settings file with typed values" that the singletons adopt one at a time, and a single registry listing every prefs file with a flag for "holds a secret". Backup rules and backup code then read the registry.
 - Size: large if done all at once; small per singleton.
 
-**PERF-01. No release-build performance figures exist.** Medium. Measured on debug only.
-- Lede Dev r143 (debug), after moving through settings pages: 424 frames, 15.3% slow, median 7 ms, 90th percentile 93 ms, 99th 900 ms. Debug builds are much slower than release, so this does not show a release problem; it shows that nobody has measured.
-- Memory, same session: 678 MB total, of which 474 MB swapped out; native heap 17 MB resident plus 288 MB swapped; graphics 160 MB; one web view alive while on the Feeds page. The cause of the 300 MB native heap minutes after start was not found.
-- Fix: measure the Nightly on the phone with `dumpsys gfxinfo` and `meminfo` after a fixed walk-through, and take one profiler capture of start-up to explain the native heap. Only then decide on changes.
-- Size: small to measure.
+**PERF-01. No release-build performance figures existed.** Medium when found; measured the same day, no defect found.
+- Debug build (Lede Dev r143), after moving through settings pages: 424 frames, 15.3% slow, median 7 ms, 90th percentile 93 ms, 99th 900 ms; 678 MB total with a 288 MB swapped native heap. Debug builds are much slower and heavier than release, so these said little.
+- **Release build (the real Nightly of 23 Dec, on the phone): a cold start and ten scrolls of the Feeds page, no taps.** 996 frames, 12.2% past the screen's deadline, median 7 ms, 90th percentile 24 ms, 95th 32 ms, 99th 44 ms: no long freezes. Memory: 308 MB total; Java heap 62 MB, native heap 61 MB, graphics 35 MB; one web view alive while on Feeds.
+- So the large native heap was a debug-build effect. What is left to look at: the 12% of frames that miss the deadline (most likely the opening animation and the first list draw; not broken down yet), and the web view kept alive on Feeds.
+- Not measured: the article list, an article page, Discover. Start-up time was not captured (the system's "Displayed" line was not in the log).
+- Next: the same walk-through with a list scroll and an article open, on a build where marking read does not matter (Lede Dev signed as a nightly build).
 
 ### Low
 
@@ -178,9 +185,9 @@ Each issue: severity, status, where, what, why, fix, size, depends on.
 - Examples: `brief/foryou/ForYou.kt`, `brief/feeds/add/AddFeedsDiscover.kt`, `brief/backup/OnlineCopy.kt`. A very large or hostile reply could exhaust memory.
 - Fix: a size cap inside `LedeHttp.text` (one place) and use it at these sites. Size: small to medium.
 
-**PERF-03. 14 lazy lists have no item keys.** Low. Confirmed.
+**PERF-03. 14 lazy lists have no item keys.** Informational after reading each (was listed as low). Confirmed.
 - In Lede's code: `brief/ai/LedeGist.kt` lines 596 and 624, `brief/feeds/AiFolderSortUi.kt` line 302, `brief/feeds/add/AddFeedsDiscover.kt` line 528, `brief/feeds/add/PlacesLanguages.kt` line 644. Nine more in inherited code.
-- Effect: more redrawing and lost item state when a list changes. Fix needs care: a key that repeats crashes the list, so each needs a value proven unique. Not a blind edit.
+- Read one by one on the same day: all five of Lede's are short, fixed rows or pickers (summary styles, follow-up chips, folder names, topic tiles, places in a region) that never reorder while shown, so keys would change nothing a reader could see. No change made. The big lists (feeds, articles) already use paging with keys.
 
 **BUG-01. Shared date formatters are not thread-safe and ignore locale.** Low. Potential, inherited.
 - Where: `ui/ext/DateExt.kt` lines 15 to 17: three static `SimpleDateFormat` objects without a `Locale`, used from several threads. Possible garbled dates under load and non-Latin digits in machine-read strings.
@@ -226,7 +233,7 @@ Weak: SEC-01 (high), SEC-03, SEC-02, SEC-04.
 
 ## 6. Performance assessment
 
-No confirmed performance defect. No trustworthy figures either (PERF-01). Structure is sound: paging for lists, indexes on the article table, Coil for pictures, no blocking calls on the main thread found in Lede's code (0 `runBlocking`, 0 `.commit()`), work off the main thread uses IO dispatchers. APK: 41.8 MB (Nightly, R8), 82.7 MB (debug).
+No confirmed performance defect. Release-build figures for start-up and the Feeds page are good (PERF-01); lists and article pages are not measured yet. Structure is sound: paging for lists, indexes on the article table, Coil for pictures, no blocking calls on the main thread found in Lede's code (0 `runBlocking`, 0 `.commit()`), work off the main thread uses IO dispatchers. APK: 41.8 MB (Nightly, R8), 82.7 MB (debug).
 
 ## 7. UI/UX assessment
 
@@ -266,12 +273,12 @@ Each score reflects only what was checked; where little was checked the score sa
 | Architecture | 6 | Sensible layers for the size; let down by 67 settings singletons, two settings stores and UI files that fetch. |
 | Code quality | 6.5 | Few forced not-nulls that matter, no global scopes, comments explain intent; 48 long files and about 700 lines of likely dead code. |
 | Stability | 7.5 | No crash records and no error lines from the app on the phone; process-death restore works, with one confirmed back-history fault (LIFE-01). |
-| Security | 5 | Careful in detail, but signed with a public key. Would be 8 once SEC-01 is fixed. |
-| Performance | 6 | Sound structure; not measured on a release build; unexplained native memory. |
+| Security | 7.5 | Was 5 while every build was signed with a public key; the private key is now on both installed apps. Left: logins under a fixed cipher key (SEC-03), cleartext to sync servers (SEC-04), no dependency scan. |
+| Performance | 7 | Sound structure; the release build on the phone shows a 7 ms median frame and a 44 ms 99th percentile on start-up and Feeds scrolling; lists and article pages not measured yet. (Was 6 before the release build was measured.) |
 | UI/UX | 8 | Three audits and constant device checking; consistent identity. |
 | Accessibility | 6 | Icons labelled; roles sparse; never run with TalkBack or large fonts. |
-| Testing | 3 | 54 tests, no gate, no migration tests. |
-| Production readiness | 5 | Fine as the owner's own app; not ready for other users until SEC-01, TEST-01 and PERF-01 are done. |
+| Testing | 4 | Was 3 (54 tests, no migration tests). Now 63 tests including migrations for both databases; still no gate and no DAO, worker or whole-page tests. |
+| Production readiness | 6 | Was 5. The signing key and the release-build measurements are done; a test gate, a publish script and a Lint run are still missing. |
 
 ## 11. Repair plan
 
@@ -280,19 +287,36 @@ Order follows the brief: security and data first.
 | Step | Issue | Needs approval? | State |
 |---|---|---|---|
 | 1 | SEC-02 backup exclude + test | No | Done today |
-| 2 | SEC-01 private key with rotation | **Yes** (key handling; the owner must keep the keystore) | Waiting |
-| 3 | DATA-01 migration tests for both databases | No | Next |
-| 4 | BUG-02, BUG-01 | No | Next |
+| 2 | SEC-01 private key with rotation | **Yes** (given 24 Dec) | Done: Lede Dev and the real Nightly both carry the new signature |
+| 3 | DATA-01 migration tests for both databases | No | Done (r146) |
+| 4 | BUG-02, BUG-01 | No | Done (r144, r146) |
 | 5 | LIFE-01 trace and fix (confirmed twice) | No | Done (r145) |
-| 6 | PERF-01 measure the Nightly | No (read-only) | When the real app is open |
+| 6 | PERF-01 measure the Nightly | No (read-only) | Done for start-up and Feeds; lists and articles still to measure |
 | 7 | SEC-03 logins under the Android Keystore | **Yes** (changes stored data) | Waiting |
 | 8 | NET-01 services check + parser tests | No | Later |
-| 9 | PERF-02 size cap in `LedeHttp` | No | Later |
+| 9 | PERF-02 size cap in `LedeHttp` | No | Done for the shared helper (r146); 47 own-read sites left |
 | 10 | SEC-04 http warning in the account form | Yes (visible change: mockup first) | Later |
-| 11 | ARCH-05, ARCH-06 remove duplicates and dead files | No | Later |
+| 11 | ARCH-05, ARCH-06 remove duplicates and dead files | No | Three of Lede's unused files removed (r146); the rest later |
 | 12 | A11Y-01 TalkBack pass | No | Later |
-| 13 | PERF-03 list keys, one list at a time | No | Later |
+| 13 | PERF-03 list keys | No | Read: not needed (short fixed lists) |
 | 14 | ARCH-01 settings registry | Yes (broad) | Later |
+
+## 12. How to raise each score
+
+Ordered by how much each step moves the number. "Now" is the score after today's fixes.
+
+| Area | Now | What raises it | To |
+|---|---|---|---|
+| Security | 7.5 | 1. (Done 24 Dec) the private key on the real Lede. 2. Move server logins to a key in the Android Keystore (SEC-03). 3. Warn when a server address is `http://` (SEC-04). 4. Run a dependency vulnerability scan with each release. | 9 |
+| Testing | 4 | 1. Run the unit tests before every publish (one script). 2. DAO tests for the list queries. 3. Round-trip tests for the settings objects. 4. Parser tests with saved replies for each outside source. 5. One emulator smoke test of first run. | 7 |
+| Production readiness | 6 | 1. (Done 24 Dec) the signature on the real app. 2. A publish script that builds, tests, signs with the rotation record and refuses to continue on a failure. 3. A clean Android Lint run. 4. The key in GitHub's secrets if GitHub builds are to be used again. | 8 |
+| Accessibility | 6 | 1. A TalkBack pass over Feeds, the list, an article, Add feed and Settings. 2. Roles and click labels where it reads badly (401 tappable areas, 36 labelled). 3. A check at 130% and 200% font size. | 8 |
+| Architecture | 6 | 1. One registry of settings files (name, "holds a secret") that backup rules and backup code read. 2. Split the nine files that both draw and fetch. 3. Fold the inherited web view package into Lede's. | 7.5 |
+| Code quality | 6.5 | 1. Break up `FlowPage.kt`'s 960-line function. 2. Remove the remaining unused files (three removed today). 3. Fix what Lint reports. | 7.5 |
+| Performance | 7 | 1. Measure the article list and an article page on a release build. 2. Find which frames miss the deadline at start-up. 3. Decide whether the web view kept alive on Feeds is worth its memory. | 8.5 |
+| Functionality | 7 | 1. Run the unverified half of the feature matrix once. 2. A "services check" action that calls every outside source. 3. The first-run checks on an emulator. | 8.5 |
+| Stability | 7.5 → 8 | 1. Keep typed text and open sheets across a background kill on the forms (LIFE-02). 2. The same kill test from an article page and from Discover. | 9 |
+| UI/UX | 8 | The device checks still owed: the dark launch fade, first run, the tour in Classic and E-ink. | 9 |
 
 ## Fixes made after the audit
 
@@ -301,8 +325,13 @@ Order follows the brief: security and data first.
 | r144 | SEC-02 | `lede_podcast_index.xml` added to the exclude lists in `backup_rules.xml` and `data_extraction_rules.xml` (cloud backup and phone transfer) | New `BackupRulesTest` (3 tests) fails if any of the five secrets files, or the database, is missing from a list |
 | r144 | BUG-02 | `brief/feeds/SavedSearches.kt` line 312 returns instead of forcing a not-null | Compiles; not reproduced on a device before or after |
 | r145 | LIFE-01 | `brief/app/LedeOverlay.kt`: the open overlay page (Settings, Discover, Front page) is saved with the screen state and put back, fully open, after a background kill | Phone, r145: Feeds → Settings → Gestures, Home, `am kill`, reopen: Gestures returns; Back goes to Settings, Back again to Feeds |
+| r146 | SEC-01 | Private key, rotation script, build guard (details under SEC-01) | Phone: both installed apps carry the new signature with data kept; an old-key build is refused on Lede Dev; r146, signed with the new key alone, installs over the rotated Lede Dev |
+| r146 | DATA-01 | New `DatabaseMigrationTest`: builds each database as Room made it at every exported older version (main 5 to 8, media 1) and opens it with today's code; the media test also checks its rows survive, without the wipe fallback | 2 tests pass |
+| r146 | PERF-02 | `LedeHttp.text` stops at 16 MB unpacked and answers null beyond it (`brief/net/LedeHttp.kt`). Covers every caller of the shared helper; the sites that read replies themselves are unchanged | New `LedeHttpCapTest` (4 tests, one with a small gzip that unpacks to 8 MB) |
+| r146 | BUG-01 | `ui/ext/DateExt.kt`: a formatter per use with `Locale.ROOT` instead of three shared ones | Compiles; backup page opens on the phone |
+| r146 | ARCH-06 | Removed three unused files of Lede's own: `brief/reading/ArticleLanguage.kt`, `brief/motion/RubberDots.kt`, `brief/ui/style/GlassLookPager.kt` (212 lines) | The build passes without them |
 
-57 unit tests pass on r144 and r145.
+63 unit tests pass on r146 (57 on r144 and r145). On the phone r146 opens with its data (865 unread), Settings and the Backup page open, no crash record and no error lines from the app itself.
 
 ## Addendum: Android Lint
 

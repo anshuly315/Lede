@@ -12,9 +12,12 @@ import java.util.Locale
 
 @SuppressLint("SimpleDateFormat")
 object DateFormat {
-    val YYYY_MM_DD_HH_MM_SS = SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
-    val YYYY_MM_DD_DASH_HH_MM_SS = SimpleDateFormat("yyyy-MM-dd-HH:mm:ss")
-    val YYYY_MM_DD_DASH_HH_MM_SS_DASH = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss")
+    // Lede (audit, 24 Dec, BUG-01): these were three shared objects (SimpleDateFormat is not safe to share between
+    // threads) in the phone's own language, so a backup file's name could carry non-Latin digits. Each use gets
+    // its own now, with plain digits.
+    val YYYY_MM_DD_HH_MM_SS get() = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
+    val YYYY_MM_DD_DASH_HH_MM_SS get() = SimpleDateFormat("yyyy-MM-dd-HH:mm:ss", Locale.ROOT)
+    val YYYY_MM_DD_DASH_HH_MM_SS_DASH get() = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.ROOT)
 }
 
 fun Date.toString(format: SimpleDateFormat): String {

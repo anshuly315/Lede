@@ -42,7 +42,30 @@ object LedeHttp {
         headers.forEach { (name, value) -> setRequestProperty(name, value) }
     }
 
-    /** The body of a 2xx answer as text (gzip is read when [gzip] asks for it), or null on any failure. */
+    /**
+     * Lede (audit, 24 Dec, PERF-02): the most a text answer may be, unpacked. Every answer read here is a search
+     * result, a feed list or a web page; a reply beyond this is a fault or an attack (a small gzip that unpacks to
+     * gigabytes), and reading it whole would take the app's memory with it.
+     */
+    const val MAX_TEXT_BYTES = 16 * 1024 * 1024
+
+    /** [stream] as UTF-8 text, or null once it turns out longer than [maxBytes]. */
+    internal fun readCapped(stream: java.io.InputStream, maxBytes: Int): String? {
+        val out = java.io.ByteArrayOutputStream()
+        val chunk = ByteArray(16 * 1024)
+        while (true) {
+            val n = stream.read(chunk)
+            if (n < 0) break
+            if (out.size() + n > maxBytes) return null
+            out.write(chunk, 0, n)
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
+
+    /**
+     * The body of a 2xx answer as text (gzip is read when [gzip] asks for it), or null on any failure, including
+     * an answer longer than [MAX_TEXT_BYTES].
+     */
     fun text(
         url: String,
         agent: String = APP,
@@ -61,7 +84,7 @@ object LedeHttp {
             else {
                 val raw = conn.inputStream
                 val stream = if (conn.contentEncoding.orEmpty().contains("gzip", ignoreCase = true)) GZIPInputStream(raw) else raw
-                stream.bufferedReader().use { it.readText() }
+                stream.use { readCapped(it, MAX_TEXT_BYTES) }
             }
         } catch (_: Exception) {
             null
