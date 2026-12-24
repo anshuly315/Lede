@@ -647,4 +647,36 @@ The owner asked whether Smart RSS's bar icons are better and slightly smaller, w
 - **Mockup 2** (`fetch-choices`): the full-article button while it fetches: A its three lines write themselves (my pick), B it fills from the bottom, C a ring runs round it; each ends in the filled icon. The page: P1 the headline's orange rule travels along its line (my pick), P2 a thin line under the top bar, P3 the look's spinner and words; the shining lines show from the first moment in all three.
 - **The "working" motion**: commit `d347ce14` (29 Nov) gave the bar's buttons a slow turn and breath for the AI button while the AI wrote; `c881eb21` the same day moved that to the "Thinking" row in the summary box and stopped asking for it. The motion's code is still in `ReadingBar.kt` (`working`, `workingMotion()`), unused.
 - **What moves in the bar today, from the code**: the AI button bursts and turns blue when its summary opens. The read-aloud progress ring (`ReadAloudRing`) is drawn on the Listen buttons of the summary box and sheets; the bar's own headphones button is a plain icon. Not checked on screen (it would speak aloud on the owner's phone).
-- Waiting for the owner's picks.
+- Owner's picks (24 Dec, about 3:50 pm): "go ahead with your picks and the tidied icons": button A, page P1, the tidied bar.
+
+## 24 Dec, 4:30 pm: the loading marks and the tidied bar are built (r166, on Lede Dev, not pushed)
+
+Commit `43815a93`. 165 tests pass (9 new, `FetchMarksTest`).
+
+**What changed**
+- **Full-article button while it fetches**: the page icon keeps its outline and writes its three lines one after another, rests, clears and starts again; it ends in the filled icon. It shows for at least 0.6 s, so a quick fetch does not flicker. The same while a saved page is loaded again through the hidden browser. E-ink and motion off: a whole line at a time.
+- **The page while it fetches**: the picture and the headline stay where they were (it used to turn into a page of grey placeholders that slid up after a blank beat). The orange rule under the headline travels along its line and back (Classic 1.1 s each way; E-ink in hops). Shining lines take the text's place from the first moment. Expressive has no rule under its headline, so a short bar in the page's colour travels above the lines there (my addition, not in the mock-up, which was Classic only). The reading time beside the feed's name stays as it was.
+- **Bar icons**: headphones and page 18 dp of ink (were 20), all plain icons one step softer (84 % of the page's ink; E-ink keeps full black), the arrow's ring 32 dp with a 2 dp line (was 36 dp, 1.5 dp; E-ink keeps its 1 dp line). The preview in Bar & buttons follows.
+- **Settings search** finds "Picture size", "Corner roundness" and "Picture on the left".
+- Removed: the unused "working" motion of 29 Nov, and the whole-page article placeholder (nothing calls it now).
+
+**Where the picture options are** (the owner could not find them): the list's ⋮ View menu › Layout › hold "On each story" opens the hidden page "List defaults"; under "Pictures and corners" are Picture size and Corner roundness, and further down the switch Picture on the left (Magazine layout only). Seen on the phone.
+
+**Seen**
+- Phone, Lede Dev, Classic (a recording, the Hindu story "'Uriyadi' Vijay Kumar…", now marked read): on the tap the lines show at once, the picture, headline and "1 MIN" stay, the rule travels, the icon writes line by line; after about a second the text is there and the icon is filled. Measured on the screenshot: headphones and page 18 dp, ring 32 dp, ink (60, 61, 62) where it was (24, 26, 33).
+- Phone: typing "picture" in settings search lists Picture size and Picture on the left; the result opens List defaults.
+- Emulator, with its network slowed: Classic, Expressive and E-ink each recorded once (the first build of the day; the rebuild only changed how the reading time is kept).
+- Phone after the check: the four look files byte for byte as before (Classic, the owner's own switch back from Expressive some time after 3:47 pm); the real Lede untouched (first install 9 Dec).
+
+**Found on the way**
+- First build: the "1 MIN" beside the feed name dropped out while fetching. Cause: one slot held the reading time, and the pages of the neighbouring stories (drawn for the swipe) overwrote it. Now kept per story (the last twelve). Fixed before the phone install.
+- **Two crashes of Lede Dev (r165) on the phone today, both before this build, neither mentioned by the owner.** (1) 3:22:50 pm: out of memory (the 256 MB limit) while the app was in use; the stack only shows the network thread that asked last, not what filled the memory. (2) 3:54:29 pm: one second after the app came to the front, "layout state is not idle before measure starts" inside the list-and-article layout of the Material library (`ThreePaneScaffold`), no line of Lede's own in the stack. The full log is kept in the scratchpad (`ph/crash-24dec.txt`). **Not looked into yet.**
+- The emulator shows a long article's text blank in the web renderer: the app draws web views in software on emulators (`WebViewLayout.kt`) and a tall page does not fit ("too large to fit into a software layer"). Emulator only; older than today.
+
+**Not seen**: the saved-page path (the button on a saved page); Expressive and E-ink on the phone; TalkBack; dark theme; a fetch that fails.
+
+## 24 Dec, 4:40 pm: two proposals shown (pictures in the list; a circle in Classic's opening), nothing built
+
+- **Pictures in the story list** (owner: Classic's picture "can be placed back but on the left with corners as per classic style", and bigger in both looks). Found: the app's starting size is already 80 dp, but the phone stores 56 dp, because pinching from the text list into Magazine starts the picture at the band's smallest size. Real emulator screens shown: Classic today (newspaper list), Classic with the picture on the left at 80 and at 92 dp with its 8 dp corners, Expressive at 56 and 80 dp. My pick: 80 dp in both; Classic's starting layout becomes Magazine with the picture on the left (the switch still flips it); a pinch never takes the picture below 72 dp; stored sizes under 72 dp are raised once.
+- **Classic's opening "By style"** (owner: can the circle from Pick your style be behind it, "or something similar"). Mock-ups on real frames of the opening: A the picker's circle as it is there (pale disc, dashed ring, broken white ring, slow rings going out, the orange point); B fine rings only; C a still circle with Classic's orange rule and a hairline. My pick: A.
+- Waiting for the owner's word on both.

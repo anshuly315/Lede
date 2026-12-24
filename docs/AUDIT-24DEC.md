@@ -483,3 +483,8 @@ Seen on Lede Dev on the owner's phone, in Classic, before the push.
 - Found: no loading mark was visible while the full article was fetched (under two seconds); the shimmering shape shows only on slower fetches.
 
 This takes "anything on the phone's screen for r160 to r164" and "AI summaries after the AI tidy" off the not-verified list. TalkBack, first run in E-ink and Expressive, Android 8, tablets, a real sync server and the openings at night stay on it.
+
+### r166 and two crash records (24 Dec, about 4:30 pm)
+
+- r166 (commit `43815a93`, on Lede Dev only): the full-article fetch shows it is working (button and page), the bar's icons are evened against Smart RSS, three list options are searchable. 165 tests. Seen on the phone in Classic and on the emulator in all three looks; see the owner notes of 4:30 pm.
+- **New findings, not yet looked into (STAB):** the phone's crash log holds two crashes of Lede Dev r165 from today. An out-of-memory stop at 3:22 pm at the 256 MB limit while the app was in use, and a layout fault at 3:54 pm one second after the app came to the front (`IllegalStateException: layout state is not idle before measure starts`, inside the Material adaptive library's `ThreePaneScaffold`, with no frame of Lede's own). Earlier checks today found 0 crash records, so both are new since about 2:55 pm. They count against Stability until explained.
