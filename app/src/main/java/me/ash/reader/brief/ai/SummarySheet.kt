@@ -183,6 +183,7 @@ fun SummarySheet(
     val context = LocalContext.current
     val state = viewModel.state.collectAsStateValue()
     val gistMarkedRead = viewModel.gistMarkedRead.collectAsStateValue()
+    val onPhone = viewModel.sheetOnPhone.collectAsStateValue()
     // Only this summary's reading: an article being read from its page shows as not reading here.
     val ttsAny = viewModel.textToSpeechManager.stateFlow.collectAsStateValue()
     val ttsState =
@@ -262,6 +263,7 @@ fun SummarySheet(
             Text(
                 text =
                     if (count != null) pluralStringResource(R.plurals.ai_gist_based_on, count, count)
+                    else if (onPhone) stringResource(R.string.lede_t_written_on_the_phone) // Lede (owner, 25 Dec)
                     else when (val src = viewModel.source()) {
                         is AiSource.Online -> stringResource(R.string.ai_summary_online, src.name)
                         AiSource.OnDevice -> stringResource(R.string.ai_summary_on_device)

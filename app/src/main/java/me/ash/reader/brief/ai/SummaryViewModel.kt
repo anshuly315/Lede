@@ -126,6 +126,7 @@ constructor(
      * even with no model imported).
      */
     fun source(): AiSource {
+        if (_sheetOnPhone.value) return AiSource.OnDevice // Lede (owner, 25 Dec): no internet, so the phone wrote it
         val online = summarizer.online
         if (online.active()) {
             val c = online.config.value
@@ -134,6 +135,18 @@ constructor(
         }
         return if (summarizer.hasModel()) AiSource.OnDevice else AiSource.None
     }
+
+    /**
+     * Lede (owner, 25 Dec): the summary on show was written by the AI on the phone because there was no internet for the
+     * online one: the sheet's ([sheetOnPhone]) and the box's or an action's ([actionOnPhone]). Such a summary is kept
+     * while the page is open, not saved for good: online again, the online AI writes the next one.
+     */
+    private val _sheetOnPhone = MutableStateFlow(false)
+    val sheetOnPhone: StateFlow<Boolean> = _sheetOnPhone.asStateFlow()
+    private val _actionOnPhone = MutableStateFlow(false)
+    val actionOnPhone: StateFlow<Boolean> = _actionOnPhone.asStateFlow()
+    private val phoneWritten = mutableSetOf<Any>() // the keys of boxTexts and styled the phone wrote
+    private val phoneSummaries = mutableMapOf<String, String>() // article id to its summary
 
     private val _state = MutableStateFlow<SummaryUiState>(SummaryUiState.Thinking())
     val state: StateFlow<SummaryUiState> = _state.asStateFlow()
@@ -186,7 +199,9 @@ constructor(
         _style.value = st
         lastStylePrompt = prompt
         if (st == SummaryStyle.Normal) { load(); return }
-        styled[req.articleId to st]?.let {
+        val key = req.articleId to st
+        _sheetOnPhone.value = key in phoneWritten && key in styled
+        styled[key]?.let {
             job?.cancel()
             _state.value = SummaryUiState.Streaming(it, done = true, null)
             return
@@ -197,7 +212,8 @@ constructor(
         job = viewModelScope.launch {
             val html = articleHtml?.takeIf { it.first == req.articleId }?.second
                 ?: articleText.best(req.articleId, req.html).also { articleHtml = req.articleId to it }
-            collect(summarizer.runAction(prompt, req.title, html), null)?.let { styled[req.articleId to st] = it }
+            phoneWritten -= key
+            collect(summarizer.runAction(prompt, req.title, html) { phoneWritten += key; _sheetOnPhone.value = true }, null)?.let { styled[key] = it }
         }
     }
 
@@ -206,12 +222,13 @@ constructor(
         val req = request as? SummaryRequest.Article ?: return
         actionJob?.cancel()
         _action.value = Triple(a.name, "", false)
+        _actionOnPhone.value = false
         actionJob = viewModelScope.launch {
             val html = articleHtml?.takeIf { it.first == req.articleId }?.second
                 ?: articleText.best(req.articleId, req.html).also { articleHtml = req.articleId to it }
             var latest = ""
-            summarizer.runAction(a.prompt, req.title, html)
-                .catch { _action.value = Triple(a.name, it.plainMessage("The AI could not answer."), true) ; latest = "" }
+            summarizer.runAction(a.prompt, req.title, html) { _actionOnPhone.value = true }
+                .catch { _actionOnPhone.value = false; _action.value = Triple(a.name, it.plainMessage("The AI could not answer."), true) ; latest = "" }
                 .collect { latest = it; _action.value = Triple(a.name, it, false) }
             if (latest.isNotEmpty()) _action.value = Triple(a.name, latest, true)
         }
@@ -245,6 +262,7 @@ constructor(
         _boxStyle.value = style
         val key = Triple(req.articleId, if (style == SummaryStyle.Normal) length else SummaryLength.Detailed, style)
         if (again) boxTexts.remove(key)
+        _actionOnPhone.value = key in phoneWritten && key in boxTexts
         boxTexts[key]?.takeIf { !headlineOnly(req.html, req.title) }?.let { actionJob?.cancel(); _action.value = Triple(style.label, it, true); return }
         val prompt = when {
             style != SummaryStyle.Normal -> stylePrompt ?: style.prompt
@@ -258,8 +276,9 @@ constructor(
             // Lede (owner, 21 Dec): the box says so too when there's only a headline.
             if (headlineOnly(html, req.title)) { _action.value = Triple(style.label, HEADLINE_ONLY, true); return@launch }
             var latest = ""
-            summarizer.runAction(prompt, req.title, html)
-                .catch { _action.value = Triple(style.label, it.plainMessage("The AI could not answer."), true); latest = "" }
+            phoneWritten -= key
+            summarizer.runAction(prompt, req.title, html) { phoneWritten += key; _actionOnPhone.value = true }
+                .catch { _actionOnPhone.value = false; _action.value = Triple(style.label, it.plainMessage("The AI could not answer."), true); latest = "" }
                 .collect { latest = it; _action.value = Triple(style.label, it, false) }
             if (latest.isNotEmpty()) { _action.value = Triple(style.label, latest, true); boxTexts[key] = latest }
         }
@@ -338,7 +357,7 @@ constructor(
             lastStylePrompt?.let { setStyle(st, it) }
             return
         }
-        req?.let { summarizer.forgetSummary(it.articleId) }
+        req?.let { summarizer.forgetSummary(it.articleId); phoneSummaries.remove(it.articleId) }
         gistTexts.remove(_gistDetailed.value) // Lede
         if (request is SummaryRequest.Gist) freshGist = true // Lede (12 Dec fixes, g): the one way to write the gist again
         load()
@@ -356,6 +375,7 @@ constructor(
         val req = request ?: return
         job?.cancel()
         _gistMarkedRead.value = null
+        _sheetOnPhone.value = false
         if (!summarizer.canGenerate()) { // Lede: an online provider also works
             _state.value = SummaryUiState.NeedsModel
             return
@@ -369,6 +389,11 @@ constructor(
                 // Lede: a summary written before shows at once (not for a story that is only a headline: an
                 // older made-up one is skipped and the check below says so).
                 summarizer.savedSummary(req.articleId)?.takeIf { !headlineOnly(req.html, req.title) }?.let {
+                    _state.value = SummaryUiState.Streaming(it, done = true, null)
+                    return
+                }
+                phoneSummaries[req.articleId]?.let {
+                    _sheetOnPhone.value = true
                     _state.value = SummaryUiState.Streaming(it, done = true, null)
                     return
                 }
@@ -389,7 +414,9 @@ constructor(
                         }
                         // A teaser whose full article has the story: a summary written before is still good.
                         summarizer.savedSummary(req.articleId)?.let { _state.value = SummaryUiState.Streaming(it, done = true, null); return@launch }
-                        collect(summarizer.summarize(req.title, html), null)?.let { summarizer.saveSummary(req.articleId, it) }
+                        collect(summarizer.summarize(req.title, html) { _sheetOnPhone.value = true }, null)?.let {
+                            if (_sheetOnPhone.value) phoneSummaries[req.articleId] = it else summarizer.saveSummary(req.articleId, it)
+                        }
                     }
             }
             is SummaryRequest.Stories -> {

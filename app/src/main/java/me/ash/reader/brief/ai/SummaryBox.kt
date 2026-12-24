@@ -173,6 +173,7 @@ fun ArticleSummaryBox(
     // Lede (9 Dec, #36): a swell as the box opens from the AI button (not when it opens on its own).
     LaunchedEffect(visible) { if (visible && SummaryBox.openFor == articleId) GestureHaptics.swell() }
     val result by viewModel.action.collectAsState()
+    val onPhone by viewModel.actionOnPhone.collectAsState()
     val text = result?.second.orEmpty()
     val done = result?.third == true
     val ttsAny = viewModel.textToSpeechManager.stateFlow.collectAsStateValue()
@@ -290,6 +291,11 @@ fun ArticleSummaryBox(
                     } else {
                         BoxText(text, streaming = !done)
                     }
+                    // Lede (owner, 25 Dec): with no internet the AI on the phone writes it, and the box says so.
+                    if (onPhone) Text(
+                        androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_written_on_the_phone),
+                        style = MaterialTheme.typography.labelSmall, color = colours.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
+                    )
                     if (text.isNotBlank()) {
                         if (done) {
                             Row(Modifier.padding(top = 6.dp)) {

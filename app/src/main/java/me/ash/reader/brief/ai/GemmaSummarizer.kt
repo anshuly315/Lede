@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.infrastructure.di.ApplicationScope
 import org.jsoup.Jsoup
 import timber.log.Timber
+import me.ash.reader.brief.app.hasInternet
 import me.ash.reader.brief.backup.ledePrefs
 import android.app.ActivityManager
 import android.os.BatteryManager
@@ -126,8 +127,11 @@ constructor(
      * Lede: how much of an article is sent. A small on-device model reads a short window, so it
      * gets the start of the article only; online AI and the larger models get the full amount.
      */
-    private fun maxInputChars(): Int =
-        if (!online.active() && ModelSize.smallWindow(modelFile.length())) MAX_INPUT_CHARS_SMALL else MAX_INPUT_CHARS_FULL
+    private fun maxInputChars(): Int = if (online.active()) MAX_INPUT_CHARS_FULL else phoneInputChars()
+
+    /** The same for the model on the phone, whether or not an online one is on. */
+    private fun phoneInputChars(): Int =
+        if (ModelSize.smallWindow(modelFile.length())) MAX_INPUT_CHARS_SMALL else MAX_INPUT_CHARS_FULL
 
     /**
      * Lede (owner, 23 Dec): how many characters a question may carry in all (the article's paragraphs, other
@@ -317,11 +321,15 @@ constructor(
         }
     }
 
-    /** Streams a summary of one article. Each emission is the full text generated so far. */
-    fun summarize(title: String?, html: String): Flow<String> {
+    /**
+     * Streams a summary of one article. Each emission is the full text generated so far.
+     * [onPhone] (Lede, owner, 25 Dec): given, the AI on the phone writes it when there is no internet for the online
+     * one (see [orOnPhone]), and [onPhone] is told so.
+     */
+    fun summarize(title: String?, html: String, onPhone: (() -> Unit)? = null): Flow<String> {
         // Lede: Short and Standard ask for less than the full summary (Detailed = the instructions as set).
         val length = SummaryLength.current(context).instruction
-        return answer(withLanguage(if (length == null) articlePrompt.value else length), html) { body ->
+        return answer(withLanguage(if (length == null) articlePrompt.value else length), html, onPhone = onPhone) { body ->
             buildString {
                 if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
                 append(body)
@@ -329,8 +337,8 @@ constructor(
         }
     }
 
-    /** Lede: runs one of your AI actions ([prompt] is its instruction) on an article. */
-    fun runAction(prompt: String, title: String?, html: String): Flow<String> {
+    /** Lede: runs one of your AI actions ([prompt] is its instruction) on an article. [onPhone]: as for [summarize]. */
+    fun runAction(prompt: String, title: String?, html: String, onPhone: (() -> Unit)? = null): Flow<String> {
         // Placeholders, as in Smart RSS: {title}, {content}, {language}. With {content}, the action's
         // text is the whole request; without it, the article is sent after the instruction.
         val filled = withLanguage(prompt).replace("{title}", title.orEmpty())
@@ -338,9 +346,10 @@ constructor(
             return answer(
                 "You help a reader with a news article. Follow the request exactly. Use only facts from the article.",
                 html,
+                onPhone = onPhone,
             ) { body -> filled.replace("{content}", body) }
         }
-        return answer(filled, html) { body ->
+        return answer(filled, html, onPhone = onPhone) { body ->
             buildString {
                 if (!title.isNullOrBlank()) append("Title: ").append(title).append("\n\n")
                 append(body)
@@ -388,8 +397,16 @@ constructor(
      * watches it; otherwise (or if Gemini can't) the video's captions are used, read part by part on
      * the phone when they are longer than the model can take at once; with neither, its description.
      */
-    private fun answer(system: String, html: String, reserve: Int = 0, build: (String) -> String): Flow<String> {
+    private fun answer(
+        system: String, html: String, reserve: Int = 0, onPhone: (() -> Unit)? = null, build: (String) -> String,
+    ): Flow<String> {
         val text = htmlToText(html)
+        if (onPhone != null && online.active() && hasModel()) return orOnPhone(
+            hasInternet = { context.hasInternet() },
+            online = { answer(system, html, reserve, onPhone = null, build) },
+            onPhone = onPhone,
+            phone = { generateOnDevice(system, build(text.take(phoneInputChars() - reserve))) },
+        )
         val videoId = VideoCaptions.markedId(html)
             ?: return generate(system, build(text.take(maxInputChars() - reserve)))
         return flow {
