@@ -440,7 +440,9 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
         val useLabel: (Int) -> String = { i -> localResources.getString(me.ash.reader.R.string.design_use, designName(designs[i])) }
         // Fit on one line without cutting a label: measure the row at each step and take the first that fits
         // (0: as before; 1: tighter gaps and plain-chip padding; 2: no check icon; 3: no dots on plain chips).
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        // Lede (owner, 24 Dec): 2 dp above and below, so a chip's touch area reaches 48 dp (it was cut off at 46;
+        // 1 dp measured 47 on the phone).
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val density = androidx.compose.ui.platform.LocalDensity.current
             val plainStyle = MaterialTheme.typography.labelLarge

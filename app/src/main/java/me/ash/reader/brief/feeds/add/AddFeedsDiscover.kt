@@ -404,7 +404,10 @@ fun AddFeedsSearchBox(onPaste: (() -> Unit)? = null, onClick: () -> Unit) {
 @Composable
 internal fun SectionTitle(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
     Row(
-        Modifier.padding(top = 14.dp, bottom = 8.dp).clip(AddLook.r(8)).then(if (onAction != null) Modifier.clickable(onClick = onAction) else Modifier),
+        // Lede (owner, 24 Dec): a heading that can be tapped is 48 dp tall to the finger (it was cut off at 44). The
+        // words stay where they were (2 + 12 dp above them, as the 14 before); what follows sits 4 dp lower.
+        if (onAction != null) Modifier.padding(top = 2.dp).clip(AddLook.r(8)).clickable(onClick = onAction).heightIn(min = 48.dp)
+        else Modifier.padding(top = 14.dp, bottom = 8.dp).clip(AddLook.r(8)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

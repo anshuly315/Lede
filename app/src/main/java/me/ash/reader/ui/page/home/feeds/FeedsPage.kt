@@ -294,7 +294,7 @@ fun FeedsPage(
                 },
                 actions = {
                     TopBarButtonGroup( // Brief You
-                        buttonWidth = 42.dp, // Lede: packed closer, so the title has room
+                        buttonWidth = 46.dp, // Lede: packed closer, so the title has room; 46 since 24 Dec (owner), which makes each touch area 48 dp wide (was 44)
                         actions = buildList {
                             if (!me.ash.reader.brief.ui.LedeGestures.hideForYou && me.ash.reader.brief.ui.LedeGestures.forYouFromFeeds == me.ash.reader.brief.ui.ForYouFromFeeds.Button) add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) { navigateToForYou() }) // Lede: Hidden settings can hide it
                             if (!me.ash.reader.brief.ui.LedeGestures.hideBriefing && me.ash.reader.brief.ui.LedeGestures.briefingFromFeeds != me.ash.reader.brief.ui.BriefingFromFeeds.Swipe) add(TopBarAction(Icons.Outlined.AutoAwesome, "Front page") { navigateToBriefing() }) // Lede

@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -106,7 +107,12 @@ fun RevealTitle(
 /** A section title (like Subtitle) that holds hidden options: the same dotted pill, same long hold. */
 @Composable
 fun RevealSubtitle(text: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Box(modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = 10.dp)) {
+    // Lede (owner, 24 Dec): the held heading's touch area is 48 dp tall (it was cut off at 44). The row is 48 dp
+    // whatever the text's own height, with the words in the middle; 12 dp of padding still measured 46 on the phone.
+    androidx.compose.foundation.layout.Box(
+        modifier.padding(start = 24.dp, end = 24.dp).heightIn(min = 48.dp),
+        contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+    ) {
         RevealTitle(
             text = text,
             open = open,
