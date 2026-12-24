@@ -7,7 +7,7 @@
 <img alt="Lede: intelligent, beautiful RSS reading, powered by AI" src=".github/assets/brand/hero.jpg" width="100%">
 
 <p>
-<img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
+<img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
 <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white">
 <a href="LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-0B2545"></a>
 </p>
@@ -160,7 +160,7 @@ The highlights are below. **[Everything Lede does](docs/FEATURES.md)** lists eve
    best on Wi-Fi). After that, AI needs no internet. To use an online provider instead, turn on
    *Use an online provider*, pick one and paste your API key.
 
-**Requirements**: Android 8.0 or newer on a 64-bit ARM phone.
+**Requirements**: Android 10 or newer on a 64-bit ARM phone.
 
 ## Privacy
 

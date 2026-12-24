@@ -54,7 +54,7 @@ android {
 
     defaultConfig {
         applicationId = "me.ash.reader"
-        minSdk = 26
+        minSdk = 29 // Lede (owner, 25 Dec): Android 10 and newer only; it was 26 (Android 8.0)
         targetSdk = 37 // Brief You: Android 17
         versionCode = 48
         versionName = "1.1.0" // Lede 1.1 (based on Read You 0.16.2)

@@ -28,7 +28,7 @@ Last updated: 5 December 2026.
   tile by day, violet in dark mode and for Nightly (`res/drawable/ic_launcher_*`, source art in `tools/icon/v3`;
   do not run the old `tools/icon/make_launcher_icons.py`). Until that branch is merged, main still has the
   earlier icon: a bold **L** beside the opening lines of a story.
-- Phones: Android 8.0+ (minSdk 26), 64-bit ARM only.
+- Phones: Android 10+ (minSdk 29 since 25 Dec, the owner's choice; it was 26), 64-bit ARM only.
 - The owner: a psychiatrist in India who reads mostly English; Local account; tests on a vivo phone
   (Android 17). Builds are checked only through GitHub Actions.
 - Lede is its own app (owner, 9 Dec 2026). Brief You is only watched by hand for ideas; there is no automatic sync.
