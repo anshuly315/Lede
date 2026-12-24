@@ -10,6 +10,8 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import me.ash.reader.brief.discover.VirtualFeeds
 import me.ash.reader.brief.feeds.FeedPictures
 import me.ash.reader.brief.feeds.JsonFeed
@@ -41,6 +43,14 @@ internal object FeedHead {
     /** How much of a feed a preview reads. */
     const val CAP = 1024 * 1024
 
+    /**
+     * Reading a feed takes about ten times its size while it is being read, so what was read of a long one
+     * (over [LONG] bytes) is turned into a feed two at a time; short ones go as many at once as the caller allows.
+     * On the phone six long ones at once reached 145 MB of the 256 MB an app may use.
+     */
+    const val LONG = 256 * 1024
+    private val longOnes = Semaphore(2)
+
     /** What was read of an address: [bytes], and whether that is [whole] of it. */
     class Head(val bytes: ByteArray, val whole: Boolean)
 
@@ -64,7 +74,8 @@ internal object FeedHead {
         } catch (e: Exception) {
             return null
         }
-        return feedOf(head, type)?.also { FeedPictures.foundForAdding(link, it) }
+        val feed = if (head.bytes.size > LONG) longOnes.withPermit { feedOf(head, type) } else feedOf(head, type)
+        return feed?.also { FeedPictures.foundForAdding(link, it) }
     }
 
     /** The feed in what was read, or null. */
