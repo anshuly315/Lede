@@ -58,7 +58,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontStyle
 
 /** Lede: the time of day the Briefing header paints (morning, afternoon, evening, night). */
-private enum class DayPart(val greeting: String) { Morning("Good morning"), Afternoon("Good afternoon"), Evening("Good evening"), Night("Good night") }
+internal enum class DayPart(val greeting: String) { Morning("Good morning"), Afternoon("Good afternoon"), Evening("Good evening"), Night("Good night") }
 
 private fun dayPart(): DayPart = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
     in 5..11 -> DayPart.Morning
@@ -85,10 +85,35 @@ fun BriefingHeader(
 ) {
     val classic = BriefStyle.design == DesignStyle.Classic
     val glass = me.ash.reader.brief.ui.glass.glassActive()
-    // Lede: E-ink gets the masthead printed straight on the paper (no sky, no colour).
-    if (BriefStyle.paper) ClassicMasthead(title, countLine, false, onBack, chips, paper = true)
-    else if (classic) ClassicMasthead(title, countLine, glass, onBack, chips)
-    else ExpressiveScene(title, countLine, glass, onBack, chips)
+    // Lede (owner, 25 Dec: "improve readability ... in front page in classic", "its in the top"): by night the sky is
+    // dark navy whatever the app's theme. The chips not chosen kept the page's dark ink on it (1.2 : 1, measured on the
+    // phone) and so did the status bar's clock. The chips now take the header's ink, and the status bar's icons are
+    // light for as long as a dark sky is at the top of the screen.
+    val part = remember { dayPart() }
+    val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val bannerInk = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else skyInk(part == DayPart.Night, darkTheme)
+    LightStatusIconsWhile(!BriefStyle.paper && (part == DayPart.Night || darkTheme))
+    androidx.compose.runtime.CompositionLocalProvider(LocalBannerInk provides bannerInk) {
+        // Lede: E-ink gets the masthead printed straight on the paper (no sky, no colour).
+        if (BriefStyle.paper) ClassicMasthead(title, countLine, false, onBack, chips, paper = true)
+        else if (classic) ClassicMasthead(title, countLine, glass, onBack, chips)
+        else ExpressiveScene(title, countLine, glass, onBack, chips)
+    }
+}
+
+/** Light status bar icons while [on] and this is on screen; what was there before comes back when it leaves. */
+@Composable
+private fun LightStatusIconsWhile(on: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val context = LocalContext.current
+    androidx.compose.runtime.DisposableEffect(on) {
+        var c = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        val controller = if (on) (c as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) } else null
+        val before = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = false
+        onDispose { if (before != null) controller.isAppearanceLightStatusBars = before }
+    }
 }
 
 @Composable
@@ -158,8 +183,19 @@ private class SkyInks(val night: Boolean, val dark: Boolean, val ink: Color, val
 private fun skyInks(part: DayPart): SkyInks {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val night = part == DayPart.Night
-    val ink = if (night || dark) Color(0xFFFFF4E6) else Color(0xFF2B1D12)
+    val ink = skyInk(night, dark)
     return SkyInks(night, dark, ink, ink.copy(alpha = 0.72f))
+}
+
+/** The ink for words on the time-of-day sky: cream on a dark sky (night, or a dark theme), dark brown by day. */
+internal fun skyInk(night: Boolean, dark: Boolean): Color = if (night || dark) Color(0xFFFFF4E6) else Color(0xFF2B1D12)
+
+/** The sky's top and bottom colours for [part]; night is the same navy in every theme. */
+internal fun skyColours(part: DayPart, dark: Boolean): Pair<Color, Color> = when (part) {
+    DayPart.Morning -> if (dark) Color(0xFF5A3A26) to Color(0xFF3A2A22) else Color(0xFFFFD9B0) to Color(0xFFFBEBD8)
+    DayPart.Afternoon -> if (dark) Color(0xFF1E3A5F) to Color(0xFF16263C) else Color(0xFFBFDDFB) to Color(0xFFEAF3FC)
+    DayPart.Evening -> if (dark) Color(0xFF4A2A4E) to Color(0xFF5A2E24) else Color(0xFFF4B6A0) to Color(0xFFFBD9B8)
+    DayPart.Night -> Color(0xFF0E1A3A) to Color(0xFF1B2A55)
 }
 
 /**
@@ -171,12 +207,7 @@ private fun SkyScene(part: DayPart, modifier: Modifier) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val page = MaterialTheme.colorScheme.surface
     // The sky: top colour, bottom colour, the sun (or moon) and its halo, and the hill.
-    val (skyTop, skyBottom) = when (part) {
-        DayPart.Morning -> if (dark) Color(0xFF5A3A26) to Color(0xFF3A2A22) else Color(0xFFFFD9B0) to Color(0xFFFBEBD8)
-        DayPart.Afternoon -> if (dark) Color(0xFF1E3A5F) to Color(0xFF16263C) else Color(0xFFBFDDFB) to Color(0xFFEAF3FC)
-        DayPart.Evening -> if (dark) Color(0xFF4A2A4E) to Color(0xFF5A2E24) else Color(0xFFF4B6A0) to Color(0xFFFBD9B8)
-        DayPart.Night -> Color(0xFF0E1A3A) to Color(0xFF1B2A55)
-    }
+    val (skyTop, skyBottom) = skyColours(part, dark)
     val sun = when (part) {
         DayPart.Morning -> Color(0xFFFFB347)
         DayPart.Afternoon -> Color(0xFFFFD25E)

@@ -75,6 +75,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import me.ash.reader.R
@@ -186,7 +187,9 @@ fun BottomBar(
             // Lede: the bar's height (Bottom bar settings → Article page bar); the buttons grow with it.
             BriefLook.init(LocalContext.current)
             val pill = (BriefLook.readingBar - BriefLook.READING_BAR_EDGE).coerceAtLeast(36f).dp
-            CompositionLocalProvider(LocalPillSize provides pill) {
+            // Lede (owner, 25 Dec, "improve readability in article bottom bar"): the icons know the fill they sit on.
+            val barGround = if (glass) null else if (classic || pairSquare) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer
+            CompositionLocalProvider(LocalPillSize provides pill, LocalBarGround provides barGround) {
             GlassOrSurface(
                 shape = if (classic) RoundedCornerShape(0.dp) else if (pairSquare) RoundedCornerShape(4.dp) else CircleShape, // Lede: glass needs a corner shape (a rectangle crashed it)
                 color = if (classic || pairSquare) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
@@ -259,7 +262,7 @@ fun BottomBar(
                     val bStar: @Composable () -> Unit = { PillButton(
                         icon = if (isStarred) Icons.Filled.Star else Icons.Outlined.StarOutline,
                         // Lede (owner, 21 Dec, B3): gold when starred; otherwise grey once read (the blue edge shows unread).
-                        tint = if (isStarred) StarGold else LocalContentColor.current.copy(alpha = 0.6f),
+                        tint = if (isStarred) StarGold else fainterInkOn(LocalContentColor.current, LocalBarGround.current, BriefStyle.paper),
                         burst = isStarred, // Lede (8 Dec motion batch): a star burst when starred
                         unreadEdge = if (ArticleButtons.Item.Read in ab.bar) null else isUnread,
                         unreadInk = barAccent(0xFF1565C0, 0xFF64B5F6) ?: LocalContentColor.current,
@@ -543,11 +546,42 @@ private fun PillButton(
  * E-ink keeps its full black. Icons with a colour of their own (the gold star, the blue sparkle) are untouched.
  */
 @Composable
-internal fun barInk(ink: Color = LocalContentColor.current): Color =
-    if (BriefStyle.paper) ink else ink.copy(alpha = ink.alpha * BAR_INK)
+internal fun barInk(ink: Color = LocalContentColor.current): Color = barInkOn(ink, LocalBarGround.current, BriefStyle.paper)
 
 /** How dark the bar's plain icons are, as a part of the page's ink. */
 internal const val BAR_INK = 0.84f
+
+/**
+ * Lede (owner, 25 Dec: "improve readability in article bottom bar"): the fill the bar's icons sit on, when it is a
+ * plain colour; null over glass, where what is behind changes.
+ */
+internal val LocalBarGround = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
+/** What the bar's plain icons must reach against the bar, and its one fainter icon (the empty star). */
+internal const val BAR_ICON_CONTRAST = 7f
+internal const val BAR_FAINT_CONTRAST = 4.5f
+
+/**
+ * The bar's plain icon ink on [ground]. The softer ink of 24 Dec is kept wherever it still reads at
+ * [BAR_ICON_CONTRAST] : 1 (Classic's grey bar, Lede's own blue pill). On a palette whose pill is a middle tone
+ * (measured on the owner's phone: 3.5 : 1, the empty star 2.3 : 1) the ink goes to full strength and then on
+ * towards black or white, only as far as it needs.
+ */
+internal fun barInkOn(ink: Color, ground: Color?, paper: Boolean, min: Float = BAR_ICON_CONTRAST): Color {
+    if (paper) return ink
+    val soft = ink.copy(alpha = ink.alpha * BAR_INK)
+    if (ground == null) return soft
+    if (me.ash.reader.brief.ui.contrastRatio(soft.compositeOver(ground), ground) >= min) return soft
+    return me.ash.reader.brief.ui.readableOn(ink.compositeOver(ground), ground, min)
+}
+
+/** The empty star: fainter than the other icons (60 %), but never under [BAR_FAINT_CONTRAST] : 1 on a plain bar. */
+internal fun fainterInkOn(ink: Color, ground: Color?, paper: Boolean, min: Float = BAR_FAINT_CONTRAST): Color {
+    val faint = ink.copy(alpha = ink.alpha * 0.6f)
+    if (paper || ground == null) return faint
+    if (me.ash.reader.brief.ui.contrastRatio(faint.compositeOver(ground), ground) >= min) return faint
+    return me.ash.reader.brief.ui.readableOn(faint.compositeOver(ground), ground, min)
+}
 
 /** A small dark label just above a button, for a moment (like a tooltip). */
 @Composable
@@ -609,7 +643,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
             val surface = if (useGlass) Modifier.glass(backdrop, shape, overText = true)
             else Modifier.clip(shape).background(if (classic) scheme.surfaceContainer else scheme.primaryContainer)
                 .then(if (!classic && scheme.surface.luminance() < 0.5f) Modifier.border(1.dp, scheme.onSurface.copy(alpha = 0.16f), shape) else Modifier) // Lede (owner, 24 Dec): as the real bar at night
-            CompositionLocalProvider(LocalPillSize provides pill, LocalContentColor provides content) {
+            CompositionLocalProvider(LocalPillSize provides pill, LocalContentColor provides content, LocalBarGround provides (if (useGlass) null else if (classic) scheme.surfaceContainer else scheme.primaryContainer)) {
                 Row(
                     modifier = (if (classic) Modifier.fillMaxWidth() else Modifier).then(surface)
                         .padding(horizontal = if (classic) 0.dp else BriefLook.readingBarPadding.dp, vertical = (BriefLook.READING_BAR_EDGE / 2f).dp),

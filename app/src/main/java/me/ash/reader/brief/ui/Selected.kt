@@ -85,6 +85,12 @@ fun Modifier.selectedLookClip(selected: Boolean, shape: Shape, hairline: Boolean
  * ring and a bold label when chosen; a hairline and regular weight when not. Files import it as
  * `FilterChip`, so every chip in the app looks the same.
  */
+/**
+ * Lede (owner, 25 Dec): the ink of a banner that chips are drawn on (the Front page's time-of-day header); null
+ * anywhere else, where a chip keeps the page's ink.
+ */
+val LocalBannerInk = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LedeFilterChip(
@@ -97,6 +103,9 @@ fun LedeFilterChip(
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // Lede (owner, 25 Dec, the Front page's top in Classic): on a banner the chip not chosen takes the banner's ink.
+    // Its words were the page's dark ink on the night sky (1.2 : 1).
+    val bannerInk = LocalBannerInk.current
     FilterChip(
         selected = selected,
         onClick = onClick,
@@ -117,12 +126,12 @@ fun LedeFilterChip(
             selectedLeadingIconColor = SelectedLook.content(true),
             selectedTrailingIconColor = SelectedLook.content(true),
             containerColor = Color.Transparent,
-            labelColor = scheme.onSurface,
+            labelColor = bannerInk ?: scheme.onSurface,
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = enabled,
             selected = selected,
-            borderColor = SelectedLook.ring(false),
+            borderColor = bannerInk?.copy(alpha = 0.6f) ?: SelectedLook.ring(false),
             selectedBorderColor = SelectedLook.ring(true),
             borderWidth = SelectedLook.Hairline,
             selectedBorderWidth = SelectedLook.Ring,

@@ -10,6 +10,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -183,7 +185,9 @@ fun RollingNumber(value: Int, style: TextStyle = LocalTextStyle.current, color: 
     val slot = remember(figureStyle, measurer) { (0..9).maxOf { measurer.measure(it.toString(), figureStyle).size.width } }
     var previous by remember { mutableStateOf(value) }
     val up = value >= previous
-    Row {
+    // Lede (audit, 25 Dec, TalkBack on the phone): each rolling figure is its own text, so a folder was read as
+    // "Default. 3. 4. 3". A screen reader now gets the number as one.
+    Row(Modifier.clearAndSetSemantics { this.text = androidx.compose.ui.text.AnnotatedString(text) }) {
         val figures = text.length
         text.forEachIndexed { i, c ->
             val place = figures - 1 - i // 0 = units, so a figure keeps its roll when the number gains a place
