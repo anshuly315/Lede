@@ -309,7 +309,7 @@ fun TopicFolderSearchCard(groupId: String?) {
     val pv = Paused.version
     val paused = feeds.all { Paused.isPaused(it.id) }
     var editing by remember { mutableStateOf(false) }
-    val first = SavedSearches.parse(feeds.first().url)!!
+    val first = SavedSearches.parse(feeds.first().url) ?: return // Lede (audit, 24 Dec, BUG-02): a feed moved in by hand is not a saved search; no header rather than a crash
     val spec = first.copy(any = folder.words, none = folder.leaveOut)
     SearchCard(
         "✦ TOPIC FOLDER" + if (paused) " · PAUSED" else "",

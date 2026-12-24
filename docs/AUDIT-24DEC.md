@@ -1,0 +1,308 @@
+# Lede technical audit (24 Dec 2026)
+
+Audited at commit `6d2ac9e0` (local `main`, 23 commits ahead of GitHub), dev build r143.
+No source file was changed during the audit. Fixes made afterwards are listed at the end.
+
+## How to read this
+
+- **Confirmed** means I saw it: in the code at the line given, in a tool's output, or on the phone.
+- **Potential** means the code allows it but I did not reproduce it.
+- **Not checked** means exactly that. Section 0 lists everything this audit did not cover.
+- Line numbers are for commit `6d2ac9e0`. Paths are under `app/src/main/java/me/ash/reader/` unless they start with `app/` or `signature/`.
+
+## 0. Scope: what was and was not done
+
+Done:
+
+- Whole-repo survey by script: size, build settings, manifest, permissions, exported components, backup rules, dependencies as resolved, workers, databases, tests, CI.
+- Pattern scans over all 776 Kotlin files (web views, certificates, key storage, logging, threads, coroutine scopes, forced not-nulls, catches, list keys, labels), with every hit in a risky class read by hand.
+- Hand reading of: signing set-up, certificate trust code, both web view clients, reader page HTML policy, key storage, the updater, backup read/write, auto-backup pruning, sync scheduling, the second database, the player service's connection check.
+- On the phone (Lede Dev r143, debug build): crash buffer, error log lines, frame timing, memory, one process-death test, the three design styles.
+- Unit tests run: 54 pass (`me.ash.reader.brief.*`).
+
+Not done (so nothing below should be read as covering these):
+
+- Reading all 150,000 lines. The scans find known bad patterns; they do not prove the absence of logic bugs.
+- A feature-by-feature run of every screen. The matrix in section 3 says which features were actually exercised and when.
+- TalkBack, large font scale, landscape, tablets and foldables (the foldable and tablet layouts were checked on emulators in earlier rounds, not in this audit).
+- Sync against real servers (FreshRSS, Miniflux, Fever, Google Reader API): no test accounts.
+- Release-build performance: the real app was not running, so all frame and memory figures are from the debug build.
+- A dependency vulnerability scanner (none is installed). Versions were read; known-bad ones were looked for by hand only.
+- Android Lint: started, still running when this was written. See the addendum.
+- First-run flow on an emulator: not enough free memory on the laptop today (0.9 GB) to start one beside the other sessions.
+
+## 1. Executive summary
+
+Lede is in better shape than a typical AI-assisted code base in the places that usually go wrong: there are no placeholder features, no fake data, no hardcoded API keys, certificate errors are refused everywhere, the article reader blocks a feed's own scripts with a per-page key, background work uses unique named jobs, the main database has real migrations and no destructive fallback, and the backup file deliberately leaves out logins and the AI key.
+
+One serious problem stands out: **every build, including the Nightly on the owner's phone, is signed with Read You's public signing key** (SEC-01). The keystore and its passwords are in Read You's public repository. Anyone can sign an APK that Android accepts as an update to Lede. This must be fixed before Lede is given to anyone else, and the fix needs the owner's decision.
+
+The second weakness is testing: 54 unit tests for 150,000 lines, no automatic test run, no database migration test. Most confidence comes from manual phone checks.
+
+The rest is technical debt of a known shape: one very large module, settings spread over 67 singletons and two storage systems, some screens that mix drawing with network calls, and heavy dependence on unofficial web endpoints that can change without notice.
+
+Counts: 0 critical, 1 high, 5 medium, 12 low, 6 informational (24 in all).
+
+## 2. Architecture assessment
+
+| Item | Finding |
+|---|---|
+| Languages | Kotlin only (776 files). Jetpack Compose UI, no XML layouts. |
+| Modules | One (`:app`). Lede's own code in `brief/` (397 files, 101,356 lines); inherited Read You code elsewhere (379 files, 48,478 lines). |
+| Build | AGP 9.5.3, Kotlin 2.4.21, compile/target SDK 37, min SDK 26, arm64 only. Flavours `github`, `fdroid`, `googlePlay`; types debug (`.dev`), release, nightly (`.nightly`, R8 on). |
+| Navigation | Navigation 3 with typed keys (`ui/page/nav3/key/NavKey.kt`), adaptive panes. |
+| State | 19 Hilt view models, plus 67 settings singletons (`object` + Compose state + own SharedPreferences file) in `brief/`. |
+| Persistence | Room `Reader` v9 (inherited, migrated), Room `brief_media` v2 (Lede's), DataStore (inherited settings), 49 SharedPreferences files (Lede's settings), files for models, offline pages and voices. |
+| Networking | OkHttp 5.5.1 + Retrofit for sync and feeds; `LedeHttp` (HttpURLConnection) for Lede's lookups; Coil 3 for pictures; NewPipe Extractor for YouTube. |
+| Background | WorkManager only: 9 workers, all unique-named. Two foreground services (read aloud, player). No alarms, no boot receiver. |
+| DI | Hilt for inherited code; Lede's code mostly uses singletons initialised with a context. |
+| Tests | 13 files, JUnit + Robolectric + Compose test. No instrumented tests. |
+| CI | `build.yaml` and `test.yaml`, both manual only. |
+
+Is the architecture right for the app? Mostly. A single module with view models, a repository layer and WorkManager is a reasonable fit for a one-person reader app. Two things are out of proportion to its size: the number of independent settings singletons, and files that hold drawing and network code together. Neither justifies a rewrite; both can be reduced gradually.
+
+## 3. Feature verification matrix
+
+Status words: **Verified** (exercised on a device and seen working, with the build), **Partial**, **Unverified** (implemented, not exercised in this audit or a recent round), **Broken**, **Placeholder**, **Missing**. No feature was found to be a placeholder.
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Feeds page, folders, counts, top card (4 looks) | Verified | Phone, r143, today |
+| Design styles Classic / Expressive / E-ink | Verified | Phone, r143, today (switched and switched back) |
+| Settings pages, settings search, previews | Verified | Phone, r138 to r143 |
+| Return to the same screen after Android kills the app | Partial | Phone, r143, twice: same page and scroll restored; Back then skips the main Settings page (LIFE-01) |
+| Add Feed: search by name or link, Letters (Substack) | Verified | Phone, r138 |
+| Communities: Lemmy, Mastodon, Stack Exchange | Partial | Screen test + services answered from the laptop; not subscribed end to end today |
+| Communities: Hacker News (hnrss) | Partial | Service answered 502 / timed out in today's check |
+| Reddit | Broken (external) | Reddit closed the feed and key routes; Lede cannot fix this |
+| Discover page, AI Gist button | Verified | Phone, r138 |
+| Article list rows, three-line titles | Verified | Phone, r138 |
+| Article reading page (native and web renderer) | Verified earlier | Phone, 23 Dec rounds; not re-run today |
+| Online AI summaries (Gemini key) | Verified earlier | Phone, 23 Dec; not re-run today |
+| On-device AI model answers | Unverified | Model is downloaded on Lede Dev; answers not checked |
+| Ask about it, web background search | Partial | Built r116 to r118; "Gemini's own web search" never checked |
+| Opening animation, later starts | Verified earlier | Phone recordings, 23 Dec |
+| Dark launch page fade on vivo (pick 1) | Unverified | Needs night mode (after 22:00) |
+| First run: style picker, topics, tour, "Where do your feeds live?" | Partial | Sheet seen from Settings; first-run path not seen since r136 |
+| Triage | Partial | Settings page seen; card flow not re-run |
+| Read later (share into Lede) | Unverified | Not exercised today |
+| Read aloud (system voices, Piper, Kokoro) | Unverified | Not exercised today |
+| Podcast and video player | Unverified | Not exercised today |
+| Seven home-screen widgets | Unverified | Not exercised today |
+| Notifications and digest | Unverified | Not exercised today |
+| Offline copies | Unverified | Not exercised today |
+| Backup and restore | Unverified on device | Code read; one unit test (`StarredExportTest`) |
+| Automatic backup to a folder | Unverified on device | Code read (pruning deletes only its own files) |
+| In-app update | Unverified end to end | `Lede-releases` has no release to offer |
+| Sync with a server account | Unverified | No test accounts |
+| Filters, duplicates, saved searches | Unverified | Not exercised today |
+| Reading stats, month recap | Unverified | Not exercised today |
+| Tablet and foldable layouts | Verified earlier | Emulators, earlier rounds; not re-run |
+| "Nothing on this phone could open that." | Verified by test | `OpenOrSayTest`, today |
+
+## 4. Issues
+
+Each issue: severity, status, where, what, why, fix, size, depends on.
+
+### High
+
+**SEC-01. All builds are signed with a public key.** High. Confirmed.
+- Where: `signature/reader.keystore`, `signature/keystore.properties` (both tracked in git, from Read You commit `d2a315f5` "Public signature key", 2022); `app/build.gradle.kts` lines 26 to 35 and 127.
+- What: the build uses `signature/keystore_release.properties` when it exists and otherwise falls back to the public keystore. No release properties file exists on the laptop. `apksigner` on the local Nightly and debug APKs both report the certificate `CN=Ashinch`, SHA-256 `7156…e4d0`, which is Read You's published key.
+- Reproduce: `apksigner verify --print-certs app/build/outputs/apk/github/nightly/app-github-nightly.apk`.
+- Expected: a key only the owner holds. Actual: a key anyone can download.
+- Risk: Android accepts any APK with the same package name and this signature as an update, keeping Lede's data readable by it. The in-app updater (UPD-01) relies on that same check.
+- Fix: create a private keystore outside git, add `signature/keystore_release.properties` (already ignored by git), and sign the next build with a rotation record from the old key to the new one (APK signature scheme v3), so phones on Android 9 and later update in place without losing data. Then remove the fallback for release and nightly builds so a missing key fails the build.
+- Size: small in code; needs care in handling the key. The keystore file and its password must be backed up by the owner: losing them means no further updates.
+- Needs the owner's approval. Not started.
+
+### Medium
+
+**SEC-03. Server logins are stored with a fixed, published cipher key.** Medium. Confirmed weakness, inherited.
+- Where: `domain/model/account/security/DESUtils.kt` lines 8 to 30.
+- What: account logins for sync servers are encrypted with single DES and a constant written in the source (public in Read You). It hides them from a casual look; it does not protect them.
+- Mitigation already present: the database is excluded from Android backups and device transfer (`app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml`), and Lede's own backup file leaves logins out.
+- Fix: encrypt with a key from the Android Keystore, as `brief/ai/OnlineAi.kt` lines 501 to 524 already does for the AI key, with a one-time migration of existing rows. Touches the database contents, so it needs approval and a migration test.
+- Size: medium.
+
+**TEST-01. Almost no automated safety net.** Medium. Confirmed.
+- 54 unit tests in 13 files for 150,000 lines; no instrumented tests; no database migration, DAO, worker or navigation tests. Both CI workflows run only when started by hand.
+- Fix: see section 9. First steps: a migration test for both databases, tests for the settings singletons' read/write round trip, and running the unit tests before every publish.
+
+**NET-01. Many features depend on endpoints that are not official APIs.** Medium. Confirmed by behaviour.
+- Reddit is already blocked. hnrss.org answered 502 and timed out in today's check. Substack's search returns an empty list to one user-agent and results to another (`brief/feeds/add/SourceDirectory.kt`). YouTube goes through NewPipe Extractor (`v0.27.1`, from JitPack), which breaks when YouTube changes its pages. Telegram reads public preview pages. Google News feeds and several directory lookups are unofficial.
+- Each fails soft (an empty tab or a message), which is right. The risk is silent decay.
+- Fix: a small "services check" page or debug action that calls each source once and shows which answered, plus a unit test per parser using saved replies. No behaviour change.
+- Size: medium.
+
+**ARCH-01. Settings live in 67 separate singletons and two storage systems.** Medium (maintainability). Confirmed.
+- 67 `object`s in `brief/` each hold Compose state and their own SharedPreferences file (49 files); 49 need `init(context)` before first read. Inherited settings use DataStore.
+- Consequences: a setting read before its `init` silently shows the default; backup has to know every file; tests need a context. Today's SEC-02 is a direct result (one secrets file was not in the exclude list).
+- Fix, gradual and without a rewrite: one small base class for "a settings file with typed values" that the singletons adopt one at a time, and a single registry listing every prefs file with a flag for "holds a secret". Backup rules and backup code then read the registry.
+- Size: large if done all at once; small per singleton.
+
+**PERF-01. No release-build performance figures exist.** Medium. Measured on debug only.
+- Lede Dev r143 (debug), after moving through settings pages: 424 frames, 15.3% slow, median 7 ms, 90th percentile 93 ms, 99th 900 ms. Debug builds are much slower than release, so this does not show a release problem; it shows that nobody has measured.
+- Memory, same session: 678 MB total, of which 474 MB swapped out; native heap 17 MB resident plus 288 MB swapped; graphics 160 MB; one web view alive while on the Feeds page. The cause of the 300 MB native heap minutes after start was not found.
+- Fix: measure the Nightly on the phone with `dumpsys gfxinfo` and `meminfo` after a fixed walk-through, and take one profiler capture of start-up to explain the native heap. Only then decide on changes.
+- Size: small to measure.
+
+### Low
+
+**SEC-02. The Podcast Index key is not excluded from Android backups.** Low. Confirmed.
+- Where: `brief/feeds/add/PodcastDirectory.kt` lines 89 to 95 writes the key and secret to `lede_podcast_index`; `app/src/main/res/xml/backup_rules.xml` and `data_extraction_rules.xml` exclude four other secrets files but not this one.
+- Fix: add the exclude line in the three lists, and a test that fails when a secrets file is missing from them. Fixed after the audit (see section 11).
+
+**SEC-04. Cleartext HTTP is allowed for every address.** Low. Confirmed, deliberate.
+- Where: `app/src/main/res/xml/network_security_config.xml`. Reason given there: many feeds are still http.
+- Risk: a sync server reached over http receives the login unencrypted. Fix: keep feeds as they are, but warn in the account form when a server address starts with `http://`. Size: small.
+
+**UPD-01. The updater checks only the package name and version.** Low on its own; depends on SEC-01.
+- Where: `brief/update/UpdateDownload.kt` lines 79 to 91. It leaves the signature check to Android, which is correct once the key is private. No change needed after SEC-01.
+
+**DATA-01. The media database wipes itself if a migration is missing.** Low. Confirmed.
+- Where: `brief/media/ArticleMedia.kt` lines 145 to 146 (`fallbackToDestructiveMigration(dropAllTables = true)`); line 143 creates the database without a lock.
+- What: a future version bump without a migration silently deletes playback positions and article extras. Positions are user data.
+- Fix: keep the fallback (a crash at start would be worse) and add a test that opens every exported schema version and migrates to the current one. Size: small.
+
+**LIFE-01. The main Settings page drops out of the back history after Android kills the app.** Low. Confirmed (reproduced twice on the phone, r143).
+- Reproduce: Feeds → Settings → Gestures; Home; `am kill com.ay.lede.dev`; open Lede from the launcher. The Gestures page returns at the same scroll position (good). Back then goes to Feeds. Without the kill, Back from Gestures goes to Settings (control run in the same session).
+- Expected: Back returns to Settings. Actual: the middle level is missing from the restored history.
+- Root cause (read in the code): Settings, Discover and Front page open as an overlay above Feeds, and which one is open is a plain in-memory value in a singleton (`brief/app/LedeOverlay.kt` line 37, `var page by mutableStateOf<Page?>(null)`). The navigation history itself is saved (`infrastructure/android/MainActivity.kt` line 179), so the sub-page comes back, but the overlay under it is forgotten. The same should happen to an article opened from Discover or Front page (not tested).
+- Fix: save the open overlay page with the screen state and put it back on restore. Size: small. No data is lost.
+
+**LIFE-02. Most screen state is not saved across a kill.** Low. Potential.
+- 398 `remember { mutableStateOf }` against 96 `rememberSaveable` in `brief/`; no view model uses `SavedStateHandle`. Navigation is restored (LIFE-01), so the page comes back, but typed text, open sheets and expanded sections on it do not. Acceptable for most pages; worth fixing for forms (add feed, account, filters).
+
+**PERF-02. 47 network replies are read whole into memory with no size limit.** Low. Potential.
+- Examples: `brief/foryou/ForYou.kt`, `brief/feeds/add/AddFeedsDiscover.kt`, `brief/backup/OnlineCopy.kt`. A very large or hostile reply could exhaust memory.
+- Fix: a size cap inside `LedeHttp.text` (one place) and use it at these sites. Size: small to medium.
+
+**PERF-03. 14 lazy lists have no item keys.** Low. Confirmed.
+- In Lede's code: `brief/ai/LedeGist.kt` lines 596 and 624, `brief/feeds/AiFolderSortUi.kt` line 302, `brief/feeds/add/AddFeedsDiscover.kt` line 528, `brief/feeds/add/PlacesLanguages.kt` line 644. Nine more in inherited code.
+- Effect: more redrawing and lost item state when a list changes. Fix needs care: a key that repeats crashes the list, so each needs a value proven unique. Not a blind edit.
+
+**BUG-01. Shared date formatters are not thread-safe and ignore locale.** Low. Potential, inherited.
+- Where: `ui/ext/DateExt.kt` lines 15 to 17: three static `SimpleDateFormat` objects without a `Locale`, used from several threads. Possible garbled dates under load and non-Latin digits in machine-read strings.
+- Fix: `Locale.ROOT` and a formatter per use, or `DateTimeFormatter`. Size: small.
+
+**BUG-02. A saved-search folder assumes its first feed parses.** Low. Potential.
+- Where: `brief/feeds/SavedSearches.kt` line 312: `SavedSearches.parse(feeds.first().url)!!`. A feed moved into that folder by hand would crash the folder header. Fix: return when it is null. Size: trivial.
+
+**A11Y-01. Tappable areas rarely say what they are.** Low. Confirmed by count, not by TalkBack.
+- 401 `clickable` uses, 36 with a role or click label. Icons are mostly labelled (505 with a description, 248 decorative; no icon-only button without a label was found). 264 text sizes are fixed in `sp`, which is fine, but nothing was checked at large font scale.
+- Fix: a TalkBack pass over the five main screens first; then add roles where it reads badly.
+
+**ARCH-05. Two web view packages.** Low. Confirmed.
+- `ui/component/webview/` (inherited) is still used by `brief/webview/` and `ui/page/home/reading/BottomBar.kt`, beside Lede's newer copy. The inherited `WebViewClient.kt` opens two connections with no timeouts. Fix: move the three still-used pieces across and delete the rest. Size: small.
+
+### Informational
+
+**ARCH-02.** Nine files mix drawing and network code (3,050 lines): `ForYou.kt` (794), `PlacesLanguages.kt` (792), `RedditKey.kt`, `YouTubePlayer.kt`, `AddFeedsWeb.kt`, `OwnServices.kt`, `PodcastExtras.kt`, `DirectSiteIcons.kt`, `ShortsCheck.kt`. Split each into a fetch file and a screen file when next touched.
+
+**ARCH-03.** 48 files are over 600 lines; two are over 1,000 (`FlowPage.kt`, one 960-line function; `ArticleDao.kt`). Known from pick 19.
+
+**ARCH-04.** 155 of the 379 inherited files carry Lede edits. Taking future Read You changes will be slow. Decide whether Lede still follows Read You; if not, stop paying for the separation.
+
+**ARCH-06.** About a dozen small files appear unused (roughly 700 lines), for example `ui/component/reader/ClickableTextWithInlineContent.kt`, `brief/ui/style/GlassLookPager.kt`, `ui/page/home/flow/ScrollToPositionFab.kt`, `brief/reading/ArticleLanguage.kt`, `brief/motion/RubberDots.kt`. Found by a name search, so each needs a compile check before removal. R8 already drops them from release builds.
+
+**SEC-05.** The `googlePlay` flavour has its own older manifest (`app/src/googlePlay/AndroidManifest.xml`) with `usesCleartextTraffic` and no backup rules. It is not built today. Delete the flavour or bring it in line before it is ever used.
+
+**REL-01.** No crash reporting leaves the phone (a local crash page exists: `infrastructure/android/CrashHandler.kt`). Right for a private app; say so in the privacy text.
+
+## 5. Security assessment
+
+Good, and checked:
+
+- Certificate errors are refused in both web view clients (`brief/webview/WebViewClient.kt` line 228, `ui/component/webview/WebViewClient.kt` line 82). OkHttp checks certificates (`infrastructure/di/OkHttpClientModule.kt` line 73; the trust-all branch exists but its switch defaults to off).
+- The reader page carries `script-src 'nonce-…'` (`brief/webview/BriefWebViewHtml.kt` line 30), so scripts inside an article do not run. The three JavaScript bridges expose only "picture tapped", "page ready" and a timing note.
+- The AI key is encrypted with a key held in the Android Keystore.
+- All six notification intents are immutable. The player service rejects untrusted controllers (`brief/player/PlayerService.kt` lines 107 to 117).
+- Backup reading accepts only known entry names, caps sizes, and never writes entries to disk by name.
+- No hardcoded API keys, no secrets in logs, no world-readable files.
+- Permissions are the minimum for the features; storage permission stops at Android 9.
+
+Weak: SEC-01 (high), SEC-03, SEC-02, SEC-04.
+
+## 6. Performance assessment
+
+No confirmed performance defect. No trustworthy figures either (PERF-01). Structure is sound: paging for lists, indexes on the article table, Coil for pictures, no blocking calls on the main thread found in Lede's code (0 `runBlocking`, 0 `.commit()`), work off the main thread uses IO dispatchers. APK: 41.8 MB (Nightly, R8), 82.7 MB (debug).
+
+## 7. UI/UX assessment
+
+Covered by three earlier design audits (`docs/DESIGN-AUDIT.md`, `docs/DESIGN-REVIEW-R8.md`) and daily phone checks; contrast is machine-checked (`tools/contrast_check.py`). Today's check found and fixed one defect (settings preview corners in Expressive). The app has a clear, consistent identity across its three styles. Open: the device checks listed in `docs/OWNER-NOTES-21DEC.md`.
+
+## 8. Build and release assessment
+
+- Debug and Nightly builds work (Nightly built 23 Dec with R8 and resource shrinking; installed over the previous one on the phone with data kept, install date unchanged since 9 Dec).
+- Signing: SEC-01.
+- Versioning: `versionCode` 48 fixed for local builds; CI adds a build number.
+- Database upgrade path: main database migrations 5 to 9 are registered and schemas exported; not tested automatically (DATA-01, TEST-01).
+- CI: manual only, by the owner's choice (to save build minutes).
+
+## 9. Test coverage and what to add
+
+Existing: 54 tests. Parsers and helpers (Ask tools, communities, clusters, research feed, OPML, RSS helper, Google Reader ids, starred export) and 10 screen-piece tests.
+
+Add, in this order, all with tools already in the project (JUnit, Robolectric, Compose test, Room testing):
+
+1. Migration tests for `Reader` (5 to 9) and `brief_media` (1 to 2).
+2. Backup rules test: every secrets file is excluded (added today).
+3. Round-trip tests for the settings singletons (write, re-init, read).
+4. Parser tests with saved replies for each outside source (NET-01).
+5. DAO tests for the article list queries (unread, starred, older-than counts).
+6. Worker tests for digest and auto-backup scheduling.
+7. Screen tests for whole pages once the database can start inside a test.
+
+Not recommended now: Espresso or a second mocking library.
+
+## 10. Scores
+
+Each score reflects only what was checked; where little was checked the score says so.
+
+| Area | Score | Reason |
+|---|---|---|
+| Functionality | 7 | No placeholders or fake data; about a third of the features were seen working in the last two days; half were not re-run; one is broken for outside reasons. |
+| Architecture | 6 | Sensible layers for the size; let down by 67 settings singletons, two settings stores and UI files that fetch. |
+| Code quality | 6.5 | Few forced not-nulls that matter, no global scopes, comments explain intent; 48 long files and about 700 lines of likely dead code. |
+| Stability | 7.5 | No crash records and no error lines from the app on the phone; process-death restore works, with one confirmed back-history fault (LIFE-01). |
+| Security | 5 | Careful in detail, but signed with a public key. Would be 8 once SEC-01 is fixed. |
+| Performance | 6 | Sound structure; not measured on a release build; unexplained native memory. |
+| UI/UX | 8 | Three audits and constant device checking; consistent identity. |
+| Accessibility | 6 | Icons labelled; roles sparse; never run with TalkBack or large fonts. |
+| Testing | 3 | 54 tests, no gate, no migration tests. |
+| Production readiness | 5 | Fine as the owner's own app; not ready for other users until SEC-01, TEST-01 and PERF-01 are done. |
+
+## 11. Repair plan
+
+Order follows the brief: security and data first.
+
+| Step | Issue | Needs approval? | State |
+|---|---|---|---|
+| 1 | SEC-02 backup exclude + test | No | Done today |
+| 2 | SEC-01 private key with rotation | **Yes** (key handling; the owner must keep the keystore) | Waiting |
+| 3 | DATA-01 migration tests for both databases | No | Next |
+| 4 | BUG-02, BUG-01 | No | Next |
+| 5 | LIFE-01 trace and fix (confirmed twice) | No | Next |
+| 6 | PERF-01 measure the Nightly | No (read-only) | When the real app is open |
+| 7 | SEC-03 logins under the Android Keystore | **Yes** (changes stored data) | Waiting |
+| 8 | NET-01 services check + parser tests | No | Later |
+| 9 | PERF-02 size cap in `LedeHttp` | No | Later |
+| 10 | SEC-04 http warning in the account form | Yes (visible change: mockup first) | Later |
+| 11 | ARCH-05, ARCH-06 remove duplicates and dead files | No | Later |
+| 12 | A11Y-01 TalkBack pass | No | Later |
+| 13 | PERF-03 list keys, one list at a time | No | Later |
+| 14 | ARCH-01 settings registry | Yes (broad) | Later |
+
+## Fixes made after the audit
+
+| Build | Issue | Change | Check |
+|---|---|---|---|
+| r144 | SEC-02 | `lede_podcast_index.xml` added to the exclude lists in `backup_rules.xml` and `data_extraction_rules.xml` (cloud backup and phone transfer) | New `BackupRulesTest` (3 tests) fails if any of the five secrets files, or the database, is missing from a list |
+| r144 | BUG-02 | `brief/feeds/SavedSearches.kt` line 312 returns instead of forcing a not-null | Compiles; not reproduced on a device before or after |
+
+57 unit tests pass on r144.
+
+## Addendum: Android Lint
+
+Started and stopped after about 50 minutes without a result: the laptop had 0.9 GB of memory free with other sessions building, and lint holds the build lock. To be rerun when the laptop is free (`:app:lintGithubDebug`); its findings will be added here.
