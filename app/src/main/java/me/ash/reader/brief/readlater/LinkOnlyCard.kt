@@ -85,6 +85,9 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
     val fetched by androidx.compose.runtime.rememberUpdatedState(onFetched)
     LaunchedEffect(a.article.id, round, forced) {
         trying = true
+        // Lede (owner, 24 Dec, loading marks A): the bar's page button writes its lines while the page it asked for loads.
+        if (forced > 0) SavedReload.busy[a.article.id] = true
+        try {
         // The retry gives up after half a minute (a site that never answers left the card waiting for ever).
         val ok = kotlinx.coroutines.withTimeoutOrNull(30_000L) {
             runCatching {
@@ -95,6 +98,7 @@ fun LinkOnlyCard(articleWithFeed: ArticleWithFeed?, onFetched: () -> Unit = {}) 
         Log.d("LedeSaved", "loaded again: $ok")
         trying = false
         if (ok) fetched()
+        } finally { SavedReload.busy.remove(a.article.id) } // also when the page is left half way
     }
     // Lede (owner, 21 Dec, NYT "Eisenkot"): a thin page stays quiet only while it's tried again; if that fails, the
     // card offers the page itself instead of leaving the story empty.
@@ -178,4 +182,6 @@ private fun SitePage(url: String, site: String, onDone: () -> Unit) {
 object SavedReload {
     val asked = androidx.compose.runtime.mutableStateMapOf<String, Int>()
     fun ask(articleId: String) { asked[articleId] = (asked[articleId] ?: 0) + 1 }
+    /** The saved pages being loaded again right now because the button asked (the bar shows it). */
+    val busy = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
 }

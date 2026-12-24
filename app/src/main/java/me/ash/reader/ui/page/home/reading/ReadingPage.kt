@@ -271,6 +271,17 @@ fun ReadingPage(
                             // Lede: how the article changes: a sideways swipe has already turned the page (no
                             // animation here); a pull up or down moves the pages up or down; the bar's button and
                             // the card at the end fade. The text arriving a moment later then only cross-fades.
+                            // Lede (owner, 24 Dec, "loading marks" P1): fetching the full article keeps the picture and the
+                            // headline where they are. The fetching page is simply there, over the old text fading away, so
+                            // its shining lines show from the first moment; the text that arrives fades in over it. (Both
+                            // used to slide up a fifth of the page after a blank beat, taking the headline with them.) The
+                            // headline is the same in both pages, so through either change it does not flicker.
+                            if (initialState.articleId == targetState.articleId &&
+                                (initialState.content is ReaderState.Loading || targetState.content is ReaderState.Loading)) {
+                                return@AnimatedContent if (targetState.content is ReaderState.Loading)
+                                    EnterTransition.None togetherWith fadeOut(tween(160))
+                                else fadeIn(tween(180)) togetherWith fadeOut(tween(90, delayMillis = 180))
+                            }
                             val g = LedeGestures
                             if (initialState.articleId != targetState.articleId) {
                                 val pulled = g.pullChange

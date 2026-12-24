@@ -348,6 +348,10 @@ fun BriefReadingBar(
         isFullContent =
             readerState.content is ReaderState.FullContent ||
                 readerState.content is ReaderState.Error,
+        // Lede (owner, 24 Dec, loading marks A): the page button writes its lines while the full article is fetched, and
+        // while a saved page is loaded again through the hidden browser.
+        isFetching = readerState.articleId != null &&
+            (readerState.content is ReaderState.Loading || me.ash.reader.brief.readlater.SavedReload.busy[readerState.articleId] == true),
         isBoldCharacters = boldCharacters.value,
         onUnread = {
             viewModel.updateReadStatus(it)

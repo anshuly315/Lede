@@ -198,6 +198,10 @@ object SettingsIndex {
         Extra("Pill thickness", Route.BottomBar, "Bar & buttons › Article page bar", "reading bar height size"),
         // Lists page
         Extra("Find missing pictures", Route.FlowPageStyle, "Advanced › List defaults", "images thumbnails photos"),
+        // Lede (owner, 24 Dec: "i cant find in the settings about placing the photo in the feeds to left/right or to control its corners or the size")
+        Extra("Picture size", Route.FlowPageStyle, "Advanced › List defaults › Pictures and corners", "image photo thumbnail bigger smaller larger feeds list"),
+        Extra("Corner roundness", Route.FlowPageStyle, "Advanced › List defaults › Pictures and corners", "image photo thumbnail picture corners round square radius feeds list"),
+        Extra("Picture on the left", Route.FlowPageStyle, "Advanced › List defaults", "image photo thumbnail left right side position place magazine feeds list"),
         Extra("Group similar stories", Route.FlowPageStyle, "Advanced › List defaults", "duplicates cluster"),
         Extra("Pinch to resize the list", Route.FlowPageStyle, "Advanced › List defaults", "zoom gesture size"),
         // Interaction

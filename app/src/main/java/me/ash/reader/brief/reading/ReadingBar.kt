@@ -62,7 +62,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.clickable
 import kotlinx.coroutines.launch
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -85,8 +84,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -133,6 +130,8 @@ fun BottomBar(
     isNextArticleAvailable: Boolean,
     isPreviousArticleAvailable: Boolean = false,
     isFullContent: Boolean,
+    /** Lede (owner, 24 Dec, loading marks A): the full article is being fetched; the page button writes its lines meanwhile. */
+    isFetching: Boolean = false,
     isBoldCharacters: Boolean,
     onUnread: (isUnread: Boolean) -> Unit = {},
     onStarred: (isStarred: Boolean) -> Unit = {},
@@ -243,6 +242,7 @@ fun BottomBar(
                     } }
                     val bFullText: @Composable () -> Unit = { PillButton(
                         enabled = !OpenMode.pageNow, // Lede (21 Dec): the site's page is already the whole page
+                        writing = heldFetching(isFetching), // Lede (owner, 24 Dec): the lines write themselves while it fetches
                         icon =
                             if (isFullContent) Icons.AutoMirrored.Filled.Article
                             else Icons.AutoMirrored.Outlined.Article,
@@ -398,7 +398,7 @@ fun BottomBar(
 private val LocalPillSize = androidx.compose.runtime.compositionLocalOf { 48.dp }
 
 /** Lede (owner, 23 Dec): how much of a button the ring around an arrow takes. */
-private const val RING_PART = 0.75f
+private const val RING_PART = 32f / 48f
 
 /** Lede (owner, 21 Dec): a soft circle behind each button (the Arrows and Smart RSS bars, as Smart RSS draws them). */
 private val LocalRing = androidx.compose.runtime.compositionLocalOf { false }
@@ -439,7 +439,8 @@ private fun PillButton(
     burstCircle: Color = StarGold,
     burstSparks: Color = Color(0xFFF25200),
     /** Lede: the icon turns and breathes while its job runs (the AI writing). */
-    working: Boolean = false,
+    /** Lede (owner, 24 Dec, loading marks A): draw the page icon writing its lines (see [WritingPageIcon]) instead of [icon]. */
+    writing: Boolean = false,
     /** Lede (8 Dec motion batch): bursts like DOFavoriteButton when this turns true (the star). */
     burst: Boolean? = null,
     onLongClick: (() -> Unit)? = null,
@@ -467,6 +468,7 @@ private fun PillButton(
     val pushScope = androidx.compose.runtime.rememberCoroutineScope()
     val paperRing = BriefStyle.paper
     val ringColor = if (paperRing) MaterialTheme.colorScheme.onSurface else ringInk.copy(alpha = 0.6f)
+    val ink = tint ?: if (enabled) barInk() else LocalContentColor.current.copy(alpha = 0.38f)
     var label by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     LaunchedEffect(label) {
         if (label != null) { kotlinx.coroutines.delay(1400); label = null }
@@ -476,10 +478,11 @@ private fun PillButton(
             Modifier.size(LocalPillSize.current)
                 .clip(CircleShape)
                 // Lede (owner, 21 Dec): a solid ring, not a tinted disc. 23 Dec ("also the circle around the arrow"): the ring
-                // is three quarters of the button (36 dp in the usual bar, it was 40), so it sits nearer the size of the icons
-                // beside it; it is only drawn, so the whole button still answers a tap.
+                // was three quarters of the button (36 dp). 24 Dec ("the tidied icons", measured against Smart RSS): two thirds
+                // (32 dp in the usual bar) with a 2 dp line, the weight of the icons' own lines; E-ink keeps its hairline.
+                // It is only drawn, so the whole button still answers a tap.
                 .then(if (ring) Modifier.drawBehind {
-                    val w = (if (paperRing) 1.dp else 1.5.dp).toPx()
+                    val w = (if (paperRing) 1.dp else 2.dp).toPx()
                     drawCircle(ringColor, radius = size.minDimension * RING_PART / 2f - w / 2f, style = Stroke(w))
                 } else Modifier)
                 // Lede (owner, 21 Dec: "apply default animations appropriately"): in Expressive the ring also fills
@@ -506,14 +509,14 @@ private fun PillButton(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        if (writing) WritingPageIcon(description, ink, Modifier.size(iconBox))
+        else Icon(
             icon,
             contentDescription = description,
             modifier = Modifier.size(iconBox)
                 .then(if (nudge != null) Modifier.graphicsLayer { val far = (if (expressiveMotion) 5.dp else 3.dp).toPx(); translationX = nudge.x * push.value * far; translationY = nudge.y * push.value * far } else Modifier)
-                .then(if (working) workingMotion() else Modifier)
                 .then(if (burst != null) Modifier.starBurst(burst, circle = burstCircle, sparks = burstSparks) else Modifier),
-            tint = tint ?: if (enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f),
+            tint = ink,
         )
         if (unreadEdge != null && edgeFill > 0f) Icon(
             Icons.Outlined.StarOutline,
@@ -528,14 +531,17 @@ private fun PillButton(
     }
 }
 
-/** Lede: a slow turn and a breath, for an icon whose job is running. */
+/**
+ * Lede (owner, 24 Dec, "the tidied icons"): the bar's plain icons are drawn one step softer than the page's ink
+ * (84 %), the way Smart RSS's bar reads; near-black icons with thick lines looked heavy beside the grey ring.
+ * E-ink keeps its full black. Icons with a colour of their own (the gold star, the blue sparkle) are untouched.
+ */
 @Composable
-private fun workingMotion(): Modifier {
-    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "working")
-    val turn by spin.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800, easing = LinearEasing)), label = "turn")
-    val breathe by spin.animateFloat(0.82f, 1.12f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
-    return Modifier.graphicsLayer { rotationZ = turn; scaleX = breathe; scaleY = breathe }
-}
+internal fun barInk(ink: Color = LocalContentColor.current): Color =
+    if (BriefStyle.paper) ink else ink.copy(alpha = ink.alpha * BAR_INK)
+
+/** How dark the bar's plain icons are, as a part of the page's ink. */
+internal const val BAR_INK = 0.84f
 
 /** A small dark label just above a button, for a moment (like a tooltip). */
 @Composable
@@ -615,7 +621,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                         val tapScope = androidx.compose.runtime.rememberCoroutineScope()
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
-                                Modifier.size(LocalPillSize.current).then(if (style != S && ring) Modifier.padding(LocalPillSize.current * (1f - RING_PART) / 2f).clip(CircleShape).border(1.5.dp, content.copy(alpha = 0.6f), CircleShape) else Modifier)
+                                Modifier.size(LocalPillSize.current).then(if (style != S && ring) Modifier.padding(LocalPillSize.current * (1f - RING_PART) / 2f).clip(CircleShape).border(2.dp, content.copy(alpha = 0.6f), CircleShape) else Modifier)
                                     .graphicsLayer { scaleX = press.value; scaleY = press.value }
                                     .clip(CircleShape)
                                     .clickable {
@@ -628,7 +634,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Crossfade(on && onIcon != null, label = "sampleIcon") { filled ->
-                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = (if (filled) onTint else offTint) ?: content, modifier = Modifier.size(barIconSize(icon)))
+                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = (if (filled) onTint else offTint) ?: barInk(content), modifier = Modifier.size(barIconSize(icon)))
                                 }
                             }
                             if (word != null) Text(word, style = MaterialTheme.typography.labelSmall, color = content)

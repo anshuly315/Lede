@@ -379,10 +379,14 @@ fun EditionRuleAndByline(feedName: String, author: String?, date: Date, titleAli
     val orange = if (paper) scheme.onSurface else LedeOrange
     val ink = scheme.onSurface
     // The ink rule: a hairline with a short accent bar under its start.
+    // Lede (owner, 24 Dec, loading marks P1): while the full article is fetched the bar travels along the hairline and
+    // back (in hops in E-ink); it is home again the moment the text is there.
+    val travel = rememberRuleTravel(LocalArticleFetching.current)
     Spacer(
         Modifier.fillMaxWidth().padding(top = 12.dp).height(4.dp).drawBehind {
+            val bar = 40.dp.toPx()
             drawRect(ink, size = Size(size.width, 1.dp.toPx()))
-            drawRect(orange, topLeft = Offset(0f, 1.dp.toPx()), size = Size(40.dp.toPx(), 3.dp.toPx()))
+            drawRect(orange, topLeft = Offset(travel.value * (size.width - bar).coerceAtLeast(0f), 1.dp.toPx()), size = Size(bar, 3.dp.toPx()))
         }
     )
     Text(

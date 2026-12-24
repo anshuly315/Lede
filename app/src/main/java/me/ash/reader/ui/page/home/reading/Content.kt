@@ -43,7 +43,9 @@ import me.ash.reader.ui.ext.extractDomain
 import me.ash.reader.ui.ext.roundClick
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.DisposableEffect
-import me.ash.reader.brief.motion.SkeletonArticle
+import me.ash.reader.brief.reading.FetchingBody
+import me.ash.reader.brief.reading.HeadlineHeld
+import me.ash.reader.brief.reading.LocalArticleFetching
 import me.ash.reader.brief.reading.FeedContent
 import me.ash.reader.brief.reading.ReaderHero
 import me.ash.reader.brief.readlater.ReadLater
@@ -103,13 +105,14 @@ fun Content(
 
     // Brief You (Lede, #27): how far the article has scrolled, for the picture's drift.
     val heroScroll: () -> Float =
-        if (renderer == ReadingRendererPreference.WebView) { { scrollState.value.toFloat() } } // Brief You
+        if (isLoading) { { 0f } } // Lede (24 Dec): the fetching page starts at its top, wherever the text had been scrolled to
+        else if (renderer == ReadingRendererPreference.WebView) { { scrollState.value.toFloat() } } // Brief You
         else { { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 100000f } } // Brief You
     // Lede (owner, 21 Dec, design round 3, board 7): on a phone in Classic or E-ink the picture runs edge to edge from
     // the very top of the page, under the top bar's buttons; the bar is told, so it fades instead of covering it.
     ReaderHero.init(context)
     // Lede (owner, 21 Dec): Classic's "Top picture edge to edge" off keeps it inside the margins (E-ink always bleeds).
-    val bleed = hero != null && me.ash.reader.brief.reading.editionLook() && !isLoading &&
+    val bleed = hero != null && me.ash.reader.brief.reading.editionLook() && // Lede (24 Dec): while fetching too, the picture stays
         (BriefStyle.paper || ReaderHero.edgeToEdge) &&
         LocalLedeWindow.current.isCompact && !LedeListAlone.twoPanes
     // Owner, 21 Dec: in E-ink the picture starts below the top bar (edge to edge still); the bar fading over a grey
@@ -121,6 +124,16 @@ fun Content(
         onDispose { ReaderHero.leave() }
     }
     val topGap = if (under) 0.dp else 64.dp
+    // Lede (owner, 24 Dec, "loading marks" P1): the headline stays put while the full article is fetched. Each state of
+    // a story is a page of its own, and a newly drawn headline slides in; the fetching page drawn over a story already
+    // showing, and the page after it, leave that out (see [HeadlineHeld]). The reading time stays as it was too.
+    val storyKey = link ?: title
+    val held = androidx.compose.runtime.remember(storyKey) { HeadlineHeld.stays(storyKey, isLoading) }
+    DisposableEffect(storyKey, isLoading) {
+        HeadlineHeld.enter(storyKey, isLoading)
+        onDispose { HeadlineHeld.leave(storyKey, isLoading) }
+    }
+    if (!isLoading) androidx.compose.runtime.SideEffect { HeadlineHeld.noteMinutes(storyKey, brief.minutes) }
     val headline =
         @Composable {
             Column(modifier = Modifier.then(maxWidthModifier)) { // Lede: the picture sits outside the text's side padding
@@ -129,13 +142,13 @@ fun Content(
                 if (!bleed) hero?.let { BriefArticleHero(it, title, onImageClick, scrolled = heroScroll) } // Brief You (Lede): the picture drifts as you read
                 // Lede (owner, 21 Dec, later): no caption under the top picture; pictures inside the article keep theirs.
                 DisableSelection {
-                    Box(Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
+                    Box(if (held) Modifier else Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
                     Metadata(
                         feedName = ReadLater.shownSource(feedName, link), // Lede: a saved page names its site
                         title = title,
                         author = author,
                         publishedDate = publishedDate,
-                        readingMinutes = brief.minutes, // Brief You
+                        readingMinutes = if (isLoading) HeadlineHeld.minutesFor(storyKey) else brief.minutes, // Brief You
                         // Lede: tapping the headline does nothing; the original opens only from Open in browser.
                     )
                     } // Brief You (Lede): stepIn
@@ -145,7 +158,22 @@ fun Content(
         }
 
     if (isLoading) {
-        Column(Modifier.padding(top = 64.dp + contentPadding.calculateTopPadding())) { SkeletonArticle() } // Brief You (Lede, #25): the article's shape shines while it loads
+        // Brief You (Lede, #25): the article's shape shines while it loads. Lede (owner, 24 Dec, "loading marks" P1): the
+        // picture and the headline stay where they were (laid out exactly as below), the rule under the headline travels,
+        // and only the text's place is taken by shining lines. The cards between headline and text (translation, the
+        // summary, a player) wait for the text: drawing them here would start their work a second time.
+        androidx.compose.runtime.CompositionLocalProvider(LocalArticleFetching provides true) {
+            Column(
+                modifier = Modifier.padding(top = if (under) 0.dp else contentPadding.calculateTopPadding()).fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(modifier = Modifier.then(maxWidthModifier)) {
+                    Spacer(modifier = Modifier.height(topGap))
+                    headline()
+                    FetchingBody(Modifier.padding(horizontal = me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding.current.dp).padding(top = 20.dp))
+                }
+            }
+        }
     } else {
 
         when (renderer) {

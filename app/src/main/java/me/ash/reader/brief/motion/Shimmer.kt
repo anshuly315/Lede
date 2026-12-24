@@ -114,16 +114,14 @@ fun SkeletonRows(count: Int = 5, picture: Boolean = true, modifier: Modifier = M
     }
 }
 
-/** Article-shaped placeholders for the reading page: a picture, a headline and paragraphs. */
+/**
+ * The text of an article that is still on its way: three paragraphs of lines. Lede (owner, 24 Dec, loading marks
+ * P1): the reading page keeps its own picture and headline above these now (it was a whole placeholder page, with
+ * a grey picture and grey headline in their place).
+ */
 @Composable
-fun SkeletonArticle(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().shimmer().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.fillMaxWidth().height(200.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), RoundedCornerShape(20.dp)))
-        Spacer(Modifier.height(6.dp))
-        Bone(120.dp, 10.dp)
-        Bone(null, 22.dp)
-        Bone(240.dp, 22.dp)
-        Spacer(Modifier.height(8.dp))
+fun SkeletonParagraphs(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().shimmer(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         repeat(3) { para ->
             repeat(3) { Bone(null, 11.dp) }
             Bone(if (para == 1) 180.dp else 250.dp, 11.dp)

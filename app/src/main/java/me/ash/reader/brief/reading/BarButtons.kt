@@ -113,9 +113,20 @@ fun barIconSize(icon: ImageVector): Dp {
             if (r > l && b > t) maxOf((r - l) / icon.viewportWidth, (b - t) / icon.viewportHeight) else 0f
         }.getOrDefault(0f)
     }
+    return barIconBox(icon.name, ink)
+}
+
+/**
+ * The box for an icon called [name] whose ink is [ink] of its own box (0 when it could not be measured).
+ * Lede (owner, 24 Dec, "the tidied icons", measured against Smart RSS): the headphones and the page are drawn in
+ * thick lines, and at 20 dp those lines came to 2.3 dp, heavier than everything beside them; at 18 dp of ink they
+ * are 2 dp, the same as the ring's line. Shapes that are filled or fine (the star, the sparkle) stay at 20.
+ */
+fun barIconBox(name: String, ink: Float): Dp {
     if (ink <= 0f) return 24.dp
-    val arrow = icon.name.contains("Chevron") || icon.name.contains("KeyboardArrow")
-    return ((if (arrow) 15f else 20f) / ink).coerceIn(18f, 32f).dp
+    val arrow = name.contains("Chevron") || name.contains("KeyboardArrow")
+    val thickLines = name.endsWith("Headphones") || name.endsWith("Article")
+    return ((if (arrow) 15f else if (thickLines) 18f else 20f) / ink).coerceIn(18f, 32f).dp
 }
 private val barInk = ConcurrentHashMap<String, Float>()
 
