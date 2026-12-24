@@ -796,3 +796,12 @@ The owner's words after the pictures: "classic mini player a ,feed options comin
   - Expressive's mini player, play-button shapes (`em/mock-mini-exp.png`, script `minimock.py`): cookie, clover, burst, soft square that stretches while it plays. Seen while making it: in Expressive no button shape is visible while an episode plays, only the pause mark on the blue bar.
 - The folder's "More" page was not picked ("folder long press is good as today"); it still repeats Colour and Icon.
 - Lede Dev on the phone still has r172. The emulator has r174 and was shut down after the pictures.
+
+## 24 Dec, 8:45 pm: Expressive's mini player gets the cookie (r175, on the laptop, not pushed)
+
+The owner, from the picture of four shapes: "the play button can be cookie shaped or like expressive style". Then: "i am removing the mobile , do the things on emulator if needed".
+
+- **Built**: in Expressive the mini player's play button is the big player's nine-sided cookie while paused too. While it plays it is drawn in the bar's text colour with the bar's colour for its mark; before, it had the bar's own colour and only the pause mark showed. `PlayButton(cookieAlways, playingColors)` in `PlayerUi.kt`, passed only by `NowPlayingPill.kt` in Expressive. Read aloud uses the same bar, so it gets the cookie too.
+- **Seen** on the emulator: Expressive paused (accent cookie, play mark), loading, playing (white cookie, blue pause mark on the blue bar); Classic unchanged. **Not seen**: dark theme, other colour themes, E-ink, the phone. 214 unit tests.
+- Still waiting for his word, nothing built: the feed sheet's mix, the folder box 1 or 2 (pictures above).
+- The phone was unplugged with r172 on Lede Dev, and with Android Authority still in Business unless he moved it back.
