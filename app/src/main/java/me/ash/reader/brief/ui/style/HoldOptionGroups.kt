@@ -306,7 +306,7 @@ fun FeedsPageHoldOptions() {
         FeedsLayoutPrefs.setWide(context, all[(FeedsLayoutPrefs.wide.ordinal + 1) % all.size])
     }) {}
     ClassicCalm.init(context)
-    SettingItem(title = "Calm Classic", desc = "In Classic: no rings round the fold arrows, the chosen tab in bold only", icon = Icons.Outlined.Dashboard, onClick = { ClassicCalm.set(context, !ClassicCalm.on) }) {
+    SettingItem(title = "Calm Classic", desc = "In Classic: no rings round the fold arrows and the folder button", icon = Icons.Outlined.Dashboard, onClick = { ClassicCalm.set(context, !ClassicCalm.on) }) {
         RYSwitch(activated = ClassicCalm.on) { ClassicCalm.set(context, !ClassicCalm.on) }
     }
     SettingItem(title = stringResource(R.string.always_expand), desc = "Folders on the Feeds page open when Lede starts", icon = Icons.Outlined.UnfoldMore, onClick = { (!expand).put(context, scopeX) }) {

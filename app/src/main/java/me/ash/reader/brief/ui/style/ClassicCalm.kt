@@ -9,8 +9,9 @@ import me.ash.reader.brief.backup.ledePrefs
 /**
  * Lede (owner, 22 Dec: "classic was light and quiet … go with your pick"): Classic's calm defaults, in one switch
  * (hold "Feeds page" in Settings › "Calm Classic"; on to start with). While on, and only in Classic:
- * - the chosen bottom-bar tab is marked by its bold name alone (no filled pill), until a mark is picked by hand;
  * - the fold arrows and the folder button have no ring.
+ * (Until 23 Dec it also marked the chosen bottom-bar tab by its bold name alone; the owner then asked for Classic's
+ * pill, see TabMarks, so that half is gone and the switch's description says only what it still does.)
  * (Owner, 22 Dec: the counts and the Settings icons and lines keep their colour.)
  * Expressive and E-ink are never touched.
  */
