@@ -28,7 +28,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import me.ash.reader.brief.ui.style.BriefStyle
 
@@ -110,11 +112,14 @@ fun StatTile(
                     ),
                 maxLines = 1,
             )
+            // Lede (24 Dec, seen on a 360 dp screen): a one-word label that is a little too wide ("duplicates") broke in
+            // the middle of the word. One word stays on one line and is set slightly smaller when it must.
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                maxLines = 2,
+                maxLines = if (label.trim().any { it.isWhitespace() }) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp),
             )
         }
     }
