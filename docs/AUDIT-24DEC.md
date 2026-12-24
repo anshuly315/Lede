@@ -81,17 +81,17 @@ Status words: **Verified** (exercised on a device and seen working, with the bui
 | Online AI summaries (Gemini key) | Verified earlier | Phone, 23 Dec; not re-run today |
 | On-device AI model answers | Verified | Phone, r170, online AI switched off for one summary and put back byte for byte: "Generated on this device with Pocket AI", a gist and three points within 20 s |
 | Ask about it, web background search | Verified | Phone, r170, reach "Web": the answer listed what was read (six web reports, one feed article, Wikipedia). The separate source "Gemini's own web search" is off in the owner's settings and was not exercised |
-| Opening animation, later starts | Verified earlier | Phone recordings, 23 Dec |
-| Dark launch page fade on vivo (pick 1) | Unverified | Needs the vivo phone in its night mode (after 22:00); an emulator cannot show it |
-| First run: style picker, topics, tour, "Where do your feeds live?" | Verified | Emulator, r172, data cleared and put back after: Expressive and E-ink, every page through to the Feeds page; the notification question comes once, at the end. Classic not re-run |
+| Opening animation, later starts | Verified | Phone, r179, 25 Dec, cold starts recorded with the phone in night mode: Expressive By style twice, Classic By style three times, the Icon opening once, E-ink's two openings once each. Each plays through to Feeds. Expressive's ring now opens right past the screen's edges (it used to stand part open and fade where it stood) |
+| Dark launch page fade on vivo (pick 1) | Verified after a fix | Phone in night mode, r178: the fade had never run there. The dark launch page went to light in one step, and the By-style openings played their first second under the launch page. Fixed at r179 (`9c978f9c`, `d655e538`): the launch page's colour is read off the launch view. Recorded: 12 to 15 steps from dark to light in Expressive (both openings) and Classic; E-ink steps through grey to paper, as designed |
+| First run: style picker, topics, tour, "Where do your feeds live?" | Verified | Emulator, r172, data cleared and put back after: Expressive and E-ink, every page through to the Feeds page; the notification question comes once, at the end. Classic: emulator, r177, all nine tour pages, the question once at the end, and the look picker's circle behind the name at the hand-over into Feeds (recorded) |
 | Triage | Verified | Phone, r171: Skip, Read, Undo by button and by swipe, the counter follows, closing leaves the unread count as it was |
-| Read later (share into Lede) | Verified | Emulator, r172: a shared link gave "Saved for later", the page is under Starred › Saved Articles. Not on the phone: one saved page cannot be removed again (see findings) |
-| Read aloud (system voices, Piper, Kokoro) | Partial | Phone, r171: the voice in use played (6.6 s in, then paused). Piper and Kokoro were not switched to |
+| Read later (share into Lede) | Verified | Emulator, r172: a shared link gave "Saved for later", the page is under Starred › Saved Articles. Phone, r177: a test page shared in and deleted again with the new "Delete this saved page" (hold menu, two taps); nothing else was in his Saved list |
+| Read aloud (system voices, Piper, Kokoro) | Partial | Phone, r171: the voice in use played (6.6 s in, then paused). Emulator, r177: Kokoro "Heart" downloaded (116 MB), chosen, and its engine spoke through "Test" after about 40 s of preparing. Piper "Amy" downloaded (63 MB) and chosen, but its engine was not heard: the emulator closed first, and "Hear" plays a packed sample, not the engine. Found and fixed at r178 (`a23033ed`, not seen on a device): a sample's button stayed on "Stop" after the sample ended |
 | Podcast and video player | Verified after a fix | A BBC episode failed on the phone at r171 ("Couldn't play this episode"); fixed at r172 and seen playing on the emulator and the phone. Video: the YouTube player on the emulator at r170 |
-| Seven home-screen widgets | Partial | Emulator, r172: Reading week and Listen added from the Widgets page and drawn with real data. The other five not added |
-| Notifications and digest | Partial | Phone, r172: the test notification was posted on the new-articles channel. "Digest at set times" and "Only watched words" were not switched to; no feed of the owner's notifies |
+| Seven home-screen widgets | Verified | Emulator, r172 and r177: all seven added from the Widgets page and drawn with real data. Found and fixed at r177 (`cc5cf24e`): a page shared into Lede did not reach the Read later widget until the app was opened; seen fixed for a save and for a delete. That widget counts saved pages not yet read, so it says "Nothing saved" when every saved page is read (wording left to the owner) |
+| Notifications and digest | Partial | Phone, r172: the test notification was posted on the new-articles channel. Emulator, r177: "Digest at set times" set to 23:45 with one fast feed notifying; at 23:45:00 one notification, "13 new articles", with "Mark all read" and "Triage"; the times, the mode and the feed were put back after. "Only watched words" was not switched to; no feed of the owner's notifies |
 | Offline copies | Partial | Emulator, r172, airplane mode: the saved page opens with title, picture and reading time, and 116,677 characters of it are stored. Its text could not be seen there: an emulator-only line draws long web pages blank (`WebViewLayout`). Not tried with the phone's network off |
-| Backup and restore | Unverified on device | Code read; one unit test (`StarredExportTest`) |
+| Backup and restore | Verified | Emulator, r177: an earlier backup restored into the app with its data cleared. The feeds came back, a refresh started by itself four seconds later (new at r177, `07ab8dc9`) and the restored folder filled (140 unread); no crash lines. The app's own data was put back after. `RestoreRefreshTest`, `StarredExportTest` |
 | Automatic backup to a folder | Verified | Emulator, r172: folder chosen in the system picker, a backup file written at once (10 parts: feeds, filters, starred, account, extras, stats, icons, preferences, Lede settings, manifest), the reminder card left the Feeds page. The weekly run itself was not waited for |
 | In-app update | Unverified end to end | `Lede-releases` has no release to offer |
 | Sync with a server account | Unverified | No test accounts |
@@ -500,7 +500,7 @@ Ten commits on the laptop, none pushed: `2f8fc92e`, `3ce98295`, `8c353117`, `f44
 - Emulator (192 MB limit), Add Feed › Podcasts in card view, same steps. r169: memory pinned at 190 to 192 MB, four `OutOfMemoryError` in 16 seconds. r170: none, highest 146 MB.
 - Phone (256 MB limit), same page. r170: highest 145 MB, none thrown. r171 (two at a time): highest 128 MB, none thrown.
 - Four real feeds of 5 to 28 MB give the same first twelve stories from their first megabyte as from the whole feed (`FeedHeadTest`, 12 tests).
-- **Not changed, needs the owner's yes:** following a feed and the refresh still read whole feeds (sixteen at once in the refresh). That is feed reading and the background job.
+- **Not changed, needs the owner's yes:** following a feed and the refresh still read whole feeds (sixteen at once in the refresh). That is feed reading and the background job. **Changed at r177 with his yes** (`7ac6d1a0`): a feed longer than a megabyte waits its turn and only one such feed is read at a time; nothing is cut. Emulator, the same data: a refresh took 45.3 s at r176 and 21.1 s and 17.2 s at r177, with no out-of-memory lines, so reading long feeds one at a time did not slow it (the faster times may be the network, not the change).
 
 **Layout fault (3:54 pm, r165): its precondition removed (`3ce98295`); the fault itself was never reproduced.** The stored report shows a YouTube web view holding the focus while Compose removed it from a list; the focus search that follows re-measures the list in the middle of its own update. A web view inside a list can no longer take the focus from a touch (`noTouchFocus()`, and a guard test names the three places). Seen on the emulator: before, a tap inside the player focused the web view; after, it does not, and the player's own controls still answer. Six attempts to reproduce the crash on r169 failed, so "fixed" here means the state in the report can no longer arise by touch. A keyboard can still focus these web views.
 
@@ -519,13 +519,13 @@ Ten commits on the laptop, none pushed: `2f8fc92e`, `3ce98295`, `8c353117`, `f44
 
 ### Found, not changed (for the owner)
 
-- One saved article cannot be removed again; only a whole feed can be cleared.
-- The big title of a list breaks a long single word in the middle ("Lemmy.Worl / d - science").
+- One saved article cannot be removed again; only a whole feed can be cleared. **Fixed at r177** (`87f7eb33`), seen on the emulator and the phone.
+- The big title of a list breaks a long single word in the middle ("Lemmy.Worl / d - science"). **Fixed at r177** (`836f1346`, `60d08e7b`), seen on the emulator.
 - After "Save this search as a feed" the card looks the same; only the Undo bar says it worked.
 - On the Filters page the "21 found" mark stays after the watched word is removed.
 - At 360 dp the hint "Add a word or phrase" wraps to two lines in its field.
 - A long page in the web renderer is blank on an emulator (`WebViewLayout` asks for a software layer on emulator hardware; "too large to fit into a software layer" in the log). Phones are not affected; it limits what an emulator can prove.
-- A restore does not start a refresh, so restored folders look empty in the Unread view until the next one.
+- A restore does not start a refresh, so restored folders look empty in the Unread view until the next one. **Fixed at r177** (`07ab8dc9`), seen on the emulator.
 
 ### What the checks did on the owner's phone (Lede Dev only)
 
@@ -533,6 +533,28 @@ Marked read by opening: four stories (two from The Register, one from Android Au
 
 ### Still not verified
 
-The dark launch fade on vivo (needs night mode after 22:00), the in-app update (needs a release in `Lede-releases`), a sync server, Classic's first run, five of the seven widgets, the digest at set times, Piper and Kokoro voices, the month recap card, the phone with its network off, TalkBack, Android 8, tablets and foldables in this pass.
+As of 25 Dec, 1:40 am (r179): the in-app update (needs a release in `Lede-releases`), a sync server, the phone with its network off, Piper's engine speaking, "Only watched words" alerts, the month recap card, TalkBack, Android 8 (an Android 8 emulator, `Lede_A26`, is set up and was never started), tablets and foldables in this pass. Closed since this list was first written: the dark launch fade on vivo, Classic's first run, the other five widgets, the digest at set times, the Kokoro voice, backup and restore.
 
 **Scores after r173:** Stability 9 (was 8.5: both crash records explained, one reproduced and measured fixed), Functionality 8.5 (was 8: the feature table is run, and the one broken feature it found plays), Testing 8.5 (was 8: 214 tests, filters and feed reading covered), Performance 8.5, Security 9, UI/UX 8, Production readiness 8, Code quality 8, Accessibility 8, Architecture 7.
+
+## Addendum: the night of 24 to 25 Dec (r177 to r179): the owner's six approvals, the rest of the feature table, the openings on a phone in night mode
+
+**Built with the owner's yes (r177).** A refresh and a follow no longer hold several long feeds in memory at once (`7ac6d1a0`, `LongFeedsTest`); one refresh after a restore that brought feeds (`07ab8dc9`); one saved page can be deleted from its hold menu (`87f7eb33`, `SavedDeleteTest`); list pictures start per look and a big list title keeps its words whole (`836f1346`, `60d08e7b`, `ListPicturesTest`); Classic's first start has the look picker's circle behind the name (`f1621bf2`); widgets follow a save and a delete at once (`cc5cf24e`).
+
+**r178.** Pinch to resize the list starts off in every look, and a stored choice is kept (`7b4bb26e`, `PinchDefaultTest`, 4 tests; the switch was seen off on the phone, the gesture itself cannot be made over adb). Calm Classic's description says what the switch does today (`5e5fb923`). A voice's sample button goes back to play when the sample ends (`a23033ed`, not seen on a device).
+
+**r179, found by recording cold starts on the phone in night mode.**
+
+| Fault | Where seen | Fix | Seen fixed |
+|---|---|---|---|
+| The dark launch page fade of 24 Dec never ran: it asked the app's own night mode, which says "day" whenever Lede's look is light | Phone, r178, Expressive, both openings | `9c978f9c`: the colour is read off the launch view as it is handed over | Phone, r179: Expressive By style twice and the Icon opening once, 15 steps from dark to light |
+| Expressive's and Classic's By-style openings ran their clocks under the launch page, so the L's rise, half of the ring's sweep and Classic's first rings were never seen on a cold start | Phone, r178 | `9c978f9c`: they wait for the launch page to lift | Phone, r179 |
+| Expressive's ring grew to a part-open size, stood for over a second and faded where it stood (the owner: it "was supposed to open completely and reveal the screen") | Phone, r178 | `9c978f9c`: it creeps on by 12 % while the picture stands (1.2 s, was 1.6 s), then opens past the farthest corner with Feeds showing through it | Phone, r179, twice: off the screen about 4.5 s after the launch page lifts |
+| A first try held every late frame of the opening to 50 ms; with the phone busy at the reveal the opening ran in slow motion | Phone, a build that was never committed | `9c978f9c`: only the first 700 ms are held, for 400 ms of waiting at most (`HeldClock`) | Phone, r179, twice: 45 frames in each half second through the stay, 16 to 37 during the reveal, nothing moving after 5.5 s |
+| Classic's By-style page went from dark to grey in a single frame | Phone, r179 before `d655e538` | `d655e538` | Phone, twice: 12 steps |
+
+Tests: 292, none failing (`LedeOpeningClockTest` 13, `EinkOpeningRulesTest` 4). Not seen: these openings on a phone that paints a light launch page, in a dark look, on a tablet, or with animations switched off in the phone's settings.
+
+**On the owner's phone (Lede Dev only).** One test page was shared in and deleted again. Looks were switched for pictures and recordings and put back byte for byte each time (four settings files, compared by checksum). No story was marked read. The real Lede was not touched after its r176 install (22:41:53).
+
+**Scores.** Unchanged from r173 except Functionality 9 (was 8.5: backup and restore, all seven widgets, the digest at set times, Classic's first run and the dark start are now seen working, and four of the "found, not changed" items are fixed) and Testing 8.5 (292 tests).

@@ -143,8 +143,9 @@ The full feature list, section by section. For the short version, see the [READM
   feed waves), then glides into the Lede logo on Feeds. In Classic the name, the blue swish and "News,
   understood." join it in the middle first. In E-ink the icon is printed in ink on paper and steps to the bar (Icon), or leads the name across a printed masthead (By style, and after an update). Advanced settings → Motion →
   Opening animation → *By style* brings back each style's own opening instead, and these stay on a little
-  longer: in Expressive the Lede mark builds itself, an orange ring grows round it and the feeds open through
-  shapes (one opening, no choices, since 24 Dec); in Classic, the Signal opening inside fine rings. Both
+  longer: in Expressive the Lede mark builds itself, an orange ring grows round it, and then the ring opens
+  right past the edges of the screen while the feeds show through it and through shapes (one opening, no
+  choices, since 24 Dec); in Classic, the Signal opening inside fine rings. Both
   say what E-ink's masthead says: the date, the stories new since you last read and the topics with news
   (three stickers round Expressive's ring; the date and two figures under Classic's rings). Expressive's
   plays on the soft sky of its first-start pages, Classic's under the two soft lights of its Welcome page.
