@@ -74,8 +74,18 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var filterUseCase: FilterStateUseCase
 
+    // Lede (24 Dec): the list's folder or feed is kept when Android closes the app in the background; see FilterStateUseCase.restore.
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val now = filterUseCase.filterStateFlow.value
+        outState.putString("lede_list_feed", now.feed?.id)
+        outState.putString("lede_list_group", now.group?.id)
+        outState.putInt("lede_list_filter", now.filter.index)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        savedInstanceState?.let { filterUseCase.restore(it.getString("lede_list_feed"), it.getString("lede_list_group"), it.getInt("lede_list_filter", -1)) }
         Log.i("RLog", "onCreate: ${ProfileInstallerInitializer().create(this)}")
 
         enableEdgeToEdge()
@@ -106,11 +116,17 @@ class MainActivity : AppCompatActivity() {
             }
 
         // Lede (owner, 23 Dec): on a first start the request waits until the tour is over (it covered the opening).
+        // Lede (24 Dec): the app asks once. The question came up on every start until it was answered, and closing it
+        // with Back is no answer; after the one time, the Notifications page offers it. The note is kept outside
+        // Android's backup, so a new phone asks again.
+        val askedNote = java.io.File(noBackupFilesDir, "notifications_asked")
         val askNotifications = {
             if (
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    !NotificationManagerCompat.from(this).areNotificationsEnabled()
+                    !NotificationManagerCompat.from(this).areNotificationsEnabled() &&
+                    !askedNote.exists()
             ) {
+                runCatching { askedNote.createNewFile() }
                 requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }

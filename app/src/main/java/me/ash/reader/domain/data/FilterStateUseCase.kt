@@ -46,6 +46,23 @@ constructor(
         _filterUiState.update { filterState }
     }
 
+    /**
+     * Lede (24 Dec): the folder or feed and the tab that were showing, put back after Android closed the app in the
+     * background. Without this the list under a restored story was all feeds, whatever folder it was opened from.
+     * Nothing happens when a folder or feed has been chosen meanwhile, or when the saved one no longer exists.
+     */
+    fun restore(feedId: String?, groupId: String?, filterIndex: Int) {
+        if (feedId == null && groupId == null) return
+        coroutineScope.launch {
+            val feed = feedId?.let { feedDao.queryById(it) }
+            val group = groupId?.let { groupDao.queryById(it) }
+            if ((feed != null || group != null) && filterState.feed == null && filterState.group == null) {
+                val tab = listOf(Filter.Starred, Filter.Unread, Filter.All).firstOrNull { it.index == filterIndex } ?: filterState.filter
+                updateFilterState(feed = feed, group = group, filter = tab)
+            }
+        }
+    }
+
     fun init(feedId: String?, groupId: String?) {
         coroutineScope.launch {
             val feed = feedId?.let { feedDao.queryById(it) }
