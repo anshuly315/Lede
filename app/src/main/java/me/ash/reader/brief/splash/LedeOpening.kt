@@ -92,6 +92,16 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import me.ash.reader.brief.looks.StartStyle
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import me.ash.reader.brief.looks.FORM_COLOURS
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.LedeFillColumn
 import me.ash.reader.brief.ui.SelectedLook
@@ -244,6 +254,7 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     val swish = remember { PathParser().parsePathString(LEDE_SWISH_PATH).toPath() }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    val details = rememberOpeningDetails()
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val w = with(density) { maxWidth.toPx() }
@@ -252,6 +263,28 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         val tagline = remember(w, dark) { measurer.measure(AnnotatedString("NEWS, UNDERSTOOD."), tagStyle) }
         val seeds = remember { shapeSeeds() }
         val dp1 = with(density) { 1.dp.toPx() }
+        // Lede (owner, 24 Dec, his pick A "stickers"): the date and the two counts E-ink's masthead shows, as three
+        // stickers in the reveal's own shapes. They pop in while the orange ring grows, stay with the picture, and are
+        // the first shapes to open onto Feeds. One with no number yet, or with no room on the screen, is left out.
+        val wordNew = stringResource(R.string.lede_t_opening_new)
+        val wordTopics = details.topicsShown?.let { pluralStringResource(R.plurals.lede_t_opening_topics, it) }
+        val topInset = if (preview) 0f else WindowInsets.statusBars.getTop(density).toFloat()
+        val bottomInset = if (preview) 0f else WindowInsets.navigationBars.getBottom(density).toFloat()
+        val family = MaterialTheme.typography.titleLarge.fontFamily
+        val stickers = remember(w, h, details, wordNew, wordTopics, topInset, bottomInset, family) {
+            val rw0 = min(w * .62f, 260 * dp1)
+            val rh0 = rw0 * MARK_H / MARK_W
+            val ringY = (h - rh0) / 2f - rh0 * .15f + (OY - MARK_Y) * rw0 / MARK_W // the waves' point at rest, as below
+            val spots = stickerSpots(w, h, ringY, w * .42f, min(w, 460 * dp1), topInset, bottomInset, 8 * dp1)
+            fun words(s: String, px: Float, weight: FontWeight) = measurer.measure(
+                AnnotatedString(s), TextStyle(fontFamily = family, fontWeight = weight, fontSize = with(density) { px.toSp() }, color = StickerInk), softWrap = false, maxLines = 1,
+            )
+            listOf(
+                spots[0]?.let { Sticker(it, 0, FORM_COLOURS[0], null, words(openingDate(long = false), it.halfH * .9f, FontWeight.SemiBold)) },
+                spots[1]?.let { sp -> details.newSince?.let { n -> Sticker(sp, 1, FORM_COLOURS[1], words("$n", sp.halfW * .78f, FontWeight.Bold), words(wordNew, sp.halfW * .28f, FontWeight.Medium)) } },
+                spots[2]?.let { sp -> details.topicsShown?.let { n -> Sticker(sp, 2, FORM_COLOURS[2], words("$n", sp.halfW * .87f, FontWeight.Bold), words(wordTopics ?: "", sp.halfW * .33f, FontWeight.Medium)) } },
+            )
+        }
 
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             // Lede (owner, 24 Dec): the opening stays on. [real] is the time since it began; [u] is the opening's own
@@ -303,6 +336,13 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                     if (p < 1f) live += path to p
                 }
                 live.forEach { (path, p) -> drawPath(path, ringBrush(c.x, c.y, r2), alpha = (1f - p) * .7f, style = Stroke(w * .012f)) }
+                // The stickers are the first to open: each one's own shape becomes a window that grows.
+                if (u >= STICKERS_OPEN) stickers.forEachIndexed { i, s ->
+                    if (s != null) atSticker(s, spring(real - STICKER_POPS[i]), stickerOpen(u)) { k ->
+                        drawPath(s.path, Color.Black, blendMode = BlendMode.Clear)
+                        drawPath(s.path, Orange2, alpha = (1f - stickerOpen(u)) * .7f, style = Stroke(w * .012f / k))
+                    }
+                }
                 val ra = 1f - span(u, 2.6f, 2.85f)
                 if (ra > 0f) {
                     drawPath(ringPath(c.x, c.y, r2 * mix(1.15f, 1f, ra), (-PI / 2).toFloat(), (1.5 * PI).toFloat(), d2, rot2, true), ringBrush(c.x, c.y, r2), alpha = ra,
@@ -312,6 +352,30 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
                 // The final ring grows out of the waves' point.
                 drawPath(ringPath(c.x, c.y, r2 * max(.04f, sw2), (-PI / 2).toFloat(), (1.5 * PI).toFloat(), d2, rot2, true), ringBrush(c.x, c.y, r2),
                     alpha = min(1f, sw2 * 3f), style = Stroke(w2 * mix(.3f, 1f, sw2), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+
+            // ---- The stickers: soft shapes with the date and the counts, over their own windows as those open ----
+            stickers.forEachIndexed { i, s ->
+                val pop = spring(real - STICKER_POPS[i])
+                if (s == null || pop <= 0f) return@forEachIndexed
+                val paint = 1f - ease(span(u, STICKERS_OPEN, STICKERS_OPEN + .2f))
+                if (paint <= 0f) return@forEachIndexed
+                atSticker(s, pop, stickerOpen(u)) {
+                    drawPath(s.path, s.fill, alpha = paint)
+                    val said = min(1f, pop) * (1f - ease(span(u, LEDE_WHOLE, STICKERS_OPEN)))
+                    if (said > 0f) {
+                        val hw = s.spot.halfW
+                        fun line(t: TextLayoutResult, y: Float, room: Float) {
+                            val fit = min(1f, room / t.size.width)
+                            withTransform({ scale(fit, fit, Offset(0f, y)) }) { drawText(t, topLeft = Offset(-t.size.width / 2f, y - t.size.height / 2f), alpha = said) }
+                        }
+                        when (s.kind) {
+                            0 -> line(s.small, 0f, hw * 1.7f)
+                            1 -> { s.big?.let { line(it, -hw * .16f, hw * 1.3f) }; line(s.small, hw * .42f, hw * 1.2f) }
+                            else -> { s.big?.let { line(it, -hw * .2f, hw * 1.4f) }; line(s.small, hw * .46f, hw * 1.6f) }
+                        }
+                    }
+                }
             }
 
             // ---- The mark ----
@@ -398,6 +462,41 @@ fun LedeOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
             if (tagA > 0f) drawText(tagline, topLeft = Offset((w - tagline.size.width) / 2f, h / 2f + rh * .75f - tagline.size.height / 2f), alpha = tagA)
         }
     }
+}
+
+// ---- The stickers (owner, 24 Dec) ----
+
+/** The reveal starts here on the opening's own clock: the stickers' windows open first. */
+private const val STICKERS_OPEN = 2.8f
+private val StickerInk = Color(0xFF0E244D)
+
+/** How far a sticker's window has opened at [u] on the opening's own clock (0 to 1). */
+private fun stickerOpen(u: Float): Float = ease(span(u, STICKERS_OPEN, 3.35f))
+
+/** One sticker: its place, its shape (0 a pill, 1 a scalloped cookie, 2 a rounded square), its two soft colours and its words. */
+private class Sticker(val spot: StickerSpot, val kind: Int, pair: Pair<Color, Color>, val big: TextLayoutResult?, val small: TextLayoutResult) {
+    /** The shape round its own middle. */
+    val path: Path = when (kind) {
+        0 -> Path().apply { addRoundRect(RoundRect(-spot.halfW, -spot.halfH, spot.halfW, spot.halfH, spot.halfH, spot.halfH)) }
+        1 -> shapePath(1, 0f, 0f, spot.halfW, 0f)
+        else -> Path().apply { addRoundRect(RoundRect(-spot.halfW, -spot.halfW, spot.halfW, spot.halfW, spot.halfW * .52f, spot.halfW * .52f)) }
+    }
+    /** The look's shape colours, softened so the dark words read on them in the light and the dark theme. */
+    val fill: Brush = Brush.linearGradient(
+        listOf(lerp(pair.first, Color.White, .66f), lerp(pair.second, Color.White, .66f)),
+        Offset(-spot.halfW, -spot.halfH), Offset(spot.halfW, spot.halfH),
+    )
+}
+
+/** Draws in a sticker's own space: popped in by [pop] (a spring, a little past 1 on the way), then grown and turned as its window opens by [open]. [block] gets the scale. */
+private fun DrawScope.atSticker(s: Sticker, pop: Float, open: Float, block: DrawScope.(Float) -> Unit) {
+    val k = pop * (1f + 2.6f * open)
+    if (k <= 0f) return
+    withTransform({
+        translate(s.spot.cx, s.spot.cy)
+        rotate(s.spot.tilt * pop + 25f * open, Offset.Zero)
+        scale(k, k, Offset.Zero)
+    }) { block(k) }
 }
 
 // ---- Shapes reveal ----
