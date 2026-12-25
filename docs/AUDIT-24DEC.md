@@ -577,3 +577,23 @@ Found and not changed: Summarize offline does not use the ready on-device model;
 Still not verified: Piper's engine speaking, "Only watched words" alerts (both need the phone's network), TalkBack on settings pages, sheets, first run, Classic and E-ink, tablet and foldable (the phone refuses to run an app on its simulated display), the in-app update, a sync server.
 
 Tests: 313, none failing.
+
+## Addendum: 25 Dec, late morning (r182 to r185): the smaller build checked, four faults it showed, updates from the phone
+
+| Row | Before | Now | How it was checked |
+|---|---|---|---|
+| App size | 61.6 MB | 37.9 MB (`3bfe4016`) | The published file; `ShrinkRulesTest` for what is found by name |
+| Lede's voices, first story after a start | silent, player says "playing" | reads to the end (`0dc7653a`) | Fault seen twice on the phone; fix on the emulator; `VoiceLoadTest` fails with the old line |
+| Story bar headphones while reading | no pause | pause, go on, hold for speed (`0dc7653a`) | Emulator; `ReadAloudBarTest` |
+| "Only watched words" alerts | not verified | Verified; a story was listed twice, now once (`7c515a81`) | Alert seen on the phone before the fix; `DigestLinesTest` for the fix |
+| Refresh after switching accounts | the old account with the open one's kind and login; failed each time | keeps to its own account and times (`1ab61a74`) | Emulator with a local, a FreshRSS and a Fever account and a stand-in server; `OwnAccountRefreshTest` |
+| A server failing midway | not kept, not tried again | kept as an error and tried again (`1ab61a74`) | `OwnAccountRefreshTest` |
+| Widgets in the shrunk build | all seven showed the same list (never published) | each its own (`1e6fa6ab`) | Emulator, seven widgets; `ShrinkRulesTest` |
+| In-app update | not verified; could not have worked (the tag held no version, every build had code 48) | Verified (`4913ab25`) | Emulator, published build, from the card on Feeds to "App updated"; `PublishedUpdateTest` |
+| A sync server | not verified | Verified: FreshRSS and Fever sign-in, wrong password, sync, stars sent | Emulator, stand-in server on the laptop (not a real FreshRSS) |
+| Offline: summary, refresh, full article, saved page | raw or missing words | plain words, stored text kept, summary by the phone's AI (`02672e89`, `aa155726`) | Phone with Lede Dev alone cut off: summary, refresh, Follow; unit tests for the rest |
+| Story page by keyboard | stopped at the star | every button reached, one stop each (`72b7f684`) | Unit test and emulator; TalkBack's speech not run again |
+
+Still not verified: TalkBack on Settings pages, sheets, first run, Classic and E-ink; tablet and foldable; the month recap card on a device; the read-aloud and alert fixes on the phone itself.
+
+Tests: 364 in the gate, none failing.

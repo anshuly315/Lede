@@ -337,6 +337,18 @@ tests; stops on a failure). **To make a Nightly that may leave the laptop:** `ba
 (committed sources, tests, build, signer check, a copy with the rotation record; both land in
 `dist/`). It never installs or uploads: those need the owner's word each time.
 
+**Publishing so the phone updates itself (owner, 25 Dec 2026):**
+1. Add a `Release` at the top of `WhatsNew.kt`, commit, `bash tools/publish.sh` (the build's number is the count of
+   commits: `1.1.0.2071`, version code 2071).
+2. `git push origin main`.
+3. `bash tools/upload.sh notes.md`: replaces the one commit on the `builds` branch of `anshuly315/Lede-releases` with
+   the APK, `release.json` and a README holding the download link. It refuses a commit that is not built or not on
+   GitHub. `main` there (the starter feed) is not touched.
+Lede Nightly reads `builds/release.json` at start and from Help & info > Check. Lede Dev is offered nothing (its
+address does not exist on purpose). Builds up to r181 ask at an old address and need the download link once. GitHub may
+serve the old `release.json` for about five minutes. Play Protect may ask to scan a new build (under a minute on the
+emulator); opening Lede meanwhile cancels the install.
+
 **Reading build results from the command line** (what the assistant did):
 
 ```sh
