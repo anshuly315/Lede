@@ -1,9 +1,15 @@
 package me.ash.reader.brief.ui
 
+import java.io.EOFException
 import java.io.IOException
 import java.net.ConnectException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.security.cert.CertPathValidatorException
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -63,6 +69,19 @@ class PlainErrorsTest {
         val b = RuntimeException("b", a)
         a.initCause(b)
         assertEquals("b", b.plainMessage())
+    }
+
+    /** Lede (25 Dec, adding PGIMER's site): the Add feed page said "java.security.cert.CertPathValidatorException: Trust anchor for…". */
+    @Test
+    fun aSitesCertificate_andALineThatIsCut_areSaidInWords() {
+        val path = CertPathValidatorException("Trust anchor for certification path not found.")
+        assertEquals(BAD_CERTIFICATE, SSLHandshakeException("java.security.cert.CertPathValidatorException: Trust anchor for certification path not found.").apply { initCause(CertificateException(path)) }.plainMessage())
+        assertEquals(BAD_CERTIFICATE, SSLPeerUnverifiedException("Hostname a.b not verified").plainMessage())
+        assertEquals(NO_SECURE_LINE, SSLHandshakeException("Handshake failed").plainMessage())
+        assertEquals(CUT_OFF, SocketException("Connection reset").plainMessage())
+        assertEquals(CUT_OFF, IOException("unexpected end of stream on https://a.b/...", EOFException("\\n not found: limit=0")).plainMessage())
+        assertEquals(BAD_CERTIFICATE, plainMessageOf("javax.net.ssl.SSLHandshakeException: java.security.cert.CertPathValidatorException: Trust anchor for certification path not found.\n\tat x"))
+        assertEquals(CUT_OFF, plainMessageOf("java.net.SocketException: Connection reset\n\tat x"))
     }
 
     @Test fun aReportKeptAsText_readsTheSameWay() {
