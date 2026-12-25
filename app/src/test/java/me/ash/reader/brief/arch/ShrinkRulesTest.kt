@@ -50,6 +50,12 @@ class ShrinkRulesTest {
         )) assertTrue(name, rules.any { it == "-keep class $name { *; }" })
     }
 
+    /** Widgets are found by their class: one shared class would make every widget show the same thing. */
+    @Test fun eachWidgetStaysItsOwnClass() {
+        assertTrue(sources.values.any { ": GlanceAppWidget()" in it })
+        assertTrue(rules.any { it == "-keep class * extends androidx.glance.appwidget.GlanceAppWidget" })
+    }
+
     /** The names above are really there: a class moved or renamed would leave its rule keeping nothing. */
     @Test fun theKeptNamesExist() {
         for (rule in rules.filter { "me.ash.reader." in it && "R\$font" !in it }) {

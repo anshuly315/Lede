@@ -44,6 +44,9 @@
 -keep class me.ash.reader.infrastructure.net.AssetsItem { *; }
 # The open pages are saved by class name when Android closes the app in the background, and found again by it.
 -keep class * implements androidx.navigation3.runtime.NavKey { *; }
+# Home screen widgets are told apart by their class. Joined into one class (which saves nothing worth having), all
+# seven showed whichever was drawn last: seen on the emulator, 25 Dec.
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget
 
 # https://github.com/flutter/flutter/issues/127388
 -dontwarn org.kxml2.io.KXml**
