@@ -12,7 +12,7 @@ import org.junit.Test
  * stories read. These are the rules the Filters page describes, checked on the code that applies them.
  */
 class StoryCopiesTest {
-    private fun story(id: String, feed: String, title: String, hours: Int, unread: Boolean = true) =
+    private fun story(id: String, feed: String, title: String, hours: Int, unread: Boolean = true, link: String = "https://example.com/$id", page: String = "https://example.com/$feed.xml") =
         ArticleWithFeed(
             article =
                 Article(
@@ -21,12 +21,12 @@ class StoryCopiesTest {
                     title = title,
                     rawDescription = "",
                     shortDescription = "",
-                    link = "https://example.com/$id",
+                    link = link,
                     feedId = feed,
                     accountId = 1,
                     isUnread = unread,
                 ),
-            feed = Feed(id = feed, name = feed, url = "https://example.com/$feed.xml", groupId = "g", accountId = 1),
+            feed = Feed(id = feed, name = feed, url = page, groupId = "g", accountId = 1),
         )
 
     /** The copies found, as "copy<original". */
@@ -54,6 +54,20 @@ class StoryCopiesTest {
                 story("c", "three", "Apple unveils iPhone 18 with folding screen", 5),
             ),
         )
+    }
+
+    /** Lede (25 Dec): it would have been marked read before its reader saw it. */
+    @Test
+    fun aNewNotice_namedLikeTheLastOne_isNoCopyOfIt() {
+        val names = listOf("Eligibility notice", "Interview notice").map { "$it · Advertisement for recruitment of faculty posts in various departments of the institute" }
+        val page = "https://office.example.gov.in/recruitment.php#lede-web"
+        assertEquals(emptyList<String>(), copies(story("a", "one", names[0], 0, page = page), story("b", "one", names[1], 1, page = page)))
+        // The same office, another of its pages; and an ordinary feed whose stories are documents.
+        assertEquals(emptyList<String>(), copies(story("a", "one", names[0], 0, page = page), story("b", "two", names[1], 1, page = "https://www.office.example.gov.in/news#lede-web")))
+        assertEquals(emptyList<String>(), copies(story("a", "one", names[0], 0, link = "https://example.org/1.pdf"), story("b", "two", names[1], 1, link = "https://example.org/2.pdf")))
+        // One paper that two pages of the office list is one paper.
+        val paper = "https://office.example.gov.in/files/notice-7.pdf"
+        assertEquals(listOf("b<a"), copies(story("a", "one", names[0], 0, link = paper, page = page), story("b", "two", names[0], 1, link = paper, page = "https://office.example.gov.in/news#lede-web")))
     }
 
     @Test

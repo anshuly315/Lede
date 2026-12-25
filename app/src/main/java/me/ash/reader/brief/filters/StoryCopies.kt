@@ -2,6 +2,7 @@ package me.ash.reader.brief.filters
 
 import java.text.Normalizer
 import java.util.Locale
+import me.ash.reader.brief.intel.StoryClusters
 import me.ash.reader.domain.model.article.ArticleWithFeed
 
 /**
@@ -41,10 +42,13 @@ internal object StoryCopies {
                 seen.firstOrNull { (other, otherTokens) ->
                     if (time - other.article.date.time > WINDOW_MS) return@firstOrNull false
                     val similarity = jaccard(tokens, otherTokens)
-                    if (other.article.feedId != a.article.feedId) similarity >= SIMILARITY
-                    else
-                        similarity >= SAME_FEED_SIMILARITY &&
-                            numbers(other.article.title) == numbers(a.article.title)
+                    val alike =
+                        if (other.article.feedId != a.article.feedId) similarity >= SIMILARITY
+                        else
+                            similarity >= SAME_FEED_SIMILARITY &&
+                                numbers(other.article.title) == numbers(a.article.title)
+                    // Lede (25 Dec): a new notice named like the last one is not a copy of it, to be marked read unseen.
+                    alike && !StoryClusters.apart(other, a)
                 }
             if (original != null) {
                 if (a.article.isUnread) dupes += a to original.first

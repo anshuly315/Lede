@@ -89,7 +89,7 @@ fun similarGroups(items: LazyPagingItems<ArticleFlowItem>): SimilarGroups {
             val other = rows[b]
             if (++seen > WINDOW) break
             if (other.second.article.id in hidden) continue
-            if (StoryClusters.similar(lead.third, other.third)) {
+            if (StoryClusters.similar(lead.third, other.third) && !StoryClusters.apart(lead.second, other.second)) {
                 hidden.add(other.second.article.id)
                 members.getOrPut(lead.second.article.id) { ArrayList() }.add(other.second to other.first)
             }

@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -53,12 +54,12 @@ class SimilarStoriesTest {
         "Kingfisher seen by the lake",
     )
 
-    private fun show(mode: ListMode, grid: Int = 0, lines: Boolean = false, titles: List<String> = this.titles) {
+    private fun show(mode: ListMode, grid: Int = 0, lines: Boolean = false, titles: List<String> = this.titles, feed: Feed = this.feed, link: (Int) -> String = { "https://example.org/$it" }) {
         BriefLook.setMode(ApplicationProvider.getApplicationContext<Context>(), mode)
         val items = listOf(ArticleFlowItem.Date("Today", false)) + titles.mapIndexed { i, title ->
             ArticleFlowItem.Article(ArticleWithFeed(
                 Article(id = "a$i", date = Date(1_766_000_000_000 - i * 60_000), title = title, rawDescription = "", shortDescription = "",
-                    link = "https://example.org/$i", feedId = "f1", accountId = 1).apply { dateString = "8:00" }, feed))
+                    link = link(i), feedId = "f1", accountId = 1).apply { dateString = "8:00" }, feed))
         }
         val done = LoadState.NotLoading(true)
         // A flow that keeps its value is there on the first frame; a cold one waits on a frame clock that other tests leave stuck.
@@ -82,6 +83,21 @@ class SimilarStoriesTest {
                 compose.onAllNodesWithContentDescription(title, substring = true).fetchSemanticsNodes().isEmpty() // a usual row is one label
         })
         assertEquals(1, compose.onAllNodesWithText("2 similar stories", substring = true).fetchSemanticsNodes().size)
+    }
+
+    /** Lede (owner, 25 Dec): following AIIMS' recruitment page showed one notice, with 42 more folded under it. */
+    @Test fun noticesOfOneOffice_areEachShown_howeverAlikeTheirNames() {
+        val notices = listOf("Eligibility list", "Interview notice", "Cancellation notice", "Final result").map { "$it · Advertisement for recruitment of faculty posts in various departments" }
+        show(ListMode.Text, titles = notices, feed = feed.copy(url = "https://example.org/recruitment.php#lede-web"))
+        notices.forEach { compose.onNodeWithContentDescription(it, substring = true).assertExists() }
+        assertEquals(0, compose.onAllNodesWithText("similar", substring = true).fetchSemanticsNodes().size)
+    }
+
+    /** The same for a feed the office makes itself, when what it lists are documents. */
+    @Test fun papersOfAnOrdinaryFeed_areEachShown_too() {
+        val papers = listOf("Corrigendum", "Result", "Notice").map { "$it: written examination for the post of nursing officer" }
+        show(ListMode.Text, titles = papers) { "https://example.org/files/$it.pdf" }
+        papers.forEach { compose.onNodeWithContentDescription(it, substring = true).assertExists() }
     }
 
     @Test fun theUsualList() { show(ListMode.Text); everyStoryIsShown() }

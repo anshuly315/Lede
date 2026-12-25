@@ -1,5 +1,7 @@
 package me.ash.reader.brief.intel
 
+import me.ash.reader.brief.feeds.PageStories
+import me.ash.reader.brief.feeds.WebFeed
 import me.ash.reader.domain.model.article.ArticleWithFeed
 
 /** Lede: one story told by one or more articles (grouped by how alike their titles are). */
@@ -38,6 +40,17 @@ object StoryClusters {
         if (shared < 2) return false
         val union = a.size + b.size - shared
         return shared.toFloat() / union >= 0.4f || shared.toFloat() / minOf(a.size, b.size) >= 0.7f
+    }
+
+    /**
+     * Lede (owner, 25 Dec, following the notices of a site): one office's notices share most of their words ("Interview
+     * notice · Recruitment of faculty posts"), so names alike don't make two of them one story: 42 of 43 went out of
+     * sight. Two stories of one followed page, or two papers, are the same only at the same address.
+     */
+    fun apart(a: ArticleWithFeed, b: ArticleWithFeed): Boolean {
+        if (a.article.link == b.article.link) return false
+        if (WebFeed.isWeb(a.feed.url) && (a.article.feedId == b.article.feedId || WebFeed.isWeb(b.feed.url) && PageStories.sameSite(a.feed.url, b.feed.url))) return true
+        return PageStories.isPaper(a.article.link) && PageStories.isPaper(b.article.link)
     }
 
     /** Lede: one shared headline word, and the opening lines share most of their key words. */
