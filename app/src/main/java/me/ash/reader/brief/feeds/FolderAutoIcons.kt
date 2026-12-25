@@ -116,7 +116,7 @@ object FolderAutoIcons {
         if (rest.isEmpty()) return@withContext
         val ai = runCatching { me.ash.reader.brief.ai.summarizerOf(context) }.getOrNull() ?: return@withContext
         if (!runCatching { ai.canGenerate() }.getOrDefault(false)) return@withContext
-        val names = SymbolIcons.all.map { it.first }.filter { it != "folder" }
+        val names = SymbolIcons.names.filter { it != "folder" }
         val system = "You choose an icon for each folder of an RSS reader. Allowed icon names: ${names.joinToString(", ")}. " +
             "Reply with one line per folder, exactly \"folder name: icon name\", using only the allowed icon names. No other text."
         val answer = runCatching { ai.answer(system, rest.joinToString("\n") { it.second }).lastOrNull() }.getOrNull().orEmpty()

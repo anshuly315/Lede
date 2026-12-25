@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Material Symbols (outlined, drawn as lines) a feed or group can wear instead of its website icon. Stored as `icon:<name>`
@@ -13,10 +14,16 @@ import androidx.compose.ui.unit.dp
 object SymbolIcons {
     const val PREFIX = "icon:"
 
-    /** The icons in the order of the picker: their stored name and drawing. */
-    val all: List<Pair<String, ImageVector>> by lazy { SYMBOL_PATHS.map { (name, path) -> name to symbol(name, path) } }
+    // Lede (25 Dec): each drawing is read when it is first shown. The first screen used to read all of them, on the main
+    // thread, only to find out whether a folder's symbol has a known name.
+    private val drawn = ConcurrentHashMap<String, ImageVector>()
 
-    private val byName by lazy { all.toMap() }
+    private fun drawing(name: String): ImageVector? = drawn[name] ?: SYMBOL_PATHS[name]?.let { path -> symbol(name, path).also { drawn[name] = it } }
+
+    val names: Set<String> get() = SYMBOL_PATHS.keys
+
+    /** The icons in the order of the picker: their stored name and drawing. */
+    val all: List<Pair<String, ImageVector>> by lazy { names.map { it to drawing(it)!! } }
 
     private fun symbol(name: String, path: String): ImageVector =
         ImageVector.Builder(
@@ -31,8 +38,8 @@ object SymbolIcons {
 
     /** The drawing for a stored `icon:<name>` value, or null if it isn't one. */
     fun of(value: String?): ImageVector? =
-        if (value != null && value.startsWith(PREFIX)) byName[value.removePrefix(PREFIX)] else null
+        if (value != null && value.startsWith(PREFIX)) drawing(value.removePrefix(PREFIX)) else null
 
     /** Whether [value] is a stored icon this app knows (for imports). */
-    fun isKnown(value: String): Boolean = of(value) != null
+    fun isKnown(value: String): Boolean = value.startsWith(PREFIX) && value.removePrefix(PREFIX) in names
 }
