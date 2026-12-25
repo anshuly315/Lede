@@ -199,7 +199,11 @@ Other places worth knowing:
 | `brief/readaloud/ReadAloud.kt`, `ReadAloudSettings.kt` | Engine, language, voice, pitch, sleep timer; Settings → Read aloud. `openReadAloudSettings` sends speech-settings buttons there. |
 | `brief/ui/LedeGestures.kt` | Haptics on/off, reopen last article, swipe between articles (flick handled in `RYWebView`). |
 | `brief/ui/SettingsHome.kt` | Flat settings home (filled coloured icons); *Feeds & sync* opens the account directly while there is only one (it then has an "Add an account" row); with several it opens the list. |
-| `brief/splash/LedeSplash.kt` | Chooses the opening: `LedeOpening` (new) or `ClassicSignal` (the old Signal splash). |
+| `brief/splash/LedeSplash.kt` | `StyleOpening(style, kind, onFinished, play, moment)`: the one door to every opening. `play` (`OpeningRun.kt`): `Start` a real start, `Asked` full screen from Settings, `Loop` the Opening page's big picture, `Still` one moment (`moment`, in ms) for the small pictures and the tests. |
+| `brief/splash/IconParts.kt`, `OpeningParts.kt`, `OpeningMath.kt` | **The launch icon in parts** (26 Dec, owner: "the icon becomes a part of the opening"): tile, sheets, bars and curves drawn from the icon's own outlines. Icon, Classic's and Expressive's "By style" openings all begin with these, so their first frame is the launch page. Change the icon and `OpeningPicturesTest` says where they no longer meet. |
+| `brief/splash/OpeningPage.kt` | Colour & style › hold Design style › Start-up animation: the chosen kind in a loop, a picture per style (tap: watch that one), Play full screen. |
+| `brief/ui/style/LookReset.kt` | "Back to this style's own look" with Undo. Its three lists (`emptied`, `sorted`, `left`) must hold every file of `SettingsFiles.looks` exactly once (`LookResetTest`); a new look file goes into one of them, and its object gets a `readAgain(context)`. |
+| `brief/ui/FoldingPreview.kt`, `brief/ui/style/PictureChoices.kt` | Big previews that fold to a strip (`LedePageScope.preview("page") { }`), and choices made by picture. |
 | `brief/ui/LedeFill.kt` | **Pages that fill the screen** (owner, 6 Dec evening: no scrolling, no empty space): `LedeFillColumn` (spare height to one part, or shared between the gaps), `LedeSettingsPage` (drop-in for `SettingsLazyColumn`: same `item`/`stickyHeader`/`items` calls; the sticky preview stays on top), `LedeFold` (a group folded into one row with icon and summary; opens itself for the settings search), `LedeTileGrid` (icon tiles in even columns), `ListBehaviourTiles`. Settings home, Help & about, Advanced, AI, Languages, Read aloud and the style pages use them (owner, 7 Dec: Gestures, Feeds & sync, Color & style and List defaults went back to their earlier rows; pages may scroll a little). |
 | `brief/ui/style/ColourCard.kt` | The colour card (Lede, Blend 1–3 (three-colour mixes from the wallpaper), More → Custom, ten fixed colours with Indigo, 3 × 5 when open) and the Custom colour sheet (wheel, brightness, hex, last three, Pick from a photo; prefs `lede_colours`). |
 | `brief/ui/SettingsHome.kt` | Settings home as tiles on one page; `LedeAdvanced` (prefs `lede_advanced`): Advanced settings appear after seven taps on the version in Help & about, and hide again from their own page. |
@@ -573,6 +577,18 @@ You's warnings are left alone on purpose).
 - **Don't run `tools/settings_index.py`**: it damaged `SettingsIndex.kt` once. Edit entries by hand.
 - **Artifact's AI summary styles were server-side** (`TLDRConfig` from its API); the prompts are not
   in the APK. Rebuild such features with Lede's own AI instead of looking for them.
+- **Hindi in regular expressions** (25 Dec): Java's `\W` counts Hindi letters and vowel signs as gaps
+  (write `[^\p{L}\p{M}\p{N}]`), and `\b` knows only English letters on the laptop's Java but not on Android.
+- **jsoup's `selectFirst("li")` and `select("li")` count the element itself** when it is an `li`.
+- **A full-screen `Dialog` is a window of its own**: call `PageWindowBars()` inside it (`brief/ui/InWindowDialog.kt`),
+  or the clock stays white on a light page.
+- **TalkBack in Compose**: choices use `Modifier.pickOne` / `pickAny`, rows that unfold `foldsOpen`, a dim cover
+  `tapCloses` (`brief/ui/Selected.kt`); names cut to fit go through `WordCutText`, which tells them whole. A container with a
+  `paneTitle` hides what lies under it, so it must not cover a shared header (the tour's Skip was lost that way).
+- **WorkManager refuses a periodic job forced with `cmd jobscheduler run -f`** before its half hour is up: wait for it, or
+  pull the Feeds page down.
+- **PDFs are drawn in an isolated process** (`PdfService`, `:pages`): `AndroidApp.onCreate` returns first there
+  (`Process.isIsolated()`); nothing in it may read settings or the database.
 
 ## 7. How to investigate problems (techniques that worked)
 
@@ -605,6 +621,22 @@ You's warnings are left alone on purpose).
 - **Speed of pure code** (no phone needed): copy the Kotlin file into a small JVM Gradle project
   and time old vs new (done for reading time, FeedContent, the picture-loader CSS).
 - **Notifications:** the removed `notification-preview.yml` (git history) ran a stock emulator and took screenshots.
+- **Text that is cut off** (25 Dec, debug builds): `adb shell am broadcast -n com.ay.lede.dev/me.ash.reader.brief.dev.CutTexts`, then
+  `adb shell run-as com.ay.lede.dev cat files/cut.txt` lists every text on the screen that isn't shown whole.
+- **The settings search** (26 Dec, debug builds): with Settings open, `adb shell am broadcast -n
+  com.ay.lede.dev/me.ash.reader.brief.dev.SearchWalk` opens every result in turn (about ten minutes, nothing is changed) and
+  writes to `files/search.txt` whether its setting was found. Renamed a setting? Change `brief/search/SettingsIndex.kt` too;
+  `SettingsSearchListTest` fails otherwise.
+- **Never let a program tap by itself on the owner's phone** (25 Dec): one made for a check typed over the AI key in Lede Dev
+  and changed settings. Use the two tools above, or single taps you have looked at first. Buttons of the same name exist twice
+  ("Mark all as read" in the bar and in the strip below it).
+- **Pages as pictures without a phone or emulator** (26 Dec): with `LEDE_FRAMES` set to a folder, `PagePicturesTest` draws settings
+  pages and menus in the three looks, day and night, and `OpeningPicturesTest` writes film strips of the openings. Both also run
+  without it, as checks: no text cut off, the first frame is the launch page, nothing jumps.
+- **Tests that share the app's objects** (`BriefStyle`, `ArticleButtons`…) find what the test before left in them: call their
+  `init`/`readAgain` first. `org.json` is empty in plain unit tests: use the Robolectric runner.
+- **The page reader without a phone** (`brief/feeds/PageStories.kt`): it is plain Kotlin and jsoup, so it can be compiled alone and
+  run on saved pages; compare the stories before and after a change over all of them, not on the one page being fixed.
 - **Visual previews for the owner:** small HTML mock-ups rendered to PNG with Playwright/Chromium,
   or Claude's design canvas.
 
