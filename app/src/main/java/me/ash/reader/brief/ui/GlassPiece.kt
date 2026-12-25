@@ -83,6 +83,9 @@ object GlassPiece {
         prefs(context).edit { clear() }
     }
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         val p = prefs(context)

@@ -193,6 +193,9 @@ object ListLook {
 
     private fun prefs(context: Context) = context.applicationContext.ledePrefs(FILE)
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; styles.clear(); autoCards.clear(); init(context); version++ }
+
     fun init(context: Context) {
         if (ready) return
         ListShapes.init(context) // Lede (9 Dec)

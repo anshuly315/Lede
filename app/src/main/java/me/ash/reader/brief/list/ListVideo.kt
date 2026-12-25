@@ -82,6 +82,9 @@ object ListVideo {
         private set
     private var ready = false
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         autoplay = prefs(context).getBoolean(KEY_AUTOPLAY, false)

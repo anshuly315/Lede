@@ -100,6 +100,9 @@ object SettingsHeaderPrefs {
     var style by androidx.compose.runtime.mutableStateOf(SettingsHeaderStyle.Banner)
         private set
     private var ready = false
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         ready = true

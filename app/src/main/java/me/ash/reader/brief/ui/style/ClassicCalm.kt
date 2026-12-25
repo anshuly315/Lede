@@ -21,6 +21,9 @@ object ClassicCalm {
     var on by mutableStateOf(true)
         private set
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         on = context.applicationContext.ledePrefs(FILE).getBoolean("on", true)

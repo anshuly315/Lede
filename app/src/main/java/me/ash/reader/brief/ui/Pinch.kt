@@ -60,6 +60,9 @@ object FeedDensity {
     var level by mutableIntStateOf(1)
         private set
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         level = context.applicationContext.ledePrefs(FILE).getInt("level", 1).coerceIn(0, 2)

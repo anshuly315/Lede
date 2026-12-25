@@ -48,6 +48,9 @@ object TabMarks {
     private var prefs: SharedPreferences? = null
     private val looks = listOf("classic", "expressive", "eink")
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { prefs = null; init(context) }
+
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.ledePrefs("lede_tab_marks")

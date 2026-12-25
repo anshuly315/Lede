@@ -14,6 +14,9 @@ class SettingsFilesTest {
     private val sources: List<File> =
         listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }.walkTopDown().filter { it.extension == "kt" }.toList()
 
+    /** These go through the list itself; LookResetTest checks that LookReset's own three lists are exactly the look files. */
+    private val loops = setOf("LedeSettingsBackup.kt", "SettingsFiles.kt", "LookReset.kt")
+
     /** Every name given to ledePrefs (or, in two old places, getSharedPreferences): written out, or a constant of the same file, or `Owner.CONSTANT`. */
     private fun namesInSources(): Map<String, String> {
         val texts = sources.associateWith { it.readText() }
@@ -31,7 +34,7 @@ class SettingsFilesTest {
             Regex("""(?:getSharedPreferences|\.ledePrefs)\(\s*(?:"([^"]+)"|([\w.]+))""").findAll(text).forEach { m ->
                 val name = m.groupValues[1].ifEmpty { here[m.groupValues[2]] ?: everywhere[m.groupValues[2]] ?: "" }
                 if (name.isNotEmpty()) found[name] = file.name
-                else if (file.name != "LedeSettingsBackup.kt" && file.name != "SettingsFiles.kt") unknown += file.name + ": " + m.groupValues[2] // that file loops over the list itself
+                else if (file.name !in loops) unknown += file.name + ": " + m.groupValues[2]
             }
         }
         assertEquals("settings files whose name this test could not work out", emptyList<String>(), unknown)

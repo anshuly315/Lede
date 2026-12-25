@@ -56,6 +56,9 @@ object BriefGlass {
     fun rimPct() = if (rim >= 0f) rim else if (classic) 0f else 85f
     fun refractionOn() = if (refraction >= 0) refraction == 1 else !classic // the lens streaks a square Classic bar
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         val p = prefs(context)

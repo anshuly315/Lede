@@ -131,6 +131,9 @@ object BriefStyle {
         private set
 
     /** Reads the saved choices, once. Safe to call from anywhere, any number of times. */
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         ClassicCalm.init(context)
@@ -260,6 +263,12 @@ object BriefStyle {
 
     /** Lede: the three looks the style pickers offer. E-ink keeps Classic's shapes underneath. */
     private fun lookName(design: DesignStyle, paper: Boolean) = if (paper) "Eink" else design.name
+
+    /** Lede (owner, 26 Dec): the look in use, by the name its own choices are kept under (Classic, Expressive or Eink). */
+    val lookInUse: String get() = lookName(design, paper)
+
+    /** Lede (owner, 26 Dec, LookReset): the look in use takes its row of the list table again, as on a first start. */
+    internal suspend fun ownLists(context: Context) = fontSwitch.withLock { applyLists(context.applicationContext, listTable(lookInUse)) }
 
     /** One switch at a time, so quick taps can't save one look's fonts under another. */
     private val fontSwitch = Mutex()
