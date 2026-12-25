@@ -59,7 +59,7 @@ fun ReadingTitlePage(
                 }
 
                 // Brief You (Lede, owner, 7 Dec): the preview pinned at the top while the settings scroll
-                stickyHeader {
+                preview("title") {
                     Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
                     Row(
                         modifier = Modifier
@@ -76,7 +76,6 @@ fun ReadingTitlePage(
                     ) {
                         TitleAndTextPreview()
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
 

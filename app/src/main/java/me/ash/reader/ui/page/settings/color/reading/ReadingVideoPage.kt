@@ -86,7 +86,7 @@ fun ReadingVideoPage(
                 }
 
                 // Lede: a live sample of a video in an article, pinned at the top (owner, 7 Dec: like Images)
-                stickyHeader {
+                preview("videos") {
                     val imgCorners = LocalReadingImageRoundedCorners.current
                     val imgPadding = LocalReadingImageHorizontalPadding.current
                     Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
@@ -95,7 +95,6 @@ fun ReadingVideoPage(
                             padding = if (padding == SAME_AS_IMAGES) imgPadding else padding,
                             maximize = maximize, video = true,
                         )
-                        Spacer(modifier = Modifier.height(16.dp)) // Brief You
                     }
                 }
 

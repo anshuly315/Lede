@@ -55,8 +55,8 @@ import androidx.compose.ui.zIndex
 import kotlin.math.roundToInt
 import me.ash.reader.brief.ui.groupShape
 import me.ash.reader.ui.component.base.Subtitle
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.graphics.Shape
+import me.ash.reader.brief.search.SettingsLazyColumn
 import me.ash.reader.brief.ui.BriefDropdownMenu
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.Group
@@ -158,7 +158,7 @@ private fun ActionRow(action: AiAction, shape: Shape, onEdit: () -> Unit, onDele
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(action.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(action.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (action.builtIn) {
                         Spacer(Modifier.width(8.dp))
                         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
@@ -166,7 +166,7 @@ private fun ActionRow(action: AiAction, shape: Shape, onEdit: () -> Unit, onDele
                         }
                     }
                 }
-                Text(action.prompt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(AiActions.line(action), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "More") }
@@ -217,7 +217,7 @@ fun AiActionsPage(onBack: () -> Unit) {
             )
         },
         content = {
-            LazyColumn {
+            SettingsLazyColumn { // Lede (26 Dec): scrolls to a setting picked in the settings search
                 item { DisplayText(text = "AI actions", desc = "") }
                 item { AiActionsSection() }
                 item { AiExtrasSection() } // Lede: templates, Auto AI action, picks after refresh
@@ -255,7 +255,7 @@ private fun SummaryStylesSection() {
             ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(st.label + if (SummaryStyle.edited(context, st)) "  ·  edited" else "", style = MaterialTheme.typography.titleSmall)
-                    Text(SummaryStyle.promptOf(context, st), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(SummaryStyle.line(context, st), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

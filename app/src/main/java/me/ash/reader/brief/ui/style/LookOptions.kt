@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.ui.pickOne
 import me.ash.reader.brief.ui.selectedLookClip
 
 import androidx.compose.foundation.layout.widthIn
@@ -104,6 +105,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import me.ash.reader.brief.media.PictureFinder
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.brief.ui.HoldOptions
 import me.ash.reader.brief.ui.LedeTile
 import me.ash.reader.brief.ui.LedeTileGrid
@@ -145,7 +147,7 @@ fun ListLookSections() {
         SettingItem(
             title = "Find missing pictures",
             icon = Icons.Outlined.ImageSearch,
-            desc = "For articles whose feed sends no picture, use the one the article's page shares. After each refresh, on Wi-Fi only",
+            desc = "When a feed sends no picture, takes the one its article page shares. On Wi-Fi only",
             onClick = { findPictures = !findPictures; PictureFinder.setEnabled(context, findPictures) },
         ) { RYSwitch(activated = findPictures) { findPictures = !findPictures; PictureFinder.setEnabled(context, findPictures) } }
     }
@@ -202,12 +204,12 @@ fun ListLookSections() {
         ) { RYSwitch(activated = BriefLook.shortenTitles) { BriefLook.setShortenTitles(context, !BriefLook.shortenTitles) } }
         SettingItem( // Lede
             title = "Group similar stories",
-            desc = "In All and Unread, stories with alike titles sit in a sideways strip under the first one",
+            desc = "In All and Unread, stories alike sit in a strip under the first one",
             onClick = { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) },
         ) { RYSwitch(activated = BriefLook.groupSimilar) { BriefLook.setGroupSimilar(context, !BriefLook.groupSimilar) } }
         SettingItem( // Lede
             title = "Pinch to resize the list",
-            desc = "Two fingers: pinch in for smaller text, pinch out for pictures and cards",
+            desc = "Pinch in for smaller text, out for pictures and cards",
             onClick = { BriefLook.setPinchResize(context, !BriefLook.pinchResize) },
         ) { RYSwitch(activated = BriefLook.pinchResize) { BriefLook.setPinchResize(context, !BriefLook.pinchResize) } }
     }
@@ -250,7 +252,8 @@ internal fun LookSlider(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         // Lede: a small gap between rows, so cards don't touch
-        modifier = Modifier.padding(vertical = 5.dp).fillMaxWidth().then(frame).padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), // Lede (owner, 7 Dec): roomier
+        // Lede (26 Dec): found by the settings search like the plain rows (a slider was not: its page opened and nothing showed)
+        modifier = Modifier.padding(vertical = 5.dp).fillMaxWidth().then(frame).searchHighlight(label).padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), // Lede (owner, 7 Dec): roomier
     ) {
         if (paper) {
             Icon(icon, contentDescription = null, tint = colours.onSurface, modifier = Modifier.size(18.dp))
@@ -391,7 +394,7 @@ fun GlassCustomSections() {
             desc = "Blur, frost, tint, colour, grain, shine and rim",
             icon = Icons.Outlined.Tune,
             onClick = { fineTune = !fineTune },
-        ) { Icon(if (fineTune) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null) }
+        ) { Icon(if (fineTune) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = if (fineTune) "Hide" else "Show") }
         if (fineTune) {
             Spacer(Modifier.size(2.dp))
             LookSlider(Icons.Outlined.BlurOn, stringResource(R.string.glass_blur), g.blurDp(), 0f..30f, 29, { g.setBlur(context, it) })
@@ -420,7 +423,7 @@ fun GlassCustomSections() {
         SettingItem(
             title = "Stay readable",
             icon = Icons.Outlined.Visibility,
-            desc = "Over the article, the glass turns a little more solid so its icons stay easy to see",
+            desc = "The glass turns more solid over an article, so its icons stay clear",
             onClick = { g.setReadable(context, !g.readable) },
         ) { RYSwitch(activated = g.readable) { g.setReadable(context, !g.readable) } }
     }
@@ -604,7 +607,7 @@ fun GlassLookSlider() {
                     val on = current == look
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(70.dp).selectedLookClip(on, RoundedCornerShape(14.dp), hairline = false).clickable { g.apply(context, look) }.padding(vertical = 8.dp), // Lede (owner, 9 Dec): the shared selected look
+                        modifier = Modifier.width(70.dp).selectedLookClip(on, RoundedCornerShape(14.dp), hairline = false).pickOne(on) { g.apply(context, look) }.padding(vertical = 8.dp), // Lede (owner, 9 Dec): the shared selected look
                     ) {
                         Icon(iconOf(look), contentDescription = null, tint = if (on) SelectedLook.content(true) else MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(look.label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = SelectedLook.weight(on)), color = SelectedLook.content(on))

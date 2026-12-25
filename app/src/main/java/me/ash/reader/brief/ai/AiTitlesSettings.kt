@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import me.ash.reader.ui.component.base.NamedRadioButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +41,7 @@ fun AiTitlesSettings() {
     var editing by remember { mutableStateOf<AiTitles.Kind?>(null) }
     SettingItem(
         title = "AI titles",
-        desc = "${at.mode.label} · rewrites teasing or long headlines in lists. Tap the AI title mark for the original",
+        desc = "${at.mode.label} · clearer headlines in lists. Tap the AI mark to see the original",
         icon = Icons.Outlined.AutoFixHigh,
         onClick = { open = !open },
     ) {}
@@ -49,7 +49,7 @@ fun AiTitlesSettings() {
         Column {
             AiTitles.Mode.entries.forEach { m ->
                 SettingItem(title = m.label, desc = m.desc, onClick = { at.pickMode(context, m) }) {
-                    RadioButton(selected = at.mode == m, onClick = { at.pickMode(context, m) })
+                    NamedRadioButton(selected = at.mode == m, onClick = { at.pickMode(context, m) })
                 }
             }
             SettingItem(title = "Teasing titles → Plain", desc = "Questions, \"here's why\", all capitals", onClick = { at.pickPlainOn(context, !at.plainOn) }) {
@@ -62,8 +62,8 @@ fun AiTitlesSettings() {
                 value = at.words.toFloat(), onValueChange = { at.pickWords(context, it.toInt()) },
                 valueRange = 8f..24f, steps = 15, modifier = Modifier.padding(horizontal = 24.dp),
             )
-            SettingItem(title = "Plain · the prompt", desc = at.plainPrompt, descMaxLines = 2, onClick = { editing = AiTitles.Kind.Plain }) {}
-            SettingItem(title = "Shorter · the prompt", desc = at.shortPrompt, descMaxLines = 2, onClick = { editing = AiTitles.Kind.Shorter }) {}
+            SettingItem(title = "Plain · what the AI is asked", desc = if (at.plainPrompt == AiTitles.PROMPT) "To say what happened, without teasing. Tap to read or change it" else at.plainPrompt, onClick = { editing = AiTitles.Kind.Plain }) {}
+            SettingItem(title = "Shorter · what the AI is asked", desc = if (at.shortPrompt == AiTitles.SHORT_PROMPT) "To keep who did what within the limit. Tap to read or change it" else at.shortPrompt, onClick = { editing = AiTitles.Kind.Shorter }) {}
             Text(
                 "A folder or a feed can have its own choice in its options. A story with only a headline is left alone.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

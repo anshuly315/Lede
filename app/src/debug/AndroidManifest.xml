@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Lede, debug builds only: answers the shell alone (it holds DUMP), see CutTexts. -->
+        <receiver
+            android:name="me.ash.reader.brief.dev.CutTexts"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <!-- The same for SearchWalk: does every result of the Settings search lead to its setting? -->
+        <receiver
+            android:name="me.ash.reader.brief.dev.SearchWalk"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

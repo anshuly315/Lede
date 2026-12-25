@@ -66,8 +66,8 @@ fun SettingItem(
     separatedActions: Boolean = false,
     /** The title's color; the usual one when unspecified. */ // Brief You
     titleColor: Color = Color.Unspecified,
-    /** How many lines the description may take before it ends with "…". */
-    descMaxLines: Int = 5, // Lede (owner, 9 Dec): long explanations were cut off
+    /** How many lines the description may take before it ends with "…": all it needs. */
+    descMaxLines: Int = Int.MAX_VALUE, // Lede (owner, 9 and 25 Dec): long explanations were cut off
     /** Brief You: an icon is picked from the title when none is given (not for tick-mark choice rows). */
     autoIcon: Boolean = true,
     /** Lede (owner, 14 Dec): a drawn icon of its own (in place of [icon]), e.g. Colour mood's two-tone tiles. */
@@ -108,7 +108,7 @@ fun SettingItem(
             if (iconContent != null) {
                 Box(Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) { iconContent() }
             } else if (shownIcon != null) {
-                SettingIconTile(shownIcon, title, Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) // Lede (owner, 9 Dec): the hold mark moved from the icon to the title word
+                SettingIconTile(shownIcon, null, Modifier.padding(end = if (inGroup) 16.dp else 24.dp)) // Lede (25 Dec): no name of its own, TalkBack read every row's name twice; (owner, 9 Dec): the hold mark moved from the icon to the title word
             } else {
                 iconPainter?.let {
                     Icon(
@@ -116,7 +116,7 @@ fun SettingItem(
                             .padding(end = if (inGroup) 16.dp else 24.dp) // Brief You
                             .size(24.dp),
                         painter = it,
-                        contentDescription = title,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -135,7 +135,7 @@ fun SettingItem(
                 } else Text(
                     text = title,
                     color = titleColor, // Brief You
-                    maxLines = 2, // Lede (owner, 9 Dec): long titles wrap instead of being cut off
+                    maxLines = 3, // Lede (owner, 9 Dec): long titles wrap instead of being cut off
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.rowTitle // Brief You (Lede): the row title role, 16 sp like every row
                 )

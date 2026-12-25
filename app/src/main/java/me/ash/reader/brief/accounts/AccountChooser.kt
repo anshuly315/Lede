@@ -103,6 +103,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import me.ash.reader.brief.ui.LocalSettingsSelected
+import me.ash.reader.brief.ui.foldsOpen
 
 /**
  * Lede (owner, 8 Dec): where the feeds are kept, as three tabs: Local (on this phone), Self host (your
@@ -445,7 +446,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                     .animateContentSize(chooserSpec()),
             ) {
                 Row(
-                    Modifier.fillMaxWidth().clickable { open(if (on) 0 else i) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().clickable { open(if (on) 0 else i) }.foldsOpen(on) { open(if (on) 0 else i) }.padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(40.dp).clip(RoundedCornerShape(if (paper) 4.dp else 12.dp)).background(if (paper) scheme.surfaceContainerHighest else if (on) scheme.primary else scheme.secondaryContainer), contentAlignment = Alignment.Center) { // Lede (seen on the emulator): primary when open, or the tile vanishes into the selected fill
@@ -453,7 +454,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on))
-                        Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                     }
                     val turn by androidx.compose.animation.core.animateFloatAsState(if (on) 90f else 0f, chooserSpec(), label = "chevron")
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.graphicsLayer { rotationZ = turn })
@@ -476,7 +477,7 @@ private fun ChooserCards(firstRun: Boolean, onLocal: () -> Unit, onPick: (Accoun
                                 ChoiceIcon(c)
                                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                                     Text(c.name, style = MaterialTheme.typography.titleMedium, color = if (later) scheme.onSurfaceVariant else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(c.how, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(c.how, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                                 }
                                 if (later) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_later), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant,
                                     modifier = Modifier.clip(RoundedCornerShape(9.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 3.dp))

@@ -51,6 +51,9 @@ object MotionExtras {
     var confetti by mutableStateOf(false)
         private set
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         val p = prefs(context)
@@ -96,7 +99,7 @@ fun MotionExtrasRows() {
     ) {}
     SettingItem(
         title = "Tilt pictures with the phone",
-        desc = "Big pictures shift a little as you tilt the phone, like a window. Uses the motion sensor",
+        desc = "Big pictures shift a little as you tilt the phone, like a window",
         icon = Icons.Outlined.ScreenRotation,
         onClick = { MotionExtras.setTilt(context, !MotionExtras.tilt) },
     ) {

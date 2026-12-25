@@ -143,7 +143,7 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
                 ) {
                     // Lede (audit, 25 Dec): when and what in plain words; a tap still copies the whole report.
                     Text(syncErrorTime(log.fileName), style = MaterialTheme.typography.labelLarge)
-                    Text(me.ash.reader.brief.ui.plainMessageOf(log.content), style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(me.ash.reader.brief.ui.plainMessageOf(log.content), style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -194,7 +194,7 @@ fun SettingsBackupItems(viewModel: TroubleshootingViewModel = hiltViewModel()) {
 @Composable
 fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, primaryFirst: Boolean = false, big: Boolean = false, icon: ImageVector? = null) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 24.dp, top = if (big) 16.dp else 12.dp, bottom = if (big) 16.dp else 12.dp)) { // Lede (owner, 7 Dec): an icon tile like the other rows
-    if (icon != null) SettingIconTile(icon, title, Modifier.padding(end = 16.dp))
+    if (icon != null) SettingIconTile(icon, null, Modifier.padding(end = 16.dp))
     Column(Modifier.weight(1f)) {
         Text(title, style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, fontWeight = if (big) FontWeight.SemiBold else null)
         Text(desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))

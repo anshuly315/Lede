@@ -151,7 +151,7 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
             LedeSettingsPage(gap = 6.dp) {
                 item { DisplayText(text = "Widgets", desc = "") }
                 // The preview stays at the top while the choices below scroll.
-                stickyHeader { WidgetPreview(style) }
+                preview("widgets") { WidgetPreview(style) }
                 if (placed.isNotEmpty()) {
                     item {
                         // Lede (13 Dec): Android still lists widgets the vivo launcher removed (it keeps their ids
@@ -203,7 +203,7 @@ fun WidgetsSettingsPage(onBack: () -> Unit) {
                         ) { RYSwitch(activated = style.serif) { save(style.copy(serif = !style.serif)) } }
                         SettingItem(
                             title = "Pictures in Headlines",
-                            desc = "Feed icons and small pictures in the Headlines widget, in place of dots",
+                            desc = "Feed icons and small pictures in the Headlines widget",
                             onClick = { save(style.copy(pictures = !style.pictures)) },
                         ) { RYSwitch(activated = style.pictures) { save(style.copy(pictures = !style.pictures)) } }
                     }
@@ -296,7 +296,6 @@ private fun WidgetPreview(style: WidgetStyle) {
     Box(
         Modifier
             .padding(horizontal = 16.dp)
-            .padding(bottom = 10.dp)
             .fillMaxWidth()
             .clip(frame)
             .then(

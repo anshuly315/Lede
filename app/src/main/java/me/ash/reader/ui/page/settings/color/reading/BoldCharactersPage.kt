@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
@@ -89,7 +90,7 @@ fun BoldCharactersPage(
 
                 item {
                     Banner(
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp).searchHighlight(stringResource(R.string.use_bold_characters)),
                         title = stringResource(R.string.use_bold_characters),
                         action = {
                             RYSwitch(activated = boldCharacters.value) {

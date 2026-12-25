@@ -68,7 +68,7 @@ fun AiExtrasSection() {
     SettingGroup {
         SettingItem(
             title = "Browse templates",
-            desc = "Ready-made actions to add with one tap: explain, check claims, clinical takeaways, study design and more",
+            desc = "Ready-made actions to add: explain, check claims, study design and more",
             icon = Icons.AutoMirrored.Outlined.LibraryBooks,
             onClick = { templates = true },
         ) {}
@@ -83,7 +83,7 @@ fun AiExtrasSection() {
         ) {}
         SettingItem(
             title = "AI picks after each refresh",
-            desc = "After new articles come in, the AI picks up to 6 from today worth your time (Front page → Worth reading)",
+            desc = "The AI picks up to 6 of today's articles for Worth reading on the Front page",
             icon = Icons.Outlined.ThumbUp,
             onClick = { picks = !picks; AiActions.setPicksAfterRefresh(context, picks) },
         ) { RYSwitch(activated = picks) { picks = !picks; AiActions.setPicksAfterRefresh(context, picks) } }
@@ -107,7 +107,7 @@ fun AiExtrasSection() {
         visible = boxDialog,
         title = "Where the AI summary shows",
         options = SummaryBoxMode.entries.map { m ->
-            RadioDialogOption(text = m.label, selected = SummaryBox.mode == m) { SummaryBox.setMode(context, m) }
+            RadioDialogOption(text = m.label, desc = m.desc, selected = SummaryBox.mode == m) { SummaryBox.setMode(context, m) }
         },
     ) { boxDialog = false }
 
@@ -156,7 +156,7 @@ fun AiExtrasSection() {
                                 ) {
                                     Column(Modifier.weight(1f)) {
                                         Text(t.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                        Text(t.prompt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                                        Text(AiActions.line(t), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     IconButton(enabled = !added, onClick = { AiActions.addTemplate(context, t) }) {
                                         Icon(if (added) Icons.Outlined.Check else Icons.Outlined.Add, if (added) "Added" else "Add ${t.name}")

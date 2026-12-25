@@ -460,7 +460,7 @@
     <string name="number_past_slider">Past the slider (%1$s–%2$s), a custom value</string>
     <string name="same_as_images">Same as images</string>
     <string name="tidy_newsletters">Tidy newsletters</string>
-    <string name="tidy_newsletters_desc">Cleaner emails: no sender logo or repeated headline. Off shows the plain article.</string>
+    <string name="tidy_newsletters_desc">Cleaner emails, without the sender\'s logo and repeated headline</string>
     <string name="offline_copies_title">Starred downloads</string>
     <string name="offline_mode_off">Off</string>
     <string name="offline_mode_mobile">Mobile data only</string>
@@ -551,7 +551,7 @@
     <string name="add_page_hint_playlist">YouTube playlist</string>
     <string name="add_page_hint_site">Add this address</string>
     <string name="list_look_image_left">Picture on the left</string>
-    <string name="list_look_image_left_desc">In the Magazine view, put the picture before the title instead of after it</string>
+    <string name="list_look_image_left_desc">In the Magazine view, the picture comes before the title</string>
     <string name="cat_world">World news</string>
     <string name="cat_money">Money</string>
     <string name="cat_tech">Tech</string>
@@ -678,7 +678,7 @@
     <string name="bar_motion_solcube">Spring</string>
     <string name="bar_motion_still">Still</string>
     <string name="eink_look">E-ink look</string>
-    <string name="eink_look_desc">Paper colours, flat surfaces, hairline rules between stories and a newspaper-style first story; no glass</string>
+    <string name="eink_look_desc">Paper colours, flat surfaces, thin rules between stories and a first story like a newspaper\'s</string>
     <!-- Lede: Discover -->
     <string name="add_page_popular">Popular</string>
     <string name="add_page_suggested">Suggested for you</string>

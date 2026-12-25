@@ -110,6 +110,7 @@ import me.ash.reader.brief.ui.style.DesignSlimStrip
 import me.ash.reader.brief.ui.style.GlassHoldOptions
 import me.ash.reader.brief.ui.style.GlassLookSlider
 import me.ash.reader.brief.ui.style.MotionHoldOptions
+import me.ash.reader.brief.ui.style.OwnLookButton
 import me.ash.reader.brief.ui.style.ThemeModeCard
 
 @Composable
@@ -197,7 +198,7 @@ fun ColorAndStylePage(
                     val glassOn = BriefStyle.glass
                     val style = BriefStyle
                     // Lede: glass is a layer on Classic and Expressive; E-ink (a design of its own, picked above) has none.
-                    val glassOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Glass looks and fine-tuning"))
+                    val glassOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Glass looks and fine-tuning", "Soft background"))
                     // Lede (owner, 9 Dec): hold the word "Surfaces" for the glass looks and fine-tuning
                     // Lede (owner, 21 Dec, note 16): the glass looks only matter with Glass on, so only then can it be held.
                     LaunchedEffect(glassOn) { if (!glassOn) glassOpen.value = false }
@@ -253,6 +254,7 @@ fun ColorAndStylePage(
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
+                item { OwnLookButton() } // Lede (owner, 26 Dec, mock-up): back to how the style looks when Lede is new
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

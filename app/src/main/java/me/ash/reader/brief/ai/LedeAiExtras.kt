@@ -59,23 +59,28 @@ internal fun summarizerOf(context: Context): GemmaSummarizer =
  * Lede (from Artifact): summary styles, chips under an article's summary. Artifact's prompts were
  * on its server, so these are Lede's own; each can be edited in Settings → AI actions.
  */
-enum class SummaryStyle(val label: String, val prompt: String) {
+/** [says]: what it gives you, for its row in Settings. */
+enum class SummaryStyle(val label: String, val prompt: String, val says: String = "") {
     Normal("Normal", ""),
     Simple(
         "Simple", // Lede (owner, 9 Dec): was "Explain like I'm 5"
         "Explain this article as if to a curious five-year-old: very short sentences, everyday words, one simple comparison. At most 6 sentences. Keep the facts right.",
+        "As if told to a five-year-old: short sentences, everyday words",
     ),
     Emoji(
         "Playful", // Lede (owner, 9 Dec): was "Emoji"
         "Summarise this article in 4 to 6 short bullet points, each starting with one fitting emoji. Plain words, facts from the article only.",
+        "Four to six short points, each with an emoji",
     ),
     Bullets(
         "Bullet points",
         "Summarise this article as 5 short bullet points, most important first. One fact per bullet, no introduction.",
+        "Five short points, the most important first",
     ),
     OtherSide(
         "Other side",
         "Give the other side of this story: what would people who disagree with the article's main view or framing say? Use only points the article mentions or that follow plainly from it, in 3 to 5 bullet points. If the article already gives both sides, say so and sum each side up in one line.",
+        "What people who disagree with the article would say",
     );
 
     companion object {
@@ -90,6 +95,9 @@ enum class SummaryStyle(val label: String, val prompt: String) {
             prefs(context).edit { if (prompt.isNullOrBlank() || prompt.trim() == style.prompt) remove(style.name) else putString(style.name, prompt.trim()) }
 
         fun edited(context: Context, style: SummaryStyle) = prefs(context).contains(style.name)
+
+        /** The line under its name in Settings: what it gives you, or your own words, whole, once you changed them. */
+        fun line(context: Context, style: SummaryStyle): String = if (edited(context, style)) promptOf(context, style) else style.says
     }
 }
 

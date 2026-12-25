@@ -1,5 +1,8 @@
 package me.ash.reader.ui.component.webview
 
+/** What "1.0×" line spacing means in an article: 1.5 times the letters' height. Lede: the text sheet's sample uses it too. */
+const val ARTICLE_LINE = 1.5f
+
 object WebViewStyle {
 
     private fun argbToCssColor(argb: Int): String = String.format("#%06X", 0xFFFFFF and argb)
@@ -59,7 +62,7 @@ ${applyFontFace(fontPath)}
 :root {
     ${applyFontFamily(fontPath)}
     --font-size: ${fontSize}px;
-    --line-height: ${lineHeight * 1.5f};
+    --line-height: ${lineHeight * ARTICLE_LINE};
     --letter-spacing: ${letterSpacing}px;
     --text-margin: ${textMargin}px;
     --text-color: ${argbToCssColor(textColor)};

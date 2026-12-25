@@ -1,5 +1,9 @@
 package me.ash.reader.brief.ui.style
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import me.ash.reader.brief.ui.selectedLook
 
 import androidx.compose.foundation.verticalScroll
@@ -95,12 +99,14 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import me.ash.reader.brief.search.SettingsSearch
 import me.ash.reader.brief.ui.BriefSlider
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.RevealSubtitle
 import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.foldsOpen
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 
 // Lede (owner, 6 Dec evening): Indigo is back, so the open card has 15 tiles in 3 rows of 5.
@@ -148,8 +154,9 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
     val expressive = BriefStyle.design == DesignStyle.Expressive
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
     // Lede (owner, 21 Dec, note 4): the card folds again; folded it shows the colour in use. Remembered.
+    // Lede (owner, 26 Dec: "the colors row is collapsed by default"): it starts folded; opened or folded by hand, it stays so.
     val foldPrefs = remember { context.ledePrefs("lede_colour_card") }
-    var open by remember { mutableStateOf(foldPrefs.getBoolean("open", true)) }
+    var open by remember { mutableStateOf(foldPrefs.getBoolean("open", false)) }
     fun setOpen(v: Boolean) { open = v; foldPrefs.edit().putBoolean("open", v).apply() }
     val inUse = when {
         ledeSelected -> "Lede"
@@ -171,7 +178,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 10.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // the fold line: the colour in use, and a chevron; tap to fold or open
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = if (open) "Fold" else "Open") { setOpen(!open) }
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = if (open) "Fold" else "Open") { setOpen(!open) }.foldsOpen(open) { setOpen(!open) }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -202,7 +209,7 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                 )
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(if (open) "In use" else "In use · tap to change", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(if (useLook != null) "$inUse · day and night" else inUse, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(if (useLook != null) "$inUse · day and night" else inUse, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
                 Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -254,7 +261,8 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                             .then(if (on) Modifier.selectedLook(true, CircleShape).padding(3.dp) else Modifier)
                             .clip(CircleShape)
                             .background(hexColour(hex) ?: Color.Gray)
-                            .clickable(onClickLabel = name) { pickNamed(hex) },
+                            .semantics { contentDescription = name }
+                            .selectable(on, role = Role.RadioButton) { pickNamed(hex) },
                     )
                 }
                 Box(
@@ -265,7 +273,8 @@ fun ColourCard(wallpaper: List<TonalPalettes>) {
                             if (customSelected) Modifier.background(hexColour(custom) ?: Color.Gray)
                             else Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
                         )
-                        .clickable(onClickLabel = "Custom") { customSheet = true },
+                        .semantics { contentDescription = "Custom colour" }
+                        .selectable(customSelected, role = Role.RadioButton) { customSheet = true },
                     contentAlignment = Alignment.Center,
                 ) { if (!customSelected) Icon(Icons.Outlined.Add, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
@@ -303,7 +312,7 @@ private fun Swatch(
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -337,7 +346,7 @@ private fun Swatch(
             if (icon != null && colour == null) Icon(icon, null, modifier = Modifier.size(18.dp), tint = scheme.onSecondaryContainer)
             else if (selected && three == null) Icon(Icons.Outlined.Check, null, tint = if ((colour ?: Color.Black).luminanceSimple() > 0.6f) Color.Black else Color.White, modifier = Modifier.size(16.dp))
         }
-        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = SelectedLook.weight(selected), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
+        Text(name, style = MaterialTheme.typography.labelSmall, fontWeight = SelectedLook.weight(selected), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp)) // Lede (25 Dec): in larger type a name was cut
     }
 }
 

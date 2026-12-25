@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.settings.accounts
 
+import me.ash.reader.ui.component.base.NamedRadioButton
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
@@ -27,7 +28,6 @@ import me.ash.reader.brief.ui.LedeCardButton
 import me.ash.reader.brief.ui.LedeCardColumn
 import me.ash.reader.brief.ui.LedeCardSection
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.BaselineShift
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import java.util.Date
@@ -66,6 +65,7 @@ import me.ash.reader.brief.backup.BackupHealthLine
 import me.ash.reader.brief.backup.BackupSettingItems
 import me.ash.reader.brief.backup.OnlineCopyItems
 import me.ash.reader.brief.backup.StarredExportItem
+import me.ash.reader.brief.search.SettingsLazyColumn
 import me.ash.reader.brief.settings.SettingsBackupItems
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 
@@ -125,7 +125,7 @@ fun BackupMovePage(
             )
         },
         content = {
-            LazyColumn {
+            SettingsLazyColumn { // Lede (26 Dec): scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = "Backup & move", desc = "")
                     Spacer(modifier = Modifier.height(16.dp))
@@ -177,8 +177,6 @@ fun BackupMovePage(
         title = {
             Text(
                 text = stringResource(R.string.export_as_opml),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleLarge,
             )
         },
@@ -211,7 +209,7 @@ fun BackupMovePage(
                             },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = option.selected, onClick = { option.onClick() })
+                        NamedRadioButton(selected = option.selected, label = option.text, onClick = { option.onClick() })
                         Text(
                             modifier = Modifier.padding(start = 6.dp),
                             text = option.text,

@@ -21,7 +21,7 @@ enum class UnevenLayouts(val label: String, val desc: String) {
     Off("Even", "Every layout as it has always been"),
     Pictures("Pictures only", "The Pictures layout as a pinboard of tall and short tiles"),
     PicturesCards("Pictures and Cards", "Cards in two uneven columns too; stories without a picture become text cards"),
-    All("All layouts", "Also Magazine with a rhythm, and Text only as a pinboard of tiles in the feed's colour");
+    All("All layouts", "Also Magazine with a rhythm, and Text only as tiles in the feed's colour");
 
     val pictures get() = this != Off
     val cards get() = this == PicturesCards || this == All
@@ -44,6 +44,9 @@ object ListShapes {
     /** In use now: the pick, or Pictures and Cards for a list alone on a wide screen while nothing was picked. */
     val effective: UnevenLayouts
         get() = if (!unevenPicked && uneven == UnevenLayouts.Off && LedeWideList.alone) UnevenLayouts.PicturesCards else uneven
+
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
 
     fun init(context: Context) {
         if (ready) return

@@ -26,6 +26,32 @@ object AiActions {
         AiAction("facts", "Key facts", "List the key facts and numbers in this article as short bullet points, most important first. Only use what the article says.", true),
     )
 
+    /** What each of Lede's own actions gives you. Its row in Settings showed the first two lines of a long instruction, cut off (owner, 25 Dec). */
+    private val says = mapOf(
+        "keywords" to "The main topics, people and places",
+        "simple" to "In plain words, for someone new to the topic",
+        "facts" to "The facts and numbers, most important first",
+        "t_eli5" to "Five short sentences with an everyday comparison",
+        "t_background" to "The history and context, then what is new",
+        "t_terms" to "Technical words and abbreviations, each explained",
+        "t_questions" to "Three important questions it leaves open",
+        "t_claims" to "Each main claim, and the evidence given for it",
+        "t_sides" to "Who disagrees, and what each side says",
+        "t_numbers" to "What each number measures and compares to",
+        "t_bias" to "Its choice of words, what it stresses and what it leaves out",
+        "t_clinical" to "Who it applies to, what changes, how strong the evidence is",
+        "t_study" to "Who took part, what was compared, the main result, the limits",
+        "t_teach" to "Four points for students and a question to discuss",
+        "t_actions" to "Practical steps a reader could take",
+        "t_vocab" to "Eight words for a language learner, with their meaning",
+        "t_tweet" to "The whole article in one sentence",
+        "t_headline" to "A calm headline of under 12 words",
+    )
+
+    /** The line under [action]'s name: what it gives you, or your own words, whole, once you wrote or changed them. */
+    fun line(action: AiAction): String =
+        (defaults + templates.flatMap { it.second }).firstOrNull { it.prompt == action.prompt }?.let { says[it.id] } ?: action.prompt
+
     private val _list = MutableStateFlow<List<AiAction>>(emptyList())
     val list: StateFlow<List<AiAction>> get() = _list
     private var ready = false

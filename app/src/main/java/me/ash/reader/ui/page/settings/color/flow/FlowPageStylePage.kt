@@ -34,6 +34,7 @@ import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
 import androidx.compose.foundation.ExperimentalFoundationApi
 import me.ash.reader.brief.search.SettingsLazyColumn
+import me.ash.reader.brief.ui.FoldingPreview
 import me.ash.reader.brief.ui.NumberSheet
 import me.ash.reader.brief.ui.SettingGroup
 import me.ash.reader.brief.ui.style.ListLookSections
@@ -96,9 +97,8 @@ fun FlowPageStylePage(
 
                 // Brief You (Lede): one article stays pinned while the settings scroll (owner, 5 Dec).
                 stickyHeader {
-                    PinnedArticlePreview(
-                        MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface
-                    )
+                    val behind = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface
+                    FoldingPreview("lists", Modifier.background(behind)) { PinnedArticlePreview(behind) } // Lede (owner, 26 Dec): can be folded away
                 }
 
                 // Article List

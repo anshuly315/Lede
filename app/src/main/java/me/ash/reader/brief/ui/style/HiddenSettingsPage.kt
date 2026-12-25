@@ -120,16 +120,17 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                         listOfNotNull(
                             // Lede (review, 24 Dec): six rows since Triage cards moved out on 21 Dec (it still said 7); in E-ink
                             // the one row that is left there, under the name it has there.
-                            if (BriefStyle.paper) HiddenGroup("Start-up", "Color & style \u203a hold Design style", 1, Route.ColorAndStyle, "Motion level")
-                            else HiddenGroup("Motion", "Color & style \u203a hold Design style", 6, Route.ColorAndStyle, "Motion level"),
+                            if (BriefStyle.paper) HiddenGroup("Start-up", "Colour & style \u203a hold Design style", 1, Route.ColorAndStyle, "Start-up animation")
+                            else HiddenGroup("Motion", "Colour & style \u203a hold Design style", 6, Route.ColorAndStyle, "Speed"),
                             // Lede (owner, 24 Dec: "Hide it in E-ink"): paper has no glass, and the group led nowhere there.
-                            if (BriefStyle.paper) null else HiddenGroup("Glass", "Color & style \u203a hold Glass", 2, Route.ColorAndStyle, "Glass looks and fine-tuning"),
-                            HiddenGroup("Bottom bar", "Bar & buttons \u203a hold the bar's heading", 6, Route.BottomBar, "Sliding tabs"),
-                            HiddenGroup("Lists", "Lists \u203a hold Layouts", 4, Route.FlowPageStyle, "Uneven layouts"),
-                            HiddenGroup("Feeds page", "Feeds page \u203a hold Feeds page", 13, Route.FeedsPageStyle, "Feeds page layout"),
-                            HiddenGroup("Add feeds", "Start & alerts \u203a hold On start", 2, Route.Notifications, "Add feeds: order of More topics"),
-                            HiddenGroup("Reading & video", "Reading \u203a hold its heading", 5, Route.ReadingPageStyle, "Reopen the last article"),
-                            HiddenGroup("AI", "AI \u203a hold Summaries", 3, Route.AiModel, "Where the AI summary shows"),
+                            // Lede (26 Dec): and only while Glass is on: the heading can't be held before.
+                            if (BriefStyle.paper || !BriefStyle.glass) null else HiddenGroup("Glass", "Colour & style \u203a hold Surfaces", 2, Route.ColorAndStyle, "Glass looks and fine-tuning"),
+                            // The bottom bar's hidden options are plain rows on Bar & buttons since 21 Dec, so its row here is gone.
+                            HiddenGroup("Lists", "List defaults \u203a hold Article display mode", if (BriefStyle.paper) 4 else 5, Route.FlowPageStyle, "Uneven layouts"),
+                            HiddenGroup("Feeds page", "Feeds page \u203a hold Feeds page", feedsPageHeldCount(), Route.FeedsPageStyle, "Folder side line"),
+                            HiddenGroup("Add feeds", "Startup & alerts \u203a hold On start", 2, Route.Notifications, "Add feeds: order of More topics"),
+                            HiddenGroup("Reading & video", "Reading page \u203a hold Advanced", 9, Route.ReadingPageStyle, "Reopen the last article"),
+                            HiddenGroup("AI", "AI \u203a hold At start", if (BriefStyle.paper) 3 else 4, Route.AiModel, "Where the AI summary shows"),
                         ).forEach { g ->
                             SettingItem(title = "${g.title} \u00b7 ${g.count}", desc = g.where, onClick = { open(g.route, g.key) }) {}
                         }
@@ -162,7 +163,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                 }
                 item {
                     SettingGroup {
-                        SettingItem(title = "Hide Advanced settings", desc = "Takes this page out of Settings; your changes stay. Tap the version in Help & info seven times to bring it back", onClick = {
+                        SettingItem(title = "Hide Advanced settings", desc = "Your changes stay. To bring it back, tap the version in Help & info seven times", onClick = {
                             LedeAdvanced.set(context, false)
                             onBack()
                         }) {}

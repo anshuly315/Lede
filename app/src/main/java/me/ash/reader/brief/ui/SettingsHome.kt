@@ -254,7 +254,7 @@ private fun HomeTile(e: HomeEntry, size: HomeTileSize, modifier: Modifier = Modi
                 Column(Modifier.weight(1f)) {
                     // Lede (owner, 8 Dec): a half tile's name wraps to a second line ("Reading stats" was cut off).
                     Text(e.title, style = if (half) MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 18.sp) else MaterialTheme.typography.titleMedium, maxLines = if (half) 2 else 1, overflow = TextOverflow.Ellipsis)
-                    if (size == HomeTileSize.Full && e.desc.isNotBlank() && LedeAdvanced.homeDescriptions) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) // Lede (owner, 7 Dec): a line only on full rows
+                    if (size == HomeTileSize.Full && e.desc.isNotBlank() && LedeAdvanced.homeDescriptions) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) // Lede (owner, 7 Dec): a line only on full rows
                     if (size == HomeTileSize.Full) SettingsLiveLine(e.live)
                 }
                 if (size == HomeTileSize.Full) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
@@ -282,6 +282,9 @@ object LedeAdvanced {
     val homeDescriptions: Boolean get() = settingsStep != 0
     const val STEPS = 4
     private var ready = false
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         val prefs = context.applicationContext.ledePrefs("lede_advanced")
@@ -336,6 +339,11 @@ private fun ChosenInk(on: Boolean, content: @Composable () -> Unit) {
 
 @Composable
 private fun HomeEntry.chosen(): Boolean = route != null && route == LocalSettingsSelected.current
+
+/** Lede (25 Dec, phone check): an icon in its entry's own colour, except on the chosen row: purple on its strong blue was hard to see. */
+@Composable
+private fun HomeEntry.ink(on: Color): Color =
+    if (BriefStyle.paper || chosen()) MaterialTheme.colorScheme.onSurface else readableOn(tint, on, 3f)
 
 @Composable
 private fun HomeSection(title: String, entries: List<HomeEntry>) {
@@ -398,7 +406,7 @@ private fun HomeBadge(e: HomeEntry) {
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
             Icon(
                 outlinedOf(e.icon), null,
-                tint = if (paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f),
+                tint = e.ink(MaterialTheme.colorScheme.surface),
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -406,12 +414,12 @@ private fun HomeBadge(e: HomeEntry) {
     }
     Box(
         Modifier.size(40.dp).clip(RoundedCornerShape(Corner.IconTile))
-            .background(if (paper) Color.Transparent else e.tint.copy(alpha = 0.18f)),
+            .background(if (paper) Color.Transparent else (if (e.chosen()) MaterialTheme.colorScheme.onSurface else e.tint).copy(alpha = 0.18f)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             e.icon, null,
-            tint = if (paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surfaceContainer, 3f), // Lede (8 Dec): yellow and green icons were faint on tinted cards
+            tint = e.ink(MaterialTheme.colorScheme.surfaceContainer), // Lede (8 Dec): yellow and green icons were faint on tinted cards
             modifier = Modifier.size(22.dp),
         )
     }
@@ -427,12 +435,12 @@ private fun HomeRow(e: HomeEntry, badge: Boolean) = ChosenInk(e.chosen()) {
             HomeBadge(e) // Lede (polish 5): the same badge as the tiles
         } else {
             // Lede (owner, 21 Dec, note 3): the List look had black filled icons; outlined, in the entry's colour.
-            Icon(outlinedOf(e.icon), null, tint = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f), modifier = Modifier.size(24.dp).padding(1.dp))
+            Icon(outlinedOf(e.icon), null, tint = e.ink(MaterialTheme.colorScheme.surface), modifier = Modifier.size(24.dp).padding(1.dp))
         }
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
             Text(e.title, style = MaterialTheme.typography.titleMedium)
-            if (LedeAdvanced.homeDescriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (LedeAdvanced.homeDescriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsLiveLine(e.live)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
@@ -448,11 +456,11 @@ private fun FlatRow(e: HomeEntry) = ChosenInk(e.chosen()) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Lede (owner, 21 Dec, note 3): the Flat look too.
-        Icon(outlinedOf(e.icon), null, tint = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else readableOn(e.tint, MaterialTheme.colorScheme.surface, 3f), modifier = Modifier.size(24.dp))
+        Icon(outlinedOf(e.icon), null, tint = e.ink(MaterialTheme.colorScheme.surface), modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(24.dp))
         Column(Modifier.weight(1f)) {
-            Text(e.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (LedeAdvanced.homeDescriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(e.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (LedeAdvanced.homeDescriptions && e.desc.isNotBlank()) Text(e.desc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SettingsLiveLine(e.live)
         }
     }

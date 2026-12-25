@@ -110,7 +110,7 @@ fun ReadingTextPage(
                 }
 
                 // Brief You (Lede, owner, 7 Dec): the preview pinned at the top
-                stickyHeader {
+                preview("text") {
                     Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
                     Row(
                         modifier = Modifier
@@ -127,7 +127,6 @@ fun ReadingTextPage(
                     ) {
                         TitleAndTextPreview()
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
 

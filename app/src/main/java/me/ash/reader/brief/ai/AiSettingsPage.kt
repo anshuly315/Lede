@@ -10,7 +10,6 @@ import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.OutlinedButton // Brief You
 import androidx.compose.foundation.BorderStroke
 import me.ash.reader.brief.ui.GoogleSansWideFontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.toShape
@@ -91,6 +90,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.vector.ImageVector
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.brief.ui.BriefDropdownMenu
 import me.ash.reader.brief.ui.HoldOptions
 import me.ash.reader.brief.ui.LedeFold
@@ -180,12 +180,12 @@ fun AiSettingsPage(
                 if (only == null) item { // Lede (from Brief You): load the on-phone model at start, or when first used
                     val switchCtx = LocalContext.current
                     LedeSwitches.init(switchCtx)
-                    val aiOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Where the AI summary shows", "Pocket AI look", "Plain headlines"))
+                    val aiOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Where the AI summary shows", "Pocket AI look", "AI titles"))
                     RevealSubtitle("At start", open = aiOpen.value, onToggle = { aiOpen.value = !aiOpen.value }) // Lede (owner, 9 Dec): hold "At start" for the summary and Pocket AI options
                     SettingGroup {
                         SettingItem(
                             title = "Prepare the model at start",
-                            desc = "Loads the model when the app opens, so the first summary is quick. Off, it loads when first used and saves memory.",
+                            desc = "The first summary comes quicker. Off saves memory: it loads when first used",
                             onClick = { LedeSwitches.setPrepareAi(switchCtx, !LedeSwitches.prepareAi) },
                         ) {
                             RYSwitch(activated = LedeSwitches.prepareAi) {
@@ -196,7 +196,7 @@ fun AiSettingsPage(
                         SummaryBox.init(switchCtx)
                         SettingItem(
                             title = "Summary length and style",
-                            desc = "Off: always Short and Normal, no choices shown. On: a length and style pill in the summary box and style chips in the full sheet. Holding the AI label in the box also switches it",
+                            desc = "A pill in the summary box to pick both. Off: always Short and Normal",
                             icon = Icons.Outlined.Tune,
                             onClick = { SummaryBox.setShowPill(switchCtx, !SummaryBox.showPill) },
                         ) {
@@ -240,7 +240,8 @@ fun AiSettingsPage(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 if (only == "prompts") item {
-                    // The three instructions as connected cards, each with a preview of its text.
+                    // The three instructions as connected cards: what Lede's own asks for, or your own words, whole, once
+                    // you changed them (they were the first three lines of a long text, cut off; owner, 25 Dec).
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -249,6 +250,7 @@ fun AiSettingsPage(
                             icon = Icons.AutoMirrored.Outlined.Article,
                             title = stringResource(R.string.ai_settings_article_prompt),
                             text = articlePrompt,
+                            says = stringResource(R.string.lede_t_prompt_article),
                             edited = articlePrompt.trim() != GemmaSummarizer.DEFAULT_ARTICLE_PROMPT.trim(),
                             shape = me.ash.reader.brief.ui.groupShape(0, 3),
                             onClick = { editing = PromptKind.Article },
@@ -257,6 +259,7 @@ fun AiSettingsPage(
                             icon = Icons.Outlined.Newspaper,
                             title = stringResource(R.string.ai_settings_gist_prompt),
                             text = gistPrompt,
+                            says = stringResource(R.string.lede_t_prompt_gist),
                             edited = gistPrompt.trim() != GemmaSummarizer.DEFAULT_GIST_PROMPT.trim(),
                             shape = me.ash.reader.brief.ui.groupShape(1, 3),
                             onClick = { editing = PromptKind.Gist },
@@ -265,6 +268,7 @@ fun AiSettingsPage(
                             icon = Icons.Outlined.Style,
                             title = stringResource(R.string.ai_settings_card_prompt),
                             text = cardPrompt,
+                            says = stringResource(R.string.lede_t_prompt_card),
                             edited = cardPrompt.trim() != GemmaSummarizer.DEFAULT_CARD_PROMPT.trim(),
                             shape = me.ash.reader.brief.ui.groupShape(2, 3),
                             onClick = { editing = PromptKind.Card },
@@ -474,9 +478,7 @@ private fun ModelHero(
                             },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (failed) scheme.onErrorContainer else scheme.onSurfaceVariant,
-                        // Lede (12 Dec): a long line next to Download was cut off; 3 lines, then "…".
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
+                        // Lede (12 and 25 Dec): a long line next to Download was cut off; now whole.
                     )
                 }
                 when (model) {
@@ -561,6 +563,7 @@ private fun PromptCard(
     icon: ImageVector,
     title: String,
     text: String,
+    says: String,
     edited: Boolean,
     shape: RoundedCornerShape,
     onClick: () -> Unit,
@@ -569,7 +572,7 @@ private fun PromptCard(
         onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = shape,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().searchHighlight(title),
     ) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
             Box(
@@ -593,8 +596,6 @@ private fun PromptCard(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.width(8.dp))
                     Surface(
@@ -615,11 +616,9 @@ private fun PromptCard(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = text.trim(),
+                    text = if (edited) text.trim() else says,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

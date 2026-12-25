@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -89,6 +88,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import me.ash.reader.brief.offline.OfflineSettingsItem
+import me.ash.reader.brief.search.SettingsLazyColumn
 import me.ash.reader.brief.settings.SyncStatusCard
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.domain.model.account.Account
@@ -159,7 +159,7 @@ fun AccountDetailsPage(
         content = {
             // Lede (owner, 12 Dec): the card look (LedeActionCard): a heading and one line per section, one card per
             // setting with its action on the right. Same settings and actions as before.
-            LazyColumn {
+            SettingsLazyColumn { // Lede (26 Dec): scrolls to a setting picked in the settings search
                 item {
                     // Lede (round 8): was the account type ("Local"). With several accounts (8 Dec), which one this is.
                     DisplayText(text = "Refresh & accounts", // Lede (owner, 12 Dec): Feeds & sync split; backups are on Backup & move

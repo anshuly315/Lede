@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ash.reader.brief.ui.Corner
@@ -71,6 +73,7 @@ fun SelectableSettingGroupItem(
                 view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
             }
+            .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
             .alpha(if (enable) 1f else 0.5f),
         color = Color.Unspecified,
     ) {
@@ -101,7 +104,7 @@ fun SelectableSettingGroupItem(
                 // Brief You: Classic Material 3 shows a plain icon, no shape behind it (like Smart RSS).
                 if (BriefStyle.design == DesignStyle.Classic) {
                     Box(modifier = Modifier.padding(start = 4.dp, end = 16.dp).size(40.dp), contentAlignment = Alignment.Center) {
-                        Icon(imageVector = it, contentDescription = title, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
+                        Icon(imageVector = it, contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurface)
                     }
                 } else
                 Box(
@@ -114,7 +117,7 @@ fun SelectableSettingGroupItem(
                 ) {
                     Icon(
                         imageVector = it,
-                        contentDescription = title,
+                        contentDescription = null, // Lede (25 Dec): its name is beside it
                         modifier = Modifier.size(22.dp),
                         tint = content,
                     )
@@ -123,7 +126,7 @@ fun SelectableSettingGroupItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    maxLines = if (desc == null) 2 else 1,
+                    maxLines = 2,
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp), // Brief You: 16 sp, like every row
                     color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
                 )
@@ -132,7 +135,6 @@ fun SelectableSettingGroupItem(
                         text = it,
                         color = if (selected) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                         else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        maxLines = 3, // Lede: full descriptions, not cut after one line
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

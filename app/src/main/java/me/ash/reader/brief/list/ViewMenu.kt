@@ -136,6 +136,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import me.ash.reader.brief.motion.SheetDepth
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.brief.ui.AiSpot
 import me.ash.reader.brief.ui.AiTap
 import me.ash.reader.brief.ui.BriefDropdownMenu
@@ -146,6 +147,7 @@ import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.MarkReadSpot
 import me.ash.reader.brief.ui.SelectedLook
 import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.asOneOfSeveral
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.infrastructure.preference.AmoledDarkThemePreference
@@ -465,7 +467,7 @@ private fun ScopeChip(onlyHere: Boolean, listName: String, onPick: (Boolean) -> 
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(end = 2.dp).widthIn(max = 180.dp),
+                modifier = Modifier.padding(end = 2.dp).widthIn(max = 240.dp),
             )
             Icon(Icons.Outlined.ExpandMore, contentDescription = "Choose which lists", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -552,11 +554,12 @@ private fun ThemeTile(theme: LedeTheme, selected: Boolean, modifier: Modifier, o
         LedeTheme.Gray -> Color(0xFFD9DBDF) to Color(0xFF24272C)
     }
     Surface(
+        selected = selected,
         onClick = onClick,
         shape = viewCorner(16.dp),
         color = if (theme == LedeTheme.Normal && !with(LedePaper) { MaterialTheme.colorScheme.isLight() }) Color(0xFFFBF8F3) else bg,
         contentColor = if (theme == LedeTheme.Normal && !with(LedePaper) { MaterialTheme.colorScheme.isLight() }) Color(0xFF1B1B1F) else fg,
-        modifier = modifier.height(52.dp).border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, viewCorner(16.dp)),
+        modifier = modifier.height(52.dp).border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, viewCorner(16.dp)).asOneOfSeveral(),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(theme.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
@@ -750,7 +753,7 @@ private fun ButtonCard(name: String, icon: ImageVector, shown: Boolean, onShown:
     Column(
         Modifier.fillMaxWidth()
             .then(if (viewPaper) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, shape))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .searchHighlight(name).padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

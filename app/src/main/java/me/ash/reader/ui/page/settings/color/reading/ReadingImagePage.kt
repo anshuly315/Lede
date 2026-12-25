@@ -92,10 +92,9 @@ fun ReadingImagePage(
                 }
 
                 // Lede: a live sample of an image in an article, pinned at the top (owner, 7 Dec)
-                stickyHeader {
+                preview("pictures") {
                     Column(Modifier.background(MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface)) {
                         MediaPreview(roundedCorners, horizontalPadding, maximize.value, video = false)
-                        Spacer(modifier = Modifier.height(16.dp)) // Brief You
                     }
                 }
 
@@ -147,7 +146,7 @@ fun ReadingImagePage(
                         val behind = ReaderHero.behindBar
                         SettingItem(
                             title = "Picture behind the top bar",
-                            desc = if (behind) "The article's top picture starts at the very top, with the buttons over it" else "The article's top picture starts below the top bar",
+                            desc = if (behind) "The picture starts at the very top, with the buttons over it" else "The article's top picture starts below the top bar",
                             onClick = { ReaderHero.setBehindBar(context, !behind) },
                         ) {
                             RYSwitch(activated = behind) { ReaderHero.setBehindBar(context, !behind) }
@@ -156,7 +155,7 @@ fun ReadingImagePage(
                         val edge = ReaderHero.edgeToEdge
                         SettingItem(
                             title = "Top picture edge to edge",
-                            desc = if (edge) "The article's top picture runs the full width of the screen" else "The article's top picture sits inside the page's margins, with rounded corners",
+                            desc = if (edge) "The picture runs the full width of the screen" else "The picture sits inside the margins, with rounded corners",
                             onClick = { ReaderHero.setEdgeToEdge(context, !edge) },
                         ) {
                             RYSwitch(activated = edge) { ReaderHero.setEdgeToEdge(context, !edge) }

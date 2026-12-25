@@ -118,6 +118,7 @@ import java.util.Locale
 import me.ash.reader.brief.ai.SummaryCache
 import me.ash.reader.brief.brand.LedeOrange
 import me.ash.reader.brief.brand.LedeWordmark
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.brief.tour.BriefHints
 import me.ash.reader.brief.tour.BriefTourDialog
 import me.ash.reader.brief.tour.LedeTour
@@ -528,7 +529,7 @@ private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
                     row.forEachIndexed { i, item ->
                         if (i > 0) VerticalDivider(color = rule)
                         Column(
-                            Modifier.weight(1f).combinedClickable(onClick = { tap(item) }, onLongClick = { hold(item) })
+                            Modifier.weight(1f).searchHighlight(item.title).combinedClickable(onClick = { tap(item) }, onLongClick = { hold(item) })
                                 .padding(horizontal = 10.dp, vertical = 12.dp),
                         ) {
                             Icon(item.icon, contentDescription = null, tint = if (ink) scheme.onSurface else LedeOrange, modifier = Modifier.size(22.dp))
@@ -550,7 +551,7 @@ private fun AboutTiles(variant: AboutVariant, items: List<AboutTileItem>) {
                     Surface(
                         color = fill, border = border,
                         shape = RoundedCornerShape(Corner.Tile),
-                        modifier = Modifier.weight(1f).height(100.dp).clip(RoundedCornerShape(Corner.Tile))
+                        modifier = Modifier.weight(1f).height(100.dp).searchHighlight(item.title).clip(RoundedCornerShape(Corner.Tile))
                             .combinedClickable(onClick = { tap(item) }, onLongClick = { hold(item) }),
                     ) {
                         Column(Modifier.padding(12.dp)) {
@@ -575,7 +576,7 @@ private fun HelpRows(variant: AboutVariant, items: List<AboutTileItem>) {
         items.forEachIndexed { n, item ->
             if (n > 0) AppDivider(variant)
             Row(
-                Modifier.fillMaxWidth().clickable { LedeHaptics.tap(); item.onClick() }
+                Modifier.fillMaxWidth().searchHighlight(item.title).clickable { LedeHaptics.tap(); item.onClick() }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -638,7 +639,7 @@ private fun StorageBar(variant: AboutVariant, title: String, value: String, line
     val scheme = MaterialTheme.colorScheme
     val (fill, border) = me.ash.reader.brief.ui.lookCardFill()
     val body: @Composable () -> Unit = {
-        Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.searchHighlight(title).padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
@@ -660,7 +661,7 @@ private fun StorageBar(variant: AboutVariant, title: String, value: String, line
                         ),
                     )
                 }
-                Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(8.dp))
             TextButton(onClick = onClear, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("Clear") }

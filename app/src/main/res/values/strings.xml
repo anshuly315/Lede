@@ -66,7 +66,7 @@
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="date_at_time">%1$s at %2$s</string>
-    <string name="search_for_in">Search for %1$s items in \"%2$s\"</string>
+    <string name="search_for_in">Search %1$s in %2$s</string>
     <string name="search_for">Search for %1$s items</string>
     <string name="mark_as_read">Mark as read</string>
     <string name="mark_all_as_read">Mark all as read</string>

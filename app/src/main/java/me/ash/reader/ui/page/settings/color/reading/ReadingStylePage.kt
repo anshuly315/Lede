@@ -239,7 +239,8 @@ fun ReadingStylePage(
                 // Advanced
                 item {
                     // Lede (owner, 9 Dec): hold the word "Advanced" for Up next, Reopen last, media and links
-                    val readingOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Reopen the last article", "Up next card", "Play YouTube in Lede", "Videos as cards", "Autoplay videos in lists"))
+                    val readingOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Reopen the last article", "Up next card", "Play YouTube in Lede", "Videos as cards", "Autoplay videos in lists",
+                        stringResource(R.string.initial_open_app), stringResource(R.string.open_link_specific_browser), stringResource(R.string.shared_content), stringResource(R.string.player_mark_read)))
                     RevealSubtitle(stringResource(R.string.advanced), open = readingOpen.value, onToggle = { readingOpen.value = !readingOpen.value })
                     SettingGroup { // Brief You: the section as one joined card
                     SettingItem(

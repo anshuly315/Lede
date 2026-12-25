@@ -1,12 +1,12 @@
 package me.ash.reader.ui.page.settings.color
 
+import me.ash.reader.ui.component.base.NamedRadioButton
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -58,7 +58,7 @@ fun DarkThemePage(
                                 it.put(context, scope)
                             },
                         ) {
-                            RadioButton(selected = it == darkTheme, onClick = {
+                            NamedRadioButton(selected = it == darkTheme, onClick = {
                                 it.put(context, scope)
                             })
                         }

@@ -93,6 +93,7 @@ import dagger.hilt.components.SingletonComponent
 import me.ash.reader.brief.motion.SheetDepth
 import me.ash.reader.brief.ui.BriefLinearProgress
 import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.PageWindowBars
 import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
@@ -419,6 +420,7 @@ fun LearnScreen(articleTitle: String?, html: String, onDismiss: () -> Unit) {
         onDismissRequest = { session.stop(); onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        PageWindowBars()
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
                 // Top bar
@@ -738,7 +740,7 @@ fun SavedWordsList(speaker: LearnSpeaker?, modifier: Modifier = Modifier, onChan
                         }
                         if (w.meaning.isNotBlank()) Text(w.meaning, style = MaterialTheme.typography.bodyMedium)
                         if (w.sentence.isNotBlank()) {
-                            Text(w.sentence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            Text(w.sentence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     IconButton(onClick = { LearnPrefs.remove(context, w); tick++; onChange() }) {

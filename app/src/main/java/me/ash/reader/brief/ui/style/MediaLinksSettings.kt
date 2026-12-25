@@ -70,7 +70,7 @@ fun MediaAndLinksSettings() {
             val autoplay = ListVideo.autoplay
             SettingItem(
                 title = "Autoplay videos in lists",
-                desc = "The video in the middle of the screen plays muted once you stop scrolling, on Wi-Fi only. Tap it for sound",
+                desc = "The video in view plays muted, on Wi-Fi only. Tap it for sound",
                 enabled = ytPlayer,
                 onClick = { if (ytPlayer) ListVideo.setAutoplay(context, !autoplay) },
             ) {

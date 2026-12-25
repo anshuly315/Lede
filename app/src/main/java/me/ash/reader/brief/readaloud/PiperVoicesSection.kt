@@ -341,7 +341,7 @@ fun DownloadedVoicesSheet(onDismiss: () -> Unit) {
                         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(d.title, style = MaterialTheme.typography.titleMedium)
-                                Text("${mb(d.bytes)} · ${d.line}", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2)
+                                Text("${mb(d.bytes)} · ${d.line}", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { d.remove(context); tick++ }) {
                                 Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete ${d.title}")

@@ -106,7 +106,7 @@ private suspend fun readLive(context: Context, interval: SyncIntervalPreference,
     return SettingsLive(refresh = refresh, ai = ai, backup = backup, alerts = alerts)
 }
 
-/** The live value line under a settings home row: small, in the app colour (ink in E-ink). */
+/** The live value line under a settings home row: small, in the app colour (ink in E-ink); two lines when it needs them. */
 @Composable
 fun SettingsLiveLine(text: String?, modifier: Modifier = Modifier) {
     if (text.isNullOrBlank()) return
@@ -114,7 +114,7 @@ fun SettingsLiveLine(text: String?, modifier: Modifier = Modifier) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = if (BriefStyle.paper) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier.padding(top = 2.dp),
     )

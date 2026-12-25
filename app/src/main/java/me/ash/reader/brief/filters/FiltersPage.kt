@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import me.ash.reader.brief.ui.TextButton // Brief You
 import androidx.compose.ui.platform.LocalContext
 import me.ash.reader.brief.filters.FilterLogEntry
@@ -102,10 +101,12 @@ import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.theme.palette.onLight
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.runtime.LaunchedEffect
 import java.time.LocalDate
 import java.time.YearMonth
 import me.ash.reader.brief.ai.FewerTopicsCard
 import me.ash.reader.brief.search.SettingsLazyColumn
+import me.ash.reader.brief.search.SettingsSearch
 
 @HiltViewModel
 class FiltersViewModel
@@ -166,6 +167,10 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
     var addWatchedVisible by rememberSaveable { mutableStateOf(false) }
     // Watched (0) or Muted (1); Muted, on the left, first.
     var tab by rememberSaveable { mutableStateOf(1) }
+    // Lede (26 Dec): what the settings search leads to may be on the other tab.
+    val wanted = SettingsSearch.target
+    val watchedName = stringResource(R.string.filters_watched)
+    LaunchedEffect(wanted) { if (wanted != null) tab = if (wanted == watchedName) 0 else 1 }
     val watched = WatchedWords.words
     val watchedLog = WatchedWords.log
     val watchedFound = viewModel.watchedFound.collectAsStateValue()
@@ -605,8 +610,6 @@ fun FiltersPage(onBack: () -> Unit, viewModel: FiltersViewModel = hiltViewModel(
                                     text = stringResource(R.string.filters_dupes_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 3,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Spacer(Modifier.width(12.dp))

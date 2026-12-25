@@ -190,7 +190,7 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
     LedeActionCard(
         icon = Icons.Outlined.PhoneAndroid,
         title = "Phone's Google backup",
-        desc = "No sign-in. Kept with your Google account and offered on a new phone.",
+        desc = "Kept with your Google account and offered on a new phone. No sign-in",
         onClick = toggle,
     ) { RYSwitch(activated = on) { toggle() } }
     if (on) {
@@ -201,7 +201,7 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
                 last != null -> "Copy made ${stamp(last!!.first)} · ${android.text.format.Formatter.formatShortFileSize(context, last!!.second)}"
                 else -> "No copy yet"
             },
-            desc = "Android uploads it on its own, usually overnight on Wi-Fi while charging. Backup must be on in the phone's Google settings.",
+            desc = "Goes up overnight, on Wi-Fi and charging, if the phone's Google backup is on",
             onClick = { if (!busy) copyNow() },
         ) { LedeCardButton(Icons.Outlined.Sync, "Update", { copyNow() }, enabled = !busy) }
     }

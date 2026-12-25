@@ -95,6 +95,8 @@ import me.ash.reader.brief.ui.JoinedChoices
 import me.ash.reader.brief.ui.JoinedLabel
 import me.ash.reader.brief.ui.SheetSection
 import me.ash.reader.brief.ui.SheetTitle
+import me.ash.reader.brief.ui.asOneOfSeveral
+import me.ash.reader.ui.component.webview.ARTICLE_LINE
 
 /*
  * Reading page additions (an experiment, on its own branch): the quick text settings sheet and the
@@ -266,13 +268,13 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                         fontFamily = family,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = (fontSize + 2).sp,
-                        lineHeight = ((fontSize + 2) * lineHeight).sp,
+                        lineHeight = ((fontSize + 2) * minOf(1.2f, lineHeight * ARTICLE_LINE)).sp,
                     )
                     Text(
                         stringResource(R.string.text_settings_preview_text),
                         fontFamily = family,
                         fontSize = fontSize.sp,
-                        lineHeight = (fontSize * lineHeight).sp,
+                        lineHeight = (fontSize * lineHeight * ARTICLE_LINE).sp, // Lede (25 Dec): the sample's lines stood closer than the article's
                         textAlign =
                             if (align == ReadingTextAlignPreference.Justify) TextAlign.Justify
                             else TextAlign.Start,
@@ -337,12 +339,13 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                         rowIdx.forEach { i ->
                             val on = fonts[i] == font
                             Surface(
+                                selected = on,
                                 onClick = { fonts[i].put(context, scope) },
                                 shape = RoundedCornerShape(Corner.Tile),
                                 color =
                                     if (on) MaterialTheme.colorScheme.secondaryContainer
                                     else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 52.dp).asOneOfSeveral(),
                             ) {
                                 Row(
                                     Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -354,7 +357,7 @@ fun TextSettingsSheet(onDismiss: () -> Unit, onAllSettings: () -> Unit) {
                                             MaterialTheme.typography.titleSmall.copy(
                                                 fontFamily = families[i]
                                             ),
-                                        maxLines = 1,
+                                        maxLines = 2, // Lede (owner, 25 Dec): "Matches the look (Google Sans Flex)" was cut off
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f),
                                     )

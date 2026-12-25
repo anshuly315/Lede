@@ -1,5 +1,6 @@
 package me.ash.reader.brief.backup
 
+import me.ash.reader.ui.component.base.NamedRadioButton
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -180,7 +180,7 @@ private fun SafetyNetSheet(accountId: Int, viewModel: BackupViewModel = hiltView
                             Text(label, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
                             Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_while_the_phone_charges), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                         }
-                        RadioButton(selected = weekly == isWeekly, onClick = { weekly = isWeekly })
+                        NamedRadioButton(selected = weekly == isWeekly, label = label, onClick = { weekly = isWeekly })
                     }
                 }
             }

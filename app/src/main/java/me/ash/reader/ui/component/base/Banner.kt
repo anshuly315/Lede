@@ -125,7 +125,7 @@ fun Banner(
             ) {
                 Text(
                     text = title,
-                    maxLines = if (desc == null) 2 else 1,
+                    maxLines = 2,
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -134,16 +134,12 @@ fun Banner(
                         modifier = if (onDescHold != null) Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { onDescHold() }, onTap = { onClick() }) } else Modifier, // Lede (14 Dec): hold for the second line; a tap still opens
                         text = it,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = contentColor.copy(alpha = .7f),
-                        maxLines = 3, // Lede: full descriptions
-                        overflow = TextOverflow.Ellipsis,
+                        color = contentColor.copy(alpha = .7f), // Lede: full descriptions
                     )
                     if (extra != null) Text(
                         text = extra,
                         style = MaterialTheme.typography.bodySmall,
-                        color = contentColor.copy(alpha = .7f),
-                        maxLines = 4, // Lede (owner, 21 Dec): the held line in full (was cut at one line)
-                        overflow = TextOverflow.Ellipsis,
+                        color = contentColor.copy(alpha = .7f), // Lede (owner, 21 Dec): the held line in full (was cut at one line)
                     )
                 }
             }

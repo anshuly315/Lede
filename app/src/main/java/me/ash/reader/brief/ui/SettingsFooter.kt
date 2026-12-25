@@ -96,7 +96,7 @@ fun SettingsFooter(onHelp: () -> Unit, modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Lede $current", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Lede $current", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 // V3: the status dot.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val dot = when {
@@ -110,7 +110,6 @@ fun SettingsFooter(onHelp: () -> Unit, modifier: Modifier = Modifier) {
                         if (ready) "$newVersion is ready" else "Up to date",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (paper) scheme.onSurface else if (ready) LedeOrange else scheme.onSurfaceVariant,
-                        maxLines = 1,
                     )
                 }
             }

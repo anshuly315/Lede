@@ -679,9 +679,9 @@ private fun FeedCard(
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    maxLines = 2, // Lede (25 Dec): a long name was cut and ran into its number
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(end = 10.dp),
                 )
                 Text(
                     text = count.toString(),

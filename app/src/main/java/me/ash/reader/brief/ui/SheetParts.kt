@@ -220,13 +220,14 @@ fun ChoiceRow(
     val content = SelectedLook.content(selected)
     val press = rememberPressFeel(rest = 0.dp, held = 0.dp, squeezeTo = 0.98f)
     Surface(
+        selected = selected, // Lede (25 Dec): TalkBack read the names and never which one is chosen
         onClick = onClick,
         shape = shape,
         color = container,
         contentColor = content,
         border = if (selected) BorderStroke(SelectedLook.Ring, SelectedLook.ring(true)) else null,
         interactionSource = press.interaction,
-        modifier = with(press) { Modifier.fillMaxWidth().squeeze() },
+        modifier = with(press) { Modifier.fillMaxWidth().squeeze().asOneOfSeveral() },
     ) {
         Row(
             modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
@@ -240,16 +241,14 @@ fun ChoiceRow(
                 Text(
                     title,
                     style = MaterialTheme.typography.bodyLarge.merge(titleStyle).copy(fontWeight = SelectedLook.weight(selected)),
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (selected) content.copy(alpha = 0.85f) else scheme.onSurfaceVariant,
-                        maxLines = 5, // Lede: full descriptions (owner, 9 Dec: were cut off)
-                        overflow = TextOverflow.Ellipsis,
+                        color = if (selected) content.copy(alpha = 0.85f) else scheme.onSurfaceVariant, // in full (owner, 9 Dec: were cut off)
                     )
                 }
             }
@@ -297,6 +296,7 @@ fun JoinedChoices(
             val content by animateColorAsState(if (paper) SelectedLook.content(on) else if (on) scheme.onPrimary else scheme.onSurface, label = "joinedText")
             val press = rememberPressFeel(rest = 0.dp, held = 0.dp, squeezeTo = 0.94f)
             Surface(
+                selected = on, // Lede (25 Dec): as above
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onPick(i)
@@ -306,7 +306,7 @@ fun JoinedChoices(
                 contentColor = content,
                 border = if (paper) BorderStroke(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on)) else null,
                 interactionSource = press.interaction,
-                modifier = with(press) { Modifier.weight(1f).height(52.dp).squeeze() },
+                modifier = with(press) { Modifier.weight(1f).height(52.dp).squeeze().asOneOfSeveral() },
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 6.dp),
