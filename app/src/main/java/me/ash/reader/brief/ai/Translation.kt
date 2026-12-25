@@ -367,9 +367,9 @@ private fun wrapLooseText(root: Element) {
         }
         for (child in box.childNodes().toList()) {
             when {
-                child is TextNode -> run += child
+                child is TextNode -> run.add(child)
                 child is Element && child.tagName() == "br" -> { flush(); child.remove() }
-                child is Element && child.tagName() in INLINE_FLOW && child.select(TEXT_BLOCKS.joinToString(",")).isEmpty() -> run += child
+                child is Element && child.tagName() in INLINE_FLOW && child.select(TEXT_BLOCKS.joinToString(",")).isEmpty() -> run.add(child)
                 else -> flush()
             }
         }
@@ -390,7 +390,7 @@ private fun tag(block: Element): Tagged {
             is TextNode -> sb.append(n.text())
             is Element ->
                 if (n.tagName() in INLINE && n.text().isNotBlank()) {
-                    marks += n
+                    marks.add(n)
                     val id = marks.size
                     sb.append("<$id>")
                     n.childNodes().forEach { walk(it) }

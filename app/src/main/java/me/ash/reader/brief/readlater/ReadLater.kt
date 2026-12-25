@@ -1,5 +1,8 @@
 package me.ash.reader.brief.readlater
 
+import me.ash.reader.brief.feeds.NoticePage
+import me.ash.reader.brief.feeds.SignedLinks
+import me.ash.reader.brief.feeds.WebPages
 import me.ash.reader.brief.app.hasInternet
 import java.io.IOException
 import java.util.Date
@@ -350,17 +353,23 @@ constructor(
      */
     /** Lede: how much story text Lede would keep from [html] (what Readability or the page's articleBody gives). */
     /** The page as the hidden browser shows it (never for Reddit, which refuses apps on purpose). */
-    private suspend fun browserPage(url: String): String? = if (BrowserSites.isReddit(url) || !context.hasInternet()) null else HiddenPage.html(context, url)
+    private suspend fun browserPage(url: String, headline: String = "", ahead: Boolean = false): String? =
+        if (BrowserSites.isReddit(url) || !context.hasInternet()) null else HiddenPage.html(context, url, headline, ahead)
 
     /**
      * Lede (owner, 21 Dec: "i want those too"): the full article of a feed's story through the hidden browser, for the
      * full-article button and feeds set to Full content, when the plain page had no story. Null when it has none either.
+     * [ahead]: got ready for later, so it waits for its turn.
      */
-    suspend fun browserStory(url: String, title: String): String? {
+    suspend fun browserStory(url: String, title: String, ahead: Boolean = false): String? {
         BrowserSites.init(context)
-        val html = browserPage(url) ?: return null
+        val html = browserPage(url, title, ahead) ?: return null
         val page = Jsoup.parse(html, url)
-        return story(html, url, title, page)?.takeIf { seenLength(it) >= 500 }?.also { BrowserSites.remember(url) }
+        if (WebPages.isRefusal(html)) return null
+        SignedLinks.keep(context, url, html)
+        // Lede (25 Dec): a notice's page is often two lines and a PDF: short, and all there is.
+        return NoticePage.withDocuments(story(html, url, title, page).orEmpty(), html, url, title)
+            .takeIf { seenLength(it) >= 500 || NoticePage.hasDocuments(it) }?.also { BrowserSites.remember(url) }
     }
 
     private fun storyLength(html: String, url: String): Int = runCatching {

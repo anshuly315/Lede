@@ -47,6 +47,7 @@ mockitoKotlin = "5.2.1"
 okhttp = "5.5.1" # Brief You
 opmlParser = "3.1.0"
 readability4j = "1.0.8"
+jsoup = "1.24.1" # Lede: the version the app ships (NewPipe Extractor brings it)
 retrofit2 = "3.0.0" # Brief You
 rome = "2.1.0"
 newpipeExtractor = "v0.27.1" # Lede (19 Dec): YouTube search + channel fallback (GPL-3.0, like Lede)
@@ -110,6 +111,7 @@ hilt-viewmodel = { group = "androidx.hilt", name = "hilt-lifecycle-viewmodel-com
 android-svg = { group = "com.caverock", name = "androidsvg-aar", version.ref = "androidSVG" }
 opml-parser = { group = "be.ceau", name = "opml-parser", version.ref = "opmlParser" }
 readability4j = { group = "net.dankito.readability4j", name = "readability4j", version.ref = "readability4j" }
+jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" } # Lede
 rome = { group = "com.rometools", name = "rome", version.ref = "rome" }
 newpipe-extractor = { group = "com.github.TeamNewPipe", name = "NewPipeExtractor", version.ref = "newpipeExtractor" } # Lede (19 Dec)
 rome-modules = { module = "com.rometools:rome-modules", version.ref = "rome" }

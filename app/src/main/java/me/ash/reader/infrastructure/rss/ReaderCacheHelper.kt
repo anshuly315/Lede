@@ -9,14 +9,22 @@ import java.security.MessageDigest
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import me.ash.reader.brief.documents.DocumentFiles
+import me.ash.reader.brief.feeds.NoticePage
+import me.ash.reader.brief.feeds.PageStories
 import me.ash.reader.domain.model.article.Article
 import me.ash.reader.domain.service.AccountService
 import me.ash.reader.infrastructure.di.IODispatcher
 import dagger.hilt.android.EntryPointAccessors
 import java.io.IOException
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import me.ash.reader.brief.offline.OfflineCopies
 import me.ash.reader.brief.readlater.BrowserSites
+import me.ash.reader.brief.reading.Notice
+import me.ash.reader.brief.readlater.HiddenPage
 import me.ash.reader.brief.readlater.ReadLater
 import me.ash.reader.brief.readlater.ReadLaterEntryPoint
 
@@ -27,6 +35,7 @@ constructor(
     @IODispatcher private val ioDispatcher: CoroutineDispatcher,
     private val rssHelper: RssHelper,
     private val accountService: AccountService,
+    private val documents: DocumentFiles,
 ) {
     private val cacheDir = context.cacheDir.resolve("readability")
     private val md = MessageDigest.getInstance("SHA-256")
@@ -79,23 +88,50 @@ constructor(
      * is loaded in the hidden browser and read there. Only when a story is opened ([browser]); the background fetch
      * for Full content feeds keeps to plain requests, so a refresh never opens dozens of hidden pages.
      */
-    private suspend fun throughBrowser(article: Article, plain: String?): String? {
-        if (!browserTried.add(article.id)) return null
+    private suspend fun throughBrowser(article: Article, plain: String?, ahead: Boolean): String? {
+        if (PageStories.ENTRY in article.link || PageStories.isPaper(article.link)) return null // not a page of its own
         val seen = plain?.let { ReadLater.seenLength(it) } ?: 0
-        if (seen >= 500) return null
+        if (seen >= 500 || plain?.let(NoticePage::hasDocuments) == true) return null
+        // Lede (25 Dec): a story with nothing to show is asked for again each time. It failed once (no connection, a slow
+        // site) and "Couldn't load the full article. Try again" then never tried again until the app was started anew.
+        if (!browserTried.add(article.id) && seen > 0) return null
         return runCatching {
             EntryPointAccessors.fromApplication(context.applicationContext, ReadLaterEntryPoint::class.java)
-                .readLater().browserStory(article.link, article.title)
+                .readLater().browserStory(article.link, article.title, ahead)
         }.getOrNull()?.takeIf { ReadLater.seenLength(it) > seen }
     }
 
-    private suspend fun fetchFullContentInternal(article: Article, browser: Boolean = false): Result<String> {
+    private suspend fun page(article: Article, browser: Boolean, ahead: Boolean): String {
+        BrowserSites.init(context)
+        val plain = if (browser && BrowserSites.needs(article.link)) null
+            else runCatching { rssHelper.parseFullContent(article.link, article.title) }.getOrNull()
+        val page = (if (browser) throughBrowser(article, plain, ahead) else null) ?: plain ?: throw IOException("The page couldn't be loaded")
+        return NoticePage.joined(article.rawDescription, page, article.link)
+    }
+
+    /**
+     * Lede (owner, 25 Dec): an entry on a notice board has no page of its own, so what the board says is all of it (its
+     * link opened the whole board: 27 events in place of one). A story that is a PDF is told in the document's words.
+     */
+    private suspend fun everything(article: Article, browser: Boolean, ahead: Boolean): String = when {
+        PageStories.ENTRY in article.link ->
+            if (Notice.documentOf(article.link, article.rawDescription) != null) inWords(article, article.rawDescription)
+            else NoticePage.withWay(article.rawDescription, article.link)
+        PageStories.isPaper(article.link) -> try { NoticePage.joined(article.rawDescription, documents.story(article.link), article.link, wordsToo = true) } catch (_: DocumentFiles.NotADocument) { page(article, browser, ahead) }
+        else -> page(article, browser, ahead)
+    }
+
+    /** [html], the story of [article], with the words of its document in the document's place. */
+    private suspend fun inWords(article: Article, html: String): String =
+        Notice.documentOf(article.link, html)?.let { NoticePage.joined(html, documents.story(it), it, wordsToo = true) } ?: html
+
+    /** The same for the summary, for reading aloud and for translation: a notice's own page shows its document's pages, which are pictures. */
+    suspend fun withDocumentWords(article: Article, html: String): Result<String> = runCatching { withContext(ioDispatcher) { inWords(article, html) } }
+
+    private suspend fun fetchFullContentInternal(article: Article, browser: Boolean = false, ahead: Boolean = false): Result<String> {
         return withContext(ioDispatcher) {
             runCatching {
-                BrowserSites.init(context)
-                val plain = if (browser && BrowserSites.needs(article.link)) null
-                    else runCatching { rssHelper.parseFullContent(article.link, article.title) }.getOrNull()
-                val fullContent = (if (browser) throughBrowser(article, plain) else null) ?: plain ?: throw IOException("The page couldn't be loaded")
+                val fullContent = everything(article, browser, ahead)
                 if (fullContent.isNotBlank()) {
                     writeContentToCache(fullContent, article.id)
                     fullContent
@@ -104,23 +140,34 @@ constructor(
         }
     }
 
+    /** Lede (25 Dec): one fetch of a story at a time: the page beside the open one and the page turned to ask for the same. */
+    private val fetching = ConcurrentHashMap<String, Mutex>()
+
+    /** [ahead]: got ready for later, not for a story on the screen; it lets those go first. */
     @CheckResult
-    suspend fun readOrFetchFullContent(article: Article): Result<String> {
+    suspend fun readOrFetchFullContent(article: Article, ahead: Boolean = false): Result<String> {
+        if (!ahead) HiddenPage.first(article.link)
+        return fetching.getOrPut(article.id) { Mutex() }.withLock { readOrFetch(article, ahead) }
+    }
+
+    private suspend fun readOrFetch(article: Article, ahead: Boolean): Result<String> {
         return withContext(ioDispatcher) {
             runCatching {
                 val result = readFullContent(article.id)
                 if (result.isSuccess) {
                     // Lede: a kept copy with no story in it (fetched the plain way) gets one try in the hidden browser.
-                    val better = throughBrowser(article, result.getOrNull())
+                    val better = throughBrowser(article, result.getOrNull(), ahead)
                     if (better != null) { writeContentToCache(better, article.id); return@withContext Result.success(better) }
                     return@withContext result
                 }
-                return@withContext fetchFullContentInternal(article, browser = true)
+                return@withContext fetchFullContentInternal(article, browser = true, ahead = ahead)
             }
         }
     }
 
     suspend fun checkOrFetchFullContent(article: Article): Boolean {
+        // Lede (25 Dec): a document is downloaded when somebody opens it, and an entry on a board has no page of its own.
+        if (PageStories.isPaper(article.link) || PageStories.ENTRY in article.link) return true
         return withContext(ioDispatcher) {
             val file = currentCacheDir.resolve(getFileNameFor(article.id))
             try {

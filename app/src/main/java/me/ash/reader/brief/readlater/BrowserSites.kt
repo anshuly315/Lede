@@ -3,6 +3,7 @@ package me.ash.reader.brief.readlater
 import android.content.Context
 import okhttp3.Request
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.infrastructure.di.UserAgentInterceptor
 import android.webkit.WebSettings
 import java.net.URI
 
@@ -32,7 +33,11 @@ object BrowserSites {
 
     /** The request for a story's page, in the phone's own browser's name. */
     fun pageRequest(url: String): Request =
-        Request.Builder().url(url).apply { agent?.takeIf { !isReddit(url) }?.let { header("User-Agent", it) } }.build()
+        Request.Builder().url(url).apply { agent?.takeIf { !isReddit(url) }?.let {
+            header("User-Agent", it)
+            // Lede (25 Dec): without this the name was put on and then replaced by Lede's own on its way out.
+            tag(UserAgentInterceptor.KeepName::class.java, UserAgentInterceptor.KeepName)
+        } }.build()
 
     /** Whether [url]'s site needed the hidden browser lately. */
     fun needs(url: String): Boolean {

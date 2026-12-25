@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.core.net.toUri
 import me.ash.reader.R
+import me.ash.reader.brief.feeds.SignedLinks
 import me.ash.reader.infrastructure.preference.LocalSettings
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.infrastructure.preference.OpenLinkSpecificBrowserPreference
@@ -38,7 +39,7 @@ internal class AppUriHandler(
 ) : UriHandler {
 
     override fun openUri(uri: String) {
-        val url = uri
+        val url = SignedLinks.address(context, uri) // Lede (25 Dec): without Lede's own marks
         with(context) {
             if (url.isNotBlank()) {
                 val uri = url.trim { it.isWhitespace() || it == '\n' }.toUri()

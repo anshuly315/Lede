@@ -6,6 +6,7 @@ import me.ash.reader.R
 import java.text.DateFormat
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
+import java.time.ZoneId
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -33,8 +34,10 @@ fun Date.formatAsString(
     val df = DateFormat.getDateInstance(DateFormat.FULL, locale)
     return when {
         onlyHourMinute == true -> {
-            this.toTimeString(context = context)
+            if (isDayOnly()) "" else this.toTimeString(context = context)
         }
+
+        atHourMinute == true && isDayOnly() -> df.format(this)
 
         atHourMinute == true -> {
             context.getString(
@@ -91,3 +94,6 @@ private fun String.parseToDate(
 }
 
 fun Date.isFuture(staticDate: Date = Date()): Boolean = this.time > staticDate.time
+
+/** Lede (25 Dec): a day with no hour, as a notice board writes it ("22/12/2026"): the first second of that day. "12:00 AM" says nothing. */
+fun Date.isDayOnly(): Boolean = toInstant().atZone(ZoneId.systemDefault()).toLocalTime().toSecondOfDay() == 0

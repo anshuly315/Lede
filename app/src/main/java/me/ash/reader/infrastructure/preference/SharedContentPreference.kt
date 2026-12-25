@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import me.ash.reader.R
+import me.ash.reader.brief.feeds.SignedLinks
 import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.DataStoreKey.Companion.sharedContent
 import me.ash.reader.ui.ext.dataStore
@@ -37,9 +38,10 @@ sealed class SharedContentPreference(val value: Int) : Preference() {
         }
 
     fun share(context: Context, title: String?, link: String?) {
+        val address = SignedLinks.address(context, link.orEmpty()) // Lede (25 Dec): without the marks a notice's address carries
         when (this) {
-            OnlyLink -> share(context, link.orEmpty())
-            TitleAndLink -> share(context, title.orNotEmpty { it + "\n" } + link.orEmpty())
+            OnlyLink -> share(context, address)
+            TitleAndLink -> share(context, title.orNotEmpty { it + "\n" } + address)
         }
     }
 

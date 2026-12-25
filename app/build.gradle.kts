@@ -255,6 +255,9 @@ dependencies {
     implementation(libs.opml.parser) { exclude(group = "net.sf.kxml", module = "kxml2") }
     testImplementation("net.sf.kxml:kxml2:2.3.0")
     implementation(libs.readability4j)
+    // Lede (25 Dec): not another library, only its version. Readability4J asks for jsoup 1.11, NewPipe Extractor for a newer
+    // one: the app was compiled against the first and shipped with the second, so a class gone since then would build and crash.
+    constraints { implementation(libs.jsoup) }
     implementation(libs.rome)
     implementation(libs.newpipe.extractor) // Lede (19 Dec): YouTube search (channels, videos, playlists) and a fallback when a channel's RSS fails
     implementation(libs.rome.modules)

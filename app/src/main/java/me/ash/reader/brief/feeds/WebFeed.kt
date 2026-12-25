@@ -9,28 +9,34 @@ import java.net.URI
 import java.util.Date
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
-import org.jsoup.nodes.Element
 import java.net.URLDecoder
 import java.net.URLEncoder
-import java.text.SimpleDateFormat
-import java.time.Instant
-import java.time.OffsetDateTime
-import java.util.Locale
 import me.ash.reader.brief.discover.TelegramFeed
 
 /**
  * Lede (owner, 6 Dec, after NewsBlur's "Web Feed"): follow a page that has no RSS. The phone reads the
- * page, finds its list of stories (the largest group of similar links with real headlines), and turns
- * them into a feed. Nothing goes to a server: the page is read again at every refresh.
+ * page, finds its list of stories ([PageStories]), and turns them into a feed. Nothing goes to a
+ * server: the page is read again at every refresh ([WebPages]).
  *
  * A web feed is stored as the page address with `#lede-web` on the end (`#lede-web=<words>` when the
  * reader said which stories: words a story's link or headline must contain, or a CSS selector).
- * The fragment never reaches the site, so the address stays a normal web address.
+ * The fragment never reaches the site, so the address stays a normal web address. The word [LIVE] in it
+ * marks a page whose list only shows in a browser.
  */
 object WebFeed {
     const val MARK = "#lede-web"
 
     fun isWeb(url: String) = url.contains(MARK)
+
+    /** Lede (owner, 25 Dec): "@live" in the address: the page is opened in the hidden browser, its list isn't in the plain page. */
+    private const val LIVE = "@live"
+
+    fun isLive(url: String) = isWeb(url) && LIVE in hintOf(url).split(' ')
+
+    fun asLive(url: String) = if (isLive(url)) url else addressOf(pageOf(url), (LIVE + " " + hintOf(url)).trim())
+
+    /** The reader's part of the address ("which stories", leave-out words), without Lede's own mark. */
+    private fun askedOf(url: String) = split(hintOf(url).split(' ').filter { it != LIVE }.joinToString(" "))
 
     fun addressOf(page: String, which: String = "", leaveOut: List<String> = emptyList()): String {
         val base = page.trim().substringBefore('#').let { if (it.startsWith("http", true)) it else "https://$it" }
@@ -53,21 +59,41 @@ object WebFeed {
 
     private fun hintOf(url: String) = url.substringAfter("$MARK=", "").let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
 
-    /** The feed for [url] (a web-feed address) from the page's HTML. */
-    fun build(url: String, html: String): SyndFeed {
+    /** Whether the reader said which stories: by words, or by picking the list. */
+    fun isAsked(url: String): Boolean = askedOf(url).first.isNotBlank()
+
+    /** Whether a page without stories means something is wrong, not that no story has the reader's words today. */
+    fun expectsStories(url: String): Boolean = askedOf(url).let { (want, none) -> none.isEmpty() && (want.isBlank() || PageStories.isSelector(want)) }
+
+    /**
+     * The feed for [url] (a web-feed address) from the page's HTML. [arrived]: this is a refresh at that time, so a
+     * story with no day of its own that Lede hasn't seen before is new now, whatever day its row or file suggests.
+     */
+    fun build(url: String, html: String, arrived: Date? = null): SyndFeed {
         val page = pageOf(url)
         val doc = Jsoup.parse(html, page)
-        val (want, none) = split(hintOf(url))
+        val (want, none) = askedOf(url)
         val stories =
             if (want == WebSitemap.HINT) WebSitemap.entries(html, page, none) // Lede (19 Dec, step 8): a site's sitemap
             else stories(doc, page, want).filterNot { e -> none.any { w -> w in e.title.orEmpty().lowercase() || w in e.link.orEmpty().lowercase() } }
+        if (arrived != null) stories.forEachIndexed { i, e -> if (e.publishedDate == null) e.updatedDate = Date(arrived.time - i * 60_000L) }
         return SyndFeedImpl().apply {
             feedType = "rss_2.0"
-            title = doc.title().substringBefore(" | ").substringBefore(" – ").trim().ifBlank { URI(page).host.removePrefix("www.") }
+            title = titleOf(doc, page)
             link = page
             description = doc.selectFirst("meta[name=description]")?.attr("content").orEmpty().ifBlank { "Stories from $page" }
             entries = stories
         }
+    }
+
+    /** The page's name. A site that gives all its pages the site's name ("AIIMS Jodhpur") gets the page's heading before it. */
+    private fun titleOf(doc: Document, page: String): String {
+        val site = PageWords.siteName(doc.title()).substringBefore(" | ").substringBefore(" – ").trim()
+            .ifBlank { doc.selectFirst("meta[property=og:site_name]")?.attr("content").orEmpty().trim() }
+            .ifBlank { page.substringAfter("://").substringBefore('/').removePrefix("www.") }
+        if (site.length > 30 || runCatching { URI(page).path }.getOrNull().orEmpty().trim('/').isEmpty()) return site
+        val heading = doc.select("main h1, main h2, h1").map { it.text().trim() }.firstOrNull { it.length in 4..50 } ?: return site
+        return if (heading.contains(site, true) || site.contains(heading, true)) site else "$heading · $site"
     }
 
     /**
@@ -90,6 +116,9 @@ object WebFeed {
     /** Lede (owner, 8 Dec): the "which stories" word that means: watch the whole page for changes. */
     const val WATCH = "@watch"
 
+    /** In the address of a watched page's story, before the fingerprint of the page's words. */
+    const val CHANGED = "#lede-v="
+
     /**
      * Lede (owner, 8 Dec, toolbox idea after changedetection.io): a watched page is one story whose
      * address carries a fingerprint of the page's main text; when the text changes, the fingerprint
@@ -105,7 +134,7 @@ object WebFeed {
         val title = doc.title().ifBlank { page }
         return listOf(SyndEntryImpl().apply {
             this.title = "Changed: $title"
-            link = "$page#lede-v=$print"
+            link = page + CHANGED + print
             uri = link
             publishedDate = Date()
             description = SyndContentImpl().apply { type = "text/plain"; value = main.take(800) }
@@ -115,93 +144,34 @@ object WebFeed {
     /** What [build] would list, for the preview before following. */
     fun preview(url: String, html: String): List<Pair<String, String>> = build(url, html).entries.map { it.title to it.link }
 
-    private val SKIP = Regex("(?i)/(tag|tags|category|categories|author|authors|login|signin|signup|subscribe|account|search|about|contact|privacy|terms|cookie)(/|$)")
-
+    /**
+     * The page's list ([PageStories]) as entries. A story whose day the page doesn't say carries its likely day apart
+     * ([SyndEntry.getUpdatedDate]): on the first reading that is the best there is.
+     */
     private fun stories(doc: Document, page: String, hint: String): List<SyndEntry> {
         val host = runCatching { URI(page).host.removePrefix("www.") }.getOrDefault("")
         if (host == "t.me") return telegram(doc) // Lede (owner, 8 Dec): a public Telegram channel
         if (hint == WATCH) return watch(doc, page) // Lede (owner, 8 Dec): watch a page for changes
-        val selector = hint.takeIf { it.startsWith(".") || it.startsWith("#") || it.contains(" ") && it.any { c -> c in ".#>[" } }
-        val anchors: List<Element> =
-            if (selector != null) runCatching { doc.select(selector).flatMap { if (it.tagName() == "a") listOf(it) else it.select("a[href]") }.filter { it.text().isNotBlank() } }.getOrDefault(emptyList())
-            else doc.select("a[href]").filter { a ->
-                val href = a.absUrl("href")
-                val text = a.text().trim()
-                href.startsWith("http") && text.length in 20..220 &&
-                    runCatching { URI(href).host.removePrefix("www.") }.getOrDefault("").endsWith(host) &&
-                    href.substringBefore('#').trimEnd('/') != page.trimEnd('/') && !SKIP.containsMatchIn(href) &&
-                    (hint.isBlank() || hint.lowercase().split(' ').all { w -> w in href.lowercase() || w in text.lowercase() })
-            }
-        if (anchors.isEmpty()) return emptyList()
-        // The story list: links that sit in the same kind of place on the page (the same chain of tags and classes).
-        val groups = anchors.groupBy { signature(it) }
-        val best = if (selector != null) anchors else groups.values.filter { it.size >= 3 }.maxByOrNull { g -> g.size * 2 + g.count { inHeading(it) } * 3 } ?: anchors
         val now = System.currentTimeMillis()
-        return best.distinctBy { it.absUrl("href").substringBefore('#') }.take(40).mapIndexed { i, a ->
-            val box = container(a)
-            val summary = box?.select("p")?.firstOrNull { it.text().length > 40 && it.text() != a.text() }?.text().orEmpty()
-            val img = (box?.selectFirst("img[src], img[data-src]"))?.let { it.absUrl("src").ifBlank { it.absUrl("data-src") } }.orEmpty()
-            val time = box?.selectFirst("time[datetime]")?.attr("datetime")?.let { parseDate(it) }
+        return PageStories.find(doc, page, hint).mapIndexed { i, story ->
             SyndEntryImpl().apply {
-                title = a.text().trim()
-                link = a.absUrl("href").substringBefore('#')
-                description = SyndContentImpl().apply {
-                    type = "text/html"
-                    value = (if (img.startsWith("http")) "<img src=\"$img\"/>" else "") + (if (summary.isNotBlank()) "<p>${org.jsoup.nodes.Entities.escape(summary)}</p>" else "")
-                }
-                // No date on the page: keep the page's order (newest first, as most lists are).
-                publishedDate = time ?: Date(now - i * 60_000L)
+                title = story.title
+                link = story.link
+                uri = story.link
+                description = SyndContentImpl().apply { type = "text/html"; value = story.html }
+                if (story.date != null) publishedDate = story.date
+                // No day anywhere above it on the page: new now, each a minute before the one above.
+                else updatedDate = story.guess ?: Date(now - i * 60_000L)
             }
         }
     }
 
-    /** Lede (owner, 12 Dec): one group of similar links on a page, for the AI to choose from. */
-    data class Group(val selector: String, val size: Int, val samples: List<String>)
+    /** Lede (owner, 12 Dec): one list on a page, for the reader or the AI to choose from. */
+    data class Group(val selector: String, val size: Int, val samples: List<String>, val kind: PageStories.Kind = PageStories.Kind.Links)
 
-    /**
-     * The groups of similar links on the page (the same kind of place, as [stories] groups them), biggest
-     * first, each with a CSS selector that finds that group again at every refresh.
-     */
-    fun groups(page: String, html: String, max: Int = 10): List<Group> {
-        val doc = Jsoup.parse(html, page)
-        val host = runCatching { URI(page).host.removePrefix("www.") }.getOrDefault("")
-        val anchors = doc.select("a[href]").filter { a ->
-            val href = a.absUrl("href")
-            href.startsWith("http") && a.text().trim().length in 12..220 && !SKIP.containsMatchIn(href) &&
-                runCatching { URI(href).host.removePrefix("www.") }.getOrDefault("").endsWith(host)
+    /** The lists on the page, the likeliest first, each with a CSS selector that finds that list again at every refresh. */
+    fun groups(page: String, html: String, max: Int = 10): List<Group> =
+        PageStories.lists(Jsoup.parse(html, page), page).take(max).mapNotNull { l ->
+            l.selector?.let { Group(it, l.count, l.samples.map { s -> s.take(80) }.distinct(), l.kind) }
         }
-        return anchors.groupBy { signature(it) }.values
-            .filter { it.size >= 3 }
-            .mapNotNull { g ->
-                val sel = selectorFor(g.first()) ?: return@mapNotNull null
-                // The selector must find this group again (and not much else).
-                val again = runCatching { doc.select(sel).size }.getOrDefault(0)
-                if (again < g.size || again > g.size * 3) return@mapNotNull null
-                Group(sel, g.size, g.map { it.text().trim().take(80) }.distinct().take(3))
-            }
-            .distinctBy { it.selector }
-            .sortedByDescending { it.size }
-            .take(max)
-    }
-
-    private val PLAIN_CLASS = Regex("^[A-Za-z_][A-Za-z0-9_-]{0,40}$")
-
-    /** "div.list > h2 > a": the link's tag with up to three of its parents and their plain class names. */
-    private fun selectorFor(a: Element): String? {
-        fun part(e: Element) = e.tagName() + e.classNames().filter { PLAIN_CLASS.matches(it) }.sorted().take(2).joinToString("") { ".$it" }
-        val chain = a.parents().take(3).reversed().map(::part) + "a"
-        return chain.joinToString(" > ").takeIf { it.isNotBlank() }
-    }
-
-    private fun inHeading(a: Element) = a.parents().take(3).any { it.tagName() in setOf("h1", "h2", "h3", "h4") } || a.selectFirst("h1, h2, h3, h4") != null
-
-    private fun signature(a: Element): String =
-        a.parents().take(4).joinToString(">") { p -> p.tagName() + "." + p.classNames().sorted().take(2).joinToString(".") }
-
-    private fun container(a: Element): Element? =
-        a.parents().take(5).firstOrNull { p -> p.tagName() in setOf("article", "li") || p.select("a[href]").size in 1..4 && p.text().length > a.text().length + 30 }
-
-    private fun parseDate(s: String): Date? = runCatching { Date.from(OffsetDateTime.parse(s).toInstant()) }.getOrNull()
-        ?: runCatching { Date.from(Instant.parse(s)) }.getOrNull()
-        ?: runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).parse(s.take(10)) }.getOrNull()
 }

@@ -57,11 +57,16 @@ interface BriefArticleDao {
     @Query("SELECT id FROM article WHERE isStarred = 1")
     suspend fun queryStarredIds(): List<String>
 
-    /** Lede: recent articles with no picture, for "Find pictures" (Feeder's thumbnails from the article page). */
+    /**
+     * Lede: recent articles with no picture, for "Find pictures" (Feeder's thumbnails from the article page). Not those of a
+     * followed page (owner, 25 Dec: "if there is no image in notice maybe don't get them"): a college gives all its pages
+     * its own sign as their picture.
+     */
     @Query(
         """
         SELECT id, link FROM article
         WHERE accountId = :accountId
+        AND feedId NOT IN (SELECT id FROM feed WHERE url LIKE '%#lede-web%')
         AND (img IS NULL OR img = '')
         AND date >= :since
         AND link != ''

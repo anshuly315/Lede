@@ -80,7 +80,7 @@ object WebSitemap {
         val maps = doc.getElementsByTag("sitemap")
         if (maps.isNotEmpty()) {
             val newest = maps.maxByOrNull { date(child(it, "lastmod"))?.time ?: 0L }?.takeIf { m -> maps.any { date(child(it, "lastmod")) != null } }
-                ?: maps.firstOrNull { child(it, "loc")?.contains("news", true) == true } ?: maps.last()
+                ?: maps.firstOrNull { child(it, "loc")?.contains("news", true) == true } ?: maps[maps.lastIndex]
             val next = child(newest, "loc") ?: return emptyList()
             val more = runCatching { read(next).second }.getOrDefault("")
             if (!isSitemap(more) || more.contains("<sitemapindex")) return emptyList()

@@ -36,13 +36,18 @@ import okhttp3.coroutines.executeAsync // Brief You: its package in OkHttp 5
 import okio.IOException
 import org.jsoup.Jsoup
 import kotlinx.coroutines.CancellationException
+import me.ash.reader.brief.discover.Communities
 import me.ash.reader.brief.discover.VirtualFeeds
 import me.ash.reader.brief.feeds.FeedHealth
 import me.ash.reader.brief.feeds.FeedPictures
 import me.ash.reader.brief.feeds.JsonFeed
 import me.ash.reader.brief.feeds.LongFeeds
 import me.ash.reader.brief.feeds.SiteIconFinder
+import me.ash.reader.brief.feeds.NoticePage
+import me.ash.reader.brief.feeds.PageStories
+import me.ash.reader.brief.feeds.SignedLinks
 import me.ash.reader.brief.feeds.WebFeed
+import me.ash.reader.brief.feeds.WebPages
 import me.ash.reader.brief.media.ArticleMedia
 import me.ash.reader.brief.media.FeedMedia
 import me.ash.reader.brief.media.MediaFiles
@@ -78,9 +83,7 @@ constructor(
                 return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
             }
             if (WebFeed.isWeb(feedLink)) { // Lede (6 Dec): a page without RSS, read as a feed
-                val page = response(okHttpClient, WebFeed.pageOf(feedLink))
-                if (!page.isSuccessful) throw IOException(page.message) // Brief You
-                val feed = WebFeed.build(feedLink, page.body.string())
+                val feed = WebFeed.build(feedLink, WebPages.html(context, okHttpClient, feedLink)) // Lede (25 Dec): as the preview read it
                 if (feed.entries.isEmpty()) throw IOException("No list of stories found on that page")
                 feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = WebFeed.pageOf(feedLink)); url = link } // Brief You (Lede): the page's site
                 return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
@@ -94,7 +97,7 @@ constructor(
                         return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
                     }
                 }
-                throw IOException(directResponse.message)
+                throw WebPages.Answered(directResponse.code) // Lede (25 Dec): in words; a newer connection sends none, and the page said "Something went wrong"
             }
             val directHttpContentType = toHttpContentType(directResponse.header("Content-Type"))
 
@@ -122,7 +125,7 @@ constructor(
             val feed = parsedDirectFeed ?: guessed?.second ?: run {
                 val discoveredResponse = response(okHttpClient, resolvedFeedLink)
                 if (!discoveredResponse.isSuccessful) { // Brief You
-                    throw IOException(discoveredResponse.message)
+                    throw WebPages.Answered(discoveredResponse.code)
                 }
                 val discoveredType = toHttpContentType(discoveredResponse.header("Content-Type"))
                 discoveredResponse.use { r ->
@@ -172,14 +175,20 @@ constructor(
         return (preferred ?: fallback)?.absUrl("href")?.takeIf { it.isNotBlank() }
     }
 
+    /** Lede (25 Dec): what "Follow any website" shows before following: the page, the way later refreshes will read it. */
+    suspend fun lookAtPage(address: String): WebPages.Look = WebPages.look(context, okHttpClient, address)
+
     @Throws(Exception::class)
     suspend fun parseFullContent(link: String, title: String): String {
         return withContext(ioDispatcher) {
+            // Lede (25 Dec): a story that is a PDF has no page to read; it gets the line that opens it.
+            PageStories.documentLine(link).takeIf { it.isNotEmpty() }?.let { return@withContext it }
             // Lede (owner, 21 Dec): a story's page is asked for as the phone's browser would (feeds themselves are not).
             BrowserSites.init(context)
             val response = okHttpClient.newCall(BrowserSites.pageRequest(link)).executeAsync()
             if (response.isSuccessful) { // Brief You
                 val responseBody = response.body
+                if (responseBody.contentType()?.subtype == "pdf") return@withContext response.use { PageStories.documentLines(listOf("Open the document (PDF)" to PageStories.plainAddress(link) + PageStories.PAPER)) }
                 val charset = responseBody.contentType()?.charset()
                 val content =
                     responseBody.source().use {
@@ -213,15 +222,18 @@ constructor(
                         }
                     }
 
+                // Lede (25 Dec): a protection's refusal is not the story.
+                if (WebPages.isRefusal(content)) throw WebPages.Refused()
+                SignedLinks.keep(context, link, content)
                 val articleContent = Readability.parseToElement(content, link)
                 articleContent?.let {
                     val h1Element = articleContent.selectFirst("h1")
                     if (h1Element != null && h1Element.hasText() && h1Element.text() == title) {
                         h1Element.remove()
                     }
-                    articleContent.toString()
+                    NoticePage.withDocuments(articleContent.toString(), content, link, title)
                 } ?: throw IOException("articleContent is null")
-            } else throw IOException(response.message)
+            } else throw WebPages.Answered(response.code)
         }
     }
 
@@ -239,8 +251,10 @@ constructor(
                     .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
                     .toList()
             } else if (WebFeed.isWeb(feed.url)) { // Lede (6 Dec): a web feed is the page itself, read again
-                val page = response(okHttpClient, WebFeed.pageOf(feed.url))
-                WebFeed.build(feed.url, page.body.string()).entries.asSequence()
+                val entries = WebFeed.build(feed.url, WebPages.html(context, okHttpClient, feed.url), arrived = preDate).entries
+                // Lede (25 Dec): a page that used to have a list and has none now is a feed that failed, not one with no news.
+                if (entries.isEmpty() && WebFeed.expectsStories(feed.url)) throw IOException("No list of stories found on that page")
+                entries.asSequence()
                     .takeWhile { latestLink == null || latestLink != it.link }
                     .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
                     .toList()
@@ -330,7 +344,8 @@ constructor(
             title = syndEntry.title.decodeHTML() ?: feed.name,
             author = syndEntry.author,
             rawDescription = content ?: desc ?: "",
-            shortDescription = Readability.parseToText(desc ?: content, itemLink).take(280), // Brief You
+            shortDescription = ((if (WebFeed.isWeb(feed.url)) NoticePage.excerpt(desc.orEmpty(), syndEntry.title.orEmpty()) else null) // Lede (25 Dec): a notice's facts, set apart
+                ?: Readability.parseToText(desc ?: content, itemLink)).take(280), // Brief You
             //            fullContent = content,
             img = // Brief You
                 FeedContent.listImage(
@@ -406,6 +421,7 @@ constructor(
         // Brief You: a site whose icon wasn't found is searched again once a week, not every sync
         val site = feedLink.extractDomain() ?: feedLink
         if (!force && !IconLookups.shouldTry(context, site)) return null
+        withContext(ioDispatcher) { Communities.iconFor(feedLink) }?.let { return it } // Lede (owner, 26 Dec): a community's own icon, not its server's
         val website = (siteLink ?: websiteOf(feedLink))?.takeIf { it.startsWith("http", ignoreCase = true) }
         val domain = website.extractDomain() ?: feedLink.extractDomain()
         return iconFinder.find(domain ?: feedLink).also { // Brief You
