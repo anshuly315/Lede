@@ -137,6 +137,8 @@ fun SavedBookmarkCard(
     onOpenPart: (Feed) -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Lede (owner, 26 Dec): in the Feeds page preview the chips stand beside the name, on one line. */
+    sample: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
@@ -158,11 +160,12 @@ fun SavedBookmarkCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Bookmark, contentDescription = null, tint = rust, modifier = Modifier.size(20.dp))
-            Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, modifier = Modifier.weight(1f).padding(start = 10.dp))
-            val n = parts.sumOf { it.important }
+            Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = ink, modifier = (if (sample) Modifier else Modifier.weight(1f)).padding(start = 10.dp))
+            if (sample) parts.forEach { Text("${it.name} ${it.important}", style = MaterialTheme.typography.labelMedium, color = ink, modifier = Modifier.padding(start = 8.dp).clip(Corner.Full).background(chip).padding(horizontal = 10.dp, vertical = 3.dp)) }
+            val n = if (sample) 0 else parts.sumOf { it.important }
             if (n > 0) Text("$n", style = MaterialTheme.typography.labelMedium, color = ink)
         }
-        if (parts.isNotEmpty()) {
+        if (parts.isNotEmpty() && !sample) {
             FlowRow(Modifier.padding(top = 8.dp, start = 30.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 parts.forEach { feed ->
                     Text(
@@ -188,10 +191,12 @@ fun SavedSlimRow(
     onOpenArticle: (String) -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Lede (owner, 26 Dec): in the Feeds page preview it stays closed. */
+    sample: Boolean = false,
 ) {
     val context = LocalContext.current
     SavedPrefs.init(context)
-    val open = SavedPrefs.open
+    val open = SavedPrefs.open && !sample
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier

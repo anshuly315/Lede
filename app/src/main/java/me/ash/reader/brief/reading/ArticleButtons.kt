@@ -4,10 +4,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.DragHandle
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.automirrored.outlined.ShortText
 import android.content.Context
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,12 +21,16 @@ import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.brief.backup.ledePrefs
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.brief.ui.SettingGroup
+import me.ash.reader.brief.ui.pickOne
+import me.ash.reader.brief.ui.rowTitle
 
 /**
  * Lede (owner, 21 Dec, note 9): which buttons the article page shows. Every button can be taken away, mainly the ones
@@ -51,14 +53,14 @@ object ArticleButtons {
     /**
      * Lede (owner, 21 Dec, article-buttons mock-up): how the bar is laid out.
      * Sideways: ‹ and › at the ends, the story sliding the way the arrow points (as before).
-     * Arrows: read/unread, star, AI and full text, then ↑ ↓ joined on the right; the next story rises from below,
-     *   the previous comes down from above, quickly (as Folo).
-     * SmartRss: five buttons with words under them (Unread, Starred, AI, Full text, Next), as Smart RSS.
+     * Arrows: the next story rises from below, the previous comes down from above, quickly (as Folo).
+     * SmartRss: the same with both arrows. (Owner, 26 Dec: the two had the same buttons since his order of 22 Dec, so
+     *   they were one choice under two names; now one has ↓ and the other ↑ and ↓. The names they are stored under stay.)
      */
     enum class BarStyle(val label: String, val line: String) {
-        Arrows("Arrows", "↑ ↓ on the right; stories change up and down"),
-        SmartRss("Round arrows", "↑ and ↓ as two round buttons, apart"),
-        Sideways("Sideways", "‹ and › at the ends; stories slide sideways"),
+        Arrows("One arrow", "↓ in the middle opens the next story"),
+        SmartRss("Two arrows", "↑ goes back, ↓ opens the next story"),
+        Sideways("Sideways", "‹ and › at the two ends; stories slide sideways"),
     }
     var barStyle by androidx.compose.runtime.mutableStateOf(BarStyle.Arrows)
         private set
@@ -96,6 +98,9 @@ object ArticleButtons {
     private const val FILE = "lede_article_buttons"
     private val shown = mutableStateMapOf<Button, Boolean>()
     private var ready = false
+
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; items.clear(); init(context) }
 
     fun init(context: Context) {
         if (ready) return
@@ -158,7 +163,10 @@ object ArticleButtons {
         Up("↑  Previous story (moves down)", "Previous", nav = true),
         Down("↓  Next story (moves up)", "Next", nav = true),
         SidePair("‹ ›  joined (slide sideways)", "", pair = true, nav = true),
-        UpDown("↑ ↓  joined (move up and down)", "", pair = true, nav = true),
+        UpDown("↑ ↓  joined (move up and down)", "", pair = true, nav = true);
+
+        /** Lede (25 Dec): the name without the arrows drawn before it, for TalkBack. */
+        val said: String get() = label.trimStart('‹', '›', '↑', '↓', ' ')
     }
 
     /** The most buttons the bar takes (a joined pair counts as two). */
@@ -169,7 +177,8 @@ object ArticleButtons {
     fun defaultItems(style: BarStyle): List<Item> = when (style) {
         // Lede (owner, 21 Dec, star mock-up B3): no ○; the star shows read and unread too (hold it to change).
         // Lede (owner, 22 Dec): listen, full article, next story, AI, star, left to right; the top keeps ✕, translate, share.
-        BarStyle.Arrows, BarStyle.SmartRss -> listOf(Item.ReadAloud, Item.FullText, Item.Down, Item.Ai, Item.Star)
+        BarStyle.Arrows -> listOf(Item.ReadAloud, Item.FullText, Item.Down, Item.Ai, Item.Star)
+        BarStyle.SmartRss -> listOf(Item.ReadAloud, Item.FullText, Item.Up, Item.Down, Item.Ai, Item.Star) // Lede (owner, 26 Dec, mock-up)
         BarStyle.Sideways -> listOf(Item.Back, Item.Ai, Item.FullText, Item.Star, Item.Forward)
     }
 
@@ -279,17 +288,21 @@ fun ArticleButtonSwitches() {
     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_top_of_the_article), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 2.dp))
     SettingGroup { rows(true) }
     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_the_article_s_bar), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp))
+    // Lede (owner, 26 Dec, mock-up): each choice shows its own bar, with the buttons it has now.
     SettingGroup {
         ArticleButtons.BarStyle.entries.forEach { st ->
-            SettingItem(
-                title = st.label, desc = st.line, onClick = { ArticleButtons.setBarStyle(context, st) },
-                icon = when (st) {
-                    ArticleButtons.BarStyle.Arrows -> Icons.Outlined.SwapVert
-                    ArticleButtons.BarStyle.SmartRss -> Icons.AutoMirrored.Outlined.ShortText
-                    ArticleButtons.BarStyle.Sideways -> Icons.Outlined.SwapHoriz
-                },
+            Row(
+                Modifier.fillMaxWidth().searchHighlight(st.label)
+                    .pickOne(ArticleButtons.barStyle == st) { ArticleButtons.setBarStyle(context, st) }
+                    .padding(start = 20.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = ArticleButtons.barStyle == st, onClick = { ArticleButtons.setBarStyle(context, st) })
+                Column(Modifier.weight(1f)) {
+                    Text(st.label, style = MaterialTheme.typography.rowTitle)
+                    Text(st.line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MiniArticleBar(st, Modifier.padding(top = 8.dp))
+                }
+                RadioButton(selected = ArticleButtons.barStyle == st, onClick = null, modifier = Modifier.padding(start = 16.dp, end = 4.dp))
             }
         }
     }

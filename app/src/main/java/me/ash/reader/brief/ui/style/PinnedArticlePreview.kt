@@ -48,7 +48,7 @@ fun PinnedArticlePreview(behind: Color) {
             onLongClick = null,
         )
     }
-    Box(Modifier.fillMaxWidth().background(behind).padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Box(Modifier.fillMaxWidth().background(behind).padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
         Box(
             Modifier.fillMaxWidth().heightIn(max = 300.dp)
                 .clip(RoundedCornerShape(Corner.Card))

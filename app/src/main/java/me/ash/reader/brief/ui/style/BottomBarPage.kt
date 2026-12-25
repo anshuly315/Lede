@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.ui.pickOne
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.outlined.SwipeRight
 import androidx.compose.material.icons.outlined.Animation
@@ -9,7 +10,6 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.FormatBold
 import androidx.compose.material.icons.outlined.FormatUnderlined
 import androidx.compose.material.icons.outlined.ArrowDropUp
-import androidx.compose.foundation.clickable
 import me.ash.reader.brief.ui.selectedLookClip
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.BlurOn
@@ -74,7 +74,7 @@ import me.ash.reader.ui.theme.palette.onLight
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import me.ash.reader.brief.ui.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import me.ash.reader.brief.list.ButtonSpots
@@ -82,13 +82,18 @@ import me.ash.reader.brief.motion.TabMarks
 import me.ash.reader.brief.reading.ArticleBarPreview
 import me.ash.reader.brief.reading.ArticleButtonSwitches
 import me.ash.reader.brief.reading.ArticleTopBarPreview
+import me.ash.reader.brief.reading.BackToLede
+import me.ash.reader.brief.ui.Button
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.GlassPiece
+import me.ash.reader.brief.ui.InWindowAlertDialog
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.LedeSettingsPage
 import me.ash.reader.brief.ui.MAX_BAR_PADDING
 import me.ash.reader.brief.ui.SelectedLook
 import me.ash.reader.brief.ui.glass.BriefGlass
+import me.ash.reader.brief.ui.ledeButtonShape
+import me.ash.reader.brief.ui.rememberHoldOpen
 import me.ash.reader.ui.component.base.RYSwitch
 
 /**
@@ -113,6 +118,7 @@ fun BottomBarPage(onBack: () -> Unit) {
     var headerBottom by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var motionDialog by remember { mutableStateOf(false) }
     var edgeDialog by remember { mutableStateOf(false) }
+    var askReset by remember { mutableStateOf(false) }
 
     RYScaffold(
         containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
@@ -128,7 +134,7 @@ fun BottomBarPage(onBack: () -> Unit) {
             LedeSettingsPage(gap = 6.dp) { // Brief You (Lede, 6 Dec evening): fills the page // Brief You: scrolls to a setting picked in the settings search
                 item { DisplayText(text = "Bar & buttons", desc = "") } // Lede (owner, 19 Dec, settings board)
                 // Lede (owner, 21 Dec, mock-up G): one pinned preview, and two boxes above it pick which bar it shows.
-                stickyHeader {
+                preview("bar") {
                     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).onGloballyPositioned { headerBottom = it.positionInWindow().y + it.size.height }) {
                         ChoiceBoxes(listOf("List bar", "Article page"), if (articleUp) 1 else 0, Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) { articleUp = it == 1 }
                         Crossfade(articleUp, label = "barPreview") { article ->
@@ -161,7 +167,6 @@ fun BottomBarPage(onBack: () -> Unit) {
                                 )
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
                     }
                 }
                 // Look: the list bar's shape.
@@ -181,7 +186,8 @@ fun BottomBarPage(onBack: () -> Unit) {
                             icon = Icons.Outlined.HorizontalRule,
                             onClick = { BriefStyle.setBarRules(context, !BriefStyle.barRules) },
                         ) { RYSwitch(activated = BriefStyle.barRules) { BriefStyle.setBarRules(context, !BriefStyle.barRules) } }
-                        var showSizes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+                        // Lede (26 Dec): the settings search opens it when it leads to one of the sliders inside.
+                        var showSizes by rememberHoldOpen(listOf(stringResource(R.string.bottom_bar_thickness), stringResource(R.string.bottom_bar_sides), stringResource(R.string.bottom_bar_bottom), stringResource(R.string.horizontal_padding), "Icon to label gap"))
                         SettingItem(
                             title = "Size and spacing",
                             desc = "Thickness, distance from the edges, gaps",
@@ -315,24 +321,9 @@ fun BottomBarPage(onBack: () -> Unit) {
                 }
                 // Lede (owner, 21 Dec): everything on this page back to Lede's own (the article's buttons have their own reset above).
                 item {
-                    TextButton(
-                        onClick = {
-                            BriefLook.setCompactBar(context, false)
-                            FlowFilterBarStylePreference.default.put(context, scope)
-                            FeedsFilterBarStylePreference.default.put(context, scope)
-                            FlowFilterBarPaddingPreference.put(context, scope, FlowFilterBarPaddingPreference.default)
-                            FeedsFilterBarPaddingPreference.put(context, scope, FeedsFilterBarPaddingPreference.default)
-                            BriefLook.setLabelGap(context, 4f)
-                            BriefStyle.setBarRules(context, true)
-                            BriefGlass.setSlidingTabs(context, true)
-                            BriefStyle.setBarMotion(context, BarMotion.Follow)
-                            TabMarks.reset(context)
-                            GlassPiece.reset(context)
-                            BriefLook.setReadingBar(context, BriefLook.READING_BAR_DEFAULT)
-                            BriefLook.setReadingBarPadding(context, 10f)
-                        },
-                        modifier = Modifier.padding(start = 12.dp, top = 8.dp),
-                    ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_back_to_lede_s_bar_settings)) }
+                    // Lede (owner, 26 Dec: "what does back to lede's bar settings do"): it says what it puts back and asks first,
+                    // and it takes the bar's thickness and its distance from the edges too (it left those out).
+                    BackToLede(stringResource(R.string.lede_t_back_to_lede_s_bar_settings), "Bar style, sizes, chosen tab, pill and motion. Asks first") { askReset = true }
                     Spacer(Modifier.height(24.dp))
                     Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
@@ -376,6 +367,32 @@ fun BottomBarPage(onBack: () -> Unit) {
         },
     ) { edgeDialog = false }
 
+    if (askReset) InWindowAlertDialog(
+        onDismissRequest = { askReset = false },
+        title = { Text("Back to Lede's bar settings?") },
+        text = { Text("The bottom bar goes back to how it is when Lede is new: its style, thickness, distances, chosen tab, pill and motion, and the article page bar's size. Which buttons the bars have stays as it is.") },
+        confirmButton = {
+            Button(shape = ledeButtonShape(), onClick = {
+                askReset = false
+                BriefLook.setCompactBar(context, false)
+                BriefLook.resetBar(context) // thickness, distance from the sides and from the bottom
+                FlowFilterBarStylePreference.default.put(context, scope)
+                FeedsFilterBarStylePreference.default.put(context, scope)
+                FlowFilterBarPaddingPreference.put(context, scope, FlowFilterBarPaddingPreference.default)
+                FeedsFilterBarPaddingPreference.put(context, scope, FeedsFilterBarPaddingPreference.default)
+                BriefLook.setLabelGap(context, 4f)
+                BriefStyle.setBarRules(context, true)
+                BriefGlass.setSlidingTabs(context, true)
+                BriefStyle.setBarMotion(context, BarMotion.Follow)
+                TabMarks.reset(context)
+                GlassPiece.reset(context)
+                BriefLook.setReadingBar(context, BriefLook.READING_BAR_DEFAULT)
+                BriefLook.setReadingBarPadding(context, 10f)
+            }) { Text("Put back") }
+        },
+        dismissButton = { TextButton(onClick = { askReset = false }) { Text(stringResource(R.string.cancel)) } },
+    )
+
     if (paddingSheet) NumberSheet(
         title = stringResource(R.string.horizontal_padding),
         value = padding.toFloat(),
@@ -400,7 +417,7 @@ private fun ChoiceBoxes(options: List<String>, chosen: Int, modifier: Modifier =
             Box(
                 Modifier.weight(1f).height(40.dp)
                     .selectedLookClip(on, RoundedCornerShape(Corner.Small))
-                    .clickable { LedeHaptics.tap(); onPick(i) },
+                    .pickOne(on) { LedeHaptics.tap(); onPick(i) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

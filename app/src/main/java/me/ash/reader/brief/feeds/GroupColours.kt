@@ -205,7 +205,7 @@ object GroupColours {
         if (groupId == null || BriefStyle.paper) return null
         val context = LocalContext.current
         LaunchedEffect(Unit) { load(context) }
-        val key = colours[groupId] ?: return null
+        val key = colours[groupId] ?: FeedsSample.colours[groupId] ?: return null
         val source = palette.firstOrNull { it.first == key }?.third ?: return null
         val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
         // The palette's own hue and strength at a tone that reads on light, dark and AMOLED pages.

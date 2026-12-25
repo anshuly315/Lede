@@ -50,10 +50,9 @@ fun GlassPage(onBack: () -> Unit) {
                     )
                 }
                 // Lede (owner, 6 Dec evening): the big preview stays pinned at the top while the settings scroll.
-                if (!BriefStyle.paper) stickyHeader {
+                if (!BriefStyle.paper) preview("glass") {
                     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                         GlassPreview(Modifier.padding(horizontal = 24.dp).fillMaxWidth())
-                        Spacer(Modifier.height(16.dp))
                     }
                 }
                 if (!BriefStyle.paper) item { StyleOptionsSections() }

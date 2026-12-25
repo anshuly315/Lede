@@ -37,6 +37,7 @@ import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.ui.style.FeedsPageHoldOptions
 import me.ash.reader.brief.ui.style.FeedsTitleSettings
+import me.ash.reader.brief.ui.style.feedsPageHeldNames
 import me.ash.reader.infrastructure.preference.LocalHideEmptyGroups
 
 @Composable
@@ -80,7 +81,7 @@ fun FeedsPageStylePage(
 
                 // Preview
                 // Lede (owner, 21 Dec, note 8, board 4 pick A): pinned, so it stays in view while the rows below scroll.
-                stickyHeader {
+                preview("feeds") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -103,7 +104,6 @@ fun FeedsPageStylePage(
                             filterBarTonalElevation = filterBarTonalElevation.value.dp,
                         )
                     }
-                    Spacer(modifier = Modifier.height(24.dp))
                 }
 
                 // Top Bar
@@ -138,7 +138,7 @@ fun FeedsPageStylePage(
                 // empty folders moved here from Startup & alerts, and holding "Feeds page" shows its hidden options.
                 item {
                     val hideEmptyGroups = LocalHideEmptyGroups.current
-                    val held = me.ash.reader.brief.ui.rememberHoldOpen(listOf("Feeds page layout", stringResource(R.string.always_expand), "Folder side line", "Soft row tint", "Saved folder look", "Watch & listen", "Trending on the Front page", "Trending: where it looks", "Hide Discover", "Hide Front page", "Feeds density", "Tablet layout", "Feeds page on wide screens"))
+                    val held = me.ash.reader.brief.ui.rememberHoldOpen(feedsPageHeldNames())
                     RevealSubtitle(stringResource(R.string.feeds_page), open = held.value, onToggle = { held.value = !held.value })
                     SettingGroup {
                         FeedsTitleSettings()
@@ -158,7 +158,7 @@ fun FeedsPageStylePage(
                             me.ash.reader.ui.component.base.RYSwitch(activated = flp.countPills) { flp.setCountPills(context, !flp.countPills) }
                         }
                     }
-                    HoldOptions(held.value, "Feeds page, Front page and Discover") {
+                    HoldOptions(held.value, "Feeds page, Front page and Discover", grouped = false) {
                         FeedsPageHoldOptions()
                     }
                     Spacer(modifier = Modifier.height(24.dp))

@@ -60,6 +60,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -91,6 +95,9 @@ object FeedsLayoutPrefs {
         private set
     /** Folder chips: the folder last picked. */
     var chipGroup by mutableStateOf<String?>(null)
+
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
 
     fun init(context: Context) {
         if (ready) return
@@ -169,7 +176,7 @@ object FeedsLayoutPrefs {
 
 /** Lede (adaptive UI, owner 9 Dec): how the Feeds page uses a wide screen. Phones always have one column. */
 enum class FeedsWideLayout(val label: String, val desc: String) {
-    SideColumn("Folders + side column", "Saved, Watch & listen and the monthly recap in a column on the right"),
+    SideColumn("Folders + side column", "Saved, Watch & listen and the recap on the right"),
     OneColumn("One centred column", "Everything in one column in the middle, as on a phone"),
 }
 
@@ -257,6 +264,21 @@ fun LazyListScope.folderChips(list: List<GroupWithFeed>, actions: FeedsActions) 
     picked.feeds.forEach { feed -> item(key = "chips-f-" + feed.id) { SlimFeedRow(feed, actions) } }
 }
 
+/** Lede (owner, 26 Dec): the Compact list and the Folder chips as the preview in Settings shows them (FeedsSampleList). */
+@Composable
+internal fun CompactSample(gwf: GroupWithFeed, actions: FeedsActions) {
+    CompactGroupHeading(gwf, gwf.feeds.sumOf { it.important }, actions)
+    gwf.feeds.forEach { SlimFeedRow(it, actions) }
+}
+
+@Composable
+internal fun ChipsSample(list: List<GroupWithFeed>, actions: FeedsActions) {
+    Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        list.forEachIndexed { i, gwf -> FolderChip(gwf, selected = i == 0, actions) }
+    }
+    list.first().feeds.forEach { SlimFeedRow(it, actions) }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SlimRow(onClick: () -> Unit, onLongClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
@@ -339,7 +361,7 @@ private fun SlimCount(n: Int) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modifier) {
+internal fun FolderTile(gwf: GroupWithFeed, actions: FeedsActions, modifier: Modifier) {
     val (group, feeds) = gwf
     val cap = rememberHoldCapture() // Lede (owner, 14 Dec): the tile lifts and its menu card opens beside it
     // Lede (owner, 14 Dec): the folder tint is an extra (off by default): a soft wash of the folder's colour over the tile.
@@ -448,6 +470,7 @@ private fun FolderChip(gwf: GroupWithFeed, selected: Boolean, actions: FeedsActi
                 onClick = { if (selected) actions.openGroup(group) else FeedsLayoutPrefs.chipGroup = group.id },
                 onLongClick = { actions.groupOptions(group) },
             )
+            .semantics { role = Role.Tab; this.selected = selected }
             .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

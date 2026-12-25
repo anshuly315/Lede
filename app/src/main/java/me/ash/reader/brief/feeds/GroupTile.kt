@@ -63,7 +63,7 @@ fun GroupIconTile(
         contentAlignment = Alignment.Center,
     ) {
         // Lede (owner, 21 Dec): a folder with no icon of its own wears the one picked for its name (FolderAutoIcons).
-        val symbol = SymbolIcons.of(icon) ?: (if (icon == null) FolderAutoIcons.picks[groupId]?.let { SymbolIcons.of(SymbolIcons.PREFIX + it) } else null)
+        val symbol = SymbolIcons.of(icon) ?: (if (icon == null) (FolderAutoIcons.picks[groupId] ?: FeedsSample.symbols[groupId])?.let { SymbolIcons.of(SymbolIcons.PREFIX + it) } else null)
         if (symbol != null) {
             Icon(
                 symbol,

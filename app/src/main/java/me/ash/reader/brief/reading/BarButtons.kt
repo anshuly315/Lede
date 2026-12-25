@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +45,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,9 +62,16 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import java.util.concurrent.ConcurrentHashMap
+import me.ash.reader.R
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.style.BriefStyle
+import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.ui.component.base.RYSwitch
 
 /**
@@ -202,7 +209,7 @@ fun BarButtonsEditor() {
                     }
                     if (on) Icon(
                         Icons.Outlined.DragHandle,
-                        contentDescription = "Drag to move ${item.label}",
+                        contentDescription = "Drag to move ${item.said}",
                         tint = scheme.onSurfaceVariant,
                         modifier = Modifier.padding(end = 12.dp).size(28.dp).pointerInput(item, style) {
                             var acc = 0f
@@ -223,7 +230,50 @@ fun BarButtonsEditor() {
             "‹ › slide the story sideways; ↑ ↓ move it up or down.",
             style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp, start = 24.dp),
         )
-        TextButton(onClick = { ArticleButtons.reset(context, style) }, modifier = Modifier.padding(start = 12.dp)) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_back_to_lede_s_buttons)) }
+        // Lede (owner, 26 Dec, mock-up): it says what it puts back.
+        BackToLede(stringResource(R.string.lede_t_back_to_lede_s_buttons), "Which buttons this bar has, and their order") { ArticleButtons.reset(context, style) }
+    }
+}
+
+/** Lede (owner, 26 Dec, mock-up): a text button that puts something back to Lede's own, with a line under it that says what. */
+@Composable
+fun BackToLede(name: String, line: String, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().searchHighlight(name).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 24.dp, vertical = 8.dp),
+    ) {
+        Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Lede (owner, 26 Dec, mock-up): a small still picture of [style]'s bar, for the three choices on Bar & buttons: its own
+ * buttons in their order, rings round ↑ and ↓ as in the real bar.
+ */
+@Composable
+internal fun MiniArticleBar(style: ArticleButtons.BarStyle, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val paper = BriefStyle.paper
+    val shape = RoundedCornerShape(if (paper) 2.dp else if (BriefStyle.design == DesignStyle.Classic) 8.dp else 22.dp)
+    Row(
+        modifier.widthIn(max = 340.dp).fillMaxWidth().height(44.dp).clip(shape)
+            .background(if (paper) Color.Transparent else scheme.surfaceContainer)
+            .border(1.dp, if (paper) scheme.onSurface else scheme.outlineVariant, shape)
+            .padding(horizontal = 6.dp)
+            .clearAndSetSemantics { },
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ArticleButtons.itemsFor(style).forEach { item ->
+            val ring = item.nav && !item.pair && style != ArticleButtons.BarStyle.Sideways
+            Box(
+                Modifier.then(if (ring) Modifier.size(24.dp).border(1.5.dp, scheme.onSurfaceVariant, CircleShape) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (item.pair) ItemIcons(item, scheme.onSurfaceVariant)
+                else Icon(item.icon(), null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(barIconSize(item.icon()) * (if (ring) 0.72f else 0.82f)))
+            }
+        }
     }
 }
 

@@ -13,13 +13,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,26 +28,33 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
-import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.general.Filter
-import me.ash.reader.domain.model.group.Group
 import me.ash.reader.infrastructure.preference.FeedsGroupListExpandPreference
 import me.ash.reader.infrastructure.preference.FeedsTopBarTonalElevationPreference
 import me.ash.reader.brief.ui.BriefFilterBar // Brief You
-import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.ext.surfaceColorAtElevation
-import me.ash.reader.ui.page.home.feeds.FeedItem
-import me.ash.reader.ui.page.home.feeds.GroupItem
-import me.ash.reader.ui.page.home.feeds.GroupWithFeedsContainer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import me.ash.reader.brief.brand.LedeWordmark
+import me.ash.reader.brief.feeds.FeedsSampleList
 import me.ash.reader.brief.feeds.TopCardPreview
+import me.ash.reader.brief.ui.BriefingFromFeeds
 import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.ForYouFromFeeds
+import me.ash.reader.brief.ui.LedeGestures
+import me.ash.reader.brief.ui.TonalCircleButton
+import me.ash.reader.brief.ui.TopBarAction
+import me.ash.reader.brief.ui.TopBarButtonGroup
 import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
+import me.ash.reader.brief.ui.onlyAPicture
 import me.ash.reader.brief.ui.style.BriefLook
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
@@ -87,6 +92,7 @@ fun FeedsPagePreview(
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, screen)
     ) {
         TopAppBar(
+            modifier = Modifier.onlyAPicture(),
             // Lede (owner, 21 Dec): compact; no status-bar space inside the preview.
             windowInsets = WindowInsets(0, 0, 0, 0),
             expandedHeight = 44.dp,
@@ -95,24 +101,16 @@ fun FeedsPagePreview(
                 if (BriefStyle.showLogo) LedeWordmark(height = 24.dp, swish = true, showTag = false)
                 else Text(stringResource(R.string.feeds_page).substringBefore(' '), style = MaterialTheme.typography.titleMedium)
             },
-            navigationIcon = {
-                FeedbackIconButton( // Lede (note 8): the Feeds page's own corner button
-                    imageVector = Icons.Outlined.Settings,
-                    contentDescription = stringResource(R.string.settings),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            },
+            navigationIcon = { TonalCircleButton(Icons.Outlined.Settings, stringResource(R.string.settings)) {} }, // Lede (note 8): the Feeds page's own corner button
+            // Lede (owner, 26 Dec): the page's own buttons, so "Hide Discover" and "Hide Front page" show here too.
             actions = {
-                FeedbackIconButton(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.refresh),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-                FeedbackIconButton(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = stringResource(R.string.subscribe),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
+                LedeGestures.init(LocalContext.current)
+                TopBarButtonGroup(buttonWidth = 46.dp, actions = buildList {
+                    if (!LedeGestures.hideForYou && LedeGestures.forYouFromFeeds == ForYouFromFeeds.Button) add(TopBarAction(Icons.Outlined.Explore, stringResource(R.string.for_you)) {})
+                    if (!LedeGestures.hideBriefing && LedeGestures.briefingFromFeeds != BriefingFromFeeds.Swipe) add(TopBarAction(Icons.Outlined.AutoAwesome, "Front page") {})
+                    add(TopBarAction(Icons.Outlined.FilterAlt, stringResource(R.string.filters_settings)) {})
+                    add(TopBarAction(Icons.Outlined.Add, stringResource(R.string.subscribe)) {})
+                })
             }, colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(
                     topBarTonalElevation.value.dp
@@ -122,16 +120,9 @@ fun FeedsPagePreview(
         // Lede (owner, 21 Dec, note 8; 23 Dec): the top card itself, in its chosen look (it was a pill naming the look).
         if (!LocalLedeWindow.current.isShort) TopCardPreview(filter)
         Spacer(modifier = Modifier.height(4.dp))
-        GroupWithFeedsContainer {
-            GroupItem(
-                isExpanded = { groupListExpand.value },
-                group = generateGroupPreview(),
-            )
-            FeedItemExpandSwitcher(
-                isExpanded = groupListExpand.value
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
+        // Lede (owner, 26 Dec, mock-up): two coloured folders and Saved in the chosen layout, so every option below shows here.
+        FeedsSampleList(expanded = groupListExpand.value)
+        Spacer(modifier = Modifier.height(8.dp))
         BriefFilterBar( // Brief You: the preview shows Brief You's bar
             filter = filter,
             filterBarStyle = filterBarStyle,
@@ -150,43 +141,3 @@ fun FeedsPagePreview(
 
 /** How much smaller than life the preview is drawn. */
 private const val MINI = 0.74f
-
-@Stable
-@Composable
-fun FeedItemExpandSwitcher(isExpanded: Boolean) {
-    FeedPreview(
-        isExpanded = isExpanded
-    )
-}
-
-@Stable
-@Composable
-fun FeedPreview(isExpanded: Boolean) {
-    FeedItem(
-        feed = generateFeedPreview(),
-        isLastItem = { true },
-        isExpanded = { isExpanded }
-    )
-}
-
-@Stable
-@Composable
-fun generateFeedPreview(): Feed =
-    Feed(
-        id = "",
-        name = stringResource(R.string.preview_feed_name),
-        icon = "",
-        accountId = 0,
-        groupId = "",
-        url = "",
-        important = 100
-    )
-
-@Stable
-@Composable
-fun generateGroupPreview(): Group =
-    Group(
-        id = "",
-        name = stringResource(R.string.defaults),
-        accountId = 0,
-    )
