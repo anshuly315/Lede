@@ -17,10 +17,12 @@ class Version(numbers: List<String>) {
     private var build: Int = 0
 
     init {
-        major = numbers.getOrNull(0)?.toIntOrNull() ?: 0
-        minor = numbers.getOrNull(1)?.toIntOrNull() ?: 0
-        point = numbers.getOrNull(2)?.toIntOrNull() ?: 0
-        build = numbers.getOrNull(3)?.toIntOrNull() ?: 0 // Brief You
+        // Lede (25 Dec): without a build type's ending; "1.1.0.2070-nightly" lost its build number (read as 1.1.0).
+        fun part(i: Int) = numbers.getOrNull(i)?.trim()?.takeWhile { it.isDigit() }?.toIntOrNull() ?: 0
+        major = part(0)
+        minor = part(1)
+        point = part(2)
+        build = part(3) // Brief You
     }
 
     constructor() : this(listOf())

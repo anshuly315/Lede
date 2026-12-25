@@ -174,7 +174,7 @@ internal fun UpdateTray(version: String, onDismiss: () -> Unit) {
     val state by remember(context) { UpdateDownload.state(context) }.collectAsState(initial = UpdateDownload.State.Idle)
     val blocks = remember(notes) { noteBlocks(notes) }
     val uri = LocalUriHandler.current
-    val releasePage = "${localResources.getString(me.ash.reader.R.string.releases_link)}/releases/latest"
+    val releasePage = localResources.getString(me.ash.reader.R.string.release_page)
     SheetDepth.Track() // Lede (8 Dec motion batch): the page steps back
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = me.ash.reader.brief.ui.rememberFullSheetState()) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {

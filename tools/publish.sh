@@ -19,6 +19,10 @@ changed=$(git status --porcelain -- app gradle build.gradle.kts settings.gradle.
 [ -z "$changed" ] || stop "uncommitted changes in the app's sources; commit them first so the build matches a commit.
 $changed"
 
+# Lede (25 Dec): each build has a higher number than the one before (1.1.0.<commits so far>); with the same number the
+# phone's update check has nothing newer to offer and refuses the download.
+export CI_BUILD_NUMBER=$(git rev-list --count HEAD)
+
 bash tools/check.sh --nightly || stop "the tests or the Nightly build failed (see above)."
 
 apk=app/build/outputs/apk/github/nightly/app-github-nightly.apk
@@ -53,5 +57,6 @@ cat <<TXT
 Not installed, not uploaded. When the owner says so:
   over a Lede already on the private key:   adb install -r $plain
   over a Lede still on the old public key:  adb install -r $rotated
+  so the phone can update itself:           push main, then bash tools/upload.sh <notes.md>
 PUBLISH READY
 TXT

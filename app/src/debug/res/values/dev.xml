@@ -5,5 +5,7 @@
     <string name="read_you" translatable="false">Lede Dev</string>
     <!-- A mint green behind the usual mark, so Dev is easy to tell apart. -->
     <color name="ic_launcher_background">#CFEBDB</color>
-    <string name="update_link" translatable="false">https://api.github.com/repos/anshuly315/Lede-releases/releases/tags/nightly</string>
+    <!-- Dev builds come over the cable. The published build is another app (Lede Nightly) and could not install over
+         this one, so nothing is offered here: this file does not exist ("No newer version has been published"). -->
+    <string name="update_link" translatable="false">https://raw.githubusercontent.com/anshuly315/Lede-releases/builds/dev.json</string>
 </resources>

@@ -98,7 +98,7 @@ fun UpdateDialog(
                     when (downloadingState) { // Brief You
                         is UpdateDownload.State.Ready -> context.installLatestApk() // Brief You
                         else -> if (newVersionDownloadUrl.isNotBlank()) UpdateDownload.start(context, newVersionDownloadUrl) // Brief You
-                        else context.openURL("${localResources.getString(R.string.releases_link)}/releases/latest", OpenLinkPreference.AutoPreferCustomTabs) // Brief You
+                        else context.openURL(localResources.getString(R.string.release_page), OpenLinkPreference.AutoPreferCustomTabs) // Brief You
                     }
                 }
             ) {

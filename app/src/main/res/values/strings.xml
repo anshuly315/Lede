@@ -114,7 +114,7 @@
     <string name="sponsor">Sponsor</string>
     <string name="open_source_licenses">Open source licenses</string>
     <string name="github_link" translatable="false">https://github.com/anshuly315/Lede-releases</string>
-    <string name="releases_link" translatable="false">https://github.com/anshuly315/Lede-releases</string> <!-- Lede (9 Dec): downloads and the starter feed live here, so the source repo can be private -->
+    <string name="release_page" translatable="false">https://github.com/anshuly315/Lede-releases/releases/latest</string> <!-- Lede (9 Dec): downloads and the starter feed live here, so the source repo can be private -->
     <string name="update_link">https://api.github.com/repos/anshuly315/Lede-releases/releases/latest</string>
     <string name="change_log">Changelog</string>
     <string name="skip_this_version">Skip this version</string>

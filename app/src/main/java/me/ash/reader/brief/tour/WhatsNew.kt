@@ -100,6 +100,17 @@ object WhatsNew {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release("1.1.0-25dec", "25 Dec", name = "1.1.0", notes = listOf(
+            Note("Updates from here", "Lede finds its new versions itself: a card on Feeds, or Check in Help & info.", Icons.Outlined.FileDownload, highlight = true, target = LedeTour.Target.HelpAndInfo),
+            Note("Summaries without internet", "With the AI on your phone ready, Summarize works offline too, and says so.", Icons.Outlined.AutoAwesome, highlight = true),
+            Note("Tidier options", "Hold a feed or a folder: a shorter sheet, with the common things one tap away.", Icons.Outlined.TouchApp, highlight = true),
+            Note("Easier to read", "Clearer icons on the story bar, and readable chips on the Front page at night.", Icons.Outlined.Palette, highlight = true),
+            Note("Lede's voices", "Read aloud starts with the first story, and the headphones on the story bar pause it."),
+            Note("Backups bring your looks back", "Restore can also put Lede's looks back exactly as they were."),
+            Note("Saved pages", "Hold one to delete just that page."),
+            Note("Offline, in plain words", "A refresh or a page that can't be fetched says so and keeps what you have."),
+            Note("A smaller app", "38 MB to download; it was 62."),
+        )),
         // Lede (owner, 22-23 Dec): after an update the opening ends on this page before Feeds.
         Release("1.1.0-23dec", "23 Dec", name = "1.1.0", notes = listOf(
             Note("A new opening", "After an update the icon opens like a book into the night edition.", Icons.Outlined.AutoAwesome, highlight = true),

@@ -5,7 +5,9 @@
     <string name="read_you" translatable="false">Lede Nightly</string>
     <!-- A night sky behind the light mark, so Nightly looks different from Lede. -->
     <color name="ic_launcher_background">#13213F</color>
-    <!-- Nightly builds come from the single Nightly prerelease, so they don't offer Lede's
-         releases as updates. -->
-    <string name="update_link" translatable="false">https://api.github.com/repos/anshuly315/Lede-releases/releases/tags/nightly</string>
+    <!-- Lede (owner, 25 Dec: "push on GitHub so I can update from phone only"): tools/upload.sh puts each published
+         build in the "builds" branch of Lede-releases, with this file in the shape of a GitHub release. The old address
+         was the release tagged "nightly", whose tag holds no version, so an update was never offered. -->
+    <string name="update_link" translatable="false">https://raw.githubusercontent.com/anshuly315/Lede-releases/builds/release.json</string>
+    <string name="release_page" translatable="false">https://github.com/anshuly315/Lede-releases/tree/builds</string>
 </resources>
