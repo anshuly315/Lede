@@ -212,7 +212,7 @@ constructor(
         runCatching { notificationManager.notify(TEST_ID, n) }
     }
 
-    private class Entry(val feed: String, val title: String, val id: String, val date: Long)
+    internal class Entry(val feed: String, val title: String, val id: String, val date: Long)
 
     /** The ids of the articles in the digest (for Mark all read). */
     suspend fun digestArticleIds(): Set<String> =
@@ -262,7 +262,7 @@ constructor(
                 )
                 .joinToString(" · ")
 
-        val style = listStyle(title, groups, feedNames, watched.map { it.first }, watchedLine)
+        val style = listStyle(title, groups, watched.map { it.first }, watchedLine)
 
         // A single new article opens directly; otherwise open the app's article list.
         val openIntent =
@@ -330,30 +330,13 @@ constructor(
     private fun listStyle(
         title: String,
         groups: List<List<Entry>>,
-        feedNames: List<String>,
         watched: List<Entry> = emptyList(),
         watchedLine: String? = null,
     ): NotificationCompat.Style {
         val inbox = NotificationCompat.InboxStyle().setBigContentTitle(title)
-        // Watched articles first (two at most), each with its feed; the feeds take the rest.
-        val watchedShown = watched.take(MAX_WATCHED_LINES)
-        watchedShown.forEach { inbox.addLine(it.feed + " · " + it.title) }
         watchedLine?.let { inbox.setSummaryText(it) }
-        val lines = MAX_LINES - watchedShown.size
-        val shown = if (groups.size > lines) groups.take(lines - 1) else groups
-        shown.forEach { g ->
-            val latest = g.maxBy { it.date }
-            inbox.addLine(
-                (if (g.size > 1) "${latest.feed} (${g.size})" else latest.feed) + " · " + latest.title
-            )
-        }
-        if (groups.size > shown.size) {
-            val rest = feedNames.drop(shown.size)
-            inbox.addLine(
-                context.getString(R.string.digest_more_feeds, rest.size, rest.joinToString(", "))
-            )
-        }
-
+        digestLines(groups, watched) { rest -> context.getString(R.string.digest_more_feeds, rest.size, rest.joinToString(", ")) }
+            .forEach { inbox.addLine(it) }
         return inbox
     }
 
@@ -369,7 +352,25 @@ constructor(
     private fun String?.splitLines(): List<String> =
         if (isNullOrEmpty()) emptyList() else split(LINE_SEP)
 
-    private companion object {
+    internal companion object {
+        /**
+         * The lines of the list: articles with a watched word first (two at most), each with its feed; the feeds take
+         * the rest. An article already named is not counted or shown again under its feed (it was, found 25 Dec: an
+         * alert for one article listed it twice). [more] words the last line when some feeds don't fit.
+         */
+        fun digestLines(groups: List<List<Entry>>, watched: List<Entry>, more: (List<String>) -> String): List<String> {
+            val named = watched.take(MAX_WATCHED_LINES)
+            val left = groups.map { g -> g.filterNot { e -> named.any { it.id == e.id } } }.filter { it.isNotEmpty() }
+            val room = MAX_LINES - named.size
+            val shown = if (left.size > room) left.take(room - 1) else left
+            return named.map { it.feed + " · " + it.title } +
+                shown.map { g ->
+                    val latest = g.maxBy { it.date }
+                    (if (g.size > 1) "${latest.feed} (${g.size})" else latest.feed) + " · " + latest.title
+                } +
+                listOfNotNull(left.drop(shown.size).map { it.first().feed }.takeIf { it.isNotEmpty() }?.let(more))
+        }
+
         const val DIGEST_ID = 0x5EAD
         const val TEST_ID = 0x5EAE // Lede (12 Dec)
         const val KEY_POSTED = "posted" // Lede (12 Dec): Digest mode: the stored digest was posted
