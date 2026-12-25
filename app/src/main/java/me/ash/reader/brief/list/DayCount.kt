@@ -51,15 +51,21 @@ fun rememberScrolledUnder(listState: LazyListState?, headerKey: Any): Boolean {
  * Lede (owner, 22 Dec: "why are there dates with articles written without any article here"): true when every story
  * loaded under the day at [index] sits in another day's similar-stories strip, so the day has nothing of its own to show.
  */
-fun dayEmpty(items: LazyPagingItems<ArticleFlowItem>, index: Int, hidden: Set<String>): Boolean {
+fun dayEmpty(items: LazyPagingItems<ArticleFlowItem>, index: Int, hidden: Set<String>): Boolean =
+    dayEmpty(items.itemCount, { items.peek(it) }, index, hidden, items.allLoaded)
+
+fun dayEmpty(items: List<ArticleFlowItem?>, index: Int, hidden: Set<String>, allLoaded: Boolean): Boolean =
+    dayEmpty(items.size, { items[it] }, index, hidden, allLoaded)
+
+private inline fun dayEmpty(size: Int, at: (Int) -> ArticleFlowItem?, index: Int, hidden: Set<String>, allLoaded: Boolean): Boolean {
     if (hidden.isEmpty()) return false
     var i = index + 1
     var any = false
-    while (i < items.itemCount) {
-        val it = items.peek(i)
+    while (i < size) {
+        val it = at(i)
         if (it is ArticleFlowItem.Date) break
         if (it is ArticleFlowItem.Article) { any = true; if (it.articleWithFeed.article.id !in hidden) return false }
         i++
     }
-    return any && (i < items.itemCount || items.loadState.append.endOfPaginationReached)
+    return any && (i < size || allLoaded)
 }

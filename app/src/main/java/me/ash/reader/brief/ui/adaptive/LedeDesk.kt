@@ -279,20 +279,25 @@ fun LedeSidebar(folded: Boolean, actions: DeskActions, overlay: Boolean = false)
         BoxWithConstraints(Modifier.weight(1f)) {
         // Lede (owner, 21 Dec): folded, the folders fit the strip: rows of 40 dp, and when they still don't fit, the
         // last place is "+N", which lists the rest with their names and counts beside the strip. The strip doesn't scroll.
-        val fixedRows = (3 + (if (saved != null) 1 else 0)) * 48 + (if (media.isNotEmpty()) 17 + media.size * 48 else 0) + 17
-        val fit = if (folded && !short) ((maxHeight.value - fixedRows) / 40f).toInt().coerceAtLeast(1) else Int.MAX_VALUE
+        // Lede (25 Dec): on a foldable's inner screen less than one folder row was left, so "+N" was cut in half: the rows
+        // above give up a little height for it (48 dp, down to 40).
+        val tops = 3 + (if (saved != null) 1 else 0) + media.size
+        val rules = (if (media.isNotEmpty()) 17 else 0) + 17
+        val topRow = if (folded && !short && folders.isNotEmpty()) ((maxHeight.value - rules - 40f) / tops).coerceIn(40f, 48f) else 48f
+        val fixedRows = tops * topRow + rules
+        val fit = if (folded && !short) ((maxHeight.value - fixedRows) / 40f + 0.01f).toInt().coerceAtLeast(1) else Int.MAX_VALUE
         val shown = if (folders.size > fit) folders.take(fit - 1) else folders
         val rest = folders.drop(shown.size)
         LazyColumn(Modifier.fillMaxSize()) {
-            item { SideRow(folded, "Unread", Icons.Outlined.FiberManualRecord, isTop(Filter.Unread)) { pick(Filter.Unread) } }
-            item { SideRow(folded, "Starred", Icons.Outlined.StarOutline, isTop(Filter.Starred)) { pick(Filter.Starred) } }
-            item { SideRow(folded, "All", Icons.AutoMirrored.Outlined.Subject, isTop(Filter.All)) { pick(Filter.All) } }
-            if (saved != null) item { SideRow(folded, "Saved", Icons.Outlined.Bookmark, isGroup(saved.group), count(saved.feeds)) { pick(group = saved.group) } }
+            item { SideRow(folded, "Unread", Icons.Outlined.FiberManualRecord, isTop(Filter.Unread), tall = topRow) { pick(Filter.Unread) } }
+            item { SideRow(folded, "Starred", Icons.Outlined.StarOutline, isTop(Filter.Starred), tall = topRow) { pick(Filter.Starred) } }
+            item { SideRow(folded, "All", Icons.AutoMirrored.Outlined.Subject, isTop(Filter.All), tall = topRow) { pick(Filter.All) } }
+            if (saved != null) item { SideRow(folded, "Saved", Icons.Outlined.Bookmark, isGroup(saved.group), count(saved.feeds), tall = topRow) { pick(group = saved.group) } }
             if (media.isNotEmpty()) {
                 item { SideHeading(folded, "WATCH & LISTEN") }
                 items(media, key = { "m" + it.group.id }) { m ->
                     val icon = if (MediaFolders.kindOf(m.group) == MediaFolders.Kind.Audio) Icons.Outlined.Headphones else Icons.Outlined.SmartDisplay
-                    SideRow(folded, m.group.name, icon, isGroup(m.group), count(m.feeds)) { pick(group = m.group) }
+                    SideRow(folded, m.group.name, icon, isGroup(m.group), count(m.feeds), tall = topRow) { pick(group = m.group) }
                 }
             }
             if (folders.isNotEmpty()) {
@@ -348,12 +353,12 @@ private fun SideHeading(folded: Boolean, text: String) {
 }
 
 @Composable
-private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected: Boolean, count: Int = 0, compact: Boolean = false, onClick: () -> Unit) {
+private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected: Boolean, count: Int = 0, compact: Boolean = false, tall: Float = 48f, onClick: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     val fg = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     if (folded) {
         Box(
-            Modifier.fillMaxWidth().height(if (compact) 40.dp else 48.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
+            Modifier.fillMaxWidth().height(if (compact) 40.dp else tall.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = if (count > 0) "$label, $count unread" else label, tint = fg, modifier = Modifier.size(22.dp))
@@ -375,7 +380,7 @@ private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected:
             modifier = Modifier.weight(1f).padding(start = 14.dp),
             fontWeight = if (selected) FontWeight.SemiBold else null,
         )
-        if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp)) // Lede (25 Dec): a long name ran into its count
     }
 }
 

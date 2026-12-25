@@ -12,6 +12,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,7 +59,13 @@ fun rememberUnreadLine(group: Group?, feed: Feed?): Pair<Int, Int>? {
 }
 
 @Composable
-fun UnreadLine(count: Pair<Int, Int>, showFeeds: Boolean, modifier: Modifier = Modifier) {
+fun UnreadLine(
+    count: Pair<Int, Int>,
+    showFeeds: Boolean,
+    modifier: Modifier = Modifier,
+    /** Lede (25 Dec): the number alone where the words don't fit (they were cut in the middle: "176 u"). */
+    fit: Boolean = false,
+) {
     val (unread, feeds) = count
     val scheme = MaterialTheme.colorScheme
     val number = remember(unread) { NumberFormat.getIntegerInstance().format(unread) }
@@ -68,11 +79,20 @@ fun UnreadLine(count: Pair<Int, Int>, showFeeds: Boolean, modifier: Modifier = M
                 .size(7.dp)
                 .background(scheme.primary, CircleShape),
         )
-        Text(
-            number + " unread" + if (showFeeds) (if (feeds == 1) " in 1 feed" else " in $feeds feeds") else "",
-            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-            color = if (paper) scheme.onSurface else scheme.onSurfaceVariant,
-            maxLines = 1,
-        )
+        val words = number + " unread" + if (showFeeds) (if (feeds == 1) " in 1 feed" else " in $feeds feeds") else ""
+        val style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+        val line: @Composable (String) -> Unit = { shown ->
+            Text(shown, style = style, color = if (paper) scheme.onSurface else scheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+        }
+        if (!fit) line(words)
+        else {
+            val merged = LocalTextStyle.current.merge(style)
+            val measurer = rememberTextMeasurer(cacheSize = 4)
+            BoxWithConstraints(Modifier.semantics(mergeDescendants = true) { contentDescription = words }) {
+                val room = constraints.maxWidth
+                val fits = remember(words, merged, room) { measurer.measure(words, merged, maxLines = 1, softWrap = false).size.width <= room }
+                line(if (fits) words else number)
+            }
+        }
     }
 }

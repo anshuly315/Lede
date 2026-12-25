@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +24,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Constraints
 import me.ash.reader.brief.ui.adaptive.LedeListAlone
 import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
@@ -104,6 +105,18 @@ fun PaperColumns(cells: List<@Composable (Modifier) -> Unit>) {
     }
 }
 
+/**
+ * Lede (25 Dec): a picture as wide as it is let, 16:9, but never taller than [max]. Full width, a height limit and
+ * aspectRatio() together cannot all hold on a wide list: the picture was drawn at its full 16:9 height out of a 360 dp
+ * space, over the date above and the headline below.
+ */
+internal fun Modifier.pictureUpTo(max: Dp, ratio: Float = 16f / 9f): Modifier = layout { measurable, constraints ->
+    val w = constraints.maxWidth
+    val h = minOf((w / ratio).roundToInt(), max.roundToPx())
+    val p = measurable.measure(Constraints.fixed(w, h))
+    layout(w, h) { p.place(0, 0) }
+}
+
 /** The hero for the first story. */
 @Composable
 fun PaperHero(item: ArticleWithFeed, calm: Boolean = false, picture: Boolean = true, onClick: () -> Unit) {
@@ -121,7 +134,7 @@ fun PaperHero(item: ArticleWithFeed, calm: Boolean = false, picture: Boolean = t
                 // narrow pane doesn't cut the sides off and a wide list isn't a thin strip.
                 modifier = Modifier.fillMaxWidth().then(
                     if (LocalLedeWindow.current.isCompact && !LedeListAlone.twoPanes) Modifier.height(200.dp)
-                    else Modifier.heightIn(max = 360.dp).aspectRatio(16f / 9f)
+                    else Modifier.pictureUpTo(360.dp)
                 ),
                 data = img,
                 contentScale = ContentScale.Crop,
@@ -162,7 +175,7 @@ private fun CalmHero(item: ArticleWithFeed, picture: Boolean, onClick: () -> Uni
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 14.dp)) {
         if (picture) a.img?.takeIf { it.isNotBlank() }?.let { img ->
             RYAsyncImage(
-                modifier = Modifier.padding(bottom = 12.dp).fillMaxWidth().heightIn(max = 360.dp).aspectRatio(16f / 9f)
+                modifier = Modifier.padding(bottom = 12.dp).fillMaxWidth().pictureUpTo(360.dp)
                     .clip(RoundedCornerShape(8.dp)),
                 data = img,
                 contentScale = ContentScale.Crop,

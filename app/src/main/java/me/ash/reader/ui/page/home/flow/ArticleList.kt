@@ -18,6 +18,7 @@ import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.brief.list.passes // Brief You (Lede)
 import me.ash.reader.brief.motion.ledeRowMotion // Brief You (Lede): wave in, layout morph
+import androidx.compose.foundation.layout.Box // Lede
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
@@ -210,14 +211,17 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
     val newsMode = ListLook.current().let { it.mode to it.showImage }
     val news = PaperList.news(newsMode.first)
     val calmNews = PaperList.calm(newsMode.first)
-    // Lede (25 Dec): the strips for stories drawn as tiles, each named by its lead story. Tiles had none, so the alike
+    // Lede (25 Dec): the strip for stories drawn as tiles, named by its lead story if it has one. Tiles had none, so the alike
     // stories were in no list at all (seen on a tablet: 5 unread, one card).
     val strips: @Composable (List<ArticleWithFeed>) -> Unit = { row ->
-        row.forEach { a -> groups?.members?.get(a.article.id)?.let { SimilarStrip(it, onClick, lead = a.article.title) } }
+        // One strip for the row: four leads made four strips, each a line of its own with one card in it.
+        val leads = row.filter { groups?.members?.containsKey(it.article.id) == true }
+        if (leads.isNotEmpty()) SimilarStrip(leads.flatMap { groups?.members?.get(it.article.id).orEmpty() }, onClick, lead = leads.singleOrNull()?.article?.title)
     }
     val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell, hold, heroFirst = news, strips = strips) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
     if (plan == ROW_DONE) return
-    Column(ledeRowMotion(pagingItems, index).then(if (LocalDeskOpenId.current == article.id) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)) { // Lede (owner, 10 Dec): the story open beside the list is marked // Brief You (Lede): wave in, layout morph
+    Column(ledeRowMotion(pagingItems, index)) { // Brief You (Lede): wave in, layout morph
+    Box(if (LocalDeskOpenId.current == article.id) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier) { // Lede (owner, 10 Dec): the story open beside the list is marked (25 Dec: the story only, not its strip of alike ones)
     if (news && index == 1) { // Lede: the hero for the first story
         PaperHero(articleWithFeed, calm = calmNews, picture = !calmNews || newsMode.second) { onClick(articleWithFeed, index) }
     } else CompositionLocalProvider(
@@ -241,6 +245,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
         onShare = onShare,
     )
     } // Lede: lead card
+    } // Lede: the open story's shading
     groups?.members?.get(article.id)?.let { SimilarStrip(it, onClick) } // Brief You (Lede): the sideways strip (owner, 9 Dec: always)
     if (news && index != 1) PaperRule(calmNews) // Lede: hairline rules
     } // Lede

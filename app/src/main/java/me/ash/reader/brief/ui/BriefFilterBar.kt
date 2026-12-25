@@ -270,7 +270,7 @@ fun BriefFilterBar(
     val aiInside = ai != null && (edge || (classic && !compactBar))
     val aiBeside = ai != null && !aiInside
     Row(verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.then(if (aiBeside) Modifier.weight(1f, fill = !compact) else Modifier).then(if (compact || edge) Modifier else Modifier.ledeWideCap(LedeWidth.List)).graphicsLayer { // Lede (adaptive UI, phase 3): the full bar is capped at 640 dp and centred on wider windows
+    Box(Modifier.then(if (aiBeside) Modifier.weight(1f, fill = !compact) else Modifier).then(if (compact || edge || insideInsets) Modifier else Modifier.ledeWideCap(LedeWidth.List)).graphicsLayer { // Lede (adaptive UI, phase 3): the full bar is capped at 640 dp and centred on wider windows
         scaleX = 1f + 0.05f * barGrow
         scaleY = 1f + 0.14f * barGrow
         transformOrigin = TransformOrigin(0.5f, 1f) // grows upward from its bottom edge

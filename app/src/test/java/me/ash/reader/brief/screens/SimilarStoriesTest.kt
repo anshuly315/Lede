@@ -53,7 +53,7 @@ class SimilarStoriesTest {
         "Kingfisher seen by the lake",
     )
 
-    private fun show(mode: ListMode, grid: Int = 0, lines: Boolean = false) {
+    private fun show(mode: ListMode, grid: Int = 0, lines: Boolean = false, titles: List<String> = this.titles) {
         BriefLook.setMode(ApplicationProvider.getApplicationContext<Context>(), mode)
         val items = listOf(ArticleFlowItem.Date("Today", false)) + titles.mapIndexed { i, title ->
             ArticleFlowItem.Article(ArticleWithFeed(
@@ -87,5 +87,12 @@ class SimilarStoriesTest {
     @Test fun theUsualList() { show(ListMode.Text); everyStoryIsShown() }
     @Test fun picturesTwoToARow() { show(ListMode.Pictures); everyStoryIsShown() }
     @Test fun sidebarAndCardsOnATablet() { show(ListMode.Text, grid = 3); everyStoryIsShown() }
+    /** Two leads in one row of cards: their alike stories share a strip (each had a strip of its own, one card long). */
+    @Test fun oneStripForARowOfCards() {
+        val two = titles + listOf("Bakers share the bread recipe", "Bakers share their bread recipe")
+        show(ListMode.Text, grid = 3, titles = two)
+        assertEquals(1, compose.onAllNodesWithText("4 similar stories").fetchSemanticsNodes().size)
+        assertEquals(emptyList<String>(), two.filter { compose.onAllNodesWithText(it).fetchSemanticsNodes().isEmpty() })
+    }
     @Test fun oneLineAStoryOnATablet() { show(ListMode.Text, lines = true); everyStoryIsShown() }
 }

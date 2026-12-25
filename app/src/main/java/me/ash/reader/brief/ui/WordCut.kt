@@ -18,8 +18,12 @@ import androidx.compose.ui.text.style.TextOverflow
  * middle of one ("Climate change – The Conversat…" becomes "Climate change…"). A separator or a small word
  * left hanging at the end ("–", "|", ",", "The", "and") goes too. A single word too long for the space is
  * still cut the usual way.
+ *
+ * Lede (25 Dec): so is a name that would keep fewer than [KEEP] letters: "A little of everything" became "A…" in a
+ * phone's title bar, which says nothing; "A littl…" says more.
  */
 object WordCut {
+    private const val KEEP = 4
     private val separators = charArrayOf(' ', '–', '—', '-', '|', '·', ',', ':', ';', '/', '&', '(', '+')
     private val small = setOf("the", "a", "an", "and", "of", "for", "in", "on", "to", "by", "with", "at", "&")
 
@@ -33,7 +37,7 @@ object WordCut {
         val ends = (text.length - 1 downTo 1).filter { text[it] == ' ' && text[it - 1] != ' ' }
         for (end in ends) {
             val head = tidy(text.substring(0, end))
-            if (head.isEmpty()) continue
+            if (head.length < KEEP) break
             val candidate = "$head…"
             if (fits(candidate)) return candidate
         }

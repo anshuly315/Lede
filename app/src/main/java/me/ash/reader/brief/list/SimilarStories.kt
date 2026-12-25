@@ -23,6 +23,7 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
 import java.util.LinkedHashMap
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.WordCutText
+import me.ash.reader.brief.ui.adaptive.LocalDeskOpenId
 
 /**
  * Lede: stories with alike titles, grouped in the list. The first one stays in the list; the rest
@@ -32,7 +33,11 @@ import me.ash.reader.brief.ui.WordCutText
 class SimilarGroups(
     val members: Map<String, List<Pair<ArticleWithFeed, Int>>>,
     val hidden: Set<String>,
-)
+) {
+    /** The story whose row shows [id]: itself, or the one above the strip it is in. */
+    fun rowOf(id: String?): String? =
+        if (id == null || id !in hidden) id else members.entries.firstOrNull { (_, alike) -> alike.any { it.first.article.id == id } }?.key ?: id
+}
 
 /**
  * Lede (Phase 7): the grouping is worked out again only when the loaded list changes (its ids,
@@ -111,7 +116,8 @@ fun SimilarStrip(stories: List<Pair<ArticleWithFeed, Int>>, onClick: (ArticleWit
             items(stories, key = { it.first.article.id }) { (a, index) ->
                 Surface(
                     shape = RoundedCornerShape(Corner.Small),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    // Lede (25 Dec): the one open beside the list wears the colour an open story's row has.
+                    color = if (LocalDeskOpenId.current == a.article.id) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.width(220.dp).alpha(if (a.article.isUnread) 1f else 0.5f).clickable { onClick(a, index) },
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

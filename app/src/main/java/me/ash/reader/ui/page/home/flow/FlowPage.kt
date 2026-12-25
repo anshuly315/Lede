@@ -418,36 +418,25 @@ fun FlowPage(
     val readerState = viewModel.readerStateStateFlow.collectAsStateValue()
 
     var pagingItems: LazyPagingItems<ArticleFlowItem>? by remember { mutableStateOf(null) }
+    // Lede: similar stories in a strip (All and Unread, not while searching); those strips take rows out of the list.
+    val groupsSimilar = BriefLook.groupSimilar && (filterUiState.filter.isAll() || filterUiState.filter.isUnread()) && filterUiState.searchContent.isNullOrBlank()
 
     if (isTwoPane) {
         LaunchedEffect(readerState) {
             if (readerState.articleId != null) {
-                val articleId = readerState.articleId
+                // Lede (25 Dec): its row, counted without the stories that sit in strips (the list went past the open story).
+                val row = pagingItems?.let { me.ash.reader.brief.list.rowShowing(it, readerState.articleId, articleListDateStickyHeader.value, groupsSimilar) }
 
-                val itemList = pagingItems?.itemSnapshotList
-
-                val index =
-                    itemList?.indexOfFirst {
-                        it is ArticleFlowItem.Article && it.articleWithFeed.article.id == articleId
-                    } ?: -1
-
-                if (index != -1) {
+                if (row != null) {
                     scrollAppBarToCollapsed()
-                    listState.animateScrollToItem(me.ash.reader.brief.list.lazyIndexOf(itemList.orEmpty(), index, articleListDateStickyHeader.value), scrollOffset = -200) // Brief You: the list's own row
+                    listState.animateScrollToItem(row.second, scrollOffset = -200) // Brief You: the list's own row
                 }
             }
         }
     } else {
         LaunchedEffect(Unit) {
             if (readerState.articleId != null) {
-                val articleId = readerState.articleId
-
-                val itemList = pagingItems?.itemSnapshotList
-
-                val index =
-                    itemList?.indexOfFirst {
-                        it is ArticleFlowItem.Article && it.articleWithFeed.article.id == articleId
-                    } ?: -1
+                val row = pagingItems?.let { me.ash.reader.brief.list.rowShowing(it, readerState.articleId, articleListDateStickyHeader.value, groupsSimilar) } // Lede (25 Dec): see above
 
                 // Brief You: coming back from an article, leave the list where it was if that
                 // article's row is still on screen; only jump when it isn't (e.g. after swiping
@@ -456,13 +445,13 @@ fun FlowPage(
                 val layout = listState.layoutInfo
                 val onScreen =
                     layout.visibleItemsInfo.any {
-                        it.key == articleId && // Brief You: by its key (the row numbers differ, see lazyIndexOf)
+                        it.key == row?.first && // Brief You: by its key (the row numbers differ, see lazyIndexOf)
                             it.offset >= layout.viewportStartOffset &&
                             it.offset + it.size <= layout.viewportEndOffset
                     }
-                if (index != -1 && !onScreen) {
+                if (row != null && !onScreen) {
                     snapAppBarToCollapsed()
-                    listState.requestScrollToItem(me.ash.reader.brief.list.lazyIndexOf(itemList.orEmpty(), index, articleListDateStickyHeader.value), scrollOffset = -400) // Brief You: the list's own row
+                    listState.requestScrollToItem(row.second, scrollOffset = -400) // Brief You: the list's own row
                 }
             }
         }
@@ -577,8 +566,18 @@ fun FlowPage(
                                     else -> textStyle
                                 }
                                 Column {
-                                WordCutBox(titleText, smallStyle, 1, Modifier.padding(end = if (titleAi) 8.dp else 0.dp)) { shownTitle ->
-                                    Text(
+                                // Lede (25 Dec): a long name shrinks a little before it is cut, as the large title does ("A little of
+                                // everything" was "A…" on a phone and beside a story).
+                                val smallest = if (plain) 16.sp else smallStyle.fontSize
+                                WordCutBox(titleText, smallStyle.copy(fontSize = smallest), 1, Modifier.padding(end = if (titleAi) 8.dp else 0.dp)) { shownTitle ->
+                                    if (plain) BasicText(
+                                        text = shownTitle,
+                                        style = smallStyle,
+                                        color = { color },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = smallStyle.fontSize),
+                                    ) else Text(
                                         text = shownTitle,
                                         style = smallStyle,
                                         maxLines = 1,
@@ -588,7 +587,7 @@ fun FlowPage(
                                 if (plain && ledeShowUnread && ledeUnread != null) UnreadLine(
                                     ledeUnread,
                                     showFeeds = false, // Lede: "1,235 unread" fits beside the buttons
-                                    modifier = Modifier.wrapContentWidth(Alignment.Start, unbounded = true),
+                                    fit = true, // Lede (25 Dec): and the number alone where it doesn't (a list beside a story said "176 u")
                                 )
                                 }
                             }
@@ -984,7 +983,7 @@ fun FlowPage(
                                 articleListTonalElevation = articleListTonalElevation.value,
                                 isSwipeEnabled = swipeEnabled, // Brief You: made once (see onArticleClick)
                                 listState = listState, // Brief You: the pinned day's line
-                                groupSimilar = BriefLook.groupSimilar && (filterState.filter.isAll() || filterState.filter.isUnread()) && filterState.searchContent.isNullOrBlank(), // Lede
+                                groupSimilar = BriefLook.groupSimilar && (filterState.filter.isAll() || filterState.filter.isUnread()) && filterState.searchContent.isNullOrBlank(), // Lede (as groupsSimilar above, for this list while two cross-fade)
                                 onClick = onArticleClick, // Brief You: made once
                                 onToggleStarred = onToggleStarred,
                                 onToggleRead = onToggleRead,
@@ -1008,7 +1007,10 @@ fun FlowPage(
                             state = listState,
                             dayAt = { at -> // Brief You
                                 var d: String? = null
-                                var n = at.coerceAtMost(pagingItems.itemCount - 1)
+                                // Lede (25 Dec): from the row to its item (a gap or a hidden story made them differ, so the day named could be the one before)
+                                val hidden = if (groupsSimilar) me.ash.reader.brief.list.rememberSimilarGroups(pagingItems).hidden else emptySet()
+                                val rows = me.ash.reader.brief.list.listRows(pagingItems.itemSnapshotList, articleListDateStickyHeader.value, hidden, pagingItems.loadState.append.endOfPaginationReached)
+                                var n = rows.getOrNull(at.coerceAtMost(rows.lastIndex)) ?: -1
                                 while (n >= 0 && d == null) { d = (pagingItems.peek(n) as? ArticleFlowItem.Date)?.date; n-- }
                                 d
                             }, // Brief You

@@ -251,6 +251,8 @@ fun ArticleItem(
     val lookMagazine = !wideVideo && !leadCard && (lookMode == ListMode.Magazine || (lookMode == ListMode.Cards && BriefStyle.design == DesignStyle.Classic)) // Brief You
     val lookCorner = BriefLook.corner.dp // Brief You
     val lookImage = BriefLook.imageSize.dp // Brief You
+    // Lede (25 Dec): the story open beside the list is shaded behind its row; a card covered the shading.
+    val openBeside = articleId != null && me.ash.reader.brief.ui.adaptive.LocalDeskOpenId.current == articleId
     // Brief You: reading time next to the time ("4 min · 2h").
     val readingLabel = readingMinutes?.let { stringResource(R.string.reading_time_min, it) }
     val timeLabel = listOfNotNull(readingLabel, timeString?.takeIf { it.isNotBlank() })
@@ -331,10 +333,10 @@ fun ArticleItem(
                 .padding(bottom = look.gap.dp) // Brief You (Lede): gap between stories
                 .graphicsLayer { alpha = fade.value } // Lede
                 .clip(RoundedCornerShape(if (lookCards) lookCorner else Corner.row(20.dp))) // Brief You: cards use the corner setting; Lede: rows follow Classic and E-ink
-                .then(if (lookCards) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow) else Modifier) // Brief You
+                .then(if (lookCards && !openBeside) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow) else Modifier) // Brief You
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = look.padH.dp, vertical = look.padV.dp) // Brief You: density (Lede: View menu → inside)
-                .alpha(if (readLook) LedeAlpha.Read else 1f) // Lede (design round 2): was 0.5, which put a read story's small text under 4.5:1
+                .alpha(if (readLook && !openBeside) LedeAlpha.Read else 1f) // Lede (25 Dec: the open one is not faded) // Lede (design round 2): was 0.5, which put a read story's small text under 4.5:1
                 .clearAndSetSemantics { // Brief You
                     contentDescription = rowDescription // Brief You
                     this.onClick(label = null) { rowClick(); true } // Brief You
@@ -660,6 +662,9 @@ fun SwipeableArticleItem(
                             articleListTonalElevation.dp
                         ) onDark MaterialTheme.colorScheme.surface
                     )
+                    // Lede (25 Dec): the story open beside the list is marked here, over the row's own colour (behind the
+                    // row the mark was covered by it, so it never showed).
+                    .then(if (me.ash.reader.brief.ui.adaptive.LocalDeskOpenId.current == articleWithFeed.article.id) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)
                     .wrapContentSize()
         ) {
             ArticleItem(
