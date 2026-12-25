@@ -31,6 +31,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -39,6 +40,7 @@ import me.ash.reader.brief.reading.DayNightMenuRow
 import me.ash.reader.brief.splash.OpeningPage
 import me.ash.reader.brief.ui.PlainSettingsHeader
 import me.ash.reader.brief.ui.style.BottomBarPage
+import me.ash.reader.R
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.ui.style.FeedsPageHoldOptions
@@ -88,7 +90,7 @@ class PagePicturesTest {
 
     private fun wear(what: String, dark: Boolean) = compose.runOnIdle {
         BriefStyle.setPaper(context, what == "Eink")
-        if (what != "Eink") BriefStyle.setDesign(context, DesignStyle.valueOf(what))
+        BriefStyle.setDesign(context, if (what == "Expressive") DesignStyle.Expressive else DesignStyle.Classic) // E-ink sits on Classic's shapes, as BriefStyle.setLook puts it on
         look = what; night = dark
     }
 
@@ -183,15 +185,22 @@ class PagePicturesTest {
                 out += cut().map { "$tag: $it" }
                 // the other half of Bar & buttons, and further down in both long pages
                 if (label == "bars") {
-                    compose.onNodeWithTextOrNull("Article page")?.performClick()
+                    compose.onNodeWithTextOrNull("Article page")?.performSemanticsAction(SemanticsActions.OnClick)
+                    compose.waitForIdle() // the change is taken note of first; only then do the frames of a standing clock draw it
                     compose.mainClock.advanceTimeBy(1_200)
                     compose.waitForIdle()
                     shot("$tag-article")
                     out += cut().map { "$tag-article: $it" }
                 }
                 if (label == "feedsoptions") {
-                    compose.onNodeWithTextOrNull("Folder side line")?.performScrollTo()
+                    compose.onNodeWithTextOrNull(context.getString(R.string.lede_t_on_tablets_and_foldables))?.performSemanticsAction(SemanticsActions.OnClick)
+                    compose.waitForIdle()
                     compose.mainClock.advanceTimeBy(600)
+                    compose.waitForIdle()
+                    compose.mainClock.autoAdvance = true // scrolling needs a clock that runs; nothing on this page moves for ever
+                    compose.onNodeWithTextOrNull("Feeds page on wide screens")?.performScrollTo()
+                    compose.waitForIdle()
+                    compose.mainClock.autoAdvance = false
                     compose.waitForIdle()
                     shot("$tag-below")
                 }

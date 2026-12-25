@@ -663,7 +663,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
             )
         }
         Box(
-            Modifier.fillMaxWidth().padding(top = if (short) 62.dp else 96.dp, bottom = if (classic) 0.dp else 12.dp), // Lede: short when pinned, the text clear of the bar
+            Modifier.fillMaxWidth().padding(top = if (short) 68.dp else 96.dp, bottom = if (classic) 0.dp else 12.dp), // Lede: short when pinned, the text clear of the bar
             contentAlignment = Alignment.Center,
         ) {
             val surface = if (useGlass) Modifier.glass(backdrop, shape, overText = true)

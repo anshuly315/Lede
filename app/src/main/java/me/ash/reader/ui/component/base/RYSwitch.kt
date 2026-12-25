@@ -34,6 +34,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.contrastRatio
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.ui.page.settings.LocalSwitchLabel
@@ -72,7 +73,8 @@ fun RYSwitch(
             uncheckedTrackColor = (if (dark) Color.White.copy(alpha = 0.12f) else scheme.surfaceContainerHighest),
             uncheckedBorderColor = if (dark) Color.White.copy(alpha = 0.35f) else scheme.outline,
         )
-        else -> SwitchDefaults.colors()
+        // Lede (26 Dec): by night the tick was near-black on the dark thumb (1.3 : 1); where it can't be read it takes the track's colour.
+        else -> SwitchDefaults.colors(checkedIconColor = scheme.onPrimaryContainer.takeIf { contrastRatio(it, scheme.onPrimary) >= 4.5f } ?: scheme.primary)
     }
     Switch(
         modifier = named,
