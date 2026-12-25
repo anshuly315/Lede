@@ -103,7 +103,7 @@ fun BriefingHeader(
 
 /** Light status bar icons while [on] and this is on screen; what was there before comes back when it leaves. */
 @Composable
-private fun LightStatusIconsWhile(on: Boolean) {
+internal fun LightStatusIconsWhile(on: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
     val context = LocalContext.current
     androidx.compose.runtime.DisposableEffect(on) {

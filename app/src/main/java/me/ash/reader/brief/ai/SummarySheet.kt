@@ -147,6 +147,7 @@ import me.ash.reader.brief.ui.BriefLoading
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.JoinedChoices
 import me.ash.reader.brief.ui.JoinedLabel
+import me.ash.reader.brief.ui.PageWindowBars
 import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
 import me.ash.reader.brief.ui.style.BriefStyle
 
@@ -693,6 +694,7 @@ private fun GistContainer(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        PageWindowBars()
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
     }
 }

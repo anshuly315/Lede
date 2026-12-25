@@ -114,6 +114,7 @@ import android.app.Activity
 import android.content.ContextWrapper
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import me.ash.reader.brief.ui.style.LedeMotion
 
@@ -196,7 +197,9 @@ internal fun LookSystemBars(lightBackground: Boolean) {
     DisposableEffect(lightBackground) {
         var c = context
         while (c is ContextWrapper && c !is Activity) c = c.baseContext
-        val controller = (c as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+        // Lede (26 Dec): Help & info's Quick tour is a window of its own; its clock stayed white on the light pages.
+        val window = (view.parent as? DialogWindowProvider)?.window ?: (c as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
         val status = controller?.isAppearanceLightStatusBars
         val nav = controller?.isAppearanceLightNavigationBars
         controller?.isAppearanceLightStatusBars = lightBackground

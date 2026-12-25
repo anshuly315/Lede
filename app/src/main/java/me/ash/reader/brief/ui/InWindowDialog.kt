@@ -53,9 +53,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import me.ash.reader.brief.ui.style.BriefStyle
 
 /*
@@ -158,6 +160,23 @@ fun InWindowAlertDialog(
             text = text,
             properties = properties,
         )
+    }
+}
+
+/**
+ * Lede (26 Dec): a page that fills a window of its own (a full-screen Dialog) has a status bar of its own, white unless told
+ * otherwise. Called inside that window: dark icons on a light page, light ones on a dark page.
+ */
+@Composable
+internal fun PageWindowBars() {
+    val view = LocalView.current
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    SideEffect {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
     }
 }
 

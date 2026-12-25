@@ -138,6 +138,7 @@ import me.ash.reader.brief.motion.FluidMorph
 import me.ash.reader.brief.net.LedeHttp
 import me.ash.reader.brief.readlater.ReadLater
 import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.LightStatusIconsWhile
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.ui.style.LedeMotion
@@ -566,6 +567,9 @@ internal fun dayOf(ms: Long): Day {
     }
 }
 
+/** How dark the picture of the day is made at its top edge, for the clock and the back arrow. */
+private const val PICTURE_TOP = 0.55f
+
 /**
  * Lede: the For you header from the mockups (final1), full width under the status bar with the back
  * arrow on the picture. Glass off (B): Wikimedia's picture of the day, sharp, darkened at the
@@ -624,6 +628,7 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
     val blurDp by androidx.compose.animation.core.animateDpAsState(if (glass && !revealed) 22.dp else 0.dp, androidx.compose.animation.core.tween(LedeDuration.Standard), label = "pictureBlur")
     val overlay by androidx.compose.animation.core.animateFloatAsState(if (revealed) 0f else 1f, androidx.compose.animation.core.tween(LedeDuration.Standard), label = "pictureOverlay")
     val haptic = LocalHapticFeedback.current
+    LightStatusIconsWhile(true) // Lede (25 Dec): the clock stayed dark on a dark picture
     Box(Modifier.fillMaxWidth().height(me.ash.reader.brief.ui.adaptive.shortSafeHeight(330.dp)).clipToBounds() // Lede (adaptive UI, phase 3): no taller than 45% of a short window
         .pointerInput(Unit) {
             var dx = 0f
@@ -695,8 +700,9 @@ internal fun PictureHeader(todayPicture: ForYouFetcher.Picture, top: ForYouItem?
         )
         Box(
             Modifier.matchParentSize().graphicsLayer { alpha = overlay }.background(
-                if (glass) Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.35f)))
-                else Brush.verticalGradient(0.0f to Color.Black.copy(alpha = 0.30f), 0.30f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))
+                // Lede (25 Dec): firmer at the very top, where the clock and the back arrow stand (white on a bright sky was 2 : 1)
+                if (glass) Brush.verticalGradient(0f to Color.Black.copy(alpha = PICTURE_TOP), 0.30f to Color.Black.copy(alpha = 0.20f), 1f to Color.Black.copy(alpha = 0.35f))
+                else Brush.verticalGradient(0.0f to Color.Black.copy(alpha = PICTURE_TOP), 0.30f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))
             )
         )
         IconButton(onClick = onBack, modifier = Modifier.statusBarsPadding().padding(start = 4.dp, top = 4.dp)) {
