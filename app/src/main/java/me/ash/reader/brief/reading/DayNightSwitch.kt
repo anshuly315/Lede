@@ -1,7 +1,8 @@
 package me.ash.reader.brief.reading
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,18 +17,26 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -42,11 +51,14 @@ import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.LedeButtons
 import me.ash.reader.brief.ui.LedeGestures
 import me.ash.reader.brief.ui.LedeHaptics
+import me.ash.reader.brief.ui.pickOne
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.infrastructure.preference.LocalCustomPrimaryColor
 import me.ash.reader.infrastructure.preference.LocalReadingTextFontSize
@@ -70,105 +82,95 @@ fun DayNightMenuRow() {
     val black = LocalAmoledDarkTheme.current.value
     val followPhone = mode == DarkThemePreference.UseDeviceTheme
     val ink = BriefStyle.paper
-    // Lede (review, 13 Dec): the app's corner tokens: E-ink and Classic get the small Badge corner, Expressive a pill.
-    val corner: Shape =
-        if (ink || BriefStyle.design == DesignStyle.Classic) RoundedCornerShape(Corner.Badge)
-        else Corner.Full
+    val scheme = MaterialTheme.colorScheme
+    val classic = BriefStyle.design == DesignStyle.Classic
+    val pick: (DarkThemePreference) -> Unit = { it.put(context, scope) }
 
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-        Surface(
-            shape = corner,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, if (ink) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row {
-                if (ink) {
-                    val white = BriefStyle.paperWhite
-                    listOf(
-                        "White" to (!dark && white), "Sepia" to (!dark && !white),
-                        "Dark" to (dark && !black), "Black" to (dark && black),
-                    ).forEachIndexed { i, (label, on) ->
-                        Segment(label, null, on, corner, Modifier.weight(1f)) {
-                            if (i < 2) {
-                                DarkThemePreference.OFF.put(context, scope)
-                                BriefStyle.setPaperWhite(context, i == 0)
-                            } else {
-                                DarkThemePreference.ON.put(context, scope)
-                                (if (i == 3) AmoledDarkThemePreference.ON else AmoledDarkThemePreference.OFF).put(context, scope)
-                            }
+    // Lede (owner, 26 Dec, mock-up): the chosen half touched the frame at the side and not above or below. It fills its
+    // place now: right to the frame in Classic, a pill with the same 4 dp all round in Expressive, one of four even boxes
+    // in E-ink. (It was a Material Surface; one lower than 48 dp gets a 48 dp place, which made the gaps.)
+    val frame: Shape = if (ink) RoundedCornerShape(Corner.Badge) else if (classic) RoundedCornerShape(8.dp) else RoundedCornerShape(22.dp)
+    Row(
+        Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp).fillMaxWidth()
+            .height(IntrinsicSize.Min).heightIn(min = 44.dp).clip(frame)
+            .then(
+                if (ink) Modifier.border(1.dp, scheme.onSurface, frame)
+                else if (classic) Modifier.border(1.dp, scheme.outlineVariant, frame)
+                else Modifier.background(scheme.onSurface.copy(alpha = 0.1f)).padding(4.dp)
+            )
+            .selectableGroup(),
+    ) {
+        if (ink) {
+            val white = BriefStyle.paperWhite
+            listOf(
+                "White" to (!dark && white), "Sepia" to (!dark && !white),
+                "Dark" to (dark && !black), "Black" to (dark && black),
+            ).let { papers ->
+                papers.forEachIndexed { i, (label, on) ->
+                    // a thin line between two boxes; the filled one needs none
+                    if (i > 0) Box(Modifier.fillMaxHeight().width(1.dp).background(if (on || papers[i - 1].second) Color.Transparent else scheme.onSurface))
+                    Choice(label, null, on, RoundedCornerShape(0.dp)) {
+                        if (i < 2) {
+                            pick(DarkThemePreference.OFF)
+                            BriefStyle.setPaperWhite(context, i == 0)
+                        } else {
+                            pick(DarkThemePreference.ON)
+                            (if (i == 3) AmoledDarkThemePreference.ON else AmoledDarkThemePreference.OFF).put(context, scope)
                         }
                     }
-                } else {
-                    // Lede (owner, 15 Dec): with a colour look on, Day and Night switch within its pair and name each half.
-                    val pair = if (LocalThemeIndex.current == 4)
-                        LocalCustomPrimaryColor.current.colourLook()
-                    else null
-                    Segment("Day", Icons.Outlined.LightMode, !dark, corner, Modifier.weight(1f), sub = pair?.forDark(false)?.label) { DarkThemePreference.OFF.put(context, scope) }
-                    Segment("Night", Icons.Outlined.DarkMode, dark, corner, Modifier.weight(1f), sub = pair?.forDark(true)?.label) { DarkThemePreference.ON.put(context, scope) }
                 }
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(start = 6.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Follow phone",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            // Lede (review, 13 Dec): the app's own switch, so E-ink draws its square one here too.
-            RYSwitch(
-                activated = followPhone,
-                label = "Follow phone",
-                modifier = Modifier.scale(0.75f),
-                onClick = {
-                    if (!followPhone) DarkThemePreference.UseDeviceTheme.put(context, scope)
-                    else (if (dark) DarkThemePreference.ON else DarkThemePreference.OFF).put(context, scope)
-                },
-            )
+        } else {
+            // Lede (owner, 15 Dec): with a colour look on, Day and Night switch within its pair and name each half.
+            val pair = if (LocalThemeIndex.current == 4) LocalCustomPrimaryColor.current.colourLook() else null
+            val half = if (classic) frame else RoundedCornerShape(18.dp)
+            Choice("Day", Icons.Outlined.LightMode, !dark, half, sub = pair?.forDark(false)?.label) { pick(DarkThemePreference.OFF) }
+            Choice("Night", Icons.Outlined.DarkMode, dark, half, sub = pair?.forDark(true)?.label) { pick(DarkThemePreference.ON) }
         }
     }
-    HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    // Lede (owner, 26 Dec, mock-up): a row like the menu's own: icon, name, and the switch at the end.
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.Smartphone, null, tint = scheme.onSurfaceVariant)
+        Text("Follow phone", style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+        // Lede (review, 13 Dec): the app's own switch, so E-ink draws its square one here too.
+        RYSwitch(
+            activated = followPhone,
+            label = "Follow phone",
+            modifier = Modifier.scale(0.75f),
+            onClick = { pick(if (!followPhone) DarkThemePreference.UseDeviceTheme else if (dark) DarkThemePreference.ON else DarkThemePreference.OFF) },
+        )
+    }
+    HorizontalDivider(Modifier.padding(vertical = 4.dp), color = scheme.outlineVariant)
 }
 
+/** One choice of the Day / Night switch: it fills its share of the frame; the chosen one is filled and, on a screen, ringed. */
 @Composable
-private fun Segment(label: String, icon: ImageVector?, selected: Boolean, corner: Shape, modifier: Modifier, sub: String? = null, onClick: () -> Unit) {
+private fun RowScope.Choice(label: String, icon: ImageVector?, on: Boolean, shape: Shape, sub: String? = null, onPick: () -> Unit) {
     val ink = BriefStyle.paper
-    Surface(
-        onClick = onClick,
-        shape = corner,
-        color = when {
-            !selected -> Color.Transparent
-            ink -> MaterialTheme.colorScheme.onSurface
-            else -> MaterialTheme.colorScheme.secondaryContainer
-        },
-        border = if (selected && !ink) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-        modifier = modifier,
+    val scheme = MaterialTheme.colorScheme
+    val fill = when {
+        !on -> Color.Transparent
+        ink -> scheme.onSurface
+        BriefStyle.design == DesignStyle.Classic -> scheme.secondaryContainer
+        // Expressive: lighter than the track by day, stronger than it at night
+        else -> if (scheme.surface.luminance() > 0.5f) lerp(scheme.surface, scheme.secondaryContainer, 0.4f) else scheme.secondaryContainer
+    }
+    // The words stay in the menu's own ink on every fill: the fill's own ink came to 3.5:1 on some pictures' colours.
+    val tint = if (on && ink) scheme.surface else scheme.onSurface
+    Row(
+        Modifier.weight(1f).fillMaxHeight().clip(shape).background(fill)
+            .then(if (on && !ink) Modifier.border(2.dp, scheme.primary, shape) else Modifier)
+            .pickOne(on, onPick).padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val tint = when {
-                !selected -> MaterialTheme.colorScheme.onSurface
-                ink -> MaterialTheme.colorScheme.surface
-                else -> MaterialTheme.colorScheme.onSecondaryContainer
-            }
-            if (icon != null) {
-                Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    label,
-                    maxLines = 1,
-                    color = tint,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                )
-                if (sub != null) Text(sub, maxLines = 1, color = tint.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
-            }
+        if (icon != null) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(label, maxLines = 1, color = tint, style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+            if (sub != null) Text(sub, maxLines = 1, color = tint.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

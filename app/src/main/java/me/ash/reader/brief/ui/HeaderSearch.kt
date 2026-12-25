@@ -66,6 +66,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
@@ -79,6 +80,9 @@ import me.ash.reader.brief.ui.style.LedeMotion
 // The same orange as SettingsHeader.kt keeps for itself: another file in this folder has a private colour of this name,
 // so it cannot be shared between the two.
 private val LedeOrange = Color(0xFFF25200)
+
+/** The search box and the back button's circle on a black page. */
+private val AmoledBox = Color(0xFF1C1C1E)
 
 /** A soft glow along [path]: three wide, faint strokes (the look of a ~5 dp blur). */
 internal fun DrawScope.softGlow(path: Path, brush: Brush, width: Float, alpha: Float) {
@@ -118,7 +122,7 @@ internal fun HeaderSearch(query: String, onQueryChange: (String) -> Unit, look: 
         glass -> Color.White.copy(alpha = 0.22f)
         eink -> Color.Transparent
         classic -> if (light) Color.White else scheme.surfaceContainer
-        look == HeaderLook.Amoled -> Color(0xFF1C1C1E)
+        look == HeaderLook.Amoled -> AmoledBox
         // Lede (owner, 22 Dec: "match it"): by day the box takes the cards' colour, no darker than they are.
         else -> if (light) scheme.surfaceContainer else scheme.surfaceContainerHigh
     }
@@ -181,7 +185,7 @@ internal fun PlainSettingsHeader(title: String, onBack: () -> Unit, query: Strin
             PlainSearch(kind, query, onQueryChange)
             PlainRule(kind, full = false)
         } else {
-            Box(Modifier.padding(start = 8.dp, top = 4.dp)) { PlainBack(kind, onBack) }
+            Box(Modifier.padding(start = plainBackStart(kind), top = 4.dp)) { PlainBack(kind, onBack) }
             Row(
                 verticalAlignment = Alignment.Bottom,
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
@@ -196,7 +200,8 @@ internal fun PlainSettingsHeader(title: String, onBack: () -> Unit, query: Strin
                     color = plainTitleColour(kind),
                     modifier = Modifier.weight(1f),
                 )
-                PlainMark(kind, 48.dp)
+                // Lede (owner, 26 Dec: "14 higher"): Classic's sun and moon sat almost on the line under the title.
+                PlainMark(kind, 48.dp, if (kind == BannerKind.Classic) Modifier.offset(y = (-14).dp) else Modifier)
             }
             PlainTitleLine(kind)
             Spacer(Modifier.height(8.dp))
@@ -207,17 +212,17 @@ internal fun PlainSettingsHeader(title: String, onBack: () -> Unit, query: Strin
 
 /** Back, title and the small mark in one row: the Compact header, and the pinned bar of both plain headers. */
 @Composable
-private fun PlainTitleRow(kind: BannerKind, title: String, onBack: () -> Unit) {
+private fun PlainTitleRow(kind: BannerKind, title: String, onBack: () -> Unit, onBar: Boolean = false) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp, bottom = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = plainBackStart(kind), end = 12.dp, top = 4.dp, bottom = 2.dp),
     ) {
-        PlainBack(kind, onBack)
+        PlainBack(kind, onBack, onBar)
         Text(
             title,
             style = MaterialTheme.typography.titleLarge.copy(fontFamily = plainTitleFont(kind), fontWeight = FontWeight.Bold, fontSize = 22.sp),
             color = plainTitleColour(kind),
-            modifier = Modifier.weight(1f).padding(start = 10.dp),
+            modifier = Modifier.weight(1f).padding(start = if (kind == BannerKind.Expressive || kind == BannerKind.Glass) 12.dp else 10.dp),
         )
         // Lede (owner, 21 Dec, note 3): no sun or moon beside the title in the Compact row (Title keeps its own).
     }
@@ -236,20 +241,36 @@ private fun plainTitleColour(kind: BannerKind): Color {
 
 private fun plainTitleFont(kind: BannerKind): FontFamily? = if (kind == BannerKind.Classic || kind == BannerKind.Eink) FontFamily.Serif else null
 
-/** The back button: tonal circle (Expressive), frosted circle with a fine ring (Glass), plain arrow (Classic, E-ink). */
+/** Where the back button starts: its circle (Expressive, Glass) stands in line with the search box under it, a plain arrow at the edge. */
+private fun plainBackStart(kind: BannerKind): Dp = if (kind == BannerKind.Expressive || kind == BannerKind.Glass) 20.dp else 8.dp
+
+/**
+ * The back button: a circle in the search box's own soft colour (Expressive; owner, 26 Dec: "soft circle, because then it
+ * will go with the glass look too"), a frosted circle with a fine ring (Glass), a plain arrow (Classic, E-ink). [onBar]: on
+ * the bar pinned at the top, where the box is white with a hairline, and so is the circle.
+ */
 @Composable
-private fun PlainBack(kind: BannerKind, onBack: () -> Unit) {
+private fun PlainBack(kind: BannerKind, onBack: () -> Unit, onBar: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val light = scheme.surface.luminance() > 0.5f
     val fill = when (kind) {
-        BannerKind.Expressive -> scheme.secondaryContainer
+        BannerKind.Expressive -> when {
+            onBar && light -> Color.White.copy(alpha = 0.94f)
+            scheme.surface == Color.Black -> AmoledBox
+            light -> scheme.surfaceContainer
+            else -> scheme.surfaceContainerHigh
+        }
         BannerKind.Glass -> if (light) Color.White.copy(alpha = 0.55f) else scheme.surface.copy(alpha = 0.45f)
         else -> Color.Transparent
     }
-    val ring = if (kind == BannerKind.Glass) (if (light) Color.White.copy(alpha = 0.9f) else scheme.outlineVariant.copy(alpha = 0.5f)) else null
-    val tint = if (kind == BannerKind.Expressive) scheme.onSecondaryContainer else plainTitleColour(kind)
+    val ring = when (kind) {
+        BannerKind.Glass -> if (light) Color.White.copy(alpha = 0.9f) else scheme.outlineVariant.copy(alpha = 0.5f)
+        BannerKind.Expressive -> if (onBar) scheme.outlineVariant else null
+        else -> null
+    }
+    val tint = if (kind == BannerKind.Expressive) scheme.onSurface else plainTitleColour(kind)
     Box(
-        Modifier.size(44.dp).clip(CircleShape).background(fill)
+        Modifier.size(if (kind == BannerKind.Expressive || kind == BannerKind.Glass) 42.dp else 44.dp).clip(CircleShape).background(fill)
             .then(if (ring != null) Modifier.border(1.dp, ring, CircleShape) else Modifier)
             .clickable(onClick = onBack),
         contentAlignment = Alignment.Center,
@@ -258,12 +279,12 @@ private fun PlainBack(kind: BannerKind, onBack: () -> Unit) {
 
 /** The banner's motif in small: sun by day, full moon at night. Nothing on E-ink. */
 @Composable
-private fun PlainMark(kind: BannerKind, size: Dp) {
+private fun PlainMark(kind: BannerKind, size: Dp, modifier: Modifier = Modifier) {
     if (kind == BannerKind.Eink) return
     val scheme = MaterialTheme.colorScheme
     val night = scheme.surface.luminance() < 0.5f
     val ring = plainTitleColour(kind)
-    Canvas(Modifier.size(size)) {
+    Canvas(modifier.size(size)) {
         val c = center
         val r = this.size.minDimension / 2f
         fun moon(rr: Float) = fullMoon(c, rr) // Lede (owner, 14 Dec): a full moon, not a crescent
@@ -392,7 +413,7 @@ internal fun PlainPinnedBar(listState: LazyListState, query: String, onBack: () 
                 .background(fill)
                 .statusBarsPadding(),
         ) {
-            PlainTitleRow(kind, stringResource(R.string.settings), onBack)
+            PlainTitleRow(kind, stringResource(R.string.settings), onBack, onBar = true)
             PlainSearch(kind, query, onQueryChange, onBar = true)
             when (kind) {
                 BannerKind.Classic, BannerKind.Eink -> PlainRule(kind, full = true)
