@@ -380,6 +380,7 @@ class TextToSpeechManager @Inject constructor(
     /** Starts speaking at character [offset] (from the start of its word). */
     private fun speakFrom(offset: Int) {
         if (pieces.isEmpty()) return
+        currentRun = null // the reading before this one reports nothing more
         ttsOrNull?.stop()
         PiperEngine.stop() // Lede
         val piper = if (phoneForThis) null else PiperVoices.active(context) // Lede
@@ -445,6 +446,13 @@ class TextToSpeechManager @Inject constructor(
                     if (currentRun === run) {
                         currentRun = null
                         state = State.Error
+                    }
+                },
+                // Another voice was picked, or this one deleted, in the middle: paused at its place, not "playing" in silence.
+                onCut = {
+                    if (currentRun === run) {
+                        currentRun = null
+                        state = (state as? State.Reading)?.let { State.Paused(it.spoken, it.total) } ?: State.Idle
                     }
                 },
             )

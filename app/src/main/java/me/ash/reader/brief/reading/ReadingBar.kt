@@ -66,6 +66,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import me.ash.reader.brief.readaloud.LocalReadAloudActiveColor
+import me.ash.reader.brief.readaloud.LocalReadAloudButtonSize
+import me.ash.reader.brief.readaloud.TextToSpeechManager
+import me.ash.reader.brief.readaloud.TtsButton
+import me.ash.reader.brief.readaloud.isActive
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
@@ -120,8 +125,8 @@ private val PillOrigin = TransformOrigin(.5f, 1f)
  * settings, next article goes to the previous one, full content opens the browser. It shrinks
  * away while you scroll down and comes back when you scroll up.
  *
- * [isUnread], [isBoldCharacters], [onUnread], [onBoldCharacters] and [onReadAloud] are kept for the
- * callers but no longer have a button here.
+ * The headphones (owner, 23 Dec) start reading this story aloud; while it is read ([readAloudState]) they are a pause or
+ * play button with a ring that fills as it goes, and a long press opens the speed, or stops it when paused.
  */
 @Composable
 fun BottomBar(
@@ -146,6 +151,10 @@ fun BottomBar(
     onOpenInBrowser: () -> Unit = {},
     onBoldCharacters: () -> Unit = {},
     onReadAloud: () -> Unit = {},
+    /** This story's reading. Read inside the button only, so the bar isn't drawn again at every word. */
+    readAloudState: @Composable () -> TextToSpeechManager.State = { TextToSpeechManager.State.Idle },
+    onReadAloudStop: () -> Unit = {},
+    onReadAloudSpeed: () -> Unit = {},
     onSummarize: () -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
@@ -341,7 +350,14 @@ fun BottomBar(
                             "Ai" -> bAi()
                             "FullText" -> bFullText()
                             "Share" -> simple(item, enabled = actions.share != null) { actions.share?.invoke() }
-                            "ReadAloud" -> simple(item) { onReadAloud() }
+                            "ReadAloud" -> {
+                                val reading = readAloudState()
+                                if (!reading.isActive()) simple(item) { onReadAloud() }
+                                else CompositionLocalProvider(
+                                    LocalReadAloudButtonSize provides LocalPillSize.current,
+                                    LocalReadAloudActiveColor provides barInk(),
+                                ) { TtsButton(onClick = { onReadAloud() }, state = reading, onStop = onReadAloudStop, onSpeed = onReadAloudSpeed, ringInset = 14.dp) }
+                            }
                             "Translate" -> simple(item, enabled = actions.translate != null) { actions.translate?.invoke() }
                             "Browser" -> simple(item) { onOpenInBrowser() }
                             "CopyLink" -> simple(item, enabled = actions.copyLink != null, hint = "Link copied") { actions.copyLink?.invoke() }

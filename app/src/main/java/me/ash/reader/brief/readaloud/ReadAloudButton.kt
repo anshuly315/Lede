@@ -83,6 +83,8 @@ fun TtsButton(
     onStop: () -> Unit = {},
     /** Long press while reading: the speed. */
     onSpeed: () -> Unit = {},
+    /** Lede: how much smaller than the button its ring is (the article bar's buttons are bigger than the ring should be). */
+    ringInset: androidx.compose.ui.unit.Dp = 6.dp,
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -125,7 +127,7 @@ fun TtsButton(
                     ReadAloudRing(
                         progress = state.readProgress(),
                         playing = playing,
-                        modifier = Modifier.size(btn - 6.dp),
+                        modifier = Modifier.size(btn - ringInset),
                     )
                     Icon(
                         if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
@@ -199,7 +201,7 @@ private fun Preview() {
 
 }
 
-private fun TextToSpeechManager.State.isActive() =
+internal fun TextToSpeechManager.State.isActive() =
     this is TextToSpeechManager.State.Reading || this is TextToSpeechManager.State.Paused
 
 /** How far read aloud has got, 0 to 1 (0 when it isn't reading). */

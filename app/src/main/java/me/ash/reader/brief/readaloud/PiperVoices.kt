@@ -525,13 +525,21 @@ object PiperEngine {
      */
     private val native = Any()
 
+    /** Opens the voice's files in the native engine (a test puts its own here: the engine needs a phone). */
+    internal var open: (OfflineTtsConfig) -> OfflineTts = { OfflineTts(null, it) }
+
+    /** Whether a reading is under way (or waiting for its voice to load). */
+    internal val speaking: Boolean get() = job?.isActive == true
+
     @Synchronized
     private fun load(context: Context, v: PiperVoices.Voice): OfflineTts {
         // One loaded engine per model (and, for the studio voices, per language: each has its own
         // pronunciation rules); voices in the same model switch by speaker without reloading.
         val key = "${v.packId}|${v.variant}"
         synchronized(native) { tts?.takeIf { loadedId == key }?.let { return it } }
-        unload()
+        // Only the old voice goes. This used to be unload(), which also stops the reading: the very one that asked for
+        // this voice, so the first story after a start stayed silent while the player said "playing" (found 25 Dec).
+        release()
         val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
         val model = when (v.engine) {
             PiperVoices.Engine.Piper -> OfflineTtsModelConfig(
@@ -565,12 +573,17 @@ object PiperEngine {
             )
         }
         val config = OfflineTtsConfig(model = model)
-        return synchronized(native) { OfflineTts(null, config).also { tts = it; loadedId = key } }
+        return synchronized(native) { open(config).also { tts = it; loadedId = key } }
     }
 
     @Synchronized
     fun unload() {
         stop()
+        release()
+    }
+
+    /** Lets go of the loaded voice, without touching the reading. */
+    private fun release() {
         synchronized(native) {
             runCatching { tts?.release() }
             tts = null
@@ -601,7 +614,8 @@ object PiperEngine {
 
     /**
      * Speaks [pieces] (each with its index). [onSentence] (piece index, offset in it) as each
-     * sentence starts, [onPieceDone] after a piece, [onError] if the voice can't be used.
+     * sentence starts, [onPieceDone] after a piece, [onError] if the voice can't be used, [onCut] if it was stopped
+     * before its end (another voice was picked, say).
      */
     fun speak(
         context: Context,
@@ -611,6 +625,7 @@ object PiperEngine {
         onSentence: (Int, Int) -> Unit,
         onPieceDone: (Int) -> Unit,
         onError: () -> Unit,
+        onCut: () -> Unit = {},
     ) {
         val previous = job
         stop()
@@ -675,7 +690,7 @@ object PiperEngine {
                 runCatching { t.pause(); t.flush(); t.release() }
                 if (track === t) track = null
             }
-        }
+        }.also { it.invokeOnCompletion { why -> if (why is kotlinx.coroutines.CancellationException) onCut() } }
     }
 
     fun stop() {

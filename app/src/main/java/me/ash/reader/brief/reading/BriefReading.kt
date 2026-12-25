@@ -379,7 +379,21 @@ fun BriefReadingBar(
         },
         onBoldCharacters = { (!boldCharacters).put(context, coroutineScope) },
         onSummarize = { if (!SummaryBox.toggle(context, readerState.articleId)) state.showSummary = true }, // Lede: the box under the headline, like Smart RSS
-        onReadAloud = startReadAloud,
+        // The same button as the top bar's: tap to read, pause or go on.
+        onReadAloud = {
+            when (tts.stateFlow.value.takeIf { tts.sourceKey == readerState.articleId }) {
+                is TextToSpeechManager.State.Reading -> tts.pause()
+                is TextToSpeechManager.State.Paused -> tts.resume()
+                TextToSpeechManager.State.Preparing -> Unit
+                else -> startReadAloud()
+            }
+        },
+        readAloudState = {
+            val any = tts.stateFlow.collectAsStateValue()
+            if (tts.sourceKey == readerState.articleId) any else TextToSpeechManager.State.Idle
+        },
+        onReadAloudStop = { tts.stop() },
+        onReadAloudSpeed = { state.showSpeedSheet = true },
     )
 }
 
