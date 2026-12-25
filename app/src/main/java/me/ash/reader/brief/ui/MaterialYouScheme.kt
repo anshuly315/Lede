@@ -78,7 +78,7 @@ enum class ColourLook(
     val glassWash: Color,
 ) {
     // Lede (owner, 14 Dec): ten looks, a day row and under each its night twin. Swatch = page, ink, accent.
-    PaperInk("paper_ink", "Paper and ink", false, listOf(Color(0xFFF4EFE6), Color(0xFF1A1A1A), Color(0xFFF25200)), Color.White.copy(alpha = 0.55f)),
+    PaperInk("paper_ink", "Paper", false, listOf(Color(0xFFF4EFE6), Color(0xFF1A1A1A), Color(0xFFF25200)), Color.White.copy(alpha = 0.55f)),
     Broadsheet("broadsheet", "Broadsheet", false, listOf(Color(0xFFEFE4CF), Color(0xFF2B2118), Color(0xFFA3261C)), Color(255, 246, 226).copy(alpha = 0.5f)),
     Sage("sage", "Sage", false, listOf(Color(0xFFE7ECE4), Color(0xFF1E2A22), Color(0xFFC27A12)), Color(244, 250, 242).copy(alpha = 0.5f)),
     Terracotta("terracotta", "Terracotta", false, listOf(Color(0xFFF3E7DD), Color(0xFF2A2420), Color(0xFFC2552D)), Color(255, 245, 236).copy(alpha = 0.5f)),
@@ -636,7 +636,8 @@ fun readableOn(fg: Color, bg: Color, min: Float): Color {
 /**
  * Lede: makes sure every text colour can be read on the surface it is meant for. Some colour, style
  * and contrast combinations (and AMOLED's darkened containers) left words faint or invisible: text
- * gets at least 4.5 : 1 on the page and 3 : 1 on filled parts (buttons, chips, cards), outlines 2 : 1.
+ * gets at least 4.5 : 1 on the page and on soft fills (chips, chosen halves, cards; since 26 Dec, it was 3 : 1), 3 : 1 on
+ * full-colour buttons, outlines 2 : 1.
  * Colours that already pass are left exactly as they are.
  */
 fun ColorScheme.readable(): ColorScheme = separated().readableText()
@@ -676,13 +677,13 @@ private fun ColorScheme.readableText(): ColorScheme = copy(
     // … then the text on every filled part, against the final fills.
     copy(
         onPrimary = readableOn(onPrimary, primary, 3f),
-        onPrimaryContainer = readableOn(onPrimaryContainer, primaryContainer, 3f),
+        onPrimaryContainer = readableOn(onPrimaryContainer, primaryContainer, 4.5f),
         onSecondary = readableOn(onSecondary, secondary, 3f),
-        onSecondaryContainer = readableOn(onSecondaryContainer, secondaryContainer, 3f),
+        onSecondaryContainer = readableOn(onSecondaryContainer, secondaryContainer, 4.5f),
         onTertiary = readableOn(onTertiary, tertiary, 3f),
-        onTertiaryContainer = readableOn(onTertiaryContainer, tertiaryContainer, 3f),
+        onTertiaryContainer = readableOn(onTertiaryContainer, tertiaryContainer, 4.5f),
         onError = readableOn(onError, error, 3f),
-        onErrorContainer = readableOn(onErrorContainer, errorContainer, 3f),
+        onErrorContainer = readableOn(onErrorContainer, errorContainer, 4.5f),
         onBackground = readableOn(onBackground, background, 4.5f),
         onSurface = readableOn(onSurface, surface, 4.5f),
         onSurfaceVariant = readableOn(onSurfaceVariant, surfaceContainerHighest, 4.5f), // Lede (8 Dec): small grey lines on the darkest card
