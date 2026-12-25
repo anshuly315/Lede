@@ -76,8 +76,8 @@ constructor(
     /** Brief You: whether an account's server, or one of its feeds, is on the home network (Android 17 asks first). */
     suspend fun usesLocalNetwork(): Boolean = // Brief You
         accountDao.queryAll().any { account -> // Brief You
-            LocalNetwork.isLocalAddress(LocalNetwork.serverUrl(account)) || // Brief You
-                account.id?.let { id -> feedDao.queryAll(id).any { LocalNetwork.isLocalAddress(it.url) } } == true // Brief You
+            LocalNetwork.isAnotherMachine(LocalNetwork.serverUrl(account)) || // Brief You
+                account.id?.let { id -> feedDao.queryAll(id).any { LocalNetwork.isAnotherMachine(it.url) } } == true // Brief You
         } // Brief You
 
     suspend fun isNoAccount(): Boolean = accountDao.queryAll().isEmpty()

@@ -43,6 +43,14 @@ class SignInHelpTest {
         ).forEach { assertTrue(it, LocalNetwork.isLocalAddress(it)) }
     }
 
+    /** Lede (25 Dec, phone check): Android's question about nearby devices came up for a server on the phone itself. */
+    @Test fun aServerOnThePhoneItself_isNoNeighbour() {
+        listOf("http://localhost:4200/home", "http://127.0.0.1:1200/", "https://user@localhost/x", "http://[::1]:80/", "http://localhost").forEach {
+            assertFalse(it, LocalNetwork.isAnotherMachine(it))
+        }
+        listOf("http://192.168.1.20:8080/", "http://nas/feed", "http://localhost.lan/", "http://10.0.0.2/localhost").forEach { assertTrue(it, LocalNetwork.isAnotherMachine(it)) }
+    }
+
     @Test fun addressesOutOnTheInternet() {
         listOf(
             "https://news.ycombinator.com/rss", "http://100.63.0.1", "http://100.128.0.1", "http://172.32.0.1", "http://11.0.0.1",

@@ -32,7 +32,15 @@ object LocalNetwork {
      * Lede (audit, 25 Dec): whether Android has to be asked before [url] can be reached at all. Without the answer
      * the connection just hangs until it times out, so a server at home could not be added (see HomeNetwork).
      */
-    fun mustAsk(context: Context, url: String?): Boolean = isAsked && isLocalAddress(url) && !isGranted(context)
+    fun mustAsk(context: Context, url: String?): Boolean = isAsked && isAnotherMachine(url) && !isGranted(context)
+
+    /**
+     * Lede (25 Dec, phone check): a server on the phone itself ("localhost", 127.0.0.1) is no neighbour: Android lets
+     * Lede reach it without that permission, so it isn't asked for.
+     */
+    fun isAnotherMachine(url: String?): Boolean = isLocalAddress(url) && !THIS_PHONE.containsMatchIn(url.orEmpty())
+
+    private val THIS_PHONE = Regex("(?i)^\\s*https?://(?:[^/@?#]*@)?(?:localhost|127\\.\\d+\\.\\d+\\.\\d+|\\[::1])(?=[:/?#]|\\s*$)")
 
     /** The address of an account's server (null for the local account). */
     fun serverUrl(account: Account): String? =
