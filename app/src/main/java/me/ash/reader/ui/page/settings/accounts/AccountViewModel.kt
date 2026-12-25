@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,6 +86,9 @@ class AccountViewModel @Inject constructor(
     fun delete(accountId: Int, callback: () -> Unit = {}) {
         viewModelScope.launch(ioDispatcher) {
             accountService.delete(accountId)
+            // Lede (audit, 25 Dec): the background refresh goes on in the account that is open now
+            withTimeoutOrNull(5_000) { accountService.currentAccountFlow.first { it != null && it.id != accountId } }
+                ?.let { rssService.get(it.type.id).scheduleSync(it) }
             withContext(mainDispatcher) {
                 callback()
             }
@@ -111,6 +115,7 @@ class AccountViewModel @Inject constructor(
                 val rssService = rssService.get(addAccount.type.id)
                 if (rssService.validCredentials(account)) {
                     rssService.doSyncOneTime()
+                    rssService.scheduleSync(addAccount) // Lede (audit, 25 Dec)
                     withContext(mainDispatcher) {
                         callback(addAccount, null)
                     }
@@ -136,6 +141,7 @@ class AccountViewModel @Inject constructor(
     fun switchAccount(targetAccount: Account, callback: () -> Unit = {}) {
         viewModelScope.launch(ioDispatcher) {
             accountService.switch(targetAccount)
+            rssService.get(targetAccount.type.id).scheduleSync(targetAccount) // Lede (audit, 25 Dec): at its own times
             withContext(mainDispatcher) {
                 callback()
             }

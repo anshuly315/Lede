@@ -47,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.work.WorkInfo
 import java.text.DateFormat as JDateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 import me.ash.reader.domain.data.Log
 import me.ash.reader.domain.service.SyncWorker
 import me.ash.reader.ui.ext.DateFormat
@@ -120,8 +122,8 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
                 Text(
                     listOfNotNull(
                         next?.let { "Next refresh about ${time.format(Date(it))}" } ?: "Refreshes only when you ask",
-                        if (failed) "${logs.size} error${if (logs.size == 1) "" else "s"} below"
-                        else if (me.ash.reader.brief.app.SyncStatus.failed) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_last_try_failed) // Lede (audit, 25 Dec)
+                        if (logs.isNotEmpty()) "${logs.size} error${if (logs.size == 1) "" else "s"} below"
+                        else if (failed || me.ash.reader.brief.app.SyncStatus.failed) androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_last_try_failed) // Lede (audit, 25 Dec)
                         else "no errors",
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -139,8 +141,9 @@ fun SyncStatusCard(viewModel: TroubleshootingViewModel = hiltViewModel()) {
                             me.ash.reader.brief.motion.ledeToast(context, "Error copied")
                         }.padding(8.dp),
                 ) {
-                    Text(log.fileName, style = MaterialTheme.typography.labelLarge)
-                    Text(log.content, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // Lede (audit, 25 Dec): when and what in plain words; a tap still copies the whole report.
+                    Text(syncErrorTime(log.fileName), style = MaterialTheme.typography.labelLarge)
+                    Text(me.ash.reader.brief.ui.plainMessageOf(log.content), style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -222,3 +225,9 @@ fun PillRow(title: String, desc: String, pills: List<Pair<String, () -> Unit>>, 
 private fun launchSettingsFile(context: Context, launcher: ManagedActivityResultLauncher<String, Uri?>) {
     launcher.launch("Lede-${context.getCurrentVersion()}-settings-${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.json")
 }
+
+/** When an error was kept, from its file's name ("2026-12-25_08-45-36-629.log"): "Dec 25, 2026, 8:45 AM". */
+internal fun syncErrorTime(fileName: String): String = runCatching {
+    val at = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.US).parse(fileName.removeSuffix(".log"))!!
+    JDateFormat.getDateTimeInstance(JDateFormat.MEDIUM, JDateFormat.SHORT).format(at)
+}.getOrDefault(fileName)

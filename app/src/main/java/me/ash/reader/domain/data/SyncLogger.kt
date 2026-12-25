@@ -35,6 +35,8 @@ constructor(
      * @param throwable The exception to log.
      */
     suspend fun log(throwable: Throwable) {
+        // Lede (audit, 25 Dec): a refresh that gave way to a newer one is not an error.
+        if (throwable is kotlinx.coroutines.CancellationException) return
         withContext(Dispatchers.IO) {
             try {
                 if (!logDir.exists()) {

@@ -25,8 +25,10 @@ constructor(
 
     override suspend fun doWork(): Result {
         val data = inputData
-        val accountId = data.getInt("accountId", -1)
-        require(accountId != -1)
+        val asked = data.getInt("accountId", -1)
+        require(asked != -1)
+        // Lede (audit, 25 Dec): never one account's refresh with another account's login
+        val accountId = rssService.toRefresh(asked, periodic = PERIODIC_WORK_TAG in tags) ?: return Result.success()
         val feedId = data.getString("feedId")
         val groupId = data.getString("groupId")
         val feedIds = data.getStringArray("feedIds")?.toSet() // Lede (12 Dec, from Brief You): only these feeds again

@@ -95,7 +95,7 @@ fun AddFeverAccountDialog(
         title = {
             Text(
                 text = AccountPreset.name.ifBlank { stringResource(R.string.fever) },
-                maxLines = 1,
+                maxLines = 2, // Lede: "Other server: Fever" was cut off
                 overflow = TextOverflow.Ellipsis,
             )
         },

@@ -13,6 +13,7 @@ import java.util.Date
 import javax.inject.Inject
 import kotlin.collections.chunked
 import kotlin.collections.toSet
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -98,8 +99,8 @@ constructor(
     override val deleteSubscription: Boolean = true
     override val updateSubscription: Boolean = true
 
-    private suspend fun getGoogleReaderAPI() =
-        GoogleReaderSecurityKey(accountService.getCurrentAccount().securityKey).run {
+    private suspend fun getGoogleReaderAPI(account: Account = accountService.getCurrentAccount()) =
+        GoogleReaderSecurityKey(account.securityKey).run {
             GoogleReaderAPI.getInstance(
                 context = context,
                 serverUrl = serverUrl!!,
@@ -254,12 +255,25 @@ constructor(
      * @link https://github.com/bazqux/bazqux-api?tab=readme-ov-file
      * @link https://github.com/theoldreader/api
      */
+    private suspend fun sync(accountId: Int): ListenableWorker.Result =
+        // Lede (audit, 25 Dec): caught out here. Most of the work runs side by side, and a failure in one part ends
+        // the whole scope past a catch inside it: the refresh died without being kept as an error or tried again.
+        try {
+            syncAll(accountId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag("RLog").e(e, "On sync exception: ${e.message}")
+            syncLogger.log(e)
+            ListenableWorker.Result.retry()
+        }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun sync(accountId: Int): ListenableWorker.Result = coroutineScope {
+    private suspend fun syncAll(accountId: Int): ListenableWorker.Result = coroutineScope {
         val preTime = System.currentTimeMillis()
         val preDate = Date(preTime)
 
-        try {
+        run {
             val account = accountService.getAccountById(accountId)
             requireNotNull(account) { "cannot find account" }
             check(
@@ -268,7 +282,7 @@ constructor(
             ) {
                 "account type is invalid"
             }
-            val googleReaderAPI = getGoogleReaderAPI()
+            val googleReaderAPI = getGoogleReaderAPI(account)
             googleReaderAPI.refreshCredentialsIfNeeded()
             val lastMonthAt =
                 Calendar.getInstance()
@@ -514,15 +528,6 @@ constructor(
 
             accountService.update(account.copy(updateAt = Date()))
             ListenableWorker.Result.success()
-        } catch (e: Exception) {
-            Timber.tag("RLog").e(e, "On sync exception: ${e.message}")
-            syncLogger.log(e)
-            //                withContext(mainDispatcher) {
-            //                    context.showToast(e.message) todo: find a good way to
-            // notice user
-            // the error
-            //                }
-            ListenableWorker.Result.retry()
         }
     }
 
@@ -537,7 +542,7 @@ constructor(
             ) {
                 "account type is invalid"
             }
-            val googleReaderAPI = getGoogleReaderAPI()
+            val googleReaderAPI = getGoogleReaderAPI(account)
 
             val feed = feedDao.queryById(feedId)!!
 

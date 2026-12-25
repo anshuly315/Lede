@@ -192,7 +192,8 @@ constructor(
             feedDao.deleteByAccountId(accountId)
             groupDao.deleteByAccountId(accountId)
             accountDao.delete(it)
-            accountDao.queryAll().getOrNull(0)?.let {
+            // Lede (audit, 25 Dec): only when it was the open one; deleting another account moved you to the first.
+            if (accountId == getCurrentAccountId()) accountDao.queryAll().getOrNull(0)?.let {
                 context.dataStore.put(DataStoreKey.currentAccountId, it.id!!)
                 context.dataStore.put(DataStoreKey.currentAccountType, it.type.id)
             }

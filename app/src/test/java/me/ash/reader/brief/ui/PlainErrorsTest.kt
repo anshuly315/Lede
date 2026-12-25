@@ -64,4 +64,14 @@ class PlainErrorsTest {
         a.initCause(b)
         assertEquals("b", b.plainMessage())
     }
+
+    @Test fun aReportKeptAsText_readsTheSameWay() {
+        assertEquals(NO_CONNECTION, plainMessageOf("java.net.UnknownHostException: Unable to resolve host \"a.b\": No address\n\tat x.y(Z.kt:1)"))
+        assertEquals(NO_CONNECTION, plainMessageOf("java.net.ConnectException: Failed to connect to /10.0.0.2:80"))
+        assertEquals(TIMED_OUT, plainMessageOf("java.net.SocketTimeoutException: timeout\n\tat x"))
+        assertEquals("account type is invalid", plainMessageOf("java.lang.IllegalStateException: account type is invalid\n\tat x"))
+        assertEquals("HTTP 500: try later", plainMessageOf("java.lang.RuntimeException: java.io.IOException: HTTP 500: try later"))
+        assertEquals("Something went wrong", plainMessageOf("java.lang.NullPointerException\n\tat x"))
+        assertEquals("Something went wrong", plainMessageOf(""))
+    }
 }

@@ -97,7 +97,7 @@ fun AddGoogleReaderAccountDialog(
         title = {
             Text(
                 text = AccountPreset.name.ifBlank { stringResource(R.string.google_reader) },
-                maxLines = 1,
+                maxLines = 2, // Lede: "Other server: Fever" was cut off
                 overflow = TextOverflow.Ellipsis,
             )
         },

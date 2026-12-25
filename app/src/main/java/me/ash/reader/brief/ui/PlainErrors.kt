@@ -17,6 +17,30 @@ fun Throwable.plainMessage(fallback: String = "Something went wrong"): String = 
 const val NO_CONNECTION = "Couldn't reach the server. Check your internet connection."
 const val TIMED_OUT = "The server took too long to answer. Try again."
 
+/**
+ * A failure that was kept as text (its first line reads "java.net.UnknownHostException: Unable to resolve host …"), in
+ * the same plain words, without the names of the program's parts.
+ */
+fun plainMessageOf(report: String): String {
+    var name = ""
+    var words = report.lineSequence().firstOrNull().orEmpty().trim()
+    // "a.b.SomeException: c.d.Other: words": the names in front come off, one after another.
+    while (true) {
+        val part = Regex("^(?:[A-Za-z_$][\\w$]*\\.)+([A-Za-z_$][\\w$]*)(?::\\s*|$)").find(words) ?: break
+        name = part.groupValues[1]
+        words = words.substring(part.range.last + 1)
+        if (name in NO_ROUTE || name == "SocketTimeoutException") break
+    }
+    return when {
+        name in NO_ROUTE || words.startsWith("Unable to resolve host") -> NO_CONNECTION
+        name == "SocketTimeoutException" -> TIMED_OUT
+        words.isNotBlank() -> words
+        else -> "Something went wrong"
+    }
+}
+
+private val NO_ROUTE = setOf("UnknownHostException", "ConnectException", "NoRouteToHostException")
+
 /** The server's name could not be found or no route leads to it: what a phone with no network gives. */
 fun Throwable.isNoConnection(): Boolean = chain().any { e ->
     e is java.net.UnknownHostException || e is java.net.ConnectException || e is java.net.NoRouteToHostException ||

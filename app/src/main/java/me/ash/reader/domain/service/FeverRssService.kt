@@ -22,6 +22,7 @@ import me.ash.reader.domain.model.article.ArticleMeta
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.repository.ArticleDao
+import me.ash.reader.domain.data.SyncLogger
 import me.ash.reader.domain.repository.FeedDao
 import me.ash.reader.domain.repository.GroupDao
 import me.ash.reader.brief.notifications.NotificationHelper // Brief You
@@ -52,6 +53,7 @@ constructor(
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
     workManager: WorkManager,
     private val accountService: AccountService,
+    private val syncLogger: SyncLogger, // Lede (audit, 25 Dec): its errors are kept and shown like the others'
 ) :
     AbstractRssRepository(
         articleDao,
@@ -71,8 +73,8 @@ constructor(
     override val deleteSubscription: Boolean = false
     override val updateSubscription: Boolean = false
 
-    private suspend fun getFeverAPI() =
-        FeverSecurityKey(accountService.getCurrentAccount().securityKey).run {
+    private suspend fun getFeverAPI(account: Account = accountService.getCurrentAccount()) =
+        FeverSecurityKey(account.securityKey).run {
             FeverAPI.getInstance(
                 context = context,
                 serverUrl = serverUrl!!,
@@ -154,7 +156,7 @@ constructor(
             val account = accountService.getAccountById(accountId)!!
             check(account.type.id == AccountType.Fever.id) { "account type is invalid" }
 
-            val feverAPI = getFeverAPI()
+            val feverAPI = getFeverAPI(account)
 
             // 1. Fetch the Fever groups
             val groupsBody = feverAPI.getGroups()
@@ -316,8 +318,11 @@ constructor(
                 )
             )
             ListenableWorker.Result.success()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("RLog", "On sync exception: ${e.message}", e)
+            syncLogger.log(e)
             //                withContext(mainDispatcher) {
             //                    context.showToast(e.message)
             //                }

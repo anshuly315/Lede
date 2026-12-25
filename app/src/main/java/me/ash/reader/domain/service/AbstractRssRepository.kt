@@ -217,6 +217,16 @@ abstract class AbstractRssRepository(
             if (syncOnStart) {
                 doSyncOneTime(it.id!!)
             }
+            scheduleSync(it)
+        }
+    }
+
+    /**
+     * Sets up the background refresh at [account]'s own times, or stops it when it only refreshes by hand. Lede (audit,
+     * 25 Dec): also when another account is opened; the times of the one before stayed until the app was started again.
+     */
+    fun scheduleSync(account: Account) {
+        account.let {
             if (it.syncInterval.value != SyncIntervalPreference.Manually.value) {
                 SyncWorker.enqueuePeriodicWork(account = it, workManager = workManager)
                 WidgetUpdateWorker.enqueuePeriodicWork(
@@ -367,7 +377,7 @@ abstract class AbstractRssRepository(
     }
 
     open suspend fun deleteGroup(group: Group, onlyDeleteNoStarred: Boolean? = false) {
-        val accountId = accountService.getCurrentAccountId()
+        val accountId = group.accountId // Lede (audit, 25 Dec): its own account, whichever is open by now
         if (
             onlyDeleteNoStarred == true &&
                 articleDao.countByGroupIdWhenIsStarred(accountId, group.id, true) > 0
@@ -383,7 +393,7 @@ abstract class AbstractRssRepository(
         if (
             onlyDeleteNoStarred == true &&
                 articleDao.countByFeedIdWhenIsStarred(
-                    accountService.getCurrentAccountId(),
+                    feed.accountId,
                     feed.id,
                     true,
                 ) > 0
@@ -402,14 +412,14 @@ abstract class AbstractRssRepository(
         when {
             group != null ->
                 articleDao.deleteByGroupId(
-                    accountService.getCurrentAccountId(),
+                    group.accountId,
                     group.id,
                     includeStarred,
                 )
 
             feed != null ->
                 articleDao.deleteByFeedId(
-                    accountService.getCurrentAccountId(),
+                    feed.accountId,
                     feed.id,
                     includeStarred,
                 )
