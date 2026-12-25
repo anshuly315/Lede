@@ -23,7 +23,7 @@ git merge-base --is-ancestor HEAD origin/main || stop "this commit is not on Git
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-python -X utf8 -I - "$apk" "$notes" "$(cygpath -m "$work")" "$repo" "$commit" <<'PY'
+python -X utf8 -I - "$apk" "$(cygpath -m "$notes")" "$(cygpath -m "$work")" "$repo" "$commit" <<'PY'
 import datetime, glob, hashlib, json, os, re, shutil, subprocess, sys
 apk, notes, work, repo, commit = sys.argv[1:]
 sdk = os.environ.get("ANDROID_HOME") or os.path.join(os.environ["LOCALAPPDATA"], "Android", "Sdk")
