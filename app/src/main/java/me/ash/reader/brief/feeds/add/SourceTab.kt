@@ -102,7 +102,9 @@ import java.util.concurrent.ConcurrentHashMap
 import me.ash.reader.brief.ui.openOrSay
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.graphics.compositeOver
 import java.net.URLEncoder
+import me.ash.reader.R
 import me.ash.reader.brief.discover.Communities
 import me.ash.reader.brief.discover.RedditKey
 import me.ash.reader.brief.motion.HoldMenu
@@ -176,12 +178,12 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
     val body: @Composable () -> Unit = {
         Box {
             Row(
-                Modifier.fillMaxWidth().background(if (card && !sideways) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.background).holdCapture(cap)
+                Modifier.fillMaxWidth().background(if (card && !sideways) addFill().compositeOver(MaterialTheme.colorScheme.background) else MaterialTheme.colorScheme.background).holdCapture(cap)
                     .combinedClickable(
                         onClick = { if (AddSelect.on && !card) { if (!isFollowed) AddSelect.toggle(e) } else a.open(AddPage.Site(e.url, e.title, e.desc)) },
                         onLongClick = {
                             if (HoldMenu.enabled) {
-                                me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { a.open(AddPage.Site(e.url, e.title, e.desc)) }) { close ->
+                                me.ash.reader.brief.motion.openHoldMenu(cap, e.title, onTap = { a.open(AddPage.Site(e.url, e.title, e.desc)) }) { close ->
                                     HoldFollowItems(e, a, isFollowed, { confirmUnfollow = true }, close)
                                 }
                             } else menu = true
@@ -205,7 +207,9 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
         }
         if (card) {
             val stories = preview?.items.orEmpty()
-            if (preview == null && previewFailed) Unit
+            if (preview == null && previewFailed) { // Lede (owner, 26 Dec): says why the card has no posts
+                if (!sideways) Text(stringResource(R.string.lede_t_couldn_t_load_its_stories_now), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+            }
             else if (preview == null && sideways) {
                 // Lede (owner, 8 Dec): grey boxes the size of the stories while a site loads, so the page doesn't jump.
                 val grey = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -224,7 +228,7 @@ fun SourceItem(e: FeedCatalogue.Entry, a: AddFeedsActions, card: Boolean, sidewa
                     items(stories.take(3)) { story -> StoryCard(story) } // Lede (owner, 6 Dec): three here; the site page has the rest
                 }
             } else {
-                stories.take(3).forEach { StoryLine(it) }
+                stories.take(3).forEach { StoryLine(it, find = Communities.isHackerNews(e.url)) }
             }
         }
     }
@@ -253,16 +257,17 @@ private fun StoryCard(it: FeedPreview.Item) {
 }
 
 @Composable
-private fun StoryLine(it: FeedPreview.Item) {
+private fun StoryLine(it: FeedPreview.Item, find: Boolean = false) {
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().clip(AddLook.r(10)).clickable { openLink(context, it.link) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(it.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(FeedPreview.ago(it.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (it.image != null) {
+        val picture = rememberStoryPicture(it, find)
+        if (picture != null) {
             Spacer(Modifier.width(10.dp))
-            RYAsyncImage(modifier = Modifier.width(64.dp).height(46.dp).clip(AddLook.r(8)), data = it.image, contentScale = ContentScale.Crop)
+            RYAsyncImage(modifier = Modifier.width(64.dp).height(46.dp).clip(AddLook.r(8)), data = picture, contentScale = ContentScale.Crop)
         }
     }
 }
@@ -273,6 +278,7 @@ private fun StoryLine(it: FeedPreview.Item) {
 fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -> Unit) {
     val context = LocalContext.current
     AddFeedsPrefs.init(context)
+    val cards = if (kind == FeedCatalogue.Kind.Reddit) AddFeedsPrefs.communityCards else AddFeedsPrefs.cards
     var topic by remember(kind) { mutableStateOf<FeedCatalogue.Category?>(null) }
     var topicsOpen by remember { mutableStateOf(false) }
     val list = remember(kind, topic) { FeedCatalogue.ofKind(context, kind, topic) }
@@ -309,7 +315,8 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         if (live) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it },
-                placeholder = { Text(if (kind == FeedCatalogue.Kind.Reddit) "Search communities, or paste a link" else "Search ${kind.label}, or paste $hint", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                // Lede (25 Dec): "Search Podcasts, or paste an A…" was cut off; the tab above says which kind it is
+                placeholder = { Text(stringResource(if (kind == FeedCatalogue.Kind.YouTube) R.string.lede_t_search_link_or_handle else R.string.lede_t_search_or_paste_a_link), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Clear") } }) else null,
                 singleLine = true, shape = AddLook.r(14),
@@ -321,8 +328,12 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
                 Text("Add $hint", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        IconButton(onClick = { AddFeedsPrefs.setCards(context, !AddFeedsPrefs.cards) }) {
-            Icon(if (AddFeedsPrefs.cards) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = if (AddFeedsPrefs.cards) "Show as a list" else "Show as cards")
+        // Lede (owner, 26 Dec: "in communities tab the view button does nothing"): there it switches Communities' own choice.
+        // On Telegram and over search results it could switch nothing either, so it isn't shown there.
+        if (kind != FeedCatalogue.Kind.Telegram && !(live && query.isNotBlank())) IconButton(onClick = {
+            if (kind == FeedCatalogue.Kind.Reddit) AddFeedsPrefs.setCommunityCards(context, !cards) else AddFeedsPrefs.setCards(context, !cards)
+        }) {
+            Icon(if (cards) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = if (cards) "Show as a list" else "Show as cards")
         }
     }
     if (kind == FeedCatalogue.Kind.Podcast) PodcastLanguageChip() // Lede (19 Dec, step 7)
@@ -367,7 +378,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         SectionTitle((if (kind == FeedCatalogue.Kind.Site) "Popular sites" else "Popular " + kind.label) + (cat?.let { " · " + NewsBlurCatalogue.label(it) } ?: ""))
         shown.forEach { e ->
             val readers = when { e.readers >= 1_000_000 -> "%.1fM".format(e.readers / 1_000_000f); e.readers >= 1000 -> "${e.readers / 1000}k"; else -> e.readers.toString() }
-            SourceItem(e.copy(desc = listOf(e.desc, "$readers readers").filter { it.isNotBlank() }.joinToString(" · ")), a, card = AddFeedsPrefs.cards)
+            SourceItem(e.copy(desc = listOf(e.desc, "$readers readers").filter { it.isNotBlank() }.joinToString(" · ")), a, card = cards)
         }
         if (kind == FeedCatalogue.Kind.Podcast) PodcastResults(a, list)
         Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lists_from_newsblur_s_open_catalogue), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
@@ -386,7 +397,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     if (kind == FeedCatalogue.Kind.Podcast) return PodcastResults(a, list) // Lede (6 Dec): Lede's picks and the country's top shows
     SectionTitle("Popular on " + kind.label)
     if (list.isEmpty()) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_none_in_the_list_yet_add), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    list.forEach { SourceItem(it, a, card = AddFeedsPrefs.cards) }
+    list.forEach { SourceItem(it, a, card = cards) }
 }
 
 /**

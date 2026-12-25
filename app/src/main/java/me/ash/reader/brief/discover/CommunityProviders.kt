@@ -27,6 +27,12 @@ object Communities {
 
     fun sourceOf(e: FeedCatalogue.Entry): String = sources.firstOrNull { e.desc.startsWith("$it ·") } ?: REDDIT
 
+    /** Lede (owner, 26 Dec): a feed of Hacker News (its own, or one hnrss.org makes); these never carry a picture. */
+    internal fun isHackerNews(feed: String) = feed.startsWith("https://news.ycombinator.com/") || feed.startsWith("https://hnrss.org/")
+
+    /** Lede (owner, 26 Dec): the icon a followed community gets: Hacker News' for hnrss.org's feeds, a Lemmy community's own. Null: any other feed. */
+    internal fun iconFor(feed: String): String? = if (feed.startsWith("https://hnrss.org/")) HN_ICON else LemmyProvider.iconOf(feed)
+
     internal fun entry(title: String, url: String, desc: String, image: String? = null) = FeedCatalogue.Entry(
         title = title, url = url, desc = desc.replace('\n', ' ').take(140),
         category = FeedCatalogue.Category.World, region = "", language = "",

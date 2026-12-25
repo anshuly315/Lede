@@ -46,6 +46,25 @@ object LemmyProvider : DiscoveryProvider {
     /** The RSS feed of a community called [name] whose home is [host] (no scheme). */
     fun feedOf(host: String, name: String) = "https://$host/feeds/c/$name.xml?sort=New"
 
+    private val COMMUNITY = Regex("^https://([^/]+)/feeds/c/([^/?]+)\\.xml")
+
+    /** The server and the name of the community behind a feed address made by [feedOf]; null for any other address. */
+    internal fun communityOf(feed: String): Pair<String, String>? = COMMUNITY.find(feed)?.let { it.groupValues[1] to it.groupValues[2] }
+
+    /** Lede (owner, 26 Dec): that community's own icon, asked from its server; null when it has none or doesn't answer. */
+    internal fun iconOf(feed: String): String? {
+        val (host, name) = communityOf(feed) ?: return null
+        return get("https://$host/api/v3/community?name=" + URLEncoder.encode(name, "UTF-8"))?.let { iconIn(it) }
+    }
+
+    /** The icon in a server's answer about one community. */
+    internal fun iconIn(body: String): String? =
+        runCatching { JSONObject(body).getJSONObject("community_view").getJSONObject("community").optString("icon") }.getOrNull()
+            ?.takeIf { it.startsWith("http") }?.let { small(it) }
+
+    /** Lemmy's picture store makes a small copy when asked: an icon came as 65 KB and is 4 KB this way. */
+    private fun small(icon: String) = if ("/pictrs/image/" in icon && '?' !in icon) "$icon?format=webp&thumbnail=256" else icon
+
     override suspend fun search(spec: SearchSpec): List<FeedCatalogue.Entry> = withContext(Dispatchers.IO) {
         val term = spec.query.trim()
         if (term.isBlank()) return@withContext emptyList()
@@ -75,7 +94,7 @@ object LemmyProvider : DiscoveryProvider {
                     .filter { it.isNotBlank() }.joinToString(" · ").take(140),
                 category = FeedCatalogue.Category.World, region = "", language = "",
                 kind = FeedCatalogue.Kind.Reddit,
-                image = c.optString("icon").takeIf { it.startsWith("http") },
+                image = c.optString("icon").takeIf { it.startsWith("http") }?.let { small(it) },
             )
         }.also { if (it.isNotEmpty()) lastGood[key] = it }
     }

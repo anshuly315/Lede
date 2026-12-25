@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.brief.data.BriefArticleDao
 import me.ash.reader.brief.backup.ledePrefs
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.sync.withPermit
 import me.ash.reader.brief.net.LedeHttp
 
 /**
@@ -56,6 +57,16 @@ object PictureFinder {
             // Keep the "already tried" list short: the newest ids are the ones that can come back.
             prefs.edit { putStringSet(KEY_TRIED, tried.toList().takeLast(600).toSet()) }
         }
+    }
+
+    private val seen = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val few = kotlinx.coroutines.sync.Semaphore(3)
+
+    /** Lede (owner, 26 Dec: "no images present"): the picture for one story shown before following, by the same rules (the switch, Wi-Fi). Each page is read once. */
+    suspend fun forPreview(context: Context, link: String): String? {
+        seen[link]?.let { return it.ifEmpty { null } }
+        if (!link.startsWith("http") || !enabled(context) || !unmetered(context)) return null
+        return few.withPermit { withContext(Dispatchers.IO) { find(link) } }.also { seen[link] = it.orEmpty() }
     }
 
     /** The page's share picture, as an absolute https/http address, or null. */

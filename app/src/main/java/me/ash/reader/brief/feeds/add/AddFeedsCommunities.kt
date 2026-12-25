@@ -57,7 +57,8 @@ internal fun CommunityChips(chosen: String?, onPick: (String?) -> Unit) {
 @Composable
 internal fun CommunitiesHome(a: AddFeedsActions) {
     ResultsTitle("Places to start")
-    Communities.starters.forEach { SourceItem(it, a, card = false) }
+    // Lede (owner, 26 Dec, mock-up): the View button shows them as cards with their newest posts; as rows again while picking several.
+    Communities.starters.forEach { SourceItem(it, a, card = AddFeedsPrefs.communityCards && !AddSelect.on) }
     BrowseRedditRow()
 }
 

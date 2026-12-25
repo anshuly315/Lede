@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import me.ash.reader.brief.backup.ledePrefs
 import android.content.Context
+import me.ash.reader.brief.discover.LemmyProvider
 import me.ash.reader.brief.discover.Providers
 import me.ash.reader.brief.discover.RedditKey
 import me.ash.reader.brief.discover.SearchSpec
@@ -158,12 +159,22 @@ object SourceDirectory {
     // ---- Lede (owner, 6 Dec): pictures for Lede's own picks too, as podcasts have ----
 
     private val OG_IMAGE = Regex("<meta[^>]+property=\"og:image\"[^>]+content=\"([^\"]+)\"", RegexOption.IGNORE_CASE)
-    private val memory = HashMap<String, String>()
+    private val memory = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /** The picture for [e] (channel or account avatar, subreddit icon, show artwork), or null. Kept on the phone. */
     suspend fun artwork(context: Context, e: FeedCatalogue.Entry): String? = withContext(Dispatchers.IO) {
         e.image?.let { return@withContext it }
         val prefs = context.ledePrefs("lede_artwork")
+        // Lede (owner, 26 Dec): a Lemmy community has an icon of its own. Kept under another key, as its address was
+        // remembered as having none; and only an icon that was found is kept, so a busy server is asked again next time.
+        if (LemmyProvider.communityOf(e.url) != null) {
+            val key = "lemmy " + e.url
+            (memory[key] ?: prefs.getString(key, null))?.let { return@withContext it.ifBlank { null } }
+            return@withContext LemmyProvider.iconOf(e.url).also { icon ->
+                memory[key] = icon.orEmpty()
+                if (icon != null) prefs.edit().putString(key, icon).apply()
+            }
+        }
         (memory[e.url] ?: prefs.getString(e.url, null))?.let { return@withContext it.ifBlank { null } }
         val found = runCatching {
             when (e.kind) {
