@@ -66,6 +66,7 @@ import androidx.compose.material3.IconButton
 import me.ash.reader.brief.discover.RedditFeedKeyNotice
 import me.ash.reader.brief.feeds.FeedSheetMix
 import me.ash.reader.brief.feeds.FeedPictures
+import me.ash.reader.brief.feeds.PageStories
 import me.ash.reader.brief.feeds.SavedSearchCard
 import me.ash.reader.brief.list.OwnLookRow
 import me.ash.reader.brief.ui.LedeHaptics
@@ -137,7 +138,7 @@ fun FeedOptionDrawer(
                 Row(verticalAlignment = Alignment.CenterVertically) { // Brief You
                 Text( // Brief You
                     modifier = Modifier.weight(1f, fill = false).combinedClickable( // Brief You
-                        onClick = { context.openURL(feed?.url, openLink, openLinkSpecificBrowser) }, // Brief You
+                        onClick = { context.openURL(feed?.url?.let(PageStories::plainAddress), openLink, openLinkSpecificBrowser) }, // Brief You
                         onLongClick = { // Brief You
                             if (feedOptionViewModel.rssService.get().updateSubscription) { // Brief You
                                 LedeHaptics.tap() // Brief You
@@ -145,7 +146,7 @@ fun FeedOptionDrawer(
                             } // Brief You
                         }, // Brief You
                     ), // Brief You
-                    text = feed?.url ?: stringResource(R.string.unknown), // Brief You
+                    text = feed?.url?.let(PageStories::plainAddress) ?: stringResource(R.string.unknown), // Lede (25 Dec): without Lede's own mark on a followed page
                     style = MaterialTheme.typography.bodyMedium, // Brief You
                     color = MaterialTheme.colorScheme.onSurfaceVariant, // Brief You
                     maxLines = 1, // Brief You

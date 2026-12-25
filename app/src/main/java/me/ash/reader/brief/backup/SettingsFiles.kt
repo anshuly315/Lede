@@ -50,7 +50,7 @@ object SettingsFiles {
         "brief_picture_hosts", "brief_video_shapes", "direct_site_icons", "feed_accent_v3",
         "feed_icon_overrides", "feed_order", "folder_auto_icons", "group_colours", "group_icons",
         "icon_lookups", "lede_add_feeds", "lede_add_recent", "lede_ai_folder_sort", "lede_ai_title_settings",
-        "lede_alerts", "lede_artwork", "lede_browser_sites", "lede_describe", "lede_feed_health",
+        "lede_alerts", "lede_artwork", "lede_browser_sites", "lede_describe", "lede_documents", "lede_feed_health",
         "lede_follow_alias", "lede_full_articles", "lede_inline_more", "lede_media_folders", "lede_open_mode",
         "lede_panes", "lede_paused", "lede_picks", "lede_pictures", "lede_piper", "lede_places",
         "lede_pocket_ai", "lede_podcast_extras", "lede_profile", "lede_saved", "lede_shorts",

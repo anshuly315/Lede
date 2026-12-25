@@ -123,6 +123,7 @@ import me.ash.reader.brief.discover.RedditKeyDialog
 import me.ash.reader.brief.foryou.ForYouStore
 import me.ash.reader.brief.intel.StoryClusters
 import me.ash.reader.brief.list.ViewSheet
+import me.ash.reader.brief.media.PictureFinder
 import me.ash.reader.brief.reading.FeedContent
 import me.ash.reader.brief.ui.BriefCircularProgress
 import me.ash.reader.brief.ui.BriefLinearProgress
@@ -160,6 +161,12 @@ class AddFeedsActions(
     val groups: List<Group>,
     val groupId: String?,
     val pickGroup: (String) -> Unit,
+    /** Lede (owner, 25 Dec): follow a page without RSS, and be told of its new stories or not. */
+    val followPage: (url: String, title: String, notify: Boolean) -> Unit = { url, title, _ -> follow(url, title) },
+    /** Whether the feed with exactly this address is followed (one page can hold several lists). */
+    val isFollowed: (url: String) -> Boolean = { false },
+    /** Unfollows the feed with exactly this address, and no other of its site. */
+    val unfollow: (url: String) -> Unit = {},
 )
 
 /** Lede (Batch D): the order of More topics (Advanced settings → Add feeds). */
@@ -175,6 +182,9 @@ object AddFeedsPrefs {
     var order by mutableStateOf(TopicOrder.Popular)
         private set
     var cards by mutableStateOf(true)
+        private set
+    /** Lede (owner, 26 Dec): Communities opens as the list he approved; its View button shows cards, and that is remembered. */
+    var communityCards by mutableStateOf(false)
         private set
     /** Lede (owner, 6 Dec): where Trending (in Discover) looks. */
     var trending by mutableStateOf(TrendingSource.Catalogue)
@@ -194,6 +204,7 @@ object AddFeedsPrefs {
         val p = context.applicationContext.ledePrefs(FILE)
         order = TopicOrder.entries.firstOrNull { it.name == p.getString("order", null) } ?: TopicOrder.Popular
         cards = p.getBoolean("cards", true)
+        communityCards = p.getBoolean("community_cards", false)
         suggested = p.getBoolean("suggested", false)
         frontTrending = p.getBoolean("front_trending", true)
         trending = TrendingSource.entries.firstOrNull { it.name == p.getString("trending", null) } ?: TrendingSource.Catalogue
@@ -229,6 +240,11 @@ object AddFeedsPrefs {
     fun setCards(context: Context, value: Boolean) {
         cards = value
         context.applicationContext.ledePrefs(FILE).edit { putBoolean("cards", value) }
+    }
+
+    fun setCommunityCards(context: Context, value: Boolean) {
+        communityCards = value
+        context.applicationContext.ledePrefs(FILE).edit { putBoolean("community_cards", value) }
     }
 }
 
@@ -686,17 +702,25 @@ private fun TrendingRow(t: Trend, a: AddFeedsActions, divider: Boolean = true) {
 
 /** Lede (6 Dec): a story in Lede's own list row, so the View menu and pinching change it like any feed. */
 @Composable
-internal fun StoryRow(item: FeedPreview.Item, site: String) {
+internal fun StoryRow(item: FeedPreview.Item, site: String, find: Boolean = false) {
     val context = LocalContext.current
     ArticleItem(
         feedName = site,
         title = item.title,
         shortDescription = item.summary,
         timeString = FeedPreview.ago(item.date),
-        imgData = item.image,
+        imgData = rememberStoryPicture(item, find),
         isUnread = true,
         onClick = { openLink(context, item.link) },
     )
+}
+
+/** Lede (owner, 26 Dec): a story's picture; with [find], for a feed that never sends one, the picture its page gives for sharing. */
+@Composable
+internal fun rememberStoryPicture(item: FeedPreview.Item, find: Boolean): String? {
+    if (item.image != null || !find) return item.image
+    val context = LocalContext.current
+    return androidx.compose.runtime.produceState<String?>(null, item.link) { value = PictureFinder.forPreview(context.applicationContext, item.link) }.value
 }
 
 /** Lede (6 Dec): ⋮ at the top of the site and Trending pages opens the View menu of the feed lists. */

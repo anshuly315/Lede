@@ -2,6 +2,8 @@ package me.ash.reader.brief.feeds.add
 
 import me.ash.reader.brief.accounts.HomeNetwork
 import me.ash.reader.brief.accounts.rememberHomeNetwork
+import me.ash.reader.brief.feeds.WebPages
+import me.ash.reader.brief.ui.NO_CONNECTION
 import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -115,7 +117,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
@@ -135,12 +136,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import kotlin.coroutines.cancellation.CancellationException
 import me.ash.reader.brief.feeds.SavedSearches
 import me.ash.reader.brief.feeds.SavedSearchesLine
@@ -151,6 +148,7 @@ import me.ash.reader.brief.ui.BriefCircularProgress
 import me.ash.reader.brief.ui.BriefLinearProgress
 import me.ash.reader.brief.ui.InWindowAlertDialog
 import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.PageWindowBars
 import me.ash.reader.brief.ui.adaptive.LedeWidth
 import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
 import me.ash.reader.infrastructure.rss.RssHelper
@@ -191,7 +189,8 @@ fun AddFeedPage(
     var resolving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var noFeedFor by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): the typed site that has no feed
-    var webSeed by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): handed to "Follow any website"
+    // Lede (12 Dec): handed to "Follow any website"; What's new's "Try it" opens with an example there (25 Dec).
+    var webSeed by remember { mutableStateOf((state as? SubscribeState.Idle)?.page) }
     var askFolder by remember { mutableStateOf(false) } // Lede (19 Dec, step 3): "Make a folder" for the ticked results
     var followedNow by remember { mutableStateOf(emptySet<String>()) }
     DisposableEffect(Unit) { onDispose { AddSelect.clear() } }
@@ -290,6 +289,7 @@ fun AddFeedPage(
         }
     }
 
+    val already = stringResource(R.string.already_subscribed)
     fun addTyped() {
         val text = query.trim()
         if (text.isBlank() || fetching || resolving) return
@@ -302,7 +302,11 @@ fun AddFeedPage(
                 inDialog.letGo()
                 error = problem
                 // Lede (owner, 12 Dec): a site with no feed at all can still be followed as a web page.
-                if (problem == RssHelper.NO_FEED) noFeedFor = text
+                // Lede (25 Dec): and so can one that turned the plain request away or stumbled over it: the page reader has the
+                // phone's own browser view to try. Not without a connection, and not for what is followed or isn't there.
+                val address = '.' in text && text.none(Char::isWhitespace)
+                val inVain = problem == NO_CONNECTION || problem == already || problem == WebPages.Answered(404).message
+                if (problem == RssHelper.NO_FEED || address && !inVain) noFeedFor = text
             })
         }
     }
@@ -317,7 +321,7 @@ fun AddFeedPage(
     // Lede (Batch D): the pages inside Add feeds (start, search, topic, site, trending, all topics).
     val pages = remember { androidx.compose.runtime.mutableStateListOf<AddPage>() }
     val page = pages.lastOrNull() ?: AddPage.Start
-    var startTab by rememberSaveable { mutableStateOf(0) }
+    var startTab by rememberSaveable { mutableStateOf(if (webSeed != null) 7 else 0) }
     val searchFocus = remember { FocusRequester() }
     var searchFocused by remember { mutableStateOf(false) } // Lede (owner, 6 Dec evening): the topics fold as soon as the box is tapped
     // Lede (adaptive UI, 9 Dec): on a window 960 dp wide or more, the start page shows two columns (the box and the
@@ -336,6 +340,9 @@ fun AddFeedPage(
         groups = groups,
         groupId = groupId,
         pickGroup = { picked = it },
+        followPage = { url, title, notify -> follow(url, title, notify = notify) },
+        isFollowed = { url -> followedFeeds.any { it.first == url } },
+        unfollow = { url -> viewModel.unfollow(listOf(url)) },
     )
     // Lede (owner, 9 Dec): every way out (Back, the back arrow, a back swipe, Import OPML) shrinks the page back into
     // the + button it grew from: the opening played in reverse. A back swipe shrinks it with the finger.
@@ -352,17 +359,7 @@ fun AddFeedPage(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         inDialog.focus = LocalFocusManager.current // Lede (12 Dec): this window's own
-        // Lede (21 Dec, phone check): this window has its own status bar; its icons were white on the light page.
-        val dialogView = LocalView.current
-        val lightPage = MaterialTheme.colorScheme.background.luminance() > 0.5f
-        SideEffect {
-            (dialogView.parent as? DialogWindowProvider)?.window?.let { w ->
-                WindowCompat.getInsetsController(w, dialogView).apply {
-                    isAppearanceLightStatusBars = lightPage
-                    isAppearanceLightNavigationBars = lightPage
-                }
-            }
-        }
+        PageWindowBars() // Lede (21 Dec, phone check): its icons were white on the light page
         inDialog.keyboard = LocalSoftwareKeyboardController.current
         // Lede (owner, 9 Dec): Back on the start page closes it, the circle following the swipe; registered first,
         // so the page's own Back steps (a sub-page, the box, a source tab) still come before it.

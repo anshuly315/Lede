@@ -30,12 +30,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.brief.ui.BriefCircularProgress
 import me.ash.reader.brief.ui.Corner
@@ -54,21 +57,26 @@ fun FollowMorphButton(
     onFollow: () -> Unit,
     onFollowedClick: () -> Unit,
     modifier: Modifier = Modifier,
+    label: String = androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow),
 ) {
     val shake = remember { Animatable(0f) }
-    val wasBusy = remember { booleanArrayOf(busy) }
+    // Lede (25 Dec): the feed reaches the list a moment after the work ends. The button took that moment for a failure:
+    // it flashed Follow again, and its shake was cut off halfway, which left it standing beside its place.
+    var working by remember { mutableStateOf(busy) }
+    val spins = busy || working && !followed
     LaunchedEffect(busy, followed) {
-        val failed = wasBusy[0] && !busy && !followed
-        if (wasBusy[0] && !busy && followed) GestureHaptics.land() // #37: lands as "Following"
-        wasBusy[0] = busy
-        if (failed && LedeMotion.factor > 0f) {
-            for (x in floatArrayOf(-10f, 10f, -7f, 7f, -3f, 0f)) shake.animateTo(x, tween(55))
-        }
+        shake.snapTo(0f)
+        if (busy) { working = true; return@LaunchedEffect }
+        if (!working) return@LaunchedEffect
+        if (!followed) delay(500)
+        working = false
+        if (followed) GestureHaptics.land() // #37: lands as "Following"
+        else if (LedeMotion.factor > 0f) for (x in floatArrayOf(-10f, 10f, -7f, 7f, -3f, 0f)) shake.animateTo(x, tween(55))
     }
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val full = maxWidth
         val width by animateDpAsState(
-            if (busy) 48.dp else full,
+            if (spins) 48.dp else full,
             spring(dampingRatio = LedeMotion.bounce(0.75f), stiffness = 500f),
             label = "followWidth",
         )
@@ -82,11 +90,11 @@ fun FollowMorphButton(
                 .width(width)
                 .height(48.dp)
                 .graphicsLayer { translationX = shake.value * density }
-                .clickable(enabled = !busy) { if (followed) onFollowedClick() else onFollow() },
+                .clickable(enabled = !spins) { if (followed) onFollowedClick() else onFollow() },
         ) {
             Box(contentAlignment = Alignment.Center) {
                 AnimatedContent(
-                    targetState = when { busy -> 1; followed -> 2; else -> 0 },
+                    targetState = when { spins -> 1; followed -> 2; else -> 0 },
                     transitionSpec = { (fadeIn(tween(LedeDuration.Quick)) + scaleIn(initialScale = 0.8f)) togetherWith fadeOut(tween(LedeDuration.Quick)) },
                     label = "followState",
                 ) { s ->
@@ -95,7 +103,7 @@ fun FollowMorphButton(
                         2 -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                             Icon(Icons.Outlined.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_following))
                         }
-                        else -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_follow), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        else -> Text(label, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
             }

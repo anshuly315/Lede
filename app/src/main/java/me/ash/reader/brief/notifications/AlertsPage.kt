@@ -1,5 +1,6 @@
 package me.ash.reader.brief.notifications
 
+import me.ash.reader.ui.component.base.NamedRadioButton
 import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -30,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,6 +68,7 @@ import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
 import androidx.compose.foundation.shape.RoundedCornerShape
+import me.ash.reader.brief.search.SettingsLazyColumn
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.style.BriefStyle
 
@@ -113,7 +113,7 @@ fun AlertsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewM
             )
         },
         content = {
-            LazyColumn {
+            SettingsLazyColumn { // Lede (26 Dec): scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = "Notifications", desc = "")
                     if (!allowed) {
@@ -133,7 +133,7 @@ fun AlertsPage(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewM
                                 desc = w.description,
                                 autoIcon = false,
                                 onClick = { mode = w; LedeAlerts.setMode(context, w) },
-                            ) { RadioButton(selected = mode == w, onClick = { mode = w; LedeAlerts.setMode(context, w) }) }
+                            ) { NamedRadioButton(selected = mode == w, onClick = { mode = w; LedeAlerts.setMode(context, w) }) }
                         }
                     }
                     if (mode == AlertWhen.Digest) {

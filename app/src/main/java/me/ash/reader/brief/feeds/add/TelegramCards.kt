@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.ui.component.base.NamedRadioButton
 import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -179,7 +179,7 @@ internal fun KeepPostsDialog(channels: List<String>, a: AddFeedsActions, title: 
             Column {
                 TelegramFeed.Keep.entries.forEach { k ->
                     Row(Modifier.fillMaxWidth().clip(AddLook.r(8)).clickable { keep = k }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = keep == k, onClick = { keep = k })
+                        NamedRadioButton(selected = keep == k, label = k.label, onClick = { keep = k })
                         Text(k.label, style = MaterialTheme.typography.bodyLarge)
                     }
                 }

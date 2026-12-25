@@ -102,7 +102,7 @@ constructor(
                 val total = prefs.getInt(KEY_COUNT, 0) + articles.size
                 val newLines =
                     articles.map {
-                        listOf(feed.name, it.title, it.id, it.date.time).joinToString(FIELD_SEP)
+                        listOf(feed.name, it.title, it.id, it.date.time, feed.id, feed.accountId).joinToString(FIELD_SEP)
                     }
                 val lines =
                     (newLines + prefs.getString(KEY_LINES, null).splitLines()).take(MAX_STORED)
@@ -187,6 +187,7 @@ constructor(
      * for [items] (feed name, title), the same way [post] lays them out.
      */
     fun previewOf(items: List<Pair<String, String>>): Pair<String, List<String>> {
+        items.map { it.first }.distinct().singleOrNull()?.let { feed -> return feed to titleLines(items.map { it.second }, ::moreTitles) } // Lede (25 Dec): as [post] does
         val title = context.resources.getQuantityString(R.plurals.digest_title, items.size, items.size)
         WatchedWords.load(context)
         val watched = items.filter { WatchedWords.match(it.second) != null }.take(MAX_WATCHED_LINES)
@@ -202,17 +203,18 @@ constructor(
         if (!notificationManager.areNotificationsEnabled()) return
         val inbox = NotificationCompat.InboxStyle().setBigContentTitle(title)
         lines.forEach { inbox.addLine(it) }
+        val style = lines.singleOrNull()?.let { NotificationCompat.BigTextStyle().bigText(it) } ?: inbox
         val n = NotificationCompat.Builder(context, NotificationGroupName.ARTICLE_UPDATE)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(lines.firstOrNull() ?: "A test from Lede's Notifications page")
-            .setStyle(inbox)
+            .setStyle(style)
             .setAutoCancel(true)
             .build()
         runCatching { notificationManager.notify(TEST_ID, n) }
     }
 
-    internal class Entry(val feed: String, val title: String, val id: String, val date: Long)
+    internal class Entry(val feed: String, val title: String, val id: String, val date: Long, val feedId: String? = null, val accountId: Int? = null)
 
     /** The ids of the articles in the digest (for Mark all read). */
     suspend fun digestArticleIds(): Set<String> =
@@ -229,7 +231,7 @@ constructor(
         val entries =
             prefs.getString(KEY_LINES, null).splitLines().mapNotNull { line ->
                 val f = line.split(FIELD_SEP)
-                if (f.size < 4) null else Entry(f[0], f[1], f[2], f[3].toLongOrNull() ?: 0L)
+                if (f.size < 4) null else Entry(f[0], f[1], f[2], f[3].toLongOrNull() ?: 0L, f.getOrNull(4), f.getOrNull(5)?.toIntOrNull())
             }
         if (total == 0 || entries.isEmpty()) return
         post(total, entries)
@@ -240,7 +242,12 @@ constructor(
         val groups =
             entries.groupBy { it.feed }.values.sortedByDescending { g -> g.maxOf { it.date } }
         val feedNames = groups.map { it.first().feed }
-        val title = context.resources.getQuantityString(R.plurals.digest_title, total, total)
+        // Lede (owner, 25 Dec, "people who are following notices"): one new article says who it is from and what it is,
+        // not "1 new article"; its whole headline can be read there.
+        val only = entries.singleOrNull()?.takeIf { total == 1 }
+        // Several, all from one feed: the feed's name again, how many, and each headline on a line of its own.
+        val from = feedNames.singleOrNull()?.takeIf { total == entries.size }
+        val title = from ?: context.resources.getQuantityString(R.plurals.digest_title, total, total)
         // Articles with a watched word: named first ("2 about Pixel, Gemma") and listed first.
         WatchedWords.load(context)
         val watched = entries.mapNotNull { e -> WatchedWords.match(e.title)?.let { e to it } }
@@ -253,22 +260,32 @@ constructor(
                     w.map { it.second }.distinctBy { it.lowercase() }.joinToString(", "),
                 )
             }
+        val howMany = context.getString(R.string.lede_t_alert_n_new, total)
         // Collapsed: which feeds, not just how many.
         val collapsed =
-            listOfNotNull(
-                    watchedLine,
-                    feedNames.take(COLLAPSED_FEEDS).joinToString(", ") +
+            only?.title ?: listOfNotNull(
+                    watchedLine ?: howMany.takeIf { from != null },
+                    if (from != null) (watched.firstOrNull()?.first ?: groups.single().maxBy { it.date }).title
+                    else feedNames.take(COLLAPSED_FEEDS).joinToString(", ") +
                         if (feedNames.size > COLLAPSED_FEEDS) " +${feedNames.size - COLLAPSED_FEEDS}" else "",
                 )
                 .joinToString(" · ")
 
-        val style = listStyle(title, groups, watched.map { it.first }, watchedLine)
+        val style =
+            if (only != null) NotificationCompat.BigTextStyle().bigText(only.title).setSummaryText(watchedLine)
+            else if (from != null) NotificationCompat.InboxStyle().setBigContentTitle(title).setSummaryText(watchedLine ?: howMany).also { list ->
+                val newest = watched.map { it.first } + groups.single().sortedByDescending { it.date }
+                titleLines(newest.distinctBy { it.id }.map { it.title }, ::moreTitles).forEach(list::addLine)
+            }
+            else listStyle(title, groups, watched.map { it.first }, watchedLine)
 
-        // A single new article opens directly; otherwise open the app's article list.
+        // A single new article opens directly, several from one feed open its list; otherwise the app as it was left.
+        val feed = entries.takeIf { from != null }?.distinctBy { it.feedId }?.singleOrNull()
         val openIntent =
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 if (total == 1) putExtra(ExtraName.ARTICLE_ID, entries.first().id)
+                else if (feed?.feedId != null && feed.accountId != null) putExtra(ExtraName.FEED_ID, feed.feedId).putExtra(ExtraName.ACCOUNT_ID, feed.accountId)
             }
 
         val notification =
@@ -283,7 +300,7 @@ constructor(
                 .setCategory(NotificationCompat.CATEGORY_SOCIAL)
                 .addAction(
                     R.drawable.ic_notification,
-                    context.getString(R.string.digest_mark_all_read),
+                    context.getString(if (total == 1) R.string.mark_as_read else R.string.digest_mark_all_read),
                     PendingIntent.getBroadcast(
                         context,
                         DIGEST_ID,
@@ -292,19 +309,21 @@ constructor(
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                     ),
                 )
-                .addAction(
-                    R.drawable.ic_shortcut_triage,
-                    context.getString(R.string.shortcut_triage),
-                    PendingIntent.getActivity(
-                        context,
-                        DIGEST_ID + 1,
-                        BriefShortcuts.intent(
+                .apply {
+                    if (total > 1) addAction( // Lede (25 Dec): one article has nothing to go through
+                        R.drawable.ic_shortcut_triage,
+                        context.getString(R.string.shortcut_triage),
+                        PendingIntent.getActivity(
                             context,
-                            BriefShortcuts.Action.Triage,
+                            DIGEST_ID + 1,
+                            BriefShortcuts.intent(
+                                context,
+                                BriefShortcuts.Action.Triage,
+                            ),
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                         ),
-                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                    ),
-                )
+                    )
+                }
                 .setContentIntent(
                     PendingIntent.getActivity(
                         context,
@@ -340,6 +359,8 @@ constructor(
         return inbox
     }
 
+    private fun moreTitles(rest: Int): String = context.getString(R.string.lede_t_alert_n_more, rest)
+
     private fun isDigestShowing(): Boolean {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return false
         return nm.activeNotifications.any { it.id == DIGEST_ID }
@@ -353,6 +374,10 @@ constructor(
         if (isNullOrEmpty()) emptyList() else split(LINE_SEP)
 
     internal companion object {
+        /** The headlines of one feed, a line each. When there are more than fit, the last line says how many ([more]). */
+        fun titleLines(titles: List<String>, more: (Int) -> String): List<String> =
+            if (titles.size <= MAX_LINES) titles else titles.take(MAX_LINES - 1) + more(titles.size - MAX_LINES + 1)
+
         /**
          * The lines of the list: articles with a watched word first (two at most), each with its feed; the feeds take
          * the rest. An article already named is not counted or shown again under its feed (it was, found 25 Dec: an
