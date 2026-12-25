@@ -180,7 +180,7 @@ fun YearRecapCard(
     onHide: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val scheme = MaterialTheme.colorScheme
+    val ink = rememberStatsInk()
     var open by rememberSaveable(recap.year) { mutableStateOf(false) }
     // The tapped day as month * 32 + day, or -1.
     var picked by rememberSaveable(recap.year) { mutableStateOf(-1) }
@@ -199,8 +199,8 @@ fun YearRecapCard(
             if (!open) picked = -1
         },
         interactionSource = press.interaction,
-        color = scheme.primaryContainer,
-        contentColor = scheme.onPrimaryContainer,
+        color = ink.fill,
+        contentColor = ink.ink,
         shape = RoundedCornerShape(Corner.Tile),
         modifier = with(press) { modifier.squeeze() },
     ) {
@@ -208,7 +208,7 @@ fun YearRecapCard(
             Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f).padding(top = 4.dp)) {
-                        YearHeader(recap, scheme.onPrimaryContainer)
+                        YearHeader(recap, ink)
                     }
                     if (onHide != null) {
                         RoundIcon(Icons.Outlined.Close, stringResource(R.string.recap_hide), onHide)
@@ -222,9 +222,9 @@ fun YearRecapCard(
                         recap = recap,
                         t = t,
                         picked = picked,
-                        accent = scheme.primary,
-                        empty = scheme.onPrimaryContainer.copy(alpha = 0.13f),
-                        outline = scheme.onPrimaryContainer,
+                        accent = ink.mark,
+                        empty = ink.empty,
+                        outline = ink.ink,
                         onPick = if (open) ({ key: Int -> picked = if (picked == key) -1 else key }) else null,
                     )
                     Box(Modifier.animateContentSize()) {
@@ -233,9 +233,9 @@ fun YearRecapCard(
                     Spacer(Modifier.height(12.dp))
                     Box(Modifier.animateContentSize(tween(LedeDuration.Long, easing = FastOutSlowInEasing))) {
                         if (open) {
-                            YearRows(recap, scheme.onPrimaryContainer, Modifier.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) })
+                            YearRows(recap, ink, Modifier.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) })
                         } else {
-                            YearTiles(recap, scheme.onPrimaryContainer, Modifier.graphicsLayer { alpha = (1f - t / 0.6f).coerceIn(0f, 1f) })
+                            YearTiles(recap, ink, Modifier.graphicsLayer { alpha = (1f - t / 0.6f).coerceIn(0f, 1f) })
                         }
                     }
                     Icon(
@@ -263,7 +263,7 @@ fun YearRecapCard(
 }
 
 @Composable
-private fun YearHeader(recap: YearRecap, tint: Color) {
+private fun YearHeader(recap: YearRecap, ink: StatsInk) {
     RecapHeading(
         title = stringResource(R.string.recap_title, recap.year.toString()),
         since = recap.since,
@@ -271,7 +271,7 @@ private fun YearHeader(recap: YearRecap, tint: Color) {
         // No "vs last year": stats keep only back to the start of last year, so the year before
         // is gone by January and the comparison would be wrong.
         vs = null,
-        tint = tint,
+        ink = ink,
     )
 }
 
@@ -419,7 +419,7 @@ private fun YearMorph(
                         textMeasurer = measurer,
                         text = names[m],
                         topLeft = Offset(origin.x, origin.y),
-                        style = labelStyle.merge(UiTextStyle(color = outline.copy(alpha = 0.85f * labels))),
+                        style = labelStyle.merge(UiTextStyle(color = outline.copy(alpha = labels))),
                     )
                 }
             }
@@ -429,7 +429,7 @@ private fun YearMorph(
 
 /** The closed card's tiles: best month, longest streak, reading time, Triage (or top feed). */
 @Composable
-private fun YearTiles(recap: YearRecap, tint: Color, modifier: Modifier = Modifier) {
+private fun YearTiles(recap: YearRecap, ink: StatsInk, modifier: Modifier = Modifier) {
     val tiles = buildList {
         recap.bestMonth?.let { m ->
             add(
@@ -445,49 +445,54 @@ private fun YearTiles(recap: YearRecap, tint: Color, modifier: Modifier = Modifi
             recap.topFeed?.let { (name, _) -> add(name to stringResource(R.string.recap_tile_top_feed)) }
         }
     }
-    TileGrid(tiles, tint, modifier)
+    TileGrid(tiles, ink, modifier)
 }
 
 /** Every highlight of the year, as one connected list. */
 @Composable
-private fun YearRows(recap: YearRecap, tint: Color, modifier: Modifier = Modifier) {
-    val rows = buildList {
+private fun YearRows(recap: YearRecap, ink: StatsInk, modifier: Modifier = Modifier) {
+    val rows = buildList<RecapRow> {
         recap.bestMonth?.let { m ->
             add(
-                stringResource(R.string.recap_best_month) to
-                    stringResource(R.string.recap_busiest_value, monthName(m), recap.perMonth[m.monthValue - 1])
+                RecapRow(
+                    stringResource(R.string.recap_best_month),
+                    stringResource(R.string.recap_busiest_value, monthName(m), recap.perMonth[m.monthValue - 1]),
+                )
             )
         }
         recap.busiest?.let { day ->
             add(
-                stringResource(R.string.recap_busiest) to
+                RecapRow(
+                    stringResource(R.string.recap_busiest),
                     stringResource(
                         R.string.recap_busiest_value,
                         day.format(DateTimeFormatter.ofPattern("EEE d MMM", me.ash.reader.brief.ui.ledeLocale())),
                         recap.perDay[day.monthValue - 1][day.dayOfMonth - 1],
-                    )
+                    ),
+                )
             )
         }
-        recap.topFeed?.let { (name, n) ->
-            add(stringResource(R.string.recap_top_feed) to stringResource(R.string.recap_top_feed_value, name, n))
-        }
-        add(stringResource(R.string.recap_streak) to pluralStringResource(R.plurals.recap_days, recap.longestStreak, recap.longestStreak))
-        add(stringResource(R.string.recap_time) to readingTime(recap.minutes))
+        recap.topFeed?.let { (name, n) -> add(topFeedRow(name, n)) }
+        add(RecapRow(stringResource(R.string.recap_streak), pluralStringResource(R.plurals.recap_days, recap.longestStreak, recap.longestStreak)))
+        add(RecapRow(stringResource(R.string.recap_time), readingTime(recap.minutes)))
         if (recap.triaged > 0 || recap.inboxZero > 0) {
             add(
-                stringResource(R.string.recap_triage) to
-                    pluralStringResource(R.plurals.recap_triage_value, recap.inboxZero, recap.triaged, recap.inboxZero)
+                RecapRow(
+                    stringResource(R.string.recap_triage),
+                    pluralStringResource(R.plurals.recap_triage_value, recap.inboxZero, recap.triaged, recap.inboxZero),
+                )
             )
         }
-        if (recap.filtered > 0) add(stringResource(R.string.recap_filtered) to recap.filtered.toString())
+        if (recap.filtered > 0) add(RecapRow(stringResource(R.string.recap_filtered), recap.filtered.toString()))
     }
-    RowList(rows, tint, modifier)
+    RowList(rows, ink, modifier)
 }
 
 /** The shared picture: the card as it is on screen, on a soft backdrop with the Brief You mark. */
 @Composable
 private fun YearPicture(recap: YearRecap, open: Boolean) {
     val scheme = MaterialTheme.colorScheme
+    val ink = remember(scheme) { statsPictureInk(scheme) }
     Box(
         modifier =
             Modifier.fillMaxWidth()
@@ -498,22 +503,22 @@ private fun YearPicture(recap: YearRecap, open: Boolean) {
             modifier =
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(Corner.Tile))
-                    .background(scheme.surfaceContainerHigh)
+                    .background(ink.fill)
                     .padding(20.dp)
         ) {
-            YearHeader(recap, scheme.onSurface)
+            YearHeader(recap, ink)
             Spacer(Modifier.height(14.dp))
             YearMorph(
                 recap = recap,
                 t = if (open) 1f else 0f,
                 picked = -1,
-                accent = scheme.primary,
-                empty = scheme.onSurface.copy(alpha = 0.1f),
-                outline = scheme.onSurface,
+                accent = ink.mark,
+                empty = ink.empty,
+                outline = ink.ink,
                 onPick = null,
             )
             Spacer(Modifier.height(14.dp))
-            if (open) YearRows(recap, scheme.onSurface) else YearTiles(recap, scheme.onSurface)
+            if (open) YearRows(recap, ink) else YearTiles(recap, ink)
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
@@ -526,7 +531,7 @@ private fun YearPicture(recap: YearRecap, open: Boolean) {
 /** A tiny copy of the twelve month bars, for the home row. */
 @Composable
 internal fun MiniYear(recap: YearRecap) {
-    val scheme = MaterialTheme.colorScheme
+    val ink = rememberStatsInk()
     val perMonth = recap.perMonth
     val most = (perMonth.maxOrNull() ?: 0).coerceAtLeast(1)
     Row(horizontalArrangement = Arrangement.spacedBy(1.5.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.height(30.dp)) {
@@ -535,7 +540,7 @@ internal fun MiniYear(recap: YearRecap) {
                 Modifier.width(3.5.dp)
                     .height((30f * n / most).coerceAtLeast(3f).dp)
                     .clip(RoundedCornerShape(1.5.dp))
-                    .background(dayColor(n, most, scheme.primary, scheme.onPrimaryContainer.copy(alpha = 0.13f)))
+                    .background(dayColor(n, most, ink.mark, ink.empty))
             )
         }
     }

@@ -90,8 +90,8 @@ fun BrokenFeedsNote() {
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = scheme.tertiaryContainer,
+        shape = RoundedCornerShape(me.ash.reader.brief.ui.Corner.Small), // each look's own corner
+        color = readableFill(scheme.tertiaryContainer, scheme.onTertiaryContainer),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
         onClick = { open = !open },
     ) {
@@ -104,7 +104,10 @@ fun BrokenFeedsNote() {
                 broken.forEach { (id, name) ->
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(name, style = MaterialTheme.typography.bodyMedium, color = scheme.onTertiaryContainer, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { FeedHealth.forget(context, id) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_dismiss)) }
+                        TextButton(
+                            onClick = { FeedHealth.forget(context, id) },
+                            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = scheme.onTertiaryContainer),
+                        ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_dismiss)) }
                     }
                 }
                 // Lede (12 Dec, after Brief You): only these feeds are fetched again, not everything.

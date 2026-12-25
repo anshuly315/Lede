@@ -32,6 +32,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import me.ash.reader.brief.feeds.readableFill
 import me.ash.reader.brief.ui.style.BriefStyle
 
 /**
@@ -57,8 +58,9 @@ fun StatTile(
     val container by
         animateColorAsState(
             when (selected) {
-                null -> MaterialTheme.colorScheme.primaryContainer
-                true -> MaterialTheme.colorScheme.tertiaryContainer
+                // Lede (25 Dec): deepened just enough for the small label (white on the Lede orange was 3.5:1).
+                null -> readableFill(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+                true -> readableFill(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
                 false -> MaterialTheme.colorScheme.surfaceContainerHigh
             },
             label = "statTile",

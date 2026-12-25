@@ -219,7 +219,7 @@ fun RecapCard(
     onHide: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val scheme = MaterialTheme.colorScheme
+    val ink = rememberStatsInk()
     var open by rememberSaveable(recap.month.toString()) { mutableStateOf(false) }
     var picked by rememberSaveable(recap.month.toString()) { mutableStateOf(-1) }
     var capturing by remember { mutableStateOf(false) }
@@ -237,15 +237,15 @@ fun RecapCard(
             if (!open) picked = -1
         },
         interactionSource = press.interaction,
-        color = scheme.primaryContainer,
-        contentColor = scheme.onPrimaryContainer,
+        color = ink.fill,
+        contentColor = ink.ink,
         shape = RoundedCornerShape(Corner.Tile),
         modifier = with(press) { modifier.squeeze() },
     ) {
         Box {
             Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f).padding(top = 4.dp)) { RecapHeader(recap, scheme.onPrimaryContainer) }
+                    Column(Modifier.weight(1f).padding(top = 4.dp)) { RecapHeader(recap, ink) }
                     if (onHide != null) {
                         RoundIcon(Icons.Outlined.Close, stringResource(R.string.recap_hide), onHide)
                         Spacer(Modifier.width(6.dp))
@@ -258,9 +258,9 @@ fun RecapCard(
                         recap = recap,
                         t = t,
                         picked = picked,
-                        accent = scheme.primary,
-                        empty = scheme.onPrimaryContainer.copy(alpha = 0.13f),
-                        outline = scheme.onPrimaryContainer,
+                        accent = ink.mark,
+                        empty = ink.empty,
+                        outline = ink.ink,
                         onPick = if (open) ({ day: Int -> picked = if (picked == day) -1 else day }) else null,
                     )
                     // The tapped day's numbers, sliding in under the calendar.
@@ -272,9 +272,9 @@ fun RecapCard(
                     // the card grows or shrinks.
                     Box(Modifier.animateContentSize(tween(LedeDuration.Long, easing = FastOutSlowInEasing))) {
                         if (open) {
-                            HighlightRows(recap, scheme.onPrimaryContainer, Modifier.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) })
+                            HighlightRows(recap, ink, Modifier.graphicsLayer { alpha = ((t - 0.4f) / 0.6f).coerceIn(0f, 1f) })
                         } else {
-                            HighlightTiles(recap, scheme.onPrimaryContainer, Modifier.graphicsLayer { alpha = (1f - t / 0.6f).coerceIn(0f, 1f) })
+                            HighlightTiles(recap, ink, Modifier.graphicsLayer { alpha = (1f - t / 0.6f).coerceIn(0f, 1f) })
                         }
                     }
                     Icon(
@@ -319,30 +319,30 @@ internal fun RoundIcon(icon: ImageVector, description: String, onClick: () -> Un
 
 /** The month's name, "since" when the stats started partway through, and the big number. */
 @Composable
-private fun RecapHeader(recap: MonthRecap, tint: Color) {
+private fun RecapHeader(recap: MonthRecap, ink: StatsInk) {
     RecapHeading(
         title = stringResource(R.string.recap_title, monthName(recap.month)),
         since = recap.since,
         articles = recap.articles,
         vs = vsText(recap),
-        tint = tint,
+        ink = ink,
     )
 }
 
 /** A recap's title, "since" when the stats started partway through, and the big number. */
 @Composable
-internal fun RecapHeading(title: String, since: LocalDate?, articles: Int, vs: String?, tint: Color) {
+internal fun RecapHeading(title: String, since: LocalDate?, articles: Int, vs: String?, ink: StatsInk) {
     Text(
         text = title.uppercase(),
         style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.2.sp),
         fontWeight = FontWeight.Bold,
-        color = tint,
+        color = ink.ink,
     )
     since?.let {
         Text(
             text = stringResource(R.string.recap_since, it.format(DateTimeFormatter.ofPattern("d MMM", me.ash.reader.brief.ui.ledeLocale()))),
             style = MaterialTheme.typography.labelMedium,
-            color = tint.copy(alpha = 0.8f),
+            color = ink.quiet,
         )
     }
     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
@@ -355,24 +355,24 @@ internal fun RecapHeading(title: String, since: LocalDate?, articles: Int, vs: S
                     fontSize = 44.sp,
                     lineHeight = 44.sp,
                 ),
-            color = tint,
+            color = ink.ink,
         )
         Text(
             text = stringResource(R.string.recap_articles),
             style = MaterialTheme.typography.titleSmall,
-            color = tint.copy(alpha = 0.85f),
+            color = ink.quiet,
             modifier = Modifier.padding(start = 6.dp, bottom = 5.dp),
         )
         vs?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.labelMedium,
-                color = tint,
+                color = ink.ink,
                 maxLines = 1,
                 modifier =
                     Modifier.padding(start = 8.dp, bottom = 6.dp)
                         .clip(CircleShape)
-                        .background(tint.copy(alpha = 0.14f))
+                        .background(ink.tile)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
@@ -479,7 +479,7 @@ private fun CalendarMorph(
 
 /** The closed card's highlights: two by two, rounded at the group's outer corners. */
 @Composable
-private fun HighlightTiles(recap: MonthRecap, tint: Color, modifier: Modifier = Modifier) {
+private fun HighlightTiles(recap: MonthRecap, ink: StatsInk, modifier: Modifier = Modifier) {
     val tiles = buildList {
         recap.busiest?.let { day ->
             add(
@@ -498,12 +498,12 @@ private fun HighlightTiles(recap: MonthRecap, tint: Color, modifier: Modifier = 
             recap.topFeed?.let { (name, _) -> add(name to stringResource(R.string.recap_tile_top_feed)) }
         }
     }
-    TileGrid(tiles, tint, modifier)
+    TileGrid(tiles, ink, modifier)
 }
 
 /** Highlight tiles (value over label), two by two, rounded at the group's outer corners. */
 @Composable
-internal fun TileGrid(tiles: List<Pair<String, String>>, tint: Color, modifier: Modifier = Modifier) {
+internal fun TileGrid(tiles: List<Pair<String, String>>, ink: StatsInk, modifier: Modifier = Modifier) {
     val rows = tiles.chunked(2)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         rows.forEachIndexed { r, row ->
@@ -527,20 +527,21 @@ internal fun TileGrid(tiles: List<Pair<String, String>>, tint: Color, modifier: 
                                         bottomEnd = if (lastRow && right) big else small,
                                     )
                                 )
-                                .background(tint.copy(alpha = 0.1f))
+                                .background(ink.tile)
                                 .padding(horizontal = 12.dp, vertical = 9.dp)
                     ) {
                         Text(
                             text = value,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
+                            color = ink.ink,
+                            maxLines = 2, // a feed's name whole, more often
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
-                            color = tint.copy(alpha = 0.8f),
+                            color = ink.quiet,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -553,63 +554,76 @@ internal fun TileGrid(tiles: List<Pair<String, String>>, tint: Color, modifier: 
 
 /** Every highlight as one connected list (the open card and the shared picture). */
 @Composable
-private fun HighlightRows(recap: MonthRecap, tint: Color, modifier: Modifier = Modifier) {
-    val rows = buildList {
+private fun HighlightRows(recap: MonthRecap, ink: StatsInk, modifier: Modifier = Modifier) {
+    val rows = buildList<RecapRow> {
         recap.busiest?.let { day ->
             add(
-                stringResource(R.string.recap_busiest) to
+                RecapRow(
+                    stringResource(R.string.recap_busiest),
                     stringResource(
                         R.string.recap_busiest_value,
                         day.format(DateTimeFormatter.ofPattern("EEE d", me.ash.reader.brief.ui.ledeLocale())),
                         recap.perDay[day.dayOfMonth - 1],
-                    )
+                    ),
+                )
             )
         }
-        recap.topFeed?.let { (name, n) ->
-            add(stringResource(R.string.recap_top_feed) to stringResource(R.string.recap_top_feed_value, name, n))
-        }
-        add(stringResource(R.string.recap_streak) to pluralStringResource(R.plurals.recap_days, recap.longestStreak, recap.longestStreak))
-        add(stringResource(R.string.recap_time) to readingTime(recap.minutes))
+        recap.topFeed?.let { (name, n) -> add(topFeedRow(name, n)) }
+        add(RecapRow(stringResource(R.string.recap_streak), pluralStringResource(R.plurals.recap_days, recap.longestStreak, recap.longestStreak)))
+        add(RecapRow(stringResource(R.string.recap_time), readingTime(recap.minutes)))
         if (recap.triaged > 0 || recap.inboxZero > 0) {
             add(
-                stringResource(R.string.recap_triage) to
-                    pluralStringResource(R.plurals.recap_triage_value, recap.inboxZero, recap.triaged, recap.inboxZero)
+                RecapRow(
+                    stringResource(R.string.recap_triage),
+                    pluralStringResource(R.plurals.recap_triage_value, recap.inboxZero, recap.triaged, recap.inboxZero),
+                )
             )
         }
-        if (recap.filtered > 0) add(stringResource(R.string.recap_filtered) to recap.filtered.toString())
+        if (recap.filtered > 0) add(RecapRow(stringResource(R.string.recap_filtered), recap.filtered.toString()))
     }
-    RowList(rows, tint, modifier)
+    RowList(rows, ink, modifier)
 }
 
-/** Highlights (label, value) as one connected list. */
+/** One highlight: its name, its value, and an ending that is never cut ([tail]: a long feed name gives way, not its count). */
+internal data class RecapRow(val label: String, val value: String, val tail: String = "")
+
+/** "Top feed": the name, then " · 8". */
 @Composable
-internal fun RowList(rows: List<Pair<String, String>>, tint: Color, modifier: Modifier = Modifier) {
+internal fun topFeedRow(name: String, articles: Int) =
+    RecapRow(stringResource(R.string.recap_top_feed), name, stringResource(R.string.recap_top_feed_value, "", articles))
+
+/** Highlights as one connected list. */
+@Composable
+internal fun RowList(rows: List<RecapRow>, ink: StatsInk, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Group.Gap)) {
-        rows.forEachIndexed { i, (label, value) ->
+        rows.forEachIndexed { i, (label, value, tail) ->
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
                         .clip(me.ash.reader.brief.ui.nestedGroupShape(i, rows.size))
-                        .background(tint.copy(alpha = 0.1f))
+                        .background(ink.tile)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = tint.copy(alpha = 0.8f),
+                    color = ink.quiet,
                     modifier = Modifier.padding(end = 12.dp),
                 )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = tint,
+                    color = ink.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1f),
                 )
+                if (tail.isNotEmpty()) {
+                    Text(text = tail, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink.ink, maxLines = 1)
+                }
             }
         }
     }
@@ -623,6 +637,7 @@ internal fun RowList(rows: List<Pair<String, String>>, tint: Color, modifier: Mo
 @Composable
 private fun RecapPicture(recap: MonthRecap, open: Boolean) {
     val scheme = MaterialTheme.colorScheme
+    val ink = remember(scheme) { statsPictureInk(scheme) }
     Box(
         modifier =
             Modifier.fillMaxWidth()
@@ -633,22 +648,22 @@ private fun RecapPicture(recap: MonthRecap, open: Boolean) {
             modifier =
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(Corner.Tile))
-                    .background(scheme.surfaceContainerHigh)
+                    .background(ink.fill)
                     .padding(20.dp)
         ) {
-            RecapHeader(recap, scheme.onSurface)
+            RecapHeader(recap, ink)
             Spacer(Modifier.height(14.dp))
             CalendarMorph(
                 recap = recap,
                 t = if (open) 1f else 0f,
                 picked = -1,
-                accent = scheme.primary,
-                empty = scheme.onSurface.copy(alpha = 0.1f),
-                outline = scheme.onSurface,
+                accent = ink.mark,
+                empty = ink.empty,
+                outline = ink.ink,
                 onPick = null,
             )
             Spacer(Modifier.height(14.dp))
-            if (open) HighlightRows(recap, scheme.onSurface) else HighlightTiles(recap, scheme.onSurface)
+            if (open) HighlightRows(recap, ink) else HighlightTiles(recap, ink)
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
@@ -822,7 +837,7 @@ fun HomeRecapTeaser(modifier: Modifier = Modifier) {
         val y = shownYear
         val r = shown
         if (y == null && r == null) return@AnimatedVisibility
-        val scheme = MaterialTheme.colorScheme
+        val ink = rememberStatsInk()
         val press = rememberPressFeel(rest = 24.dp, held = 24.dp, squeezeTo = 0.98f)
         Surface(
             onClick = {
@@ -830,8 +845,8 @@ fun HomeRecapTeaser(modifier: Modifier = Modifier) {
                 (backStack as? MutableList<Any>)?.add(Route.ReadingStats)
             },
             interactionSource = press.interaction,
-            color = scheme.primaryContainer,
-            contentColor = scheme.onPrimaryContainer,
+            color = ink.fill,
+            contentColor = ink.ink,
             shape = RoundedCornerShape(Corner.Card),
             modifier = with(press) { Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp).squeeze() },
         ) {
@@ -852,7 +867,7 @@ fun HomeRecapTeaser(modifier: Modifier = Modifier) {
                             if (y != null) stringResource(R.string.recap_teaser, y.articles)
                             else listOfNotNull(stringResource(R.string.recap_teaser, r!!.articles), vsText(r)).joinToString(" · "),
                         style = MaterialTheme.typography.labelMedium,
-                        color = scheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        color = ink.quiet,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -863,13 +878,13 @@ fun HomeRecapTeaser(modifier: Modifier = Modifier) {
                         modifier =
                             Modifier.size(22.dp)
                                 .clip(CircleShape)
-                                .background(scheme.onPrimaryContainer.copy(alpha = 0.12f)),
+                                .background(ink.tile),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             Icons.Outlined.Close,
                             contentDescription = stringResource(R.string.recap_hide),
-                            tint = scheme.onPrimaryContainer.copy(alpha = 0.8f),
+                            tint = ink.ink,
                             modifier = Modifier.size(12.dp),
                         )
                     }
@@ -882,7 +897,7 @@ fun HomeRecapTeaser(modifier: Modifier = Modifier) {
 /** A tiny copy of the recap's calendar, for the home row. */
 @Composable
 private fun MiniCalendar(recap: MonthRecap) {
-    val scheme = MaterialTheme.colorScheme
+    val ink = rememberStatsInk()
     val most = (recap.perDay.maxOrNull() ?: 0).coerceAtLeast(1)
     val offset = recap.month.atDay(1).dayOfWeek.value - 1
     val weeks = (offset + recap.perDay.size + 6) / 7
@@ -897,7 +912,7 @@ private fun MiniCalendar(recap: MonthRecap) {
                             .clip(RoundedCornerShape(1.5.dp))
                             .background(
                                 if (n == null) Color.Transparent
-                                else dayColor(n, most, scheme.primary, scheme.onPrimaryContainer.copy(alpha = 0.13f), recap.untracked(day))
+                                else dayColor(n, most, ink.mark, ink.empty, recap.untracked(day))
                             )
                     )
                 }

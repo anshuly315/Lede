@@ -478,9 +478,10 @@ private fun connectedShape(index: Int, count: Int): RoundedCornerShape =
 private fun HeroCard(minutes: Long, daysRead: Int) {
     val ring = remember { Animatable(0f) }
     LaunchedEffect(daysRead) { ring.animateTo(daysRead / 7f) }
+    val ink = rememberStatsInk() // Lede (25 Dec): the ring and badge no longer vanish into the card
     Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = ink.fill,
+        contentColor = ink.ink,
         shape = RoundedCornerShape(Corner.Banner),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
@@ -508,15 +509,15 @@ private fun HeroCard(minutes: Long, daysRead: Int) {
                 BriefCircularProgress( // Lede: in the current look
                     progress = { ring.value },
                     modifier = Modifier.size(104.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                    color = ink.mark,
+                    trackColor = ink.mark.copy(alpha = 0.18f),
                     strokeWidth = 6.dp,
                 )
                 Box(
                     modifier =
                         Modifier.size(62.dp)
                             .clip(me.ash.reader.brief.list.ledeBadgeShape(MaterialShapes.Cookie9Sided.toShape()))
-                            .background(MaterialTheme.colorScheme.primary),
+                            .background(ink.mark),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -524,12 +525,12 @@ private fun HeroCard(minutes: Long, daysRead: Int) {
                             text = "$daysRead/7",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = ink.onMark,
                         )
                         Text(
                             text = stringResource(R.string.stats_days),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = ink.onMark,
                         )
                     }
                 }
@@ -686,7 +687,8 @@ private fun FeedCard(
                     text = count.toString(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = accent,
+                    // Lede (25 Dec): a pale feed colour is deepened for the figure (its bar keeps the colour).
+                    color = me.ash.reader.brief.ui.readableOn(accent, MaterialTheme.colorScheme.surfaceContainerHigh, 4.5f),
                 )
             }
             Spacer(Modifier.height(10.dp))
@@ -744,7 +746,7 @@ private fun SmallTile(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
+                    maxLines = 2, // Lede (25 Dec): "articles opened" was cut on a phone
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (compare != null) {
