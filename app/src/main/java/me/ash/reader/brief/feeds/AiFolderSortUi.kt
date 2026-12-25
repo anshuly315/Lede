@@ -67,6 +67,7 @@ import me.ash.reader.ui.component.FeedIcon
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.IconButton
 import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.foldsOpen
 
 /**
  * Lede (owner, 10 Dec, canvas boards AiSortEntry / AiSortReview): the "Sort into folders" part of the Feeds
@@ -261,7 +262,7 @@ private fun AiSortSheet(
             }
             if (notSure.isNotEmpty()) item(key = "not-sure") {
                 Column(Modifier.padding(bottom = 10.dp).fillMaxWidth().clip(cardShape).background(scheme.surfaceContainerHighest.copy(alpha = if (paper) 0f else 1f))) {
-                    Row(Modifier.fillMaxWidth().clickable { notSureOpen = !notSureOpen }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clickable { notSureOpen = !notSureOpen }.foldsOpen(notSureOpen) { notSureOpen = !notSureOpen }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                         Text("Not sure (${notSure.size}) · stay where they are", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 10.dp))
                         Icon(if (notSureOpen) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = scheme.onSurfaceVariant)

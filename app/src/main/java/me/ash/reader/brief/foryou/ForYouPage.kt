@@ -118,6 +118,8 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Semaphore
 import me.ash.reader.brief.ai.FewerTopics
@@ -338,7 +340,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
             HeadlineRow(
                 look = look, feedName = item.source, feedIconUrl = null, title = item.title, timeLabel = ago(item.publishedMs),
                 isStarred = false, onClick = { openStory(item) },
-                onLongClick = { if (HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { openStory(item) }) { close -> storyMenu(item, close) } else menu = true },
+                onLongClick = { if (HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, item.title, onTap = { openStory(item) }) { close -> storyMenu(item, close) } else menu = true },
                 modifier = Modifier.fillMaxWidth().holdCapture(cap),
             )
             if (menu) BriefDropdownMenu(expanded = true, onDismissRequest = { menu = false }) { storyMenu(item) { menu = false } }
@@ -358,7 +360,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 .combinedClickable(
                     onClick = { openStory(item) },
                     onLongClick = {
-                        if (HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { openStory(item) }) { close -> storyMenu(item, close) }
+                        if (HoldMenu.enabled) me.ash.reader.brief.motion.openHoldMenu(cap, item.title, onTap = { openStory(item) }) { close -> storyMenu(item, close) }
                         else menu = true
                     },
                 ),
@@ -479,7 +481,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                     val nation = if (edition.region == "IN") "India" else "Your country"
                     fun nameOf(sec: GoogleNews.Section) = if (sec == GoogleNews.Section.Nation) nation else sec.label
                     @Composable fun word(text: String, on: Boolean, small: Boolean = false, onClick: () -> Unit) {
-                        Column(Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick).padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick).semantics { this.selected = on }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(text, style = if (small) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                                 color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                             if (!small) Box(Modifier.padding(top = 4.dp).size(width = 28.dp, height = 2.dp).background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent))

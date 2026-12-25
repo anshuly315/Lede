@@ -167,10 +167,10 @@ private fun ClassicWelcome(f: TourFrame) {
     Box {
         Text(
             stringResource(R.string.tour_skip), style = SansLabel.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = pal.muted,
-            modifier = Modifier.padding(start = 12.dp, top = f.top + 3.dp).clip(RoundedCornerShape(50)).clickable(enabled = !f.preview) { f.nav.onSkip() }.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(start = 12.dp, top = f.top + 3.dp).clip(RoundedCornerShape(50)).clickable(enabled = !f.preview, role = Role.Button) { f.nav.onSkip() }.padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
-    PageColumn(f, topGap = 52.dp, horizontal = 22.dp) {
+    PageColumn(f, 0, topGap = 52.dp, horizontal = 22.dp) {
         // The ink double rule over the masthead.
         Rule(2f, pal.rule); Spacer(Modifier.height(4.dp)); Rule(1f, pal.rule)
         Spacer(Modifier.height(113.dp)) // the wordmark sits here (drawn once, it glides)
@@ -231,7 +231,7 @@ private fun ClassicTopics(f: TourFrame) {
     val all = remember { Interests.all(context) }
     var expanded by remember { mutableStateOf(false) }
     val chosen = f.ui.chosen
-    PageColumn(f, topGap = 72.dp, horizontal = 22.dp) {
+    PageColumn(f, 1, topGap = 72.dp, horizontal = 22.dp) {
         ClassicTitle("Your signal", "What do you read about?")
         Row(Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 11.dp)) {
             Text("${chosen.size} picked", style = SansLabel.copy(fontSize = 12.5.sp), color = scheme.onSurface, modifier = Modifier.weight(1f))
@@ -269,7 +269,7 @@ private fun ClassicTopics(f: TourFrame) {
                 }
                 if (!expanded && all.size > shown.size) Text(
                     "+ ${all.size - shown.size} more", style = SansLabel.copy(fontSize = 14.sp), color = pal.blue,
-                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).clickable(enabled = !f.preview) { expanded = true }.padding(vertical = 8.dp, horizontal = 2.dp),
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).clickable(enabled = !f.preview, role = Role.Button) { expanded = true }.padding(vertical = 8.dp, horizontal = 2.dp),
                 )
             }
         }
@@ -282,7 +282,7 @@ private fun ClassicTopics(f: TourFrame) {
 private fun ClassicHold(f: TourFrame) {
     val scheme = MaterialTheme.colorScheme
     val pal = LocalStylePalette.current
-    PageColumn(f, topGap = 72.dp, horizontal = 22.dp) {
+    PageColumn(f, 2, topGap = 72.dp, horizontal = 22.dp) {
         ClassicTitle("One last thing", "Hold for more") {
             // The 64 dp tonal disc with the filled hand, at the side: the bridge's opening starts from it.
             val tint = scheme.onPrimaryContainer

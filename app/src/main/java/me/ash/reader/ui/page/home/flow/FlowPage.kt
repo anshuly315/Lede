@@ -483,6 +483,7 @@ fun FlowPage(
                         plain = me.ash.reader.brief.ui.plainTitles,
                         modifier =
                             Modifier.clickable(
+                                onClickLabel = stringResource(R.string.lede_t_top_of_the_list),
                                 onClick = {
                                     scope.launch {
                                         if (listState.firstVisibleItemIndex != 0) {

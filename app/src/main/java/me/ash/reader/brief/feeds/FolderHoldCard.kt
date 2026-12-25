@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -111,8 +112,10 @@ fun ColumnScope.FolderHoldCard(
     ) {
         // 1. Which folder this is: its icon and colour (they change live as you pick below), counts, rename.
         Row(
-            Modifier.clip(RoundedCornerShape(12.dp))
-                .drawBehind { if (look?.tint == true) drawRect(look.colour.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.16f else 0.11f)) },
+            // Lede (26 Dec): the tint is drawn rounded; the row itself isn't cut, which took the corners off E-ink's square pencil button.
+            Modifier.drawBehind {
+                if (look?.tint == true) drawRoundRect(look.colour.copy(alpha = if (scheme.surface.luminance() < 0.5f) 0.16f else 0.11f), cornerRadius = CornerRadius((if (paper) 4.dp else 12.dp).toPx()))
+            },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GroupIconTile(group.id, size = 38.dp)
@@ -301,6 +304,6 @@ private fun Chip(label: String, said: String, on: Boolean, onClick: () -> Unit) 
             .semantics { selected = on; contentDescription = said }
             .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = if (on) scheme.onPrimary else scheme.onSurface, maxLines = 1)
+        Text(label, modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = if (on) scheme.onPrimary else scheme.onSurface, maxLines = 1)
     }
 }

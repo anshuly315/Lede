@@ -12,12 +12,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import me.ash.reader.R
 import me.ash.reader.brief.ui.LocalBackStack
 import me.ash.reader.brief.ui.LocalSettingsSelected
 import me.ash.reader.ui.page.nav3.key.Route
@@ -57,7 +62,10 @@ fun LedeSettingsPanes(
         onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onClose() },
         toFeeds = toFeeds,
     )
-    Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    // Lede (25 Dec, phone check): the list and the story stay underneath, and TalkBack still read them through the line
+    // between the panes. A pane with a name of its own covers them, and is announced when it opens.
+    val name = stringResource(R.string.settings)
+    Row(Modifier.fillMaxSize().semantics { isTraversalGroup = true; paneTitle = name }.background(MaterialTheme.colorScheme.surface)) {
         Box(Modifier.width(LedeWidth.SidePane).fillMaxHeight()) {
             CompositionLocalProvider(
                 LocalBackStack provides choosing,

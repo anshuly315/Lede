@@ -112,6 +112,8 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 import me.ash.reader.brief.ui.Group
+import me.ash.reader.brief.ui.asOneOfSeveral
+import me.ash.reader.brief.ui.foldsOpen
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from FiltersPage.kt, which had grown to 1391 lines.
 
@@ -140,6 +142,7 @@ internal fun FilterTabs(page: Int, onSelect: (Int) -> Unit) {
                         label = "tab",
                     )
                 Surface(
+                    selected = selected,
                     onClick = { onSelect(index) },
                     color = color,
                     contentColor =
@@ -148,7 +151,7 @@ internal fun FilterTabs(page: Int, onSelect: (Int) -> Unit) {
                     shape =
                         if (position == 0) RoundedCornerShape(outer, inner, inner, outer)
                         else RoundedCornerShape(inner, outer, outer, inner),
-                    modifier = Modifier.weight(1f).height(48.dp),
+                    modifier = Modifier.weight(1f).height(48.dp).asOneOfSeveral(),
                 ) {
                     Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -502,7 +505,7 @@ internal fun ReasonGroupRow(title: String, count: Int, open: Boolean, modifier: 
         color = if (open) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         contentColor = if (open) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(Corner.Card),
-        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp).foldsOpen(open, onClick),
     ) {
         Row(
             modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
@@ -556,7 +559,7 @@ internal fun FilterRow(
             },
         contentColor = if (open) scheme.onSecondaryContainer else scheme.onSurface,
         shape = shape,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.5.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.5.dp).foldsOpen(open, onClick),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),

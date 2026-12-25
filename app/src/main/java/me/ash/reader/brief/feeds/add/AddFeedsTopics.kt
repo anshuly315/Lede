@@ -1,5 +1,7 @@
 package me.ash.reader.brief.feeds.add
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import me.ash.reader.brief.motion.popIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -267,12 +270,17 @@ fun SourceButtons(selected: Int, onPick: (Int) -> Unit) {
                                 AddLook.classic -> Modifier.addTile(AddLook.r(14)).border(1.5.dp, b.colour, AddLook.r(14))
                                 else -> Modifier.clip(AddLook.r(14)).background(b.colour.copy(alpha = 0.16f))
                             })
-                            .clickable(onClickLabel = b.label) { onPick(if (on) 0 else i + 1) },
+                            .selectable(on, role = Role.Tab) { onPick(if (on) 0 else i + 1) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(addIcon(b.icon), contentDescription = b.label, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(if (on) 17.dp else 20.dp))
-                        if (on) Text(b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = LedeText.Floor, lineHeight = 13.sp), color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                        Icon(addIcon(b.icon), contentDescription = b.label.takeUnless { on }, tint = if (AddLook.paper) MaterialTheme.colorScheme.onSurface else if (on) b.colour else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(if (on) 17.dp else 20.dp))
+                        // Lede (owner, 26 Dec, mock-up): "Communities" touched the tile's edges on a narrow phone.
+                        if (on) Text(
+                            b.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = LedeText.Floor, lineHeight = 13.sp), color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 4.dp),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = LedeText.Floor, stepSize = 0.25.sp),
+                        )
                     }
                 }
                 repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }

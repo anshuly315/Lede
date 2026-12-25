@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,18 +47,21 @@ fun MarkAsReadBar(
         MarkAsReadBarItem(
             modifier = Modifier.width(56.dp),
             text = stringResource(R.string.seven_days),
+            spoken = stringResource(R.string.lede_t_mark_older_than_7_days),
         ) {
             onItemClick(MarkAsReadConditions.SevenDays)
         }
         MarkAsReadBarItem(
             modifier = Modifier.width(56.dp),
             text = stringResource(R.string.three_days),
+            spoken = stringResource(R.string.lede_t_mark_older_than_3_days),
         ) {
             onItemClick(MarkAsReadConditions.ThreeDays)
         }
         MarkAsReadBarItem(
             modifier = Modifier.width(56.dp),
             text = stringResource(R.string.one_day),
+            spoken = stringResource(R.string.lede_t_mark_older_than_1_day),
         ) {
             onItemClick(MarkAsReadConditions.OneDay)
         }
@@ -74,6 +80,8 @@ fun MarkAsReadBarItem(
     modifier: Modifier = Modifier,
     text: String,
     isPrimary: Boolean = false,
+    /** Lede (25 Dec, TalkBack): what it does, in words: "7d" alone says little. */
+    spoken: String? = null,
     onClick: () -> Unit = {},
 ) {
     val view = LocalView.current
@@ -86,7 +94,8 @@ fun MarkAsReadBarItem(
                 LedeHaptics.tap() // Brief You (Lede): its own haptics
                 view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
-            },
+            }
+            .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier),
         tonalElevation = 2.dp,
         shape = RoundedCornerShape(16.dp),
         color = if (isPrimary) {
@@ -103,6 +112,7 @@ fun MarkAsReadBarItem(
         ) {
             Text(
                 text = text,
+                modifier = if (spoken != null) Modifier.clearAndSetSemantics {} else Modifier,
                 style = MaterialTheme.typography.titleSmall.copy(
                     textAlign = TextAlign.Center,
                 ),

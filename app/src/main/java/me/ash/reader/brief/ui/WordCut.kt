@@ -11,6 +11,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 
 /**
@@ -74,6 +77,9 @@ object WordCut {
     }
 }
 
+/** Lede (26 Dec): a screen reader hears the whole [name], however much of it is drawn (it read "Psychiatry…"). */
+private fun Modifier.toldInFull(name: String) = clearAndSetSemantics { text = AnnotatedString(name) }
+
 /** Measures [text] in the space it is given and hands [content] the word-cut version. */
 @Composable
 fun WordCutBox(
@@ -84,7 +90,7 @@ fun WordCutBox(
     content: @Composable (String) -> Unit,
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 16)
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.toldInFull(text)) {
         val width = constraints.maxWidth
         val shown = remember(text, style, maxLines, width) {
             if (constraints.hasBoundedWidth) WordCut.cut(measurer, text, style, maxLines, width) else text
@@ -108,7 +114,7 @@ fun WordCutTitleBox(
     content: @Composable (String, androidx.compose.ui.unit.TextUnit) -> Unit,
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 16)
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.toldInFull(text)) {
         val width = constraints.maxWidth
         val bounded = constraints.hasBoundedWidth
         val shown = remember(text, style, maxLines, width) { if (bounded) WordCut.cut(measurer, text, style, maxLines, width) else text }

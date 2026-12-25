@@ -234,12 +234,12 @@ private fun StylePickerPage(onUse: (StartStyle) -> Unit, onSkip: () -> Unit, pla
                         val fill = buttonFill(which(), dark)
                         Box(
                             Modifier.weight(1f).height(52.dp).clip(shape).border(1.5.dp, ink.copy(alpha = .8f), shape)
-                                .clickable { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onSkip() },
+                                .clickable(role = Role.Button) { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onSkip() },
                             contentAlignment = Alignment.Center,
                         ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_skip), style = SansLabel, color = ink) }
                         Box(
                             Modifier.weight(2f).height(52.dp).clip(shape).background(fill)
-                                .clickable { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onUse(selected) },
+                                .clickable(role = Role.Button) { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onUse(selected) },
                             contentAlignment = Alignment.Center,
                         ) { Text("Use ${selected.label}  →", style = SansLabel.copy(fontSize = 16.sp), color = if (dark && fill.luminanceIsHigh()) Navy else Color.White, maxLines = 1) }
                     }

@@ -136,7 +136,7 @@ private fun FabSegment(icon: ImageVector, label: String, docked: Boolean = false
         modifier = Modifier.clickable(onClick = onClick).padding(horizontal = if (docked) 12.dp else 20.dp, vertical = if (docked) 7.dp else 16.dp), // Lede: small while docked (owner, 5 Dec)
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(if (docked) 16.dp else 22.dp))
+        Icon(icon, contentDescription = label.takeIf { docked }, modifier = Modifier.size(if (docked) 16.dp else 22.dp))
         // Lede (Batch E): the label folds away while docked.
         AnimatedVisibility(
             visible = !docked,

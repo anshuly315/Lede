@@ -90,6 +90,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import me.ash.reader.brief.motion.LocalHoldHint
 import me.ash.reader.brief.ui.BriefDropdownMenu
@@ -141,6 +143,7 @@ fun BriefTopBar(
     val isOutlined =
         LocalReadingPageTonalElevation.current == ReadingPageTonalElevationPreference.Outlined
 
+    val toTop = stringResource(R.string.lede_t_top_of_the_article)
     val containerColor by
         animateColorAsState(
             with(MaterialTheme.colorScheme) {
@@ -210,9 +213,10 @@ fun BriefTopBar(
                         else
                             Modifier.clickable(
                                 onClick = onClick,
+                                onClickLabel = toTop.takeIf { isScrolled },
                                 indication = null,
                                 interactionSource = remember { MutableInteractionSource() },
-                            ),
+                            ).then(if (isScrolled) Modifier else Modifier.semantics { contentDescription = toTop }), // Lede (25 Dec, TalkBack): with no title on it the bar had no name
                     windowInsets = WindowInsets(0.dp),
                     navigationIcon = {
                         val imageVector =

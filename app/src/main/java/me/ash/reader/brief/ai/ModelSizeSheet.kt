@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ai
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedContent
@@ -275,7 +277,7 @@ private fun SizeCard(
         Column(Modifier.padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (downloadable) {
-                    RadioButton(selected = chosen, onClick = if (pickable) onPick else null, enabled = pickable, modifier = Modifier.size(36.dp))
+                    RadioButton(selected = chosen, onClick = if (pickable) onPick else null, enabled = pickable, modifier = Modifier.size(36.dp).semantics { contentDescription = size.title })
                 } else {
                     Spacer(Modifier.width(4.dp))
                 }

@@ -73,6 +73,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Popup
@@ -233,10 +237,19 @@ internal fun topicName(interest: Interests.Interest): String = interest.name.rep
 
 internal fun pickedLine(n: Int): String = if (n == 0) "Pick a few. You can change this later." else "$n picked. You can change this later."
 
-/** A page's column: inset for the system bars, [topGap] below the top for the shared header. */
+/**
+ * A page's column: inset for the system bars, [topGap] below the top for the shared header.
+ * Lede (26 Dec, TalkBack): the page that comes in says its number, so a turn is heard as well as seen. The name sits here and
+ * not on the whole screen: a named page lying over the header keeps Skip from a screen reader.
+ */
 @Composable
-internal fun PageColumn(f: TourFrame, topGap: Dp, horizontal: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().padding(start = horizontal, end = horizontal, top = f.top + topGap, bottom = f.bottom + 16.dp), content = content)
+internal fun PageColumn(f: TourFrame, page: Int, topGap: Dp, horizontal: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) {
+    val name = stringResource(R.string.lede_t_document_page_n, page + 1, TOUR_PAGES)
+    Column(
+        Modifier.fillMaxSize().padding(start = horizontal, end = horizontal, top = f.top + topGap, bottom = f.bottom + 16.dp)
+            .then(if (f.preview) Modifier else Modifier.semantics { isTraversalGroup = true; paneTitle = name }),
+        content = content,
+    )
 }
 
 /** Three progress marks (dashes): done in ink, the current one orange, the rest pale. They follow the tour position. */
@@ -267,7 +280,7 @@ internal fun StyleButton(text: String, style: StartStyle, modifier: Modifier = M
     Box(
         modifier.height(height).clip(shape)
             .then(if (filled) Modifier.background(scheme.primary) else Modifier.border(if (style == StartStyle.Eink) 1.5.dp else 1.dp, if (style == StartStyle.Eink) scheme.onSurface else scheme.outlineVariant, shape))
-            .clickable(onClick = onClick).padding(horizontal = pad),
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = pad),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = SansLabel.copy(fontSize = 16.sp), color = if (filled) scheme.onPrimary else scheme.onSurface, maxLines = 1)

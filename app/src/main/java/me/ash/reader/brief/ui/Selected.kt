@@ -4,6 +4,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,6 +16,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import me.ash.reader.brief.ui.style.BriefStyle
@@ -21,6 +26,25 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import me.ash.reader.R
+
+/**
+ * Lede (25 Dec, TalkBack): the dimmed page behind a menu, which a tap closes. It holds no words, so it was read as
+ * "unlabelled". Only for a cover that stands on its own: words inside it would no longer be read.
+ */
+@Composable
+fun Modifier.tapCloses(enabled: Boolean = true, onClose: () -> Unit): Modifier {
+    val close = stringResource(R.string.close)
+    return clickable(remember { MutableInteractionSource() }, indication = null, enabled = enabled, onClickLabel = close, onClick = onClose)
+        .semantics { contentDescription = close }
+}
 
 /**
  * Lede (owner, 9 Dec): the one look for "this is the chosen one", used by every picker (colour
@@ -75,6 +99,19 @@ fun Modifier.selectedLook(selected: Boolean, shape: Shape, hairline: Boolean = t
     this.background(fill, shape)
         .then(if (selected || hairline) Modifier.border(width, ring, shape) else Modifier)
 }
+
+/** Lede (25 Dec): one of several, drawn as chosen or not. A plain click let TalkBack say its name and never which one is chosen. */
+fun Modifier.pickOne(on: Boolean, onPick: () -> Unit): Modifier = selectable(selected = on, role = Role.RadioButton, onClick = onPick)
+
+/** Lede (25 Dec): one of several that are on or off each for itself (the topics to follow). */
+fun Modifier.pickAny(on: Boolean, onFlip: () -> Unit): Modifier = toggleable(value = on, role = Role.Checkbox, onValueChange = { onFlip() })
+
+/** Lede (25 Dec): beside the tap of a row that folds something open under it: TalkBack says "expanded" or "collapsed" with its name. */
+fun Modifier.foldsOpen(open: Boolean, onFlip: () -> Unit): Modifier =
+    semantics { if (open) collapse { onFlip(); true } else expand { onFlip(); true } }
+
+/** Lede (25 Dec): for a Surface with `selected`, one of several: its state is told by the Surface, what it is by this. */
+fun Modifier.asOneOfSeveral(): Modifier = semantics { role = Role.RadioButton }
 
 /** [selectedLook] and then a clip to [shape], for clickable tiles and pills. */
 fun Modifier.selectedLookClip(selected: Boolean, shape: Shape, hairline: Boolean = true): Modifier =

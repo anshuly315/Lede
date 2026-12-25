@@ -129,6 +129,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import me.ash.reader.brief.app.BriefShortcuts
 import me.ash.reader.brief.app.SyncStatus
 import me.ash.reader.brief.backup.SafetyNetCard
@@ -298,9 +300,14 @@ fun FeedsPage(
         topBarTonalElevation = topBarTonalElevation.value.dp,
         //        containerTonalElevation = groupListTonalElevation.value.dp,
         topBar = {
+            // Lede (25 Dec, TalkBack): a tap on the bar goes to the top; it had no name, and at the top there is nothing to do
+            val scrolled by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex != 0 } }
+            val toTop = stringResource(R.string.lede_t_top_of_the_page)
             TopAppBar(
                 modifier =
-                    Modifier.clickable(
+                    if (!scrolled) Modifier
+                    else Modifier.clickable(
+                        onClickLabel = toTop,
                         onClick = {
                             scope.launch {
                                 if (listState.firstVisibleItemIndex != 0) {
@@ -310,7 +317,7 @@ fun FeedsPage(
                         },
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() },
-                    ),
+                    ).semantics { contentDescription = toTop },
                 // Lede: the buttons are packed closer (below) to leave room; a name that still doesn't
                 // fit whole is not shown, rather than cut short ("Lede Ni…").
                 title = {
@@ -398,7 +405,7 @@ fun FeedsPage(
                 val ledeFolderCard: (me.ash.reader.domain.model.group.Group, List<Feed>, HoldCapture) -> Unit = { group, feeds, cap ->
                     ledeGroupOptions.fetchGroup(groupId = group.id)
                     val openIt = { feedsViewModel.changeFilter(filterState.copy(group = group, feed = null)); navigationToFlow() }
-                    me.ash.reader.brief.motion.openHoldMenu(cap, onTap = openIt, wide = true) { close ->
+                    me.ash.reader.brief.motion.openHoldMenu(cap, group.name, onTap = openIt, wide = true) { close ->
                         FolderHoldCard(
                             group = group,
                             unread = feeds.sumOf { it.important },
@@ -742,7 +749,7 @@ fun FeedsPage(
                                     onLongClick = {
                                         if (HoldMenu.enabled) { // Brief You (Lede)
                                             val openIt = { feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null)); navigationToFlow() }
-                                            me.ash.reader.brief.motion.openHoldMenu(feedCap, onTap = openIt) { close ->
+                                            me.ash.reader.brief.motion.openHoldMenu(feedCap, feed.name, onTap = openIt) { close ->
                                                 FeedsHoldItems(onOpen = openIt, onMarkRead = { feedsViewModel.markAllRead(null, feed.id) }, onOptions = { scope.launch { feedDrawerState.show() } }, close = close)
                                             }
                                         } else scope.launch { feedDrawerState.show() }

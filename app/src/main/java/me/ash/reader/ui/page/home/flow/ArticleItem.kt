@@ -614,7 +614,7 @@ fun SwipeableArticleItem(
             {
                 if (HoldMenu.enabled) { // Brief You (Lede): the row lifts, the page blurs, the menu grows from it
                     val a = articleWithFeed
-                    me.ash.reader.brief.motion.openHoldMenu(rowCapture, onTap = { onClick(a) }) { close ->
+                    me.ash.reader.brief.motion.openHoldMenu(rowCapture, a.article.title, onTap = { onClick(a) }) { close ->
                         ArticleItemMenuContent(
                             articleWithFeed = a,
                             isStarred = a.article.isStarred,

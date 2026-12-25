@@ -57,7 +57,7 @@ fun TextFieldDialog(
         properties = properties,
         visible = visible,
         onDismissRequest = onDismissRequest,
-        icon = { icon?.let { Icon(imageVector = icon, contentDescription = title) } },
+        icon = { icon?.let { Icon(imageVector = icon, contentDescription = null) } },
         title = { Text(text = title, maxLines = 2, overflow = TextOverflow.Ellipsis) }, // Lede (24 Dec): "Add a blocked word" was cut on a 360 dp screen
         text = {
             ClipboardTextField(
@@ -121,7 +121,7 @@ fun TextFieldDialog(
         properties = properties,
         visible = visible,
         onDismissRequest = onDismissRequest,
-        icon = { icon?.let { Icon(imageVector = icon, contentDescription = title) } },
+        icon = { icon?.let { Icon(imageVector = icon, contentDescription = null) } },
         title = { Text(text = title, maxLines = 2, overflow = TextOverflow.Ellipsis) }, // Lede (24 Dec): "Add a blocked word" was cut on a 360 dp screen
         text = {
             ClipboardTextField(
@@ -204,7 +204,7 @@ fun TextFieldDialogExtra(
         modifier = modifier,
         properties = properties,
         onDismissRequest = onDismissRequest,
-        icon = { icon?.let { Icon(imageVector = icon, contentDescription = title) } },
+        icon = { icon?.let { Icon(imageVector = icon, contentDescription = null) } },
         title = { Text(text = title, maxLines = 2, overflow = TextOverflow.Ellipsis) }, // Lede (24 Dec): "Add a blocked word" was cut on a 360 dp screen
         text = {
             Column {

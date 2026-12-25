@@ -63,16 +63,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import me.ash.reader.brief.brand.LedeWordmark
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.adaptive.LocalLedeWindow
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import me.ash.reader.R
 
 /**
  * Lede (owner, 23 Dec: "build the tour", after the feature-tour mock-up he compared with the old cards): Everything
@@ -96,10 +103,12 @@ fun LedeTourPages(onShowMe: (LedeTour.Target) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     BackHandler { if (pager.currentPage > 0) scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } else onClose() }
     val short = LocalLedeWindow.current.isShort
+    val tour = stringResource(R.string.lede_t_everything_lede_does)
     CompositionLocalProvider(LocalContentColor provides ink.ink) {
         Box(
-            Modifier.fillMaxSize().background(ink.bg)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            // Lede (25 Dec, TalkBack): the tour lies over the app. As one big button it read all its words in one go; as a
+            // pane with a name each piece is read by itself, and the page underneath stays covered.
+            Modifier.fillMaxSize().semantics { isTraversalGroup = true; paneTitle = tour }.background(ink.bg).pointerInput(Unit) {},
         ) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 val last = pager.currentPage == tourPages.lastIndex
@@ -234,28 +243,33 @@ private fun TourPageBody(ink: TourInk, page: TourPage, on: Boolean, short: Boole
     val shape = RoundedCornerShape(ink.r)
     // Every demo is drawn on the same 324 x 340 dp board and shrunk to fit the box it gets.
     @Composable fun demo(modifier: Modifier) = BoxWithConstraints(
-        modifier.clip(shape).background(ink.demo).border(ink.edge, ink.line, shape), contentAlignment = Alignment.Center,
+        // Lede (26 Dec, TalkBack): a demo is a moving picture. Its made-up words were read out before the page's own.
+        modifier.clip(shape).background(ink.demo).border(ink.edge, ink.line, shape).clearAndSetSemantics {}, contentAlignment = Alignment.Center,
     ) {
         val fit = minOf(maxWidth / 324.dp, maxHeight / 340.dp).coerceAtMost(1.15f)
         Box(Modifier.requiredSize(324.dp, 340.dp).graphicsLayer { scaleX = fit; scaleY = fit }) { page.demo(ink, on) }
     }
     @Composable fun words(modifier: Modifier) = Column(modifier) {
-        Text(page.line1, style = ink.headline(30f).copy(lineHeight = 34.sp, letterSpacing = (-0.3).sp))
-        // The second line in the look's own colour (orange in E-ink, where the accent is ink).
-        Text(page.line2, style = ink.headline(30f).copy(lineHeight = 34.sp, letterSpacing = (-0.3).sp, color = ink.line2))
+        Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+            Text(page.line1, style = ink.headline(30f).copy(lineHeight = 34.sp, letterSpacing = (-0.3).sp))
+            // The second line in the look's own colour (orange in E-ink, where the accent is ink).
+            Text(page.line2, style = ink.headline(30f).copy(lineHeight = 34.sp, letterSpacing = (-0.3).sp, color = ink.line2))
+        }
         Text(page.text, fontSize = 16.sp, lineHeight = 23.sp, color = ink.soft, modifier = Modifier.padding(top = 12.dp))
         page.target?.let { target ->
             Text(
                 "Show me", color = ink.link, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
                 textDecoration = if (ink.paper) TextDecoration.Underline else null,
-                modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)).clickable { onShowMe(target) }.padding(vertical = 8.dp),
+                modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onShowMe(target) }.padding(vertical = 8.dp),
             )
         }
     }
-    if (short) Row(Modifier.fillMaxSize()) {
+    // The page that comes in says its headline, so a turn is heard as well as seen.
+    val shown = Modifier.fillMaxSize().semantics { isTraversalGroup = true; if (on) paneTitle = "${page.line1} ${page.line2}" }
+    if (short) Row(shown) {
         demo(Modifier.padding(start = 18.dp, top = 6.dp, bottom = 6.dp).weight(0.42f).fillMaxHeight())
         words(Modifier.weight(0.58f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp))
-    } else Column(Modifier.fillMaxSize()) {
+    } else Column(shown) {
         // The picture takes what the words leave, up to 400 dp.
         demo(Modifier.padding(horizontal = 18.dp).fillMaxWidth().weight(1f, fill = false).height(400.dp))
         words(Modifier.padding(start = 26.dp, end = 26.dp, top = 22.dp, bottom = 4.dp))

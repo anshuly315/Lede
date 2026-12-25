@@ -1,5 +1,6 @@
 package me.ash.reader.brief.motion
 
+import me.ash.reader.brief.ui.pickOne
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -127,7 +128,7 @@ private fun InlineChoice(labels: List<String>, selected: Int, onPick: (Int) -> U
         labels.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.height(36.dp).selectedLookClip(on, shape).clickable { LedeHaptics.tap(); onPick(i) }.padding(horizontal = 12.dp),
+                Modifier.height(36.dp).selectedLookClip(on, shape).pickOne(on) { LedeHaptics.tap(); onPick(i) }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on), maxLines = 1)
@@ -149,7 +150,7 @@ private fun SpeedRow() {
             Box(
                 Modifier.weight(1f).height(44.dp)
                     .selectedLookClip(on, shape)
-                    .clickable { LedeHaptics.tap(); LedeMotion.set(context, level) },
+                    .pickOne(on) { LedeHaptics.tap(); LedeMotion.set(context, level) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = SelectedLook.weight(on), color = SelectedLook.content(on))

@@ -134,6 +134,7 @@ import me.ash.reader.brief.ai.LedeLanguages
 import me.ash.reader.brief.discover.ResearchFeed
 import me.ash.reader.brief.ui.BriefCircularProgress
 import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.pickOne
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.ui.component.base.RYDialog
@@ -428,7 +429,7 @@ private fun TopicCard(
                         Surface(
                             shape = AddLook.pill,
                             color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            modifier = Modifier.clip(AddLook.pill).clickable { sub = g },
+                            modifier = Modifier.clip(AddLook.pill).pickOne(on) { sub = g },
                         ) {
                             Text(
                                 label,

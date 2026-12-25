@@ -1,5 +1,6 @@
 package me.ash.reader.brief.tour
 
+import me.ash.reader.brief.ui.pickAny
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -110,6 +111,7 @@ import me.ash.reader.brief.foryou.ForYouStore
 import me.ash.reader.brief.motion.SheetDepth
 import me.ash.reader.brief.ui.LedeHaptics
 import me.ash.reader.brief.ui.SelectedLook
+import me.ash.reader.brief.ui.foldsOpen
 
 /**
  * Lede (owner, 8 Dec; mock-up "Startup B · chips" with the tick list of "Startup D" as Review): the tour's
@@ -258,7 +260,7 @@ private fun InterestPill(interest: Interests.Interest, index: Int, on: Boolean, 
     Row(
         Modifier.heightIn(min = 36.dp).clip(pill).background(if (on) scheme.primary else if (paper || classic) Color.Transparent else scheme.surfaceContainerHigh)
             .border(1.dp, if (on) scheme.primary else if (paper) scheme.onSurface.copy(alpha = 0.55f) else scheme.outlineVariant, pill)
-            .clickable(onClick = onClick).padding(start = 8.dp, end = 14.dp),
+            .pickAny(on, onClick).padding(start = 8.dp, end = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp).clip(RoundedCornerShape(if (paper) 3.dp else 8.dp)).background(if (on) scheme.onPrimary.copy(alpha = 0.22f) else tint), contentAlignment = Alignment.Center) {
@@ -349,7 +351,7 @@ fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) 
                 picked.forEach { interest ->
                     item(key = "i:" + interest.key) {
                         val n = Interests.ticked(interest, flipped).size
-                        Row(Modifier.fillMaxWidth().clickable { open = if (open == interest.key) null else interest.key }.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clickable { open = if (open == interest.key) null else interest.key }.foldsOpen(open == interest.key) { open = if (open == interest.key) null else interest.key }.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(36.dp).clip(RoundedCornerShape(if (paper) 4.dp else 11.dp)).background(if (paper) scheme.onSurface else Interests.colour(interest, all.indexOf(interest))), contentAlignment = Alignment.Center) {
                                 Icon(Interests.icon(interest.key), contentDescription = null, tint = if (paper) scheme.surface else Color.White, modifier = Modifier.size(19.dp))
                             }
@@ -364,13 +366,13 @@ fun InterestSummary(chosen: Set<String>, flipped: Set<String>, onFlip: (String) 
                                 interest.feeds.forEach { feed ->
                                     val mark = Interests.mark(interest, feed)
                                     val on = Interests.tickedByDefault(feed) != (mark in flipped)
-                                    Row(Modifier.fillMaxWidth().clickable { onFlip(mark) }.padding(start = 22.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(Modifier.fillMaxWidth().pickAny(on) { onFlip(mark) }.padding(start = 22.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                         FeedIcon(feed)
                                         Column(Modifier.weight(1f).padding(start = 14.dp, top = 6.dp, bottom = 6.dp)) {
                                             Text(feed.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Text(Interests.kindLabel(feed.kind), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                                         }
-                                        Checkbox(checked = on, onCheckedChange = { onFlip(mark) })
+                                        Checkbox(checked = on, onCheckedChange = null, modifier = Modifier.size(48.dp)) // the row is the box
                                     }
                                 }
                             }
@@ -517,7 +519,7 @@ fun InterestTiles(chosen: Set<String>, onToggle: (String) -> Unit, modifier: Mod
             m.height(height).clip(shape)
                 .background(scheme.surfaceContainerHigh, shape)
                 .selectedLook(on, shape, hairline = false)
-                .clickable { LedeHaptics.tick(); onToggle(interest.key) }
+                .pickAny(on) { LedeHaptics.tick(); onToggle(interest.key) }
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

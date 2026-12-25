@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
@@ -88,7 +88,7 @@ fun UnreadLine(
         else {
             val merged = LocalTextStyle.current.merge(style)
             val measurer = rememberTextMeasurer(cacheSize = 4)
-            BoxWithConstraints(Modifier.semantics(mergeDescendants = true) { contentDescription = words }) {
+            BoxWithConstraints(Modifier.clearAndSetSemantics { contentDescription = words }) { // Lede (26 Dec): said once
                 val room = constraints.maxWidth
                 val fits = remember(words, merged, room) { measurer.measure(words, merged, maxLines = 1, softWrap = false).size.width <= room }
                 line(if (fits) words else number)

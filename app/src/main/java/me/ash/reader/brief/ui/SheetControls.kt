@@ -40,10 +40,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -212,6 +212,7 @@ fun SheetSegments(
     ) {
         options.forEachIndexed { i, name ->
             val on = i == chosen
+            val spoken = said.getOrElse(i) { name }.takeIf { it != name } // Lede (25 Dec, TalkBack): read "On, On" with both
             // The whole cell answers a tap (48 dp tall); the chosen look is drawn a little inside it.
             Box(
                 Modifier
@@ -219,7 +220,7 @@ fun SheetSegments(
                     .fillMaxHeight()
                     .clip(outer)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { LedeHaptics.tap(); if (!on) onPick(i) })
-                    .semantics { contentDescription = said.getOrElse(i) { name } }
+                    .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
                     .padding(3.dp)
                     .selectedLook(on, inner, hairline = false),
                 contentAlignment = Alignment.Center,
@@ -231,6 +232,7 @@ fun SheetSegments(
                     color = SelectedLook.content(on),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = if (spoken != null) Modifier.clearAndSetSemantics {} else Modifier,
                 )
             }
         }
@@ -266,10 +268,7 @@ fun SheetDropDown(
                 .clip(shape)
                 .border(1.dp, if (BriefStyle.paper) scheme.onSurface else scheme.outlineVariant, shape)
                 .clickable(role = Role.DropdownList) { LedeHaptics.tap(); open = true }
-                .semantics {
-                    if (said != null) contentDescription = said
-                    stateDescription = value
-                }
+                .semantics { if (said != null) contentDescription = said } // the value is read from its own text
                 .padding(start = 16.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

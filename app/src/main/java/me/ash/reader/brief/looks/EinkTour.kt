@@ -105,7 +105,7 @@ internal fun BoxScope.EinkShared(f: TourFrame) {
             if (page == 0 && f.ui.restored != true) Text(
                 if (f.ui.restoring) stringResource(R.string.tour_restoring) else "Restore a backup",
                 style = sans.copy(fontWeight = FontWeight.Medium, fontSize = 13.sp), color = scheme.onSurface,
-                modifier = Modifier.clip(RoundedCornerShape(2.dp)).clickable(enabled = !f.preview) { f.ui.onRestore() }.padding(horizontal = 6.dp, vertical = 6.dp),
+                modifier = Modifier.clip(RoundedCornerShape(2.dp)).clickable(enabled = !f.preview, role = Role.Button) { f.ui.onRestore() }.padding(horizontal = 6.dp, vertical = 6.dp),
             ) else Text("Page ${page + 1} of $TOUR_PAGES", style = serif.copy(fontStyle = FontStyle.Italic, fontSize = 13.sp), color = scheme.onSurface)
         }
         Spacer(Modifier.height(8.dp))
@@ -146,7 +146,7 @@ internal fun EinkPage(f: TourFrame, index: Int) {
 private fun EinkWelcome(f: TourFrame) {
     val scheme = MaterialTheme.colorScheme
     val date = remember { SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date()).uppercase() }
-    PageColumn(f, topGap = 70.dp, horizontal = 22.dp) {
+    PageColumn(f, 0, topGap = 70.dp, horizontal = 22.dp) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 listOf("WELCOME", date, "YOUR EDITION").forEachIndexed { i, t ->
@@ -201,7 +201,7 @@ private fun EinkWelcome(f: TourFrame) {
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.tour_skip), style = sans.copy(fontWeight = FontWeight.SemiBold, fontSize = 14.sp), color = scheme.onSurface,
-                modifier = Modifier.clickable(enabled = !f.preview) { f.nav.onSkip() }.drawBehind {
+                modifier = Modifier.clickable(enabled = !f.preview, role = Role.Button) { f.nav.onSkip() }.drawBehind {
                     drawRect(Orange, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx()))
                 },
             )
@@ -358,7 +358,7 @@ private fun EinkTopics(f: TourFrame) {
     val all = remember { Interests.all(context) }
     var expanded by remember { mutableStateOf(false) }
     val chosen = f.ui.chosen
-    PageColumn(f, topGap = 70.dp, horizontal = 22.dp) {
+    PageColumn(f, 1, topGap = 70.dp, horizontal = 22.dp) {
         EinkTitle("Sections", "What do you read about?")
         Spacer(Modifier.height(6.dp))
         Text(pickedLine(chosen.size), style = sans.copy(fontSize = 13.5.sp), color = scheme.onSurfaceVariant)
@@ -391,7 +391,7 @@ private fun EinkTopics(f: TourFrame) {
                 }
                 if (!expanded && all.size > shown.size) Text(
                     "All ${all.size} sections", style = sans.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp), color = scheme.onSurface,
-                    modifier = Modifier.padding(top = 6.dp).clickable(enabled = !f.preview) { expanded = true }.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(top = 6.dp).clickable(enabled = !f.preview, role = Role.Button) { expanded = true }.padding(vertical = 8.dp),
                 )
             }
         }
@@ -403,7 +403,7 @@ private fun EinkTopics(f: TourFrame) {
 @Composable
 private fun EinkHold(f: TourFrame) {
     val scheme = MaterialTheme.colorScheme
-    PageColumn(f, topGap = 70.dp, horizontal = 22.dp) {
+    PageColumn(f, 2, topGap = 70.dp, horizontal = 22.dp) {
         EinkTitle("Last tip", "Hold for more")
         Spacer(Modifier.height(8.dp))
         Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_press_and_hold_any_story_folder), style = serif.copy(fontSize = 15.sp, lineHeight = 21.sp), color = scheme.onSurface)

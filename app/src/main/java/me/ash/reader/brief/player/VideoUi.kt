@@ -80,7 +80,10 @@ import me.ash.reader.ui.component.base.RYAsyncImage
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.Dispatchers
 import me.ash.reader.brief.ui.Corner
@@ -384,9 +387,11 @@ private fun FullscreenVideo(onClose: () -> Unit) {
         var speedSheet by remember { mutableStateOf(false) }
         var sleepSheet by remember { mutableStateOf(false) }
         // While it plays, the controls go after 3 seconds (not while a sheet is open).
+        // Lede (25 Dec): longer for whoever asked Android for more time to act.
+        val patience = LocalAccessibilityManager.current
         LaunchedEffect(controls, s.isPlaying, speedSheet, sleepSheet) {
             if (controls && s.isPlaying && !speedSheet && !sleepSheet) {
-                kotlinx.coroutines.delay(3_000)
+                kotlinx.coroutines.delay(patience?.calculateRecommendedTimeoutMillis(3_000, containsIcons = true, containsText = true, containsControls = true) ?: 3_000)
                 controls = false
             }
         }
@@ -399,7 +404,9 @@ private fun FullscreenVideo(onClose: () -> Unit) {
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                    ) { controls = !controls },
+                        onClickLabel = stringResource(if (controls) R.string.lede_t_hide_the_controls else R.string.lede_t_show_the_controls),
+                    ) { controls = !controls }
+                    .then(if (controls) Modifier else Modifier.semantics { contentDescription = now.title }), // Lede (25 Dec, TalkBack): with the controls gone nothing here had a name
         ) {
             VideoSurface(Modifier.fillMaxSize())
             // Couldn't be played: says so, with Try again and Open in browser.

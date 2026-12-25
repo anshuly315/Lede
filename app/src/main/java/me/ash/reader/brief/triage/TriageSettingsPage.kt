@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Style
@@ -17,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
+import me.ash.reader.brief.search.SettingsLazyColumn
 import me.ash.reader.brief.ui.SettingGroup
 import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
@@ -59,7 +59,7 @@ fun TriageSettingsPage(onBack: () -> Unit) {
             )
         },
         content = {
-            LazyColumn {
+            SettingsLazyColumn { // Lede (26 Dec): scrolls to a setting picked in the settings search
                 item {
                     DisplayText(text = stringResource(R.string.triage_settings_title), desc = "")
                     Spacer(Modifier.height(8.dp))

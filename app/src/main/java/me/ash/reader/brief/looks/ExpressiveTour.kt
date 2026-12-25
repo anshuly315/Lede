@@ -224,7 +224,7 @@ internal fun BoxScope.ExpressiveShared(f: TourFrame) {
         style = SansLabel.copy(fontSize = 15.sp), color = scheme.primary,
         modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = f.top + 26.dp)
             .graphicsLayer { alpha = (2f - f.pos() * 1.6f).coerceIn(0f, 1f) }
-            .clip(RoundedCornerShape(50)).clickable(enabled = !f.preview) { f.nav.onSkip() }.padding(horizontal = 10.dp, vertical = 6.dp),
+            .clip(RoundedCornerShape(50)).clickable(enabled = !f.preview, role = Role.Button) { f.nav.onSkip() }.padding(horizontal = 10.dp, vertical = 6.dp),
     )
     // The shape, drawn once for all pages.
     var at by remember { mutableStateOf(Offset.Zero) }
@@ -250,7 +250,7 @@ internal fun ExpressivePage(f: TourFrame, index: Int) {
     val scheme = MaterialTheme.colorScheme
     val pal = LocalStylePalette.current
     val gap = if (index == 0) TITLE_Y_WELCOME.dp else TITLE_Y_LATER.dp
-    PageColumn(f, topGap = gap) {
+    PageColumn(f, index, topGap = gap) {
         val (title, body) = when (index) {
             0 -> "Welcome to Lede" to "Your feeds, and the AI that sums them up, stay on this phone."
             1 -> "What do you read about?" to pickedLine(f.ui.chosen.size)
@@ -275,7 +275,7 @@ internal fun ExpressivePage(f: TourFrame, index: Int) {
                         withStyle(SpanStyle(color = scheme.primary, fontWeight = FontWeight.SemiBold)) { append(if (f.ui.restoring) stringResource(R.string.tour_restoring) else stringResource(R.string.tour_restore)) }
                     },
                     style = SansBody.copy(fontSize = 13.5.sp), color = pal.muted, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).clickable(enabled = !f.preview) { f.ui.onRestore() }.padding(vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).clickable(enabled = !f.preview, role = Role.Button) { f.ui.onRestore() }.padding(vertical = 10.dp),
                 )
                 StyleButton(nextLabel(StartStyle.Expressive, 0, f.ui), StartStyle.Expressive, Modifier.fillMaxWidth(), height = 56.dp) { f.nav.onNext() }
                 RestoreLine(f, 0)
@@ -296,7 +296,7 @@ internal fun ExpressivePage(f: TourFrame, index: Int) {
 private fun TextLink(text: String, onClick: () -> Unit) {
     Text(
         text, style = SansLabel.copy(fontSize = 15.sp), color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 14.dp),
+        modifier = Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 14.dp),
     )
 }
 
@@ -400,7 +400,7 @@ private fun ExpressiveTiles(f: TourFrame) {
             }
             if (!expanded && all.size > shown.size) Text(
                 "All topics", style = SansLabel.copy(fontSize = 14.sp), color = scheme.primary,
-                modifier = Modifier.align(Alignment.End).clip(RoundedCornerShape(50)).clickable(enabled = !f.preview) { expanded = true }.padding(horizontal = 8.dp, vertical = 8.dp),
+                modifier = Modifier.align(Alignment.End).clip(RoundedCornerShape(50)).clickable(enabled = !f.preview, role = Role.Button) { expanded = true }.padding(horizontal = 8.dp, vertical = 8.dp),
             )
         }
     }

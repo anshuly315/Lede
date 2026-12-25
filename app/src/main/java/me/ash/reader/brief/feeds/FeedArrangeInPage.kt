@@ -73,6 +73,8 @@ import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.brief.motion.GestureHaptics
 import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.foldsOpen
+import me.ash.reader.brief.ui.pickOne
 
 /**
  * Lede (owner, 8 Dec 23:09): arranging by hand happens on the Feeds page itself, not in a pop-up. While
@@ -314,7 +316,7 @@ private fun SortPanelLine(title: String, selected: SortMode, feeds: Boolean, ope
     val classic = !paper && BriefStyle.design == DesignStyle.Classic
     val haptic = LocalHapticFeedback.current
     val accent = if (paper) scheme.onSurface else scheme.primary
-    Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(start = 16.dp, end = 12.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).foldsOpen(open, onToggle).padding(start = 16.dp, end = 12.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(feedSortName(selected), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = accent, maxLines = 1)
         Icon(if (open) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = accent, modifier = Modifier.padding(start = 4.dp).size(20.dp))
@@ -332,7 +334,7 @@ private fun SortPanelLine(title: String, selected: SortMode, feeds: Boolean, ope
                 Row(
                     Modifier.height(34.dp).clip(pill).background(if (on) accent else Color.Transparent)
                         .border(1.dp, if (on) accent else if (paper) scheme.onSurface.copy(alpha = 0.55f) else scheme.outlineVariant, pill)
-                        .clickable {
+                        .pickOne(on) {
                             if (!on || m == SortMode.Custom) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(m) } else onToggle()
                         }.padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,

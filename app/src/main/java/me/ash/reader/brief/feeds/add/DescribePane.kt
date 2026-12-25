@@ -111,12 +111,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.platform.LocalResources
 import java.net.URLEncoder
 import java.util.Locale
+import me.ash.reader.brief.discover.Communities
+import me.ash.reader.brief.discover.LemmyProvider
 import me.ash.reader.brief.discover.OwnServices
 import me.ash.reader.brief.discover.TelegramFeed
 import me.ash.reader.brief.feeds.WebFeed
 import me.ash.reader.brief.foryou.GoogleNews
 import me.ash.reader.brief.motion.FollowMorphButton
 import me.ash.reader.brief.ui.BriefLinearProgress
+import me.ash.reader.brief.ui.pickOne
 import me.ash.reader.ui.component.base.RYDialog
 
 // Lede (owner, 24 Dec, pick 19): moved here, unchanged, from AddFeedsDiscover.kt, which had grown to 1950 lines.
@@ -236,7 +239,7 @@ fun TopicPage(id: String, a: AddFeedsActions) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (listOf<String?>(null) + groups).forEach { g ->
                 val on = g == sub
-                Surface(shape = AddLook.pill, color = if (on) MaterialTheme.colorScheme.primary else addFill(), border = if (on) null else addBorder(), modifier = Modifier.clip(AddLook.pill).clickable { sub = g }) {
+                Surface(shape = AddLook.pill, color = if (on) MaterialTheme.colorScheme.primary else addFill(), border = if (on) null else addBorder(), modifier = Modifier.clip(AddLook.pill).pickOne(on) { sub = g }) {
                     Text(g ?: "All", style = MaterialTheme.typography.labelLarge, color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
                 }
             }
@@ -261,8 +264,10 @@ fun TopicPage(id: String, a: AddFeedsActions) {
 @Composable
 fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
     val context = LocalContext.current
-    val entry = remember(page.url) { FeedCatalogue.all(context).firstOrNull { it.url == page.url } }
-        ?: FeedCatalogue.Entry(page.title, page.url, page.desc, FeedCatalogue.Category.World, "", "en")
+    val entry = remember(page.url) { FeedCatalogue.all(context).firstOrNull { it.url == page.url } ?: Communities.starters.firstOrNull { it.url == page.url } }
+        ?: FeedCatalogue.Entry(page.title, page.url, page.desc, FeedCatalogue.Category.World, "", "en",
+            kind = if (LemmyProvider.communityOf(page.url) != null) FeedCatalogue.Kind.Reddit else FeedCatalogue.Kind.Site, // Lede (owner, 26 Dec): with its own icon
+            image = Communities.HN_ICON.takeIf { Communities.isHackerNews(page.url) })
     var preview by remember(page.url, FeedPreview.version) { mutableStateOf(FeedPreview.cached(page.url)) }
     var failed by remember(page.url) { mutableStateOf(false) }
     LaunchedEffect(page.url) { val p = FeedPreview.load(context, page.url); if (p != null) preview = p; failed = p == null && preview == null }
@@ -284,7 +289,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
     }
     Column(Modifier.fillMaxWidth().pinchToResizeList()) {
         when {
-            preview != null -> preview!!.items.forEach { StoryRow(it, entry.title) }
+            preview != null -> preview!!.items.forEach { StoryRow(it, entry.title, find = Communities.isHackerNews(entry.url)) }
             failed -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_its_stories_now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
             else -> BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }

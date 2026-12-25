@@ -127,7 +127,7 @@ private fun AccountIcon(account: Account, selected: Boolean) {
         Icon(
             modifier = Modifier.size(24.dp),
             imageVector = icon,
-            contentDescription = account.name,
+            contentDescription = null, // the name stands below it (TalkBack said it twice)
             tint = contentColor,
         )
     } else {
@@ -135,7 +135,7 @@ private fun AccountIcon(account: Account, selected: Boolean) {
             Icon(
                 modifier = Modifier.size(24.dp),
                 painter = it,
-                contentDescription = account.name,
+                contentDescription = null,
                 tint = contentColor,
             )
         }

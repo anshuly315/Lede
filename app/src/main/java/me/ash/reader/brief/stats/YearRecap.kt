@@ -72,6 +72,7 @@ import me.ash.reader.brief.ui.OffscreenPicture
 import me.ash.reader.brief.ui.sharePicture
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.foldsOpen
 
 /** How many days into January last year's recap is shown (the same week as a month's). */
 private const val YEAR_RECAP_DAYS = 7
@@ -193,16 +194,17 @@ fun YearRecapCard(
         )
     // A gentle squeeze and spring when pressed (Triage's press, softer for a big card).
     val press = rememberPressFeel(rest = 28.dp, held = 28.dp, squeezeTo = 0.98f)
+    val flip = {
+        open = !open
+        if (!open) picked = -1
+    }
     Surface(
-        onClick = {
-            open = !open
-            if (!open) picked = -1
-        },
+        onClick = flip,
         interactionSource = press.interaction,
         color = ink.fill,
         contentColor = ink.ink,
         shape = RoundedCornerShape(Corner.Tile),
-        modifier = with(press) { modifier.squeeze() },
+        modifier = with(press) { modifier.squeeze() }.foldsOpen(open, flip),
     ) {
         Box {
             Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)) {

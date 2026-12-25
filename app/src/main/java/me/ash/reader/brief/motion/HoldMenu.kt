@@ -9,7 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -65,12 +64,17 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import me.ash.reader.R
 import me.ash.reader.brief.reading.ArticleOrigin
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.LedeDuration
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
 import me.ash.reader.brief.ui.style.MotionLevel
+import me.ash.reader.brief.ui.tapCloses
 
 /**
  * Lede: the press-and-hold menu (Batch E). The held row lifts off the page on a frosted plate, the
@@ -88,6 +92,8 @@ object HoldMenu {
         val content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
         /** Lede (owner, 14 Dec): a card of controls (a folder's menu) rather than a short list: as wide as the page allows, up to 360 dp. */
         val wide: Boolean = false,
+        /** What the lifted row is: it is drawn as a picture, so TalkBack needs its name. */
+        val name: String? = null,
     )
 
     var request by mutableStateOf<Request?>(null)
@@ -159,9 +165,9 @@ fun Modifier.holdCapture(capture: HoldCapture): Modifier =
         }
 
 /** Opens the hold menu for the row behind [capture]. */
-fun openHoldMenu(capture: HoldCapture, onTap: (() -> Unit)? = null, wide: Boolean = false, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+fun openHoldMenu(capture: HoldCapture, name: String?, onTap: (() -> Unit)? = null, wide: Boolean = false, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     capture.capture { bounds, image ->
-        if (bounds != Rect.Zero) HoldMenu.open(HoldMenu.Request(bounds, image, onTap, content, wide))
+        if (bounds != Rect.Zero) HoldMenu.open(HoldMenu.Request(bounds, image, onTap, content, wide, name))
     }
 }
 
@@ -266,7 +272,7 @@ private fun HoldMenuLayer() {
                 Modifier.fillMaxSize()
                     .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) }
                     .background(scrim)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, enabled = open, onClick = close),
+                    .tapCloses(enabled = open, onClose = close),
             )
             Box(
                 Modifier
@@ -275,7 +281,8 @@ private fun HoldMenuLayer() {
                     .clip(cardShape)
                     .background(if (paper) MaterialTheme.colorScheme.surface else plate)
                     .border(edge, edgeColor, cardShape)
-                    .then(if (shown.onTap != null) Modifier.clickable(enabled = open) { close(); shown.onTap?.invoke() } else Modifier)
+                    .then(if (shown.onTap != null) Modifier.clickable(enabled = open, onClickLabel = stringResource(R.string.lede_t_open)) { close(); shown.onTap?.invoke() } else Modifier)
+                    .then(shown.name?.let { name -> Modifier.semantics { contentDescription = name } } ?: Modifier)
                     .padding(pad),
             ) {
                 shown.image?.let {

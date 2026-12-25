@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -12,7 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,6 +117,9 @@ object LedeButtons {
 
     private var ready = false
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         ready = true
@@ -193,7 +196,7 @@ fun LedeFloatingButton(
             modifier = modifier
                 .size(size)
                 .then(if (paper) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
-                .clickable(onClickLabel = description) {
+                .clickable(role = Role.Button) {
                     if (LedeGestures.haptics) LedeHaptics.tap()
                     onClick()
                 },
@@ -236,7 +239,7 @@ fun PopOutMenu(
             .fillMaxSize()
             .graphicsLayer { alpha = shown }
             .background(if (paper) Color.White.copy(alpha = 0.55f) else Color(0xFF141828).copy(alpha = 0.30f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() },
+            .tapCloses { onDismiss() },
     ) {
         // Lede (owner, 19 Dec, pop-out mock-up): one joined menu of equal-width rows instead of separate pills. It clears the
         // navigation bar as the button does (it overlapped the button before); its shape follows the design: Classic's small
@@ -356,7 +359,7 @@ fun TitleAiButton(open: Boolean, description: String, onLongClick: (() -> Unit)?
             .background(if (paper) Color.Transparent else if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer)
             .then(if (paper) Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
             .combinedClickable(
-                onClickLabel = description,
+                role = Role.Button,
                 onLongClick = onLongClick?.let { hold -> { if (LedeGestures.haptics) LedeHaptics.hold(); hold() } },
             ) {
                 if (LedeGestures.haptics) LedeHaptics.tap()

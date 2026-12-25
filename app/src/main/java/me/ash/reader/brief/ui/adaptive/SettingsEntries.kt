@@ -28,18 +28,24 @@ import me.ash.reader.ui.page.settings.tips.LicenseListPage
 import me.ash.reader.ui.page.settings.tips.TipsAndSupportPage
 import me.ash.reader.ui.page.settings.troubleshooting.TroubleshootingPage
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import me.ash.reader.R
 import me.ash.reader.brief.about.PrivacyPolicyPage
 import me.ash.reader.brief.ai.AiActionsPage
 import me.ash.reader.brief.ai.SavedWordsPage
 import me.ash.reader.brief.notifications.AlertsPage
 import me.ash.reader.brief.notifications.NotificationsPage
 import me.ash.reader.brief.readaloud.ReadAloudSettingsPage
+import me.ash.reader.brief.search.SettingsSearch
 import me.ash.reader.brief.splash.OpeningPage
 import me.ash.reader.brief.stats.ReadingStatsPage
 import me.ash.reader.brief.triage.TriageSettingsPage
 import me.ash.reader.brief.ui.style.BottomBarPage
 import me.ash.reader.brief.ui.style.GlassPage
 import me.ash.reader.brief.ui.style.HiddenSettingsPage
+import me.ash.reader.ui.ext.currentAccountId
 import me.ash.reader.ui.page.settings.accounts.BackupMovePage
 import me.ash.reader.ui.widget.WidgetsSettingsPage
 
@@ -73,8 +79,15 @@ fun settingsEntry(
                 val accountsVm = hiltViewModel<AccountViewModel>()
                 val accountList = accountsVm.accounts.collectAsStateValue(initial = null)
                 val only = accountList?.singleOrNull()
+                val context = LocalContext.current
+                val adding = stringResource(R.string.add_accounts)
+                val searched = rememberSaveable { SettingsSearch.target.let { it != null && it != adding } }
                 if (only != null) {
                     LaunchedEffect(only.id) { only.id?.let { accountsVm.initData(it) } }
+                    AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = nav.toFeeds, navigateToAddAccount = { nav.add(Route.AddAccounts) })
+                } else if (accountList != null && searched) {
+                    // Lede (26 Dec): with several accounts, what the settings search leads to is on the page of the one in use.
+                    LaunchedEffect(Unit) { accountsVm.initData(context.currentAccountId) }
                     AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = nav.toFeeds, navigateToAddAccount = { nav.add(Route.AddAccounts) })
                 } else if (accountList != null) AccountsPage(
                     onBack = onBack,

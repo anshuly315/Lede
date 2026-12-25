@@ -131,7 +131,6 @@ fun TonalCircleButton(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClickLabel = description,
                 onLongClick = onLongClick?.let { long -> { LedeHaptics.hold(); long() } },
             ) {
                 LedeHaptics.tap()
@@ -277,7 +276,6 @@ private fun Segment(
                     indication = ripple(),
                     enabled = action.enabled,
                     role = Role.Button,
-                    onClickLabel = action.description,
                     onLongClick =
                         action.onLongClick?.let { long ->
                             {

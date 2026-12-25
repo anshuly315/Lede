@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds
 
+import me.ash.reader.brief.ui.pickOne
 import androidx.compose.foundation.layout.padding
 import me.ash.reader.brief.ui.selectedLookClip
 import androidx.compose.foundation.background
@@ -139,7 +140,10 @@ fun GroupChips(
                     Box(
                         modifier = Modifier.weight(1f).height(40.dp)
                             .selectedLookClip(on, RoundedCornerShape(Corner.Small))
-                            .clickable { LedeHaptics.tap(); if (g != null) onGroupClick(g.id) else onAddNewGroup?.invoke() }
+                            .then(
+                                if (g == null) Modifier.clickable { LedeHaptics.tap(); onAddNewGroup?.invoke() }
+                                else Modifier.pickOne(on) { LedeHaptics.tap(); onGroupClick(g.id) }
+                            )
                             .padding(horizontal = 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {

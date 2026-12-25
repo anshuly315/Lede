@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -50,6 +49,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import me.ash.reader.brief.ui.style.BarFeel
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.LedeMotion
@@ -175,14 +176,14 @@ fun CompactMorphTabs(
                     .clip(RoundedCornerShape(pillShapeRadius))
                     // Lede: picked the moment the finger touches it (a click waits for the finger to lift).
                     .pointerInput(i) { detectTapGestures(onPress = { onPick(i) }) }
-                    .semantics { role = Role.Tab; this.selected = i == selected; onClick { onPick(i); true } },
+                    .clearAndSetSemantics { contentDescription = tab.name; role = Role.Tab; this.selected = i == selected; onClick { onPick(i); true } }, // Lede (25 Dec): the icon and the open label both said the name
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Spacer(Modifier.width(lead(i)))
                 Box(Modifier.width(iconWidth), contentAlignment = Alignment.Center) {
                     Icon(
                         if (o > 0.5f) tab.iconSelected else tab.icon,
-                        contentDescription = tab.name,
+                        contentDescription = null,
                         tint = lerp(content, selectedContent, o),
                         modifier = Modifier.tabIconMotion(me.ash.reader.brief.motion.tabMoveAt(i), i == selected), // Lede (8 Dec motion batch)
                     )

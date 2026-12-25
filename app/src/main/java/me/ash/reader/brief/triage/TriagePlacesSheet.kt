@@ -539,7 +539,7 @@ internal fun TriagePlacesSheet(
                                     Icon(
                                         imageVector =
                                             if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                        contentDescription = null,
+                                        contentDescription = (if (open) "Close " else "Open ") + place.name, // Lede (25 Dec): it had no name
                                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     )
                                 }

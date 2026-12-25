@@ -59,6 +59,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import me.ash.reader.brief.ui.BriefCircularProgress
 import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.pickOne
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
@@ -344,7 +345,7 @@ fun OnlineAiCard(online: OnlineAi) {
                         Row(
                             Modifier.fillMaxWidth()
                                 .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                                .clickable { online.setProvider(p); picking = false }
+                                .pickOne(selected) { online.setProvider(p); picking = false }
                                 .padding(horizontal = 24.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

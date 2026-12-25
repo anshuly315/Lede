@@ -91,6 +91,7 @@ import me.ash.reader.brief.ui.BriefYouMark
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.Group
 import me.ash.reader.brief.ui.LedeDuration
+import me.ash.reader.brief.ui.foldsOpen
 import me.ash.reader.ui.component.base.Subtitle
 
 /** How many days into a new month last month's recap is shown at the top (and on home). */
@@ -231,16 +232,17 @@ fun RecapCard(
         )
     // A gentle squeeze and spring when pressed (Triage's press, softer for a big card).
     val press = rememberPressFeel(rest = 28.dp, held = 28.dp, squeezeTo = 0.98f)
+    val flip = {
+        open = !open
+        if (!open) picked = -1
+    }
     Surface(
-        onClick = {
-            open = !open
-            if (!open) picked = -1
-        },
+        onClick = flip,
         interactionSource = press.interaction,
         color = ink.fill,
         contentColor = ink.ink,
         shape = RoundedCornerShape(Corner.Tile),
-        modifier = with(press) { modifier.squeeze() },
+        modifier = with(press) { modifier.squeeze() }.foldsOpen(open, flip),
     ) {
         Box {
             Column(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp)) {

@@ -51,7 +51,8 @@ class WideListTest {
         compose.onNodeWithTag("picture").assertHeightIsEqualTo(180.dp)
     }
 
-    private fun texts() = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text), useUnmergedTree = true)
+    /** What is drawn (only a drawn text has a layout; what a screen reader is told instead has none). */
+    private fun texts() = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
         .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text].map { t -> t.text } }
 
     @Test fun theUnreadLine_isWholeOrJustItsNumber() {
@@ -74,5 +75,8 @@ class WideListTest {
         }
         // The first is cut the usual way: its text stays whole and is drawn with "…" at its end.
         assertEquals(listOf("A little of everything", "Climate change…"), texts())
+        // Lede (26 Dec): and a screen reader is told the whole name.
+        assertEquals(listOf("A little of everything", "Climate change – The Conversation"), compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text))
+            .fetchSemanticsNodes().flatMap { it.config[androidx.compose.ui.semantics.SemanticsProperties.Text].map { t -> t.text } })
     }
 }

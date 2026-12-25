@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ui.style
 
+import me.ash.reader.brief.ui.pickOne
 import me.ash.reader.brief.motion.holdHint
 import androidx.compose.material.icons.outlined.Animation
 
@@ -538,7 +539,7 @@ fun DesignPreviewPager(modifier: Modifier = Modifier, slim: Boolean = false, hol
                             .border(1.dp, MaterialTheme.colorScheme.outline, classicShape)
                             .drawBehind { val h = 2.dp.toPx(); drawRect(LedeBrand.Orange, topLeft = Offset(0f, size.height - h), size = Size(size.width, h)) }
                         else sizeAnim.border(1.dp, MaterialTheme.colorScheme.outlineVariant, classicShape).clip(classicShape))
-                            .clickable { if (pager.settledPage != i || pager.isScrollInProgress) scope.launch { turnTo(i) } }
+                            .pickOne(on) { if (pager.settledPage != i || pager.isScrollInProgress) scope.launch { turnTo(i) } }
                             .padding(horizontal = if (on) 12.dp else plainPad, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),

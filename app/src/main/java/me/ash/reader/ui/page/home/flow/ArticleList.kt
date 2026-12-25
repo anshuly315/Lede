@@ -197,7 +197,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
     val hold: ((ArticleWithFeed, Int, HoldCapture) -> Unit)? =
         if (!isMenuEnabled) null else { a, at, cap ->
             val read = !(diffMap[a.article.id]?.isUnread ?: a.article.isUnread)
-            me.ash.reader.brief.motion.openHoldMenu(cap, onTap = { onClick(a, at) }) { close ->
+            me.ash.reader.brief.motion.openHoldMenu(cap, a.article.title, onTap = { onClick(a, at) }) { close ->
                 ArticleItemMenuContent(
                     articleWithFeed = a, isStarred = a.article.isStarred, isRead = read,
                     onToggleStarred = onToggleStarred, onToggleRead = onToggleRead,

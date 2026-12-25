@@ -78,6 +78,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.ui.layout.ContentScale
 import me.ash.reader.brief.ui.BriefLoading
 import me.ash.reader.brief.ui.Corner
+import me.ash.reader.brief.ui.tapCloses
 
 /**
  * Read later's sheet: Brief You in the Share menu as "Read later". Sharing a link saves the page
@@ -191,12 +192,7 @@ class ReadLaterActivity : ComponentActivity() {
             modifier =
                 Modifier.fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.32f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) {
-                        close()
-                    },
+                    .tapCloses { close() },
             contentAlignment = Alignment.BottomCenter,
         ) {
             AnimatedVisibility(
@@ -211,6 +207,7 @@ class ReadLaterActivity : ComponentActivity() {
                         Modifier.fillMaxWidth().clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
+                            onClickLabel = stringResource(R.string.lede_t_keep_it_open),
                         ) {
                             held = true
                         },

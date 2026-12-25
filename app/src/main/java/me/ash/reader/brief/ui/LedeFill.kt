@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.automirrored.outlined.FormatAlignLeft
 import androidx.compose.material.icons.outlined.ImageSearch
@@ -68,6 +70,7 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalContext
 import me.ash.reader.brief.media.PictureFinder
 import me.ash.reader.brief.search.SettingsSearch
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.brief.ui.style.BriefLook
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
@@ -130,6 +133,8 @@ class LedePageScope {
     internal val parts = mutableListOf<@Composable () -> Unit>()
     fun item(key: Any? = null, contentType: Any? = null, content: @Composable () -> Unit) { parts += content }
     fun stickyHeader(key: Any? = null, contentType: Any? = null, content: @Composable () -> Unit) { header += content }
+    /** Lede (owner, 26 Dec): a pinned preview with a small handle that folds it away; [page] is the name its state is kept under. */
+    fun preview(page: String, content: @Composable () -> Unit) { header += { FoldingPreview(page) { content() } } }
     fun <T> items(list: List<T>, key: ((T) -> Any)? = null, content: @Composable (T) -> Unit) { list.forEach { t -> parts += { content(t) } } }
     fun items(count: Int, key: ((Int) -> Any)? = null, content: @Composable (Int) -> Unit) { repeat(count) { i -> parts += { content(i) } } }
 }
@@ -141,6 +146,13 @@ class LedePageScope {
 @Composable
 fun LedeSettingsPage(grow: Int = -1, growMin: Dp = 0.dp, gap: Dp = 4.dp, content: LedePageScope.() -> Unit) {
     val scope = LedePageScope().apply(content)
+    // Lede (26 Dec): all rows are here from the start, so a setting that hasn't shown up after a moment isn't on this page now.
+    val wanted = SettingsSearch.target
+    androidx.compose.runtime.LaunchedEffect(wanted) {
+        if (wanted == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(1200)
+        if (SettingsSearch.target == wanted && !SettingsSearch.found) SettingsSearch.notHere()
+    }
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
         // The title is the first part; a sticky preview comes after it, then the rest.
         val title = scope.parts.firstOrNull()
@@ -188,9 +200,9 @@ fun LedeFold(
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(start = if (classic) 24.dp else 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                modifier = Modifier.fillMaxWidth().searchHighlight(title).clickable { open = !open }.padding(start = if (classic) 24.dp else 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
             ) {
-                SettingIconTile(icon, title, Modifier.padding(end = if (classic) 24.dp else 16.dp))
+                SettingIconTile(icon, null, Modifier.padding(end = if (classic) 24.dp else 16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.rowTitle)
                     if (summary.isNotBlank()) Text(
@@ -239,7 +251,8 @@ fun LedeTileGrid(tiles: List<LedeTile>, columns: Int = 3, modifier: Modifier = M
                         color = if (t.on == null) fill else SelectedLook.fill(on),
                         border = if (t.on == null) null else BorderStroke(if (on) SelectedLook.Ring else SelectedLook.Hairline, SelectedLook.ring(on)),
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f).then(if (tileHeight != null) Modifier.height(tileHeight) else Modifier),
+                        modifier = Modifier.weight(1f).then(if (tileHeight != null) Modifier.height(tileHeight) else Modifier)
+                            .then(if (t.on == null) Modifier else Modifier.semantics { selected = on }),
                         onClick = t.onClick,
                     ) {
                         Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {

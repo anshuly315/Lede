@@ -4,11 +4,17 @@ import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -36,6 +42,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Lede (owner, 24 Dec): a feed's options as "the mix" (one tap for two or three choices, a drop-down for a long list)
@@ -115,9 +122,10 @@ class FeedSheetTest {
 
     @Test fun sheet_showsEveryLine() {
         show(feed())
-        for (words in listOf("Full content", "Notify", "AI titles", "App", "On", "Off", "Opens as", "Same as the app", "Folder", "Technology", "Clear articles", "Unsubscribe")) {
+        for (words in listOf("Full content", "Notify", "AI titles", "On", "Off", "Opens as", "Same as the app", "Folder", "Technology", "Clear articles", "Unsubscribe")) {
             compose.onNodeWithText(words).assertIsDisplayed()
         }
+        compose.onNodeWithContentDescription("Same as the app").assertIsDisplayed() // drawn as "App"
     }
 
     @Test fun toggles_areSwitches_andCallTheirActions() {
@@ -129,16 +137,18 @@ class FeedSheetTest {
 
     @Test fun aiTitles_oneTapEach() {
         show(feed())
-        compose.onNodeWithText("App").assertIsSelected()
+        compose.onNodeWithContentDescription("Same as the app").assertIsSelected()
         compose.onNodeWithText("On").performClick()
         compose.runOnIdle { assertEquals(true, AiTitles.scope("feed:f1")) }
         compose.onNodeWithText("On").assertIsSelected()
         compose.onNodeWithText("Off").performClick()
         compose.runOnIdle { assertEquals(false, AiTitles.scope("feed:f1")) }
-        compose.onNodeWithText("App").performClick()
+        // "App" alone says little to a screen reader: it hears the full words, and each choice once (it was "On, On").
+        compose.onNodeWithContentDescription("Same as the app").performClick()
         compose.runOnIdle { assertNull(AiTitles.scope("feed:f1")) }
-        // "App" alone says little to a screen reader: it hears the full words.
         compose.onNodeWithContentDescription("Same as the app").assertIsSelected()
+        for (words in listOf("App", "On", "Off")) compose.onAllNodesWithContentDescription(words).assertCountEquals(0)
+        compose.onAllNodesWithText("App").assertCountEquals(0)
     }
 
     @Test fun opensAs_browser_flipsTheFeedsOwnSwitch_andKeepsNoNote() {
@@ -238,6 +248,30 @@ class FeedSheetTest {
 
     private fun top(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.top
 
+    /** Lede (26 Dec): in E-ink the pencil in a folder's box stands in a square frame. The row's rounded edge cut its right corners. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = [36], application = android.app.Application::class, qualifiers = "w411dp-h800dp-xhdpi")
+    fun thePencilsFrame_isWhole_inEink() {
+        val before = BriefStyle.design
+        BriefStyle.setPaper(context, true)
+        compose.setContent {
+            MaterialTheme(lightColorScheme(surface = Color.White, onSurface = Color.Black)) {
+                Surface { Column { FolderHoldCard(groups[0], unread = 12, feedCount = 4, canRename = true, onOpen = {}, onMarkRead = {}, onClear = {}, onRename = {}, onMore = {}, close = {}) } }
+            }
+        }
+        compose.waitForIdle()
+        val map = compose.onNodeWithContentDescription("Rename").captureToImage().toPixelMap()
+        val corner = map.width / 4
+        fun ink(x: Int, y: Int) = map[x, y].luminance() < 0.5f
+        val left = (0 until corner).sumOf { x -> (0 until corner).count { y -> ink(x, y) } }
+        val right = (0 until corner).sumOf { x -> (0 until corner).count { y -> ink(map.width - 1 - x, y) } }
+        BriefStyle.setPaper(context, false)
+        BriefStyle.setDesign(context, before)
+        assertTrue("the frame is drawn ($left)", left > corner)
+        assertTrue("both corners alike ($left, $right)", kotlin.math.abs(left - right) <= 4) // a dot or two is the smoothing of the curve; cut, it was 136 and 59
+    }
+
     @Test fun folderBox_colourThenHowItShowsThenIcon() {
         showFolder()
         val colour = top(compose.onNodeWithText("COLOUR"))
@@ -291,7 +325,7 @@ class FeedSheetTest {
 
     @Test fun folderPage_showsItsLines_andNoColourOrIcon() {
         showFolderPage()
-        for (words in listOf("Full content", "In browser", "Notify", "AI titles", "App", "Move feeds", "Pick a folder", "Clear articles", "Delete group")) {
+        for (words in listOf("Full content", "In browser", "Notify", "AI titles", "Move feeds", "Pick a folder", "Clear articles", "Delete group")) {
             compose.onNodeWithText(words).assertIsDisplayed()
         }
         for (gone in listOf("Colour", "COLOUR", "Icon", "ICON", "Move to group")) assertTrue(gone, compose.onAllNodesWithText(gone).fetchSemanticsNodes().isEmpty())

@@ -17,7 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import dagger.hilt.android.EntryPointAccessors
@@ -62,7 +63,7 @@ fun SavedDeleteMenuItem(articleWithFeed: ArticleWithFeed, iconSize: DpSize, onIt
     val red = MaterialTheme.colorScheme.error
     HorizontalDivider()
     DropdownMenuItem(
-        modifier = Modifier.semantics { contentDescription = label },
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, // "Tap again to delete" is spoken when it comes
         text = { Text(label, color = red) },
         leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, modifier = Modifier.size(iconSize), tint = red) },
         onClick = {

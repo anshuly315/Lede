@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -85,12 +84,14 @@ import me.ash.reader.ui.page.home.feeds.FeedsViewModel
 import kotlin.math.roundToInt
 import me.ash.reader.brief.backup.ledePrefs
 import android.text.format.DateUtils
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
 import java.util.Date
 import me.ash.reader.brief.feeds.FolderAutoIcons
@@ -98,6 +99,7 @@ import me.ash.reader.brief.feeds.MediaFolders
 import me.ash.reader.brief.player.VideoWindow
 import me.ash.reader.brief.ui.LedeDuration
 import me.ash.reader.brief.ui.LedeGestures
+import me.ash.reader.brief.ui.tapCloses
 import me.ash.reader.domain.model.feed.Feed
 
 /*
@@ -114,7 +116,7 @@ import me.ash.reader.domain.model.feed.Feed
 
 enum class TabletLayout(val label: String, val desc: String) {
     ThreePanes("Three panes", "Folders on the left, then the stories, then the story"),
-    SidebarCards("Sidebar + cards", "Folders on the left and the stories as picture cards; a story slides in over them"),
+    SidebarCards("Sidebar + cards", "Folders on the left, stories as picture cards; a story slides in over them"),
     ListAbove("List above, story below", "One line for each story on top, the story underneath"),
     Classic("Classic", "The rail, the Feeds page, then the stories beside the story"),
 }
@@ -133,6 +135,9 @@ object LedeDeskPrefs {
     /** List above, story below: the list's share of the height. */
     var split by mutableFloatStateOf(0.4f)
         private set
+
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
 
     fun init(context: Context) {
         if (ready) return
@@ -358,7 +363,7 @@ private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected:
     val fg = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
     if (folded) {
         Box(
-            Modifier.fillMaxWidth().height(if (compact) 40.dp else tall.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick),
+            Modifier.fillMaxWidth().height(if (compact) 40.dp else tall.dp).padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp)).background(bg).selectable(selected, role = Role.Tab, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = if (count > 0) "$label, $count unread" else label, tint = fg, modifier = Modifier.size(22.dp))
@@ -371,7 +376,7 @@ private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected:
         return
     }
     Row(
-        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(bg).clickable(onClick = onClick).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp)).background(bg).selectable(selected, role = Role.Tab, onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
@@ -389,7 +394,7 @@ private fun SideRow(folded: Boolean, label: String, icon: ImageVector, selected:
 fun DeskSidebarOverlay(actions: DeskActions) {
     if (LedeDesk.sidebarOpen) BackHandler { LedeDesk.sidebarOpen = false }
     AnimatedVisibility(LedeDesk.sidebarOpen, enter = fadeIn(), exit = fadeOut()) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { LedeDesk.sidebarOpen = false })
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).tapCloses { LedeDesk.sidebarOpen = false })
     }
     AnimatedVisibility(
         LedeDesk.sidebarOpen,
@@ -423,7 +428,7 @@ fun DeskListStory(
                 ProvidePaneWidth(width) { list() }
             }
             AnimatedVisibility(storyOpen, enter = fadeIn(tween(LedeDuration.Standard)), exit = fadeOut(tween(LedeDuration.Standard))) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() })
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).tapCloses { onClose() })
             }
             val sheet = if (width < height) width * 0.9f else maxOf(width * 0.62f, minOf(width, 560.dp))
             val density = LocalDensity.current
