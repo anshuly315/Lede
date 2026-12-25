@@ -72,6 +72,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.platform.LocalContext
 import java.util.Date
 import me.ash.reader.brief.ai.LedeLanguages
+import me.ash.reader.brief.search.searchHighlight
 import me.ash.reader.brief.ui.FilledTonalButton
 import me.ash.reader.brief.ui.LedeSettingsPage
 
@@ -252,7 +253,7 @@ fun ReadAloudSettingsPage(onBack: () -> Unit, viewModel: ReadAloudSettingsViewMo
                                     Spacer(Modifier.padding(3.dp))
                                     Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_test), maxLines = 1)
                                 }
-                                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { dialog = "sleep" }, modifier = Modifier.weight(1f)) {
+                                OutlinedButton(shape = me.ash.reader.brief.ui.ledeButtonShape(), onClick = { dialog = "sleep" }, modifier = Modifier.weight(1f).searchHighlight("Sleep timer")) {
                                     Icon(Icons.Outlined.Bedtime, null)
                                     Spacer(Modifier.padding(3.dp))
                                     Text(

@@ -70,6 +70,22 @@ object SettingsSearch {
 
     /** Whether a row with that name has appeared on the page. */
     var found by mutableStateOf(false)
+
+    /** Lede (26 Dec): the row that brings [target] out, shown instead while the setting itself isn't there ("Star the picks" waits for "AI picks"). */
+    var instead: String? = null
+
+    /** A result was tapped: its page is about to open. */
+    internal fun lookFor(result: Resolved) {
+        found = false
+        target = if (result.isPage) null else result.title
+        instead = result.under
+    }
+
+    /** The page has looked everywhere and has no row of that name. */
+    fun notHere() {
+        target = instead
+        instead = null
+    }
 }
 
 /** A page's scrolling list that can scroll to the setting picked in the search. */
@@ -88,10 +104,10 @@ fun SettingsLazyColumn(
             delay(80)
             steps++
         }
-        // Not on this page (a setting inside a dialog, say): back to the top, nothing to show.
+        // Not on this page (a setting inside a dialog, say): back to the top, and the row that leads to it if it has one.
         if (SettingsSearch.target == target && !SettingsSearch.found) {
             state.scrollToItem(0)
-            SettingsSearch.target = null
+            SettingsSearch.notHere()
         }
     }
     DisposableEffect(Unit) { onDispose { SettingsSearch.found = false } }
@@ -116,6 +132,7 @@ fun Modifier.searchHighlight(title: String): Modifier = composed {
             flash.animateTo(0f, tween(LedeDuration.Emphasized))
         }
         SettingsSearch.target = null
+        SettingsSearch.instead = null
         SettingsSearch.found = false
     }
     this.bringIntoViewRequester(bring).drawBehind {
@@ -128,26 +145,17 @@ fun Modifier.searchHighlight(title: String): Modifier = composed {
     }
 }
 
-private class Resolved(val route: Route, val title: String, val desc: String, val path: String, val isPage: Boolean, words: String = "") {
+internal class Resolved(val route: Route, val title: String, val desc: String, val path: String, val isPage: Boolean, words: String = "", val under: String? = null) {
     val haystack = "$title $desc $path $words".lowercase()
 }
 
-// Lede (owner, 12 Dec): settings that E-ink hides (glass, motion, the glass bar's pill, two columns, the Feeds
-// page's tonal elevation) aren't offered by search while E-ink is on.
-private val einkHiddenTitles = setOf(
-    me.ash.reader.R.string.glass_effect_title, me.ash.reader.R.string.glass_refraction,
-    me.ash.reader.R.string.glass_reading, me.ash.reader.R.string.glass_outline,
-)
-private val einkHiddenExtras = setOf(
-    "Glass looks and fine-tuning", "Two columns of stories on wide screens", "Motion level",
-    "Confetti when all caught up", "Bar motion", // "Opening animation" is offered in E-ink since 24 Dec
-)
+// Lede (owner, 12 Dec): settings that E-ink hides aren't offered by search while E-ink is on (the hand-written ones say
+// themselves where they show, [SettingsIndex.Extra.shown]).
+private val einkHiddenTitles = setOf(me.ash.reader.R.string.glass_effect_title)
 
-private fun resolve(context: Context): List<Resolved> {
+internal fun resolve(context: Context): List<Resolved> {
     val paper = BriefStyle.paper
-    return SettingsIndex.entries.filterNot { e ->
-        paper && (e.title in einkHiddenTitles || (e.title == me.ash.reader.R.string.tonal_elevation && e.route == Route.FeedsPageStyle))
-    }.map { e ->
+    return SettingsIndex.entries.filterNot { e -> paper && e.title in einkHiddenTitles }.map { e ->
         Resolved(
             e.route,
             context.getString(e.title),
@@ -156,8 +164,8 @@ private fun resolve(context: Context): List<Resolved> {
             e.path.let { p -> (if (e.title == e.page) p.dropLast(1) else p).joinToString(" › ") { context.getString(it) } },
             e.title == e.page,
         )
-    } + SettingsIndex.extras.filterNot { x -> paper && (x.route == Route.Glass || x.title in einkHiddenExtras) }
-        .map { x -> Resolved(x.route, x.title, "", x.path, x.isPage, x.words) } // Lede
+    } + SettingsIndex.extras.filter { x -> x.shown() } // Lede (26 Dec): what the look in use doesn't have isn't offered
+        .map { x -> Resolved(x.route, x.title, "", x.path, x.isPage, x.words, x.under) } // Lede
 }
 
 private fun search(all: List<Resolved>, query: String): List<Resolved> {
@@ -245,8 +253,7 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
                 modifier =
                     Modifier.fillMaxWidth()
                         .clickable {
-                            SettingsSearch.found = false
-                            SettingsSearch.target = if (r.isPage) null else r.title
+                            SettingsSearch.lookFor(r)
                             onOpen(r.route)
                         }
                         .padding(20.dp, 14.dp, 16.dp, 14.dp),
@@ -263,8 +270,6 @@ fun SettingsSearchResults(query: String, onOpen: (Route) -> Unit) {
                         Text(
                             text = highlighted(r.path, words, mark),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }

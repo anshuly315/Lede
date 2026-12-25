@@ -80,6 +80,7 @@ import me.ash.reader.brief.ui.LEDE_COLOUR
 import me.ash.reader.brief.ui.LedeDuration
 import me.ash.reader.brief.ui.LedeFilterChip
 import me.ash.reader.brief.ui.RevealSubtitle
+import me.ash.reader.brief.ui.rememberHoldOpen
 import me.ash.reader.infrastructure.preference.AmoledDarkThemePreference
 
 /*
@@ -124,7 +125,7 @@ fun ThemeModeCard() {
     val amoled = LocalAmoledDarkTheme.current
     val system = darkTheme == DarkThemePreference.UseDeviceTheme
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
-    var scheduleShown by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var scheduleShown by rememberHoldOpen(listOf("Day and night looks")) // Lede (26 Dec): the settings search opens it too
     // Lede (owner, 9 Dec): hold the words "Theme mode" for the day and night times
     if (BriefStyle.paper) Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Paper")
     else RevealSubtitle("Theme mode", open = scheduleShown, onToggle = { scheduleShown = !scheduleShown })

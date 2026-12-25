@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
+import me.ash.reader.brief.search.searchHighlight
 
 /**
  * Lede (owner, 9 Dec): the one way to show hidden options. The WORD that names them (a section title
@@ -115,7 +116,7 @@ fun RevealSubtitle(text: String, open: Boolean, onToggle: () -> Unit, modifier: 
     // Lede (owner, 24 Dec): the held heading's touch area is 48 dp tall (it was cut off at 44). The row is 48 dp
     // whatever the text's own height, with the words in the middle; 12 dp of padding still measured 46 on the phone.
     Box(
-        modifier.padding(start = 24.dp, end = 24.dp).heightIn(min = 48.dp),
+        modifier.padding(start = 24.dp, end = 24.dp).searchHighlight(text).heightIn(min = 48.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         RevealTitle(

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp // Brief You
 import androidx.compose.ui.text.font.FontWeight
+import me.ash.reader.brief.search.searchHighlight
 
 @Composable
 fun Subtitle(
@@ -21,6 +22,7 @@ fun Subtitle(
         text = text,
         modifier = modifier
             .fillMaxWidth()
+            .searchHighlight(text) // Lede (26 Dec): the settings search can lead to a section
             .padding(vertical = 8.dp),
         color = color,
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp) // Brief You: bolder section header
