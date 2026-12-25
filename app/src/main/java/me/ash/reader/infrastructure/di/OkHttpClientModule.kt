@@ -29,6 +29,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import me.ash.reader.BuildConfig
+import me.ash.reader.brief.net.WholeChain
+import me.ash.reader.brief.net.WholeChain.Companion.completingChains
 import okhttp3.Cache
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -90,6 +92,8 @@ fun cachingHttpClient(
 
     if (!clientCertificateAlias.isNullOrBlank() || trustAllCerts) {
         builder.setupSsl(context, clientCertificateAlias, trustAllCerts)
+    } else {
+        builder.completingChains() // Lede (25 Dec): a site whose server leaves out a certificate opens, as it does in a browser
     }
 
     return builder.build()
@@ -150,7 +154,7 @@ fun OkHttpClient.Builder.setupSsl(
             }
         } else {
             // Brief You: the phone's own trust manager (OkHttp 5 made its Platform internal).
-            TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()) // Brief You
+            WholeChain.forPhone ?: TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()) // Brief You
                 .apply { init(null as KeyStore?) } // Brief You
                 .trustManagers.filterIsInstance<X509TrustManager>().first() // Brief You
         }
@@ -169,7 +173,11 @@ fun OkHttpClient.Builder.setupSsl(
 
 object UserAgentInterceptor : Interceptor {
 
+    /** Lede (25 Dec): on a request that has a name of its own to keep (BrowserSites.pageRequest); every other one gets Lede's. */
+    object KeepName
+
     override fun intercept(chain: Interceptor.Chain): Response {
+        if (chain.request().tag(KeepName::class.java) != null) return chain.proceed(chain.request())
         return chain.proceed(
             chain.request()
                 .newBuilder()
