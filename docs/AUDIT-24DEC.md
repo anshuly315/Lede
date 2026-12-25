@@ -592,8 +592,9 @@ Tests: 313, none failing.
 | In-app update | not verified; could not have worked (the tag held no version, every build had code 48) | Verified (`4913ab25`) | Emulator, published build, from the card on Feeds to "App updated"; `PublishedUpdateTest` |
 | A sync server | not verified | Verified: FreshRSS and Fever sign-in, wrong password, sync, stars sent | Emulator, stand-in server on the laptop (not a real FreshRSS) |
 | Offline: summary, refresh, full article, saved page | raw or missing words | plain words, stored text kept, summary by the phone's AI (`02672e89`, `aa155726`) | Phone with Lede Dev alone cut off: summary, refresh, Follow; unit tests for the rest |
+| Tablet and foldable | not verified on this build | Expressive verified by screen size; similar stories were missing from every tile layout, fixed (r186) | Emulator at 1280 x 800 dp and 841 x 700 dp; `SimilarStoriesTest` fails on the old code. Not a real fold; Classic and E-ink not run again |
 | Story page by keyboard | stopped at the star | every button reached, one stop each (`72b7f684`) | Unit test and emulator; TalkBack's speech not run again |
 
-Still not verified: TalkBack on Settings pages, sheets, first run, Classic and E-ink; tablet and foldable; the month recap card on a device; the read-aloud and alert fixes on the phone itself.
+Still not verified: TalkBack on Settings pages, sheets, first run, Classic and E-ink; Classic and E-ink at tablet size, a real fold; the month recap card on a device; the read-aloud and alert fixes on the phone itself.
 
-Tests: 364 in the gate, none failing.
+Tests: 364 in the first published build's gate, none failing; 368 with r186.

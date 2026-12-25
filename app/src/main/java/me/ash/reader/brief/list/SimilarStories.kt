@@ -95,15 +95,17 @@ fun similarGroups(items: LazyPagingItems<ArticleFlowItem>): SimilarGroups {
 
 private const val WINDOW = 60
 
-/** The sideways strip of a lead story's similar stories. */
+/** The sideways strip of a lead story's similar stories. [lead]: that story's title, where several stand above the strip. */
 @Composable
-fun SimilarStrip(stories: List<Pair<ArticleWithFeed, Int>>, onClick: (ArticleWithFeed, Int) -> Unit) {
+fun SimilarStrip(stories: List<Pair<ArticleWithFeed, Int>>, onClick: (ArticleWithFeed, Int) -> Unit, lead: String? = null) {
     Column(Modifier.padding(start = 24.dp, bottom = 8.dp)) {
         Text(
-            "${stories.size} similar ${if (stories.size == 1) "story" else "stories"}",
+            "${stories.size} similar ${if (stories.size == 1) "story" else "stories"}" + lead?.let { " \u00B7 $it" }.orEmpty(),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 6.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(bottom = 6.dp, end = 24.dp),
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(stories, key = { it.first.article.id }) { (a, index) ->

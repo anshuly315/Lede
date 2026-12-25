@@ -189,6 +189,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
         if (!ListLook.current().show.passes(article.id, article.link, article.img, articleWithFeed.feed.id, FeedContent.listImage(article.img, article.link) ?: LedeYouTube.thumbnail(article.link))) return // Lede
         DeskLineRow(article.title, articleWithFeed.feed.name, article.date, diffMap[article.id]?.isUnread ?: article.isUnread, // Lede
             selected = LocalDeskOpenId.current == article.id, onClick = { onClick(articleWithFeed, index) }) // Lede
+        groups?.members?.get(article.id)?.let { SimilarStrip(it, onClick) } // Lede (25 Dec): its alike stories had no place here
         return // Lede
     } // Lede
     // Lede (round 8): the hold menu for stories drawn in groups (paired Shorts), as on a usual row.
@@ -209,7 +210,12 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.ArticleRow( // Lede: 
     val newsMode = ListLook.current().let { it.mode to it.showImage }
     val news = PaperList.news(newsMode.first)
     val calmNews = PaperList.calm(newsMode.first)
-    val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell, hold, heroFirst = news) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
+    // Lede (25 Dec): the strips for stories drawn as tiles, each named by its lead story. Tiles had none, so the alike
+    // stories were in no list at all (seen on a tablet: 5 unread, one card).
+    val strips: @Composable (List<ArticleWithFeed>) -> Unit = { row ->
+        row.forEach { a -> groups?.members?.get(a.article.id)?.let { SimilarStrip(it, onClick, lead = a.article.title) } }
+    }
+    val plan = ledeListRow(pagingItems, index, articleWithFeed, diffMap, onClick, groups?.hidden, cell, hold, heroFirst = news, strips = strips) // Brief You (Lede): Show filter / Pictures pairs / uneven layouts (phase 3: and two columns)
     if (plan == ROW_DONE) return
     Column(ledeRowMotion(pagingItems, index).then(if (LocalDeskOpenId.current == article.id) Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)) else Modifier)) { // Lede (owner, 10 Dec): the story open beside the list is marked // Brief You (Lede): wave in, layout morph
     if (news && index == 1) { // Lede: the hero for the first story
@@ -291,6 +297,8 @@ private fun ledeShortsRow(
     ok: (ArticleWithFeed) -> Boolean,
     picture: (Article) -> Any?,
     hold: ((ArticleWithFeed, Int, HoldCapture) -> Unit)? = null,
+    strips: @Composable (List<ArticleWithFeed>) -> Unit = {}, // Lede (25 Dec)
+    hidden: Set<String>? = null,
 ): Int {
     val context = LocalContext.current
     val cards = LedeYouTube.cards(context)
@@ -300,7 +308,7 @@ private fun ledeShortsRow(
         groupingOf(ListLook.rowMode(listKey, a.feed.id)) == Grouping.None
     if (!isShort(articleWithFeed)) return ROW_NORMAL
     // Where this Short sits in its run of Shorts (positions kept, as for the other groups).
-    val cache = RunPositions.forList("shorts|$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}")
+    val cache = RunPositions.forList("shorts|$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}|${hidden.hashCode()}")
     var position = 0
     var i = index - 1
     while (i >= 0) {
@@ -337,6 +345,7 @@ private fun ledeShortsRow(
     }
     val (b, bAt) = next
     PictureRow(look, left = { m -> tile(articleWithFeed, index, m) }, right = { m -> tile(b, bAt, m) })
+    strips(listOf(articleWithFeed, b))
     return ROW_DONE
 }
 
@@ -374,6 +383,7 @@ private fun ledeListRow(
     cell: (@Composable (ArticleWithFeed, Int, Modifier) -> Unit)? = null, // Lede (phase 3)
     hold: ((ArticleWithFeed, Int, HoldCapture) -> Unit)? = null, // Lede (round 8)
     heroFirst: Boolean = false, // Lede (23 Dec): the list's first story is drawn as the lead, outside any group
+    strips: @Composable (List<ArticleWithFeed>) -> Unit = {}, // Lede (25 Dec): alike stories of the tiles just drawn
 ): Int {
     val look = ListLook.current()
     val listKey = LocalListKey.current // Lede (9 Dec, 2D)
@@ -387,18 +397,18 @@ private fun ledeListRow(
     fun picture(a: Article) =
         FeedContent.listImage(a.img, a.link) ?: LedeYouTube.thumbnail(a.link)
     fun ok(a: ArticleWithFeed) = look.show.passes(a.article.id, a.article.link, a.article.img, a.feed.id, picture(a.article)) &&
-        !(columns && hidden != null && a.article.id in hidden) // Lede (phase 3): a story in a strip takes no column
+        !(hidden != null && a.article.id in hidden) // Lede (phase 3): a story in a strip takes no column (25 Dec: nor a tile's place; its whole row went missing)
     if (!ok(articleWithFeed)) return ROW_DONE
     if (heroFirst && index == 1) return ROW_NORMAL // Lede (23 Dec): the lead story
     fun groupOf(a: ArticleWithFeed) = groupingOf(ListLook.rowMode(listKey, a.feed.id))
         .let { if (columns && it == Grouping.None) Grouping.Columns else it } // Lede (phase 3)
         .let { if (deskGrid > 0) Grouping.Grid else it } // Lede (owner, 9 Dec): Sidebar + cards on tablets
     val grouping = groupOf(articleWithFeed)
-    if (grouping == Grouping.None) return ledeShortsRow(pagingItems, index, articleWithFeed, diffMap, onClick, listKey, look, ::ok, ::picture, hold) // Lede (owner, 9 Dec): Shorts that follow each other go two to a row
+    if (grouping == Grouping.None) return ledeShortsRow(pagingItems, index, articleWithFeed, diffMap, onClick, listKey, look, ::ok, ::picture, hold, strips, hidden) // Lede (owner, 9 Dec): Shorts that follow each other go two to a row
     // Where this story sits in its run: the day's stories that pass the filter, in the same layout.
     // Lede (9 Dec): positions are kept, so a row only walks back to the nearest row already worked out
     // instead of to the start of the day each time (long days scrolled slowly in Pictures).
-    val cache = RunPositions.forList("$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.effective}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}|$columns|$deskGrid") // Lede (phase 3): |columns (owner 9 Dec: |deskGrid)
+    val cache = RunPositions.forList("$listKey|${look.show}|${me.ash.reader.brief.list.ListLook.mode(listKey)}|${me.ash.reader.brief.list.ListShapes.effective}|${me.ash.reader.brief.list.ListShapes.mixedFolder}|${pagingItems.itemCount}|$columns|$deskGrid|${hidden.hashCode()}") // Lede (phase 3): |columns (owner 9 Dec: |deskGrid)
     var position = 0
     var i = index - 1
     while (i >= 0) {
@@ -440,6 +450,7 @@ private fun ledeListRow(
                 val right: (@Composable (Modifier) -> Unit)? =
                     if (p != null) { { m: Modifier -> card(p.first, p.second, m, 1.5f) } } else null
                 PictureRow(look, left = { m -> card(articleWithFeed, index, m, 1.5f) }, right = right)
+                strips(listOfNotNull(articleWithFeed, p?.first))
                 return ROW_DONE
             }
             4 -> return ROW_DONE // drawn beside the story before it
@@ -477,12 +488,14 @@ private fun ledeListRow(
                         }
                 })
             }
+            strips(group.map { it.first })
             return ROW_DONE
         }
         Grouping.Grid -> { // Lede (owner, 9 Dec): Sidebar + cards, a grid of picture cards
             if (position % deskGrid != 0) return ROW_DONE // Lede: drawn in the row of the story before it
             val row = listOf(articleWithFeed to index) + following(deskGrid - 1) // Lede
             DeskGridRow(deskGrid, row.map { (a, at) -> @Composable { m: Modifier -> card(a, at, m, 16f / 10f) } }) // Lede
+            strips(row.map { it.first })
             return ROW_DONE // Lede
         } // Lede
         Grouping.Columns -> { // Lede (phase 3): two columns of stories, each with its usual row look
@@ -515,5 +528,6 @@ private fun ledeListRow(
     val right: (@Composable (Modifier) -> Unit)? =
         if (p != null) { { m: Modifier -> tile(p.first, p.second, m) } } else null
     PictureRow(look, left = { m -> tile(articleWithFeed, index, m) }, right = right)
+    strips(listOfNotNull(articleWithFeed, p?.first))
     return ROW_DONE
 }
