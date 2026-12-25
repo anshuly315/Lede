@@ -1,5 +1,6 @@
 package me.ash.reader.brief.reading
 
+import me.ash.reader.ui.component.base.NamedRadioButton
 import android.content.Context
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,7 +10,6 @@ import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -111,7 +111,7 @@ fun OpenModeSetting() {
                     OpenMode.Mode.Browser -> Icons.Outlined.OpenInBrowser
                 },
                 onClick = { OpenMode.setApp(context, mode) },
-            ) { RadioButton(selected = OpenMode.app == mode, onClick = { OpenMode.setApp(context, mode) }) }
+            ) { NamedRadioButton(selected = OpenMode.app == mode, onClick = { OpenMode.setApp(context, mode) }) }
         }
     }
     Text(

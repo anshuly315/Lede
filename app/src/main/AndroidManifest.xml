@@ -140,6 +140,18 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Lede: a PDF a story links to, read inside Lede. -->
+        <activity
+            android:name=".brief.documents.DocumentActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:theme="@style/Theme.Reader" />
+        <!-- Lede: draws a PDF's pages. A process with no rights of its own, so a harmful or broken file reaches nothing. -->
+        <service
+            android:name=".brief.documents.PdfService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":pages" />
         <activity
             android:name=".infrastructure.android.CrashReportActivity"
             android:exported="false"

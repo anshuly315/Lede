@@ -335,9 +335,7 @@ fun BriefReadingBar(
     // The media notification takes the page's colour (from the article's picture when it has one).
     val pageAccent = (LocalWebViewColorScheme.current ?: MaterialTheme.colorScheme).primary.toArgb()
     val startReadAloud: () -> Unit = {
-        readerState.content.text?.let { html ->
-            tts.readHtml(html, readerState.title, readerState.articleId, pageAccent)
-        }
+        viewModel.withWords { html -> tts.readHtml(html, readerState.title, readerState.articleId, pageAccent) }
     }
     BottomBar(
         isShow = isShow,
@@ -412,9 +410,7 @@ fun BriefReadAloudButton(
     val tts = viewModel.textToSpeechManager
     val pageAccent = (LocalWebViewColorScheme.current ?: MaterialTheme.colorScheme).primary.toArgb()
     val startReadAloud: () -> Unit = {
-        readerState.content.text?.let { html ->
-            tts.readHtml(html, readerState.title, readerState.articleId, pageAccent)
-        }
+        viewModel.withWords { html -> tts.readHtml(html, readerState.title, readerState.articleId, pageAccent) }
     }
     // Lede (owner, 21 Dec): the grey disc is the track of the progress ring, so it shows only while this article is
     // being read aloud (or paused); at rest the button is plain like the others in the bar.

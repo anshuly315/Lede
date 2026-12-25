@@ -37,6 +37,7 @@ import me.ash.reader.ui.ext.getLatestApk
 import me.ash.reader.ui.ext.isGitHub
 import okhttp3.OkHttpClient
 import timber.log.Timber
+import android.os.Process
 import android.util.Log
 import java.io.File
 import kotlinx.coroutines.FlowPreview
@@ -122,6 +123,8 @@ class AndroidApp : Application(), Configuration.Provider {
      * 4. Check for new version
      */
     override fun onCreate() {
+        // Lede (25 Dec): the process that draws PDF pages may touch no files; nothing below could work there, or should.
+        if (Process.isIsolated()) return
         super.onCreate()
         CrashHandler(this)
         EmailContent.load(this) // Brief You: the Tidy newsletters setting

@@ -301,7 +301,7 @@ class TextToSpeechManager @Inject constructor(
         // Lede: a Lede voice speaks one language (most English), so an article in another language is
         // read by the phone's engine (with the language settings, including the second language).
         if (piper != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val lang = parts.joinToString(" ").take(500).takeIf { it.isNotBlank() }
+            val lang = languageSample(parts).takeIf { it.isNotBlank() }
                 ?.let { context.detectLocaleFromText(it).firstOrNull()?.locale?.language }
             if (lang != null && lang != piper.lang) piper = null // Lede: each voice reads its own language
         }
@@ -318,7 +318,7 @@ class TextToSpeechManager @Inject constructor(
         this.sourceKey = key
         if (piper == null) {
             tts.setSpeechRate(_speed.value)
-            val sample = parts.joinToString(" ").take(500)
+            val sample = languageSample(parts)
             // Lede: your language and voice, or the article's language (always worked out when a
             // Lede voice reads English and this article isn't English).
             applyLanguage(sample, auto = PiperVoices.active(context) != null)
@@ -578,6 +578,16 @@ class TextToSpeechManager @Inject constructor(
         /** "1.2×". */
         fun speedLabel(speed: Float): String = me.ash.reader.brief.ui.speedLabel(speed)
     }
+}
+
+/**
+ * Lede (25 Dec): 500 letters to tell an article's language by, from the script most of it is in. Its first 500 did:
+ * an English notice under a letterhead in Hindi and English would have gone to the Hindi voice.
+ */
+internal fun languageSample(parts: List<String>): String {
+    val words = parts.joinToString(" ").take(6000).split(' ', '\n').filter { it.any(Char::isLetter) }
+    val (latin, other) = words.partition { w -> Character.UnicodeScript.of(w.first(Char::isLetter).code) == Character.UnicodeScript.LATIN }
+    return (if (latin.sumOf(String::length) >= other.sumOf(String::length)) latin else other).joinToString(" ").take(500)
 }
 
 @RequiresApi(Build.VERSION_CODES.Q)

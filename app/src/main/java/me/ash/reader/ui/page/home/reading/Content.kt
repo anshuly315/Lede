@@ -46,7 +46,12 @@ import androidx.compose.runtime.DisposableEffect
 import me.ash.reader.brief.reading.FetchingBody
 import me.ash.reader.brief.reading.HeadlineHeld
 import me.ash.reader.brief.reading.LocalArticleFetching
+import me.ash.reader.brief.documents.DocumentActivity
+import me.ash.reader.brief.documents.DocumentStory
 import me.ash.reader.brief.reading.FeedContent
+import me.ash.reader.brief.reading.Notice
+import me.ash.reader.brief.reading.NoticeFacts
+import me.ash.reader.brief.reading.NoticePapers
 import me.ash.reader.brief.reading.ReaderHero
 import me.ash.reader.brief.readlater.ReadLater
 import me.ash.reader.brief.ui.adaptive.LedeListAlone
@@ -71,6 +76,11 @@ fun Content(
     afterArticle: (@Composable () -> Unit)? = null, // Brief You: the next article card
     afterHeadline: (@Composable () -> Unit)? = null, // Brief You: the translation banner
     listPicture: String? = null, // Lede: the story's list picture, shown on top when the article doesn't start with one
+    /** Lede (25 Dec): the story comes from a page Lede reads as a feed. */
+    fromPage: Boolean = false,
+    /** Lede (25 Dec): the PDF whose pages are shown in place of the story's words (see [DocumentStory]). */
+    document: String? = null,
+    onDocumentMove: (Float) -> Unit = {},
 ) {
     val context = LocalContext.current
     val subheadUpperCase = LocalReadingSubheadUpperCase.current
@@ -79,7 +89,17 @@ fun Content(
     val textContentWidth = LocalTextContentWidth.current
     val maxWidthModifier = Modifier.widthIn(max = textContentWidth)
     val uriHandler = LocalUriHandler.current
-    val brief = rememberBriefArticle(content) // Brief You: picture on top, actual length
+    // Lede (owner, 25 Dec, "show in appropriate layout for them"): a notice's facts and papers have a layout of their own, and
+    // a notice whose list shows no picture gets none: the first one on its page is the site's own sign.
+    val notice = androidx.compose.runtime.remember(content) { Notice.of(content) }
+    val words = notice?.rest ?: content
+    val quiet = (fromPage || notice != null || document != null) && listPicture.isNullOrBlank()
+    val storyKey = link ?: title
+    val heading = androidx.compose.runtime.remember(title, words, quiet, isLoading) {
+        (if (isLoading) HeadlineHeld.headingFor(storyKey) else null) ?: if (quiet) Notice.heading(title, words) else title
+    }
+    val told = rememberBriefArticle(words) // Brief You: picture on top, actual length
+    val brief = if (quiet) told.copy(hero = null, body = words, minutes = told.minutes.takeUnless { document != null }) else told
     // Lede (12 Dec): the list picture flies to the top as a story opens; when the article itself
     // doesn't start with a picture, that picture stays on top instead of vanishing.
     // Lede (owner, 21 Dec, note 28): when the article has the list picture further down (a captioned photo under the
@@ -93,7 +113,7 @@ fun Content(
     // own first picture wins there.
     val ownIsStory = brief.hero != null && (listPicture.isNullOrBlank() || FC.samePicture(brief.hero, listPicture) ||
         ReadLater.isSavedName(feedName))
-    val textBody = if (brief.hero != null && !ownIsStory) content else brief.body
+    val textBody = if (brief.hero != null && !ownIsStory) words else brief.body
     val lifted = if (!ownIsStory) androidx.compose.runtime.remember(listPicture, textBody) { FC.liftListPicture(listPicture, textBody) } else null
     val fallback = if (!ownIsStory && lifted == null) androidx.compose.runtime.remember(listPicture, textBody) {
         FC.heroFallback(listPicture, textBody) ?: listPicture?.takeIf { it.isNotBlank() && !FC.drawsPicture(it, textBody) }
@@ -127,13 +147,12 @@ fun Content(
     // Lede (owner, 24 Dec, "loading marks" P1): the headline stays put while the full article is fetched. Each state of
     // a story is a page of its own, and a newly drawn headline slides in; the fetching page drawn over a story already
     // showing, and the page after it, leave that out (see [HeadlineHeld]). The reading time stays as it was too.
-    val storyKey = link ?: title
     val held = androidx.compose.runtime.remember(storyKey) { HeadlineHeld.stays(storyKey, isLoading) }
     DisposableEffect(storyKey, isLoading) {
         HeadlineHeld.enter(storyKey, isLoading)
         onDispose { HeadlineHeld.leave(storyKey, isLoading) }
     }
-    if (!isLoading) androidx.compose.runtime.SideEffect { HeadlineHeld.noteMinutes(storyKey, brief.minutes) }
+    if (!isLoading) androidx.compose.runtime.SideEffect { HeadlineHeld.noteMinutes(storyKey, brief.minutes); HeadlineHeld.noteHeading(storyKey, heading) }
     val headline =
         @Composable {
             Column(modifier = Modifier.then(maxWidthModifier)) { // Lede: the picture sits outside the text's side padding
@@ -145,10 +164,11 @@ fun Content(
                     Box(if (held) Modifier else Modifier.stepIn(0, title)) { // Brief You (Lede): the article arrives in steps
                     Metadata(
                         feedName = ReadLater.shownSource(feedName, link), // Lede: a saved page names its site
-                        title = title,
+                        title = heading,
                         author = author,
                         publishedDate = publishedDate,
                         readingMinutes = if (isLoading) HeadlineHeld.minutesFor(storyKey) else brief.minutes, // Brief You
+                        compact = quiet,
                         // Lede: tapping the headline does nothing; the original opens only from Open in browser.
                     )
                     } // Brief You (Lede): stepIn
@@ -174,7 +194,13 @@ fun Content(
                 }
             }
         }
+    } else if (document != null) {
+        DocumentStory(
+            link = document, title = title, html = content, state = listState, contentPadding = contentPadding, onMove = onDocumentMove,
+            modifier = modifier, headline = headline, afterHeadline = afterHeadline, afterArticle = afterArticle,
+        )
     } else {
+        val beside = Modifier.padding(horizontal = me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding.current.dp).padding(top = 14.dp)
 
         when (renderer) {
             ReadingRendererPreference.WebView -> {
@@ -194,8 +220,9 @@ fun Content(
                             // padding
                             headline()
                             afterHeadline?.invoke() // Brief You
+                            NoticeFacts(notice?.facts.orEmpty(), beside)
 
-                            RYWebView(
+                            if (articleBody.isNotBlank()) RYWebView(
                                 modifier = Modifier.fillMaxSize().stepIn(1, title), // Brief You (Lede): the text steps in after the headline
                                 content = articleBody, // Brief You (Lede, 21 Dec: without the lifted picture)
                                 baseUrl = link, // Brief You
@@ -203,6 +230,7 @@ fun Content(
                                 onImageClick = onImageClick,
                                 scrolling = { scrollState.isScrollInProgress }, // Brief You: loading shapes hold still meanwhile
                             )
+                            NoticePapers(notice?.papers.orEmpty(), title, beside)
                             afterArticle?.invoke() // Brief You
                             Spacer(modifier = Modifier.height(128.dp))
                             Spacer(
@@ -227,17 +255,19 @@ fun Content(
                             Spacer(modifier = Modifier.height(if (under) 0.dp else contentPadding.calculateTopPadding()))
                             headline()
                             afterHeadline?.invoke() // Brief You
+                            NoticeFacts(notice?.facts.orEmpty(), beside.then(maxWidthModifier))
                         }
 
-                        Reader(
+                        if (articleBody.isNotBlank()) Reader(
                             context = context,
                             subheadUpperCase = subheadUpperCase.value,
                             link = link ?: "",
                             content = articleBody, // Brief You (Lede, 21 Dec: without the lifted picture)
                             onImageClick = onImageClick,
-                            onLinkClick = { uriHandler.openUri(it) },
+                            onLinkClick = { if (!DocumentActivity.opens(context, it)) uriHandler.openUri(it) },
                         )
 
+                        if (!notice?.papers.isNullOrEmpty()) item { NoticePapers(notice.papers, title, beside.then(maxWidthModifier)) }
                         afterArticle?.let { item { it() } } // Brief You
 
                         item {

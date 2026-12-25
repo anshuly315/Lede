@@ -49,7 +49,7 @@ constructor(
                     val fullText =
                         if (item.feed.isFullContent) {
                             OfflineCopies.fullText(context, item.article.id)
-                                ?: cacheHelper.readOrFetchFullContent(item.article).getOrNull()
+                                ?: cacheHelper.readOrFetchFullContent(item.article, ahead = true).getOrNull()
                         } else null
                     val ok = runCatching { OfflineCopies.download(context, item, fullText) }.getOrDefault(false)
                     if (!ok) complete = false

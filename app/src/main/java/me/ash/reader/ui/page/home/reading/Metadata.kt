@@ -37,6 +37,7 @@ fun Metadata(
     modifier: Modifier = Modifier,
     author: String? = null,
     readingMinutes: Int? = null, // Brief You
+    compact: Boolean = false, // Lede (25 Dec): a notice, whose title is often a whole sentence
 ) {
     val context = LocalContext.current
     val titleBold = LocalReadingTitleBold.current
@@ -66,7 +67,7 @@ fun Metadata(
             text = if (titleUpperCase.value) titleUpperCaseString else title,
             color = MaterialTheme.colorScheme.onSurface,
             style =
-                MaterialTheme.typography.headlineLarge
+                (if (!compact) MaterialTheme.typography.headlineLarge else if (title.length > 60) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
                     .merge(
                         fontFamily = fontFamily,
                         fontWeight = if (titleBold.value) FontWeight.Bold else FontWeight.Medium,

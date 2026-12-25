@@ -86,6 +86,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -96,6 +98,10 @@ import me.ash.reader.brief.ai.LocalTranslation
 import me.ash.reader.brief.ai.SummaryBox
 import me.ash.reader.brief.ai.TranslationBanner
 import me.ash.reader.brief.ai.TranslationState
+import me.ash.reader.brief.documents.DocumentPlace
+import me.ash.reader.brief.documents.documentShown
+import me.ash.reader.brief.feeds.PageStories
+import me.ash.reader.brief.feeds.WebFeed
 import me.ash.reader.brief.player.ArticleMediaCard
 import me.ash.reader.brief.player.LocalArticleExtras
 import me.ash.reader.brief.reading.ArticleButtons
@@ -103,6 +109,7 @@ import me.ash.reader.brief.reading.ArticlePageTurn
 import me.ash.reader.brief.reading.BriefReadAloudButton
 import me.ash.reader.brief.reading.FeedContent
 import me.ash.reader.brief.reading.LocalArticleFeedIcon
+import me.ash.reader.brief.reading.OnlyHeadline
 import me.ash.reader.brief.reading.OpenMode
 import me.ash.reader.brief.reading.SitePageView
 import me.ash.reader.brief.readlater.LinkOnlyCard
@@ -149,6 +156,12 @@ fun ReadingPage(
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
     val brief = rememberBriefReadingState(viewModel, readerState) // Brief You
     val translate = me.ash.reader.brief.ai.rememberTranslateController(brief.translation, { readerState.title }, { readerState.content.text }) // Brief You
+    // Lede (25 Dec): what works on the story's words. A PDF turns from its pages to its words first, which the page has a
+    // frame or two after the view model.
+    val inWords: (() -> Unit) -> Unit = { run ->
+        val before = readerState.content
+        viewModel.withWords { if (viewModel.readerStateStateFlow.value.content === before) run() else coroutineScope.launch { repeat(2) { withFrameNanos { } }; run() } }
+    }
 
     var currentImageData by remember { mutableStateOf(ImageData()) }
     // Lede: remember the open article, so "Reopen the last article" can bring it back on the next start.
@@ -185,24 +198,24 @@ fun ReadingPage(
                         isScrolled = showTopDivider,
                         title = readerState.title,
                         progress = { brief.progress }, // Brief You
-                        timeLeft = briefTimeLeft(brief, readerState), // Brief You
-                        link = readerState.link,
+                        timeLeft = DocumentPlace.at(remember(readerState.link, readerState.content) { documentShown(readerState.link, readerState.content) })?.let { (page, pages) -> stringResource(R.string.lede_t_document_page_n, page, pages) } ?: briefTimeLeft(brief, readerState), // Brief You
+                        link = readerState.link?.let(PageStories::plainAddress),
                         onClick = { bringToTop = true },
                         navigationAction = navigationAction,
                         onNavButtonClick = onNavAction,
                         onNavigateToStylePage = { brief.showTextSheet = true }, // Brief You: quick text sheet
                         onSummarize = null, // Brief You: the AI button is in the reading bar
-                        onTranslate = translate::tap, // Brief You
-                        onTranslateLong = { brief.showTranslateSheet = true }, // Brief You
-                        onTranslateTo = { tag -> translate.start(tag) }, // Brief You (Lede): a language from the menu
+                        onTranslate = { inWords { translate.tap() } }, // Brief You
+                        onTranslateLong = { inWords { brief.showTranslateSheet = true } }, // Brief You
+                        onTranslateTo = { tag -> inWords { translate.start(tag) } }, // Brief You (Lede): a language from the menu
                         translateSelected = brief.translation.status != TranslationState.Status.Idle && brief.translation.showing, // Brief You
                         showTranslate = true, // Lede (owner, 6 Dec): Translate shows on every article; tap = your language, hold = English or another
                         pageShown = readingUiState.articleWithFeed?.takeIf { it.article.id == readerState.articleId }?.let { OpenMode.pageShown(it.article.id, it.feed) }, // Lede (21 Dec)
-                        onTogglePage = readingUiState.articleWithFeed?.takeIf { it.article.id == readerState.articleId && it.article.link.startsWith("http") }?.let { a ->
+                        onTogglePage = readingUiState.articleWithFeed?.takeIf { it.article.id == readerState.articleId && it.article.link.startsWith("http") && !PageStories.isPaper(it.article.link) }?.let { a ->
                             { OpenMode.showing[a.article.id] = !OpenMode.pageShown(a.article.id, a.feed) }
                         },
                         onShareNewspaper = briefNewspaper(readingUiState.articleWithFeed, readerState.content.text), // Brief You
-                        onLearn = { brief.showLearn = true }, // Lede
+                        onLearn = { inWords { brief.showLearn = true } }, // Lede
                         readAloud = { BriefReadAloudButton(brief, viewModel, readerState) }, // Brief You (Lede): read aloud moved to the top bar
                     )
                 }
@@ -226,15 +239,15 @@ fun ReadingPage(
                         PullAction.Summary -> { { if (!SummaryBox.open(context, readerState.articleId)) brief.showSummary = true } } // Lede: a pull only opens it
                         PullAction.FullText -> { { viewModel.renderFullContent() } }
                         PullAction.Browser -> readerState.link?.takeIf { it.isNotBlank() }?.let { url -> { context.openOrSay { ledeUri.openUri(url) }; Unit } }
-                        PullAction.Listen -> readerState.content.text?.let { html -> {
+                        PullAction.Listen -> readerState.content.text?.let { {
                             // Lede: starts this article, or pauses / goes on if it is the one being read
                             when (ledeTts.stateFlow.value.takeIf { ledeTts.sourceKey == readerState.articleId }) {
                                 is me.ash.reader.brief.readaloud.TextToSpeechManager.State.Reading -> ledeTts.pause()
                                 is me.ash.reader.brief.readaloud.TextToSpeechManager.State.Paused -> ledeTts.resume()
-                                else -> ledeTts.readHtml(html, readerState.title, readerState.articleId, ledeAccent)
+                                else -> viewModel.withWords { html -> ledeTts.readHtml(html, readerState.title, readerState.articleId, ledeAccent) }
                             }
                         } }
-                        PullAction.Translate -> { { translate.tap() } }
+                        PullAction.Translate -> { { inWords { translate.tap() } } }
                     }
                 }
                 val ledeCan: (PullAction) -> Boolean = { action -> ledeRun(action) != null }
@@ -418,8 +431,10 @@ fun ReadingPage(
                                 // Lede: the glass bar frosts a still copy of the page. The web view takes its own copies;
                                 // with the native renderer nothing did, so the bar showed a stale or empty picture.
                                 val glassView = LocalView.current
+                                // Lede (25 Dec): the story is a PDF, or a notice with one, and its pages are shown, not its words.
+                                val ledeDocument = remember(link, content) { documentShown(link, content) }
                                 val nativeGlass = me.ash.reader.brief.ui.glass.glassActive() && BriefGlass.readingGlass &&
-                                    LocalReadingRenderer.current != ReadingRendererPreference.WebView
+                                    (LocalReadingRenderer.current != ReadingRendererPreference.WebView || ledeDocument != null)
                                 LaunchedEffect(readerState.articleId, nativeGlass) {
                                     if (!nativeGlass) return@LaunchedEffect
                                     launch {
@@ -475,7 +490,7 @@ fun ReadingPage(
                                         // Lede (owner, 21 Dec, mock-up "open-mode"): the site's own page instead of the reader, by the
                                         // app's or the feed's choice, or flipped from the ⋮ menu.
                                         val ledePage = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }
-                                            ?.let { OpenMode.pageShown(it.article.id, it.feed) && it.article.link.startsWith("http") } == true
+                                            ?.let { OpenMode.pageShown(it.article.id, it.feed) && it.article.link.startsWith("http") && !PageStories.isPaper(it.article.link) } == true
                                         SideEffect { if (readerState.articleId == articleId) OpenMode.pageNow = ledePage }
                                         if (ledePage) SitePageView(readingUiState.articleWithFeed!!.article.link, paddings)
                                         else CompositionLocalProvider(
@@ -510,11 +525,15 @@ fun ReadingPage(
                                             afterArticle = { if (LedeGestures.showUpNext) BriefNextArticle(if (readerState.articleId == articleId) readerState.nextArticle else nextArticle, viewModel, turnOrLoad) }, // Brief You; Lede: can be hidden
                                             afterHeadline = { // Brief You
                                                 TranslationBanner(translate) // Brief You
-                                                LinkOnlyCard(readingUiState.articleWithFeed, onFetched = { readerState.articleId?.let { viewModel.initData(it) } }) // Lede (21 Dec): a saved link with no text says why
+                                                if (ledeDocument == null) LinkOnlyCard(readingUiState.articleWithFeed, onFetched = { readerState.articleId?.let { viewModel.initData(it) } }) // Lede (21 Dec): a saved link with no text says why
+                                                if (ledeDocument == null) OnlyHeadline(readerState, readingUiState.articleWithFeed, plays = brief.extras?.mediaUrl != null || LedeYouTube.videoId(link) != null) { viewModel.renderFullContent() } // Lede (25 Dec)
                                                 ArticleSummaryBox(readerState.articleId, readerState.title, readerState.content.text, onOpenSheet = { brief.askFirst = true; brief.showSummary = true }) // Lede: the summary under the headline; "Ask about it" opens straight to the question
                                                 YouTubePlayerCard(link, picture = FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link)) // Lede: YouTube's player for YouTube feeds
                                                 ArticleMediaCard(title.orEmpty(), feedName, FeedContent.listImage(readingUiState.articleWithFeed?.article?.img, link), feedIcon = readingUiState.articleWithFeed?.feed?.icon) // Brief You: its episode or video
                                             }, // Brief You
+                                            fromPage = readingUiState.articleWithFeed?.takeIf { it.article.id == articleId }?.feed?.url?.let(WebFeed::isWeb) == true,
+                                            document = ledeDocument,
+                                            onDocumentMove = { f -> if (abs(f) > 2f) isReaderScrollingDown = f < 0f },
                                             // Lede (12 Dec): the list picture on top when the article has none of its own (not for episodes and videos, whose cards show it)
                                             listPicture = if (brief.extras?.mediaUrl == null && LedeYouTube.videoId(link) == null) FeedContent.listImage(ledeOwnPicture, link) else null, // Lede (emulator, 21 Dec): only this page's own picture; the next story's details arrive first and swapped it on the page leaving
                                         )

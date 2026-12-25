@@ -111,10 +111,11 @@ internal object HeadlineHeld {
     private val fetching = HashMap<String, Int>() // those of them showing it being fetched
     // Seen on the emulator: one slot was not enough. The neighbouring stories' pages are drawn too (for the swipe), and
     // whichever drew last took the slot, so the open story's reading time dropped out while it was fetched.
-    private val minutes = object : LinkedHashMap<String, Int?>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Int?>?): Boolean = size > MINUTES_KEPT
+    private class Kept<T> : LinkedHashMap<String, T>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, T>?): Boolean = size > 12
     }
-    private const val MINUTES_KEPT = 12
+    private val minutes = Kept<Int?>()
+    private val headings = Kept<String>()
 
     /** Whether a page of [key] drawn now keeps its headline still. Ask before [enter]. */
     fun stays(key: String, loading: Boolean): Boolean = ((if (loading) pages else fetching)[key] ?: 0) > 0
@@ -138,7 +139,11 @@ internal object HeadlineHeld {
     fun noteMinutes(key: String, value: Int?) { minutes.remove(key); minutes[key] = value }
     fun minutesFor(key: String): Int? = minutes[key]
 
-    internal fun clear() { pages.clear(); fetching.clear(); minutes.clear() }
+    /** The headline as it stood: a notice's is short while its own words say the rest, and those are gone while fetching. */
+    fun noteHeading(key: String, value: String) { headings.remove(key); headings[key] = value }
+    fun headingFor(key: String): String? = headings[key]
+
+    internal fun clear() { pages.clear(); fetching.clear(); minutes.clear(); headings.clear() }
 }
 
 /** Whether the marks move in plain steps: E-ink always, and any look with the app's motion off. */

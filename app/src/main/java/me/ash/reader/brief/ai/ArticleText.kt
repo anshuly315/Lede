@@ -67,7 +67,10 @@ constructor(
             val longestLength = best?.second ?: 0
             if (longestLength >= TEASER_CHARS || !article.link.startsWith("http")) return@withContext longest
             val full =
-                withTimeoutOrNull(FETCH_TIMEOUT_MS) { readerCache.readOrFetchFullContent(article).getOrNull() }
+                withTimeoutOrNull(FETCH_TIMEOUT_MS) {
+                    val page = readerCache.readOrFetchFullContent(article).getOrNull()
+                    readerCache.withDocumentWords(article, page ?: longest).getOrNull() ?: page // Lede (25 Dec): a notice is what its PDF says
+                }
             if (full != null && textLength(full) > longestLength) full else longest
         }
 

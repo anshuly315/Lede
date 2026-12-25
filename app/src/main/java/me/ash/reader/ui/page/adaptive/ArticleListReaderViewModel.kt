@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.adaptive
 
+import me.ash.reader.brief.documents.documentShown
 import me.ash.reader.brief.reading.FeedContent // Brief You
 import android.net.Uri
 import androidx.compose.ui.util.fastFirstOrNull
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import me.ash.reader.brief.readlater.BrowserSites
 import kotlinx.coroutines.async // Brief You
 import kotlinx.coroutines.Deferred // Brief You
 import me.ash.reader.domain.data.ArticlePagingListUseCase
@@ -59,8 +62,11 @@ import me.ash.reader.brief.motion.LedeToast
 import me.ash.reader.brief.perf.PerfLog
 import me.ash.reader.brief.reading.EmailContent
 import me.ash.reader.brief.reading.FullArticleChoice
+import me.ash.reader.brief.reading.Notice
 import me.ash.reader.R
 import me.ash.reader.brief.app.hasInternet
+import me.ash.reader.brief.documents.documentProblem
+import me.ash.reader.brief.feeds.PageStories
 import me.ash.reader.brief.motion.ledeToast
 import me.ash.reader.brief.readlater.ReadLater
 import me.ash.reader.brief.readlater.SavedReload
@@ -439,7 +445,9 @@ constructor(
             if (openNowAt > 0) PerfLog.note("open: started ${waitFrom - openNowAt} ms after the tap") // Brief You: Nightly stutter log
             openNowAt = 0L // Brief You
             val wasReady = ready?.isCompleted == true // Brief You
-            val readyArticle = ready?.let { runCatching { it.await() }.getOrNull() } // Brief You
+            // Lede (25 Dec): a page turned to while its text was still being fetched left the old story standing until it had
+            // come (up to 15 seconds). It opens with its headline now, and the text follows.
+            val readyArticle = ready?.let { withTimeoutOrNull(PREPARED_MS) { runCatching { it.await() }.getOrNull() } } // Brief You
             PerfLog.note( // Brief You: Nightly stutter log
                 when { // Brief You
                     ready == null -> "open: not prepared, reading it now" // Brief You
@@ -494,7 +502,7 @@ constructor(
                     val item = rssService.get().findArticleById(id) ?: listItem
                     val read = SystemClock.uptimeMillis()
                     val content =
-                        if (item.feed.isFullContent || (FullArticleChoice.has(id) && !ReadLater.isSavedFeed(item.feed))) { // Brief You (Lede): or opened in full before; not a saved page (21 Dec)
+                        if (FullArticleChoice.opensInFull(item)) { // Brief You (Lede): or opened in full before; not a saved page (21 Dec)
                             // Only a full text already kept; one still to fetch is fetched on opening.
                             readerCacheHelper.readFullContent(id).getOrNull()?.let {
                                 ReaderState.FullContent(FeedContent.forReaderInBackground(it, item.article.link, item.article.title))
@@ -523,8 +531,8 @@ constructor(
             viewModelScope.async {
                 val item = rssService.get().findArticleById(id) ?: throw IllegalStateException("article $id not found")
                 val content =
-                    if (item.feed.isFullContent || (FullArticleChoice.has(item.article.id) && !ReadLater.isSavedFeed(item.feed))) { // Brief You (Lede)
-                        readerCacheHelper.readOrFetchFullContent(item.article).getOrNull()?.let {
+                    if (FullArticleChoice.opensInFull(item)) { // Brief You (Lede)
+                        readerCacheHelper.readOrFetchFullContent(item.article, ahead = true).getOrNull()?.let {
                             ReaderState.FullContent(FeedContent.forReaderInBackground(it, item.article.link, item.article.title))
                         }
                     } else {
@@ -537,6 +545,9 @@ constructor(
         return job
     }
 
+    /** Lede (25 Dec): the article [id] without its full text, for the page beside while that is still being fetched. */
+    suspend fun headlineOf(id: String): Pair<ArticleWithFeed, ReaderState.ContentState?>? = rssService.get().findArticleById(id)?.let { it to null }
+
     /**
      * Lede: loads one more article past [index] in the list ([step] +1 ahead, -1 back), so after a
      * page turn the new page beside is ready too and swipes can follow one another.
@@ -547,7 +558,11 @@ constructor(
         var left = count
         while (i in 0 until items.size && left > 0) {
             val item = items[i]
-            if (item is ArticleFlowItem.Article) { neighbour(item.articleWithFeed.article.id); left-- }
+            if (item is ArticleFlowItem.Article) {
+                // Lede (25 Dec): where each page takes a whole hidden browser, only the ones right beside are got ready.
+                if (!BrowserSites.needs(item.articleWithFeed.article.link)) neighbour(item.articleWithFeed.article.id)
+                left--
+            }
             i += step
         }
     }
@@ -599,7 +614,7 @@ constructor(
 
     suspend fun ReaderState.renderContent(articleWithFeed: ArticleWithFeed): ReaderState {
         val contentState =
-            if (articleWithFeed.feed.isFullContent || (FullArticleChoice.has(articleWithFeed.article.id) && !ReadLater.isSavedFeed(articleWithFeed.feed))) { // Brief You (Lede): opened in full before
+            if (FullArticleChoice.opensInFull(articleWithFeed)) { // Brief You (Lede): opened in full before
                 val fullContent =
                     readerCacheHelper.readFullContent(articleWithFeed.article.id).getOrNull()
                 if (fullContent != null) ReaderState.FullContent(FeedContent.forReaderInBackground(fullContent, articleWithFeed.article.link, articleWithFeed.article.title)) // Brief You: tidied, off the main thread
@@ -621,11 +636,36 @@ constructor(
         }
     }
 
-    fun renderFullContent() {
+    /**
+     * Lede (owner, 25 Dec): [use] gets the open story's words, as read aloud and translation need them. A PDF is showing its
+     * pages, which are pictures: it turns to its words first.
+     */
+    fun withWords(use: (String) -> Unit) {
+        val now = _readerState.value
+        val article = currentArticle
+        when {
+            article == null || documentShown(now.link, now.content) == null -> now.content.text?.let(use)
+            PageStories.isPaper(article.link) || PageStories.ENTRY in article.link -> renderFullContent(use)
+            else -> {
+                // A notice's own page with one document: its words take the place of its pages.
+                val before = now.content
+                val reading = viewModelScope.launch {
+                    val words = readerCacheHelper.withDocumentWords(article, before.text.orEmpty()).map { FeedContent.forReaderInBackground(it, article.link, article.title) }
+                    if (_readerState.value.articleId != article.id) return@launch
+                    _readerState.update { it.copy(content = words.fold({ w -> ReaderState.FullContent(content = w) }, { before })) }
+                    words.onSuccess(use).onFailure { ledeToast(context, documentProblem(context, it), long = true) }
+                }
+                viewModelScope.launch { delay(100L); if (reading.isActive && _readerState.value.articleId == article.id) setLoading() }
+            }
+        }
+    }
+
+    /** [then]: once the full article is on the page, with its text. */
+    fun renderFullContent(then: (String) -> Unit = {}) {
         // Lede (owner, 21 Dec, the NYT story): a saved page's full article is the saved text itself. The old plain fetch
         // gave an empty page for sites that only show the story to a browser, and that empty copy then opened every
         // time. The button now loads the page again through the hidden browser (as Smart RSS's "Scrape Web" does).
-        _readingUiState.value.articleWithFeed?.takeIf { it.article.id == currentArticle?.id && ReadLater.isSavedFeed(it.feed) }?.let {
+        _readingUiState.value.articleWithFeed?.takeIf { it.article.id == currentArticle?.id && ReadLater.isSavedFeed(it.feed) && !PageStories.isPaper(it.article.link) }?.let {
             FullArticleChoice.set(it.article.id, false)
             SavedReload.ask(it.article.id)
             return
@@ -642,6 +682,7 @@ constructor(
                     .onSuccess { content ->
                         val tidied = FeedContent.forReaderInBackground(content, article.link, article.title) // Brief You: off the main thread
                         _readerState.update { if (it.articleId == article.id) it.copy(content = ReaderState.FullContent(content = tidied)) else it }
+                        if (_readerState.value.articleId == article.id) then(tidied)
                     }
                     .onFailure {
                         // Lede (audit, 25 Dec, the phone with its network off): the feed's own text stays on the page and a
@@ -656,7 +697,12 @@ constructor(
                             if (!here) now else now.copy(content = kept?.let { ReaderState.Description(it) }
                                 ?: ReaderState.Error(context.getString(if (online) R.string.lede_t_couldn_t_load_full_article_empty else R.string.lede_t_no_internet_full_article_empty)))
                         }
-                        if (here && kept != null) ledeToast(context, if (online) R.string.lede_t_couldn_t_load_full_article else R.string.lede_t_no_internet_saved_text, long = true)
+                        val said = when {
+                            Notice.documentOf(article.link, article.rawDescription) != null -> documentProblem(context, it) // Lede (25 Dec): a scan has no words to show, for one
+                            online -> R.string.lede_t_couldn_t_load_full_article
+                            else -> R.string.lede_t_no_internet_saved_text
+                        }
+                        if (here && kept != null) ledeToast(context, said, long = true)
                     }
             }
         viewModelScope.launch {
@@ -804,6 +850,9 @@ data class ReaderState(
 
     data object Loading : ContentState
 }
+
+/** Lede: how long an opening story waits for its text got ready ahead, before it shows its headline alone. */
+private const val PREPARED_MS = 600L
 
 /** Lede: how far down the list the open article's neighbours are searched for (rows). */
 private const val NEIGHBOUR_SEARCH_LIMIT = 1000

@@ -52,6 +52,7 @@ import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import me.ash.reader.brief.ai.LocalTranslation
+import me.ash.reader.brief.documents.DocumentActivity
 import me.ash.reader.brief.perf.PerfLog
 import me.ash.reader.brief.reading.LocalPageTurnNeighbour
 import me.ash.reader.brief.ui.LedeDuration
@@ -242,7 +243,8 @@ fun RYWebView(
                         pageUrl = baseUrl,
                         onOpenLink = { url ->
                             // A YouTube video (its card, or a link) opens in the YouTube app.
-                            if (!(YouTubeCards.isVideoLink(url) && YouTubeCards.open(context, url))) uriHandler.openUri(url)
+                            // Lede (25 Dec): a PDF opens in Lede.
+                            if (!(YouTubeCards.isVideoLink(url) && YouTubeCards.open(context, url)) && !DocumentActivity.opens(context, url)) uriHandler.openUri(url)
                         },
                     ),
                 onImageClick = onImageClick,

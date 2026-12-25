@@ -3,6 +3,10 @@ package me.ash.reader.brief.reading
 import android.content.Context
 import androidx.core.content.edit
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.feeds.PageStories
+import me.ash.reader.brief.feeds.WebFeed
+import me.ash.reader.brief.readlater.ReadLater
+import me.ash.reader.domain.model.article.ArticleWithFeed
 
 /**
  * Lede (5 Dec feedback): articles you asked to see in full (from a feed that sends only a summary).
@@ -23,6 +27,23 @@ object FullArticleChoice {
     }
 
     fun has(id: String?): Boolean = id != null && ids?.contains(id) == true
+
+    /**
+     * Whether [item] opens with its full article: asked for on the story or on its feed, or (owner, 25 Dec) by itself when
+     * a page's list says next to nothing of it, as a notice board does: the notice's own page has its words and papers. A
+     * PDF opens as its pages; its words come when they are asked for.
+     */
+    fun opensInFull(item: ArticleWithFeed): Boolean {
+        val link = item.article.link
+        return when {
+            ReadLater.isSavedFeed(item.feed) -> item.feed.isFullContent
+            has(item.article.id) -> true
+            PageStories.isPaper(link) -> false
+            item.feed.isFullContent -> true
+            else -> WebFeed.isWeb(item.feed.url) && link.startsWith("http") && PageStories.ENTRY !in link && WebFeed.CHANGED !in link &&
+                ReadLater.seenLength(item.article.rawDescription) < 200
+        }
+    }
 
     fun set(id: String?, full: Boolean) {
         val set = ids ?: return

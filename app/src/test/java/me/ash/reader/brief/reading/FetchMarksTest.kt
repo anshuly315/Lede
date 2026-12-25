@@ -140,7 +140,12 @@ class FetchMarksTest {
         assertNull(HeadlineHeld.minutesFor("s27"))
         assertEquals(28, HeadlineHeld.minutesFor("s28"))
         assertEquals(39, HeadlineHeld.minutesFor("s39"))
+        // Lede (25 Dec): so is a notice's short headline; it jumped to the long one while the document's words were looked for.
+        HeadlineHeld.noteHeading("a", "Interview notice")
+        assertEquals("Interview notice", HeadlineHeld.headingFor("a"))
+        assertNull(HeadlineHeld.headingFor("b"))
         HeadlineHeld.clear()
+        assertNull(HeadlineHeld.headingFor("a"))
     }
 
     @Test

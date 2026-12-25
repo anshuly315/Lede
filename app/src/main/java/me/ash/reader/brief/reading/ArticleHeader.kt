@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import java.util.Date
+import me.ash.reader.ui.ext.isDayOnly
 import me.ash.reader.brief.brand.LedeOrange
 import me.ash.reader.brief.media.WebUrl
 import me.ash.reader.brief.motion.PictureFlight
@@ -337,6 +338,9 @@ object ReaderHero {
     var edgeToEdge by androidx.compose.runtime.mutableStateOf(true)
         private set
     private var loaded = false
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { loaded = false; init(context) }
+
     fun init(context: Context) {
         if (loaded) return
         loaded = true
@@ -375,7 +379,7 @@ fun EditionRuleAndByline(feedName: String, author: String?, date: Date, titleAli
     val paper = BriefStyle.paper
     val scheme = MaterialTheme.colorScheme
     val by = remember(author) { ReadLater.readableAuthor(author?.let { if ('<' in it) Jsoup.parse(it).text() else it }?.trim()) }?.takeIf { it.isNotBlank() && it != feedName }
-    val day = remember(date) { DateFormat.getMediumDateFormat(context).format(date) + ", " + DateFormat.getTimeFormat(context).format(date) }
+    val day = remember(date) { DateFormat.getMediumDateFormat(context).format(date) + (if (date.isDayOnly()) "" else ", " + DateFormat.getTimeFormat(context).format(date)) }
     val orange = if (paper) scheme.onSurface else LedeOrange
     val ink = scheme.onSurface
     // The ink rule: a hairline with a short accent bar under its start.

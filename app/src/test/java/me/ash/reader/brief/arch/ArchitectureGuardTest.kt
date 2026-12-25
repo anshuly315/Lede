@@ -25,7 +25,7 @@ class ArchitectureGuardTest {
             "a screen that fetches: move the fetching into its own class (or, if a listed file was cleaned, take it off the list)",
             listOf(
                 "brief/discover/OwnServices.kt", "brief/discover/RedditKey.kt", "brief/feeds/DirectSiteIcons.kt",
-                "brief/feeds/add/AddFeedsWeb.kt", "brief/feeds/add/PlacesLanguages.kt", "brief/foryou/DiscoverPictureTile.kt",
+                "brief/feeds/add/PlacesLanguages.kt", "brief/foryou/DiscoverPictureTile.kt",
                 "brief/foryou/ForYou.kt", "brief/foryou/ForYouPage.kt", "brief/media/PodcastExtras.kt",
                 "brief/webview/ShortsCheck.kt", "brief/webview/YouTubePlayer.kt",
             ),

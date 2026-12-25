@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import me.ash.reader.brief.feeds.WebFeed
 import me.ash.reader.brief.ui.LedeGestures
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
@@ -143,8 +144,15 @@ private fun FullPage(
     contentPadding: PaddingValues,
     modifier: Modifier,
 ) {
+    // Lede (25 Dec): its text may have to be fetched, from a slow site too. The headline stands there meanwhile, over the
+    // same marks as on the article page; the page used to be empty.
+    var fetching by remember(articleId) { mutableStateOf(false) }
     val loaded by produceState<Pair<ArticleWithFeed, ReaderState.ContentState?>?>(null, articleId) {
-        value = runCatching { viewModel.neighbour(articleId)?.await() }.getOrNull()
+        val job = viewModel.neighbour(articleId)
+        val soon = withTimeoutOrNull(300) { runCatching { job?.await() }.getOrNull() }
+        if (soon == null) { fetching = true; value = viewModel.headlineOf(articleId) }
+        (soon ?: runCatching { job?.await() }.getOrNull())?.let { value = it }
+        fetching = false
     }
     val scrollState = rememberScrollState()
     val listState = remember(articleId) { LazyListState() }
@@ -169,8 +177,9 @@ private fun FullPage(
                 publishedDate = item.article.date,
                 scrollState = scrollState,
                 listState = listState,
-                isLoading = false,
+                isLoading = fetching && FullArticleChoice.opensInFull(item),
                 contentPadding = contentPadding,
+                fromPage = WebFeed.isWeb(item.feed.url),
             )
         }
     }
