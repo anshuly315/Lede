@@ -77,12 +77,15 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import me.ash.reader.brief.brand.MAST_RATIO
 import me.ash.reader.brief.feeds.NewSinceRefresh
 import me.ash.reader.brief.list.OlderCountDependencies
 import me.ash.reader.brief.splash.ClassicSignalBridge
 import me.ash.reader.brief.splash.EinkIcon
+import me.ash.reader.brief.splash.LOOP_REST_MS
 import me.ash.reader.brief.splash.LaunchIcon
+import me.ash.reader.brief.splash.OpeningPlay
 import me.ash.reader.brief.ui.LedeText
 
 // Lede (startup v2, owner 14 Dec): each style's opening as the bridge from the first start into Feeds. It is one
@@ -495,9 +498,9 @@ private fun Ear(parts: Triple<String, String, String>?, modifier: Modifier) {
  * Lede (owner, 23 Dec): the whole masthead is there and stays about a second before it fades softly to Feeds.
  */
 @Composable
-fun EinkMasthead(onFinished: () -> Unit) {
+internal fun EinkMasthead(onFinished: () -> Unit, play: OpeningPlay = OpeningPlay.Start, moment: Float? = null) {
     val context = LocalContext.current
-    val number = remember { EinkEdition.next(context) }
+    val number = remember { if (play.picture) EinkEdition.now(context) else EinkEdition.next(context) } // a picture of it is no new edition
     // Lede (owner, 15 Dec: as the approved mock-up): the left ear shows the last refresh's count when there is one.
     remember {
         NewSinceRefresh.init(context)
@@ -507,27 +510,36 @@ fun EinkMasthead(onFinished: () -> Unit) {
     }
     // Lede (owner, 24 Dec: "supposed to have that another box on the right like the image"): the right ear never got
     // its number, so it never showed. Counted afresh here; the ears print at 1.25 s, long after this has answered.
-    LaunchedEffect(Unit) { EinkEdition.countTopics(context) }
-    val clock = remember { Animatable(0f) }
+    if (!play.picture) LaunchedEffect(Unit) { EinkEdition.countTopics(context) }
     // Lede (owner, 24 Dec: "the masthead opening with that icon thing can be the opening animation by style"): before
     // the masthead prints, the icon stands in the middle. From the launch screen it loses its blue with the page in
     // one hard step; then it is printed in ink in four steps. It then steps up and leads the name as the print head.
-    val fromLaunch = remember { LaunchIcon.take() }
+    val fromLaunch = remember { play == OpeningPlay.Start && LaunchIcon.take(asItStands = true) }
     val launchLead = if (fromLaunch) 500f else 0f
     val lead = launchLead + 900f
+    val total = lead + MAST_HOLD + EINK_FADE
+    // Lede (owner, 26 Dec): on the Opening animation page it prints again and again, or stands there whole.
+    val still = play == OpeningPlay.Still || (play == OpeningPlay.Loop && LedeMotion.switchedOff)
+    val clock = remember { Animatable(if (still) moment ?: (lead + MAST_HOLD) else 0f) }
     // No tip bubble points at Feeds while the masthead is over it.
-    DisposableEffect(Unit) { EinkEdition.showing = true; onDispose { EinkEdition.showing = false } }
+    DisposableEffect(Unit) { if (!play.picture) EinkEdition.showing = true; onDispose { if (!play.picture) EinkEdition.showing = false } }
     LaunchedEffect(Unit) {
+        if (still) return@LaunchedEffect
         withFrameNanos { }
+        while (play == OpeningPlay.Loop) {
+            clock.snapTo(0f)
+            clock.fadeTo(total, total.toInt(), maxStepMs = 50f)
+            delay(LOOP_REST_MS)
+        }
         // Started from the launch screen, the clock waits until that screen is off (two seconds at most).
         if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!LaunchIcon.lifted) withFrameNanos { } }
-        clock.fadeTo(lead + MAST_HOLD + EINK_FADE, (lead + MAST_HOLD + EINK_FADE).toInt(), maxStepMs = 50f) // no step is leapt over on a slow start
+        clock.fadeTo(total, total.toInt(), maxStepMs = 50f) // no step is leapt over on a slow start
         onFinished()
     }
     StartupScale {
         StartupTheme(StartStyle.Eink) {
             val scheme = MaterialTheme.colorScheme
-            LookSystemBars(!startupDark())
+            if (!play.picture) LookSystemBars(!startupDark())
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - seg(clock.value, lead + MAST_HOLD, lead + MAST_HOLD + EINK_FADE) }.background(scheme.surface)) {
                 PaperEdition(
                     top = { },
@@ -539,7 +551,8 @@ fun EinkMasthead(onFinished: () -> Unit) {
                     headIcon = true,
                 )
                 val dark = startupDark()
-                val realDensity = context.resources.displayMetrics.density // the launch screen's icon is 132 real dp, whatever the startup scale
+                // The launch screen's icon is 132 real dp, whatever the startup scale; on a picture it is as small as the rest.
+                val realDensity = if (play.picture) LocalDensity.current.density else context.resources.displayMetrics.density
                 Canvas(Modifier.fillMaxSize()) {
                     val t = clock.value
                     if (t >= lead) return@Canvas
@@ -584,6 +597,9 @@ internal object EinkEdition {
         } ?: return
         topics = n
     }
+
+    /** The edition printed last. */
+    fun now(context: Context): Int = context.applicationContext.ledePrefs("lede_opening").getInt("eink_edition", 0).coerceAtLeast(1)
 
     fun next(context: Context): Int {
         val p = context.applicationContext.ledePrefs("lede_opening")

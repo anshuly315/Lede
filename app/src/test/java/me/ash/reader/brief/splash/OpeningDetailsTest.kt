@@ -91,10 +91,16 @@ class OpeningDetailsTest {
         assertEquals(listOf(null, null, null), stickerSpots(1000f, 520f, 250f, 420f, 1000f, 0f, 0f, 24f))
     }
 
-    @Test fun theStickersPopInOneAfterAnother_beforeThePictureStands() {
-        assertEquals(3, STICKER_POPS.size)
-        assertTrue(STICKER_POPS[0] < STICKER_POPS[1] && STICKER_POPS[1] < STICKER_POPS[2])
-        assertTrue(STICKER_POPS.last() <= LEDE_WHOLE)
-        assertTrue("they have settled well before the stay ends", STICKER_POPS.last() + 0.8f < LEDE_WHOLE + LEDE_STAY)
+    // Owner, 26 Dec, "Every part goes on": the icon's three pages become the three stickers in the first second.
+    @Test fun theStickersLandOneAfterAnother_andHaveTheirWordsLongBeforeThePictureStands() {
+        val lands = listOf(PAGES_LAND[0], PAGES_LAND[2], PAGES_LAND[1]) // the pill, the square, then the cookie: the front page last
+        assertTrue(lands[0] < lands[1] && lands[1] < lands[2])
+        for (i in 0..2) {
+            assertTrue("a page takes its time", PAGES_LAND[i] - PAGES_LEAVE[i] >= 0.6f)
+            assertEquals("no words while it flies", 0f, stickerSaid(i, PAGES_LAND[i]), 0f)
+            assertEquals(1f, stickerSaid(i, LEDE_NAME_WHOLE), 0f)
+            assertEquals("still when the picture stands", 1f, stickerBump(i, LEDE_WHOLE + LEDE_STAY / 2f), 1e-5f)
+            assertTrue(stickerBump(i, STICKER_BUMPS[i] + .2f) in 1.05f..1.08f)
+        }
     }
 }

@@ -40,6 +40,37 @@ class LedeOpeningClockTest {
         assertTrue(LEDE_WHOLE < LEDE_TIMELINE)
     }
 
+    // ---- The launch icon becomes the picture (owner, 26 Dec, "Every part goes on") ----
+
+    @Test fun atTheStartTheTileIsAsTheLaunchPageShowsIt() {
+        val f = FirstSecond(0f)
+        for (none in listOf(f.glide, f.round, f.grown, f.open, f.swept, f.thick)) assertEquals(0f, none, 0f)
+        assertEquals(1f, f.bump, 1e-6f)
+        assertEquals(1f, f.light, 0f)
+        for (leaves in PAGES_LEAVE) assertTrue("the pages stand a moment first", leaves > 0.1f)
+    }
+
+    @Test fun atTheSeamEveryPartIsWhereTheOpeningGoesOnFrom() {
+        val f = FirstSecond(PARTS_WHOLE)
+        for (done in listOf(f.glide, f.round, f.grown, f.open, f.swept, f.thick)) assertEquals(1f, done, 1e-4f)
+        assertEquals(ringDepthAt(PARTS_WHOLE), f.depth, 1e-5f)
+        assertEquals(ringTurnAt(PARTS_WHOLE), f.turn, 1e-5f)
+        for (i in 0..2) assertTrue("every page has landed and settled", PAGES_LAND[i] + .16f <= PARTS_WHOLE)
+    }
+
+    @Test fun theScallopsTurnOneWay_andNeverTick() {
+        var last = FirstSecond(0f).turn
+        var ms = 0
+        while (ms <= 2000) {
+            val u = ms / 1000f
+            val now = if (u < PARTS_WHOLE) FirstSecond(u).turn else ringTurnAt(u)
+            assertTrue("never back at $ms ms", now >= last - 1e-5f)
+            assertTrue("no tick at $ms ms: ${now - last}", now - last < 0.02f)
+            last = now
+            ms += 8
+        }
+    }
+
     // ---- The orange ring opens completely (owner, 25 Dec) ----
 
     private val gone = 3.7f // about what a phone needs: the farthest corner over the ring's size

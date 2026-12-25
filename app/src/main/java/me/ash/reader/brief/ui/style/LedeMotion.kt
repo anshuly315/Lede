@@ -51,6 +51,9 @@ object LedeMotion {
     var level by mutableStateOf(MotionLevel.System)
         private set
 
+    /** Lede (26 Dec, LookReset): reads the settings file again. */
+    internal fun readAgain(context: Context) { ready = false; init(context) }
+
     fun init(context: Context) {
         if (ready) return
         app = context.applicationContext
@@ -97,6 +100,9 @@ object LedeMotion {
             MotionLevel.Fast -> 0.55f * classicTrim
             MotionLevel.Off -> 0f
         }
+
+    /** Lede (26 Dec): motion is switched off by the reader, here or in Android; E-ink's stillness, which is the look's own, is not that. */
+    val switchedOff: Boolean get() = level == MotionLevel.Off || (level == MotionLevel.System && systemScale() <= 0f)
 
     /** Lede (9 Dec): Classic motion is a touch quicker than Expressive's springs. */
     private val classicTrim: Float get() = if (effectiveStyle == MotionStyle.Classic) 0.85f else 1f

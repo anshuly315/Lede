@@ -28,10 +28,10 @@ internal fun openingDate(long: Boolean, now: Date = Date(), locale: Locale = Loc
 
 /**
  * The counts, from where the masthead takes them: the last refresh's count is read at once, the topics' count is the
- * one kept from the last start and is counted afresh meanwhile (read only).
+ * one kept from the last start and is counted afresh meanwhile (read only), unless [fresh] is off.
  */
 @Composable
-internal fun rememberOpeningDetails(): OpeningDetails {
+internal fun rememberOpeningDetails(fresh: Boolean = true): OpeningDetails {
     val context = LocalContext.current
     remember {
         NewSinceRefresh.init(context)
@@ -39,7 +39,7 @@ internal fun rememberOpeningDetails(): OpeningDetails {
         EinkEdition.recallTopics(context)
         0
     }
-    LaunchedEffect(Unit) { EinkEdition.countTopics(context) }
+    if (fresh) LaunchedEffect(Unit) { EinkEdition.countTopics(context) }
     return OpeningDetails(EinkEdition.newSinceLast, EinkEdition.topics)
 }
 
@@ -62,9 +62,6 @@ internal fun signalLift(screenH: Float, ringsTop: Float, ringsBottom: Float, nee
 
 /** One sticker's place: its middle, half its width and height (px) and its tilt (degrees, clockwise). */
 internal class StickerSpot(val cx: Float, val cy: Float, val halfW: Float, val halfH: Float, val tilt: Float)
-
-/** When each sticker pops in (s, real time): one after another while the orange ring grows. */
-internal val STICKER_POPS = floatArrayOf(2.2f, 2.35f, 2.5f)
 
 /**
  * Where the stickers sit round the name and its orange ring (the ring's middle is at height [ringY], its radius

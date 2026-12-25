@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextAlign
+import me.ash.reader.brief.ui.style.LedeMotion
 
 private const val ICON_MS = 2350f
 private const val ICON_SIGNAL_MS = 2600f
@@ -96,10 +97,11 @@ private fun mix(a: Float, b: Float, k: Float): Float = a + (b - a) * k
  * switches the app's animations off, which would end an ordinary one at once).
  */
 @Composable
-fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: Boolean = false, signal: Boolean = false, paper: Boolean = false) {
+internal fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, play: OpeningPlay = OpeningPlay.Start, signal: Boolean = false, paper: Boolean = false, moment: Float? = null) {
+    val preview = play.picture
     // Lede (owner, 24 Dec): on a cold start the launch screen already shows this icon (132 dp, in the middle of the
     // window), so it does not fade or pop in: it starts there and settles to its resting place.
-    val fromLaunch = remember { !preview && LaunchIcon.take() }
+    val fromLaunch = remember { play == OpeningPlay.Start && LaunchIcon.take() }
     // Lede (owner, 24 Dec, pick 1): vivo and iQOO phones paint their own dark launch page while the phone is in night
     // mode, whatever Lede's theme says (measured on the owner's phone: about #080C12). With Lede on a light theme
     // that page then cut to light in one frame. The opening starts on that dark and fades to its own page.
@@ -112,12 +114,15 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
     val dayIn = remember { Animatable(if (fromLaunch) 0f else 1f) }
     val lead = if (paper && fromLaunch) EINK_LEAD_MS else 0f
     val total = if (paper) lead + EINK_ICON_MS else if (signal) ICON_SIGNAL_MS else ICON_MS
-    val ms = remember { Animatable(0f) }
+    // Lede (26 Dec): a picture that does not move shows the icon whole, just before it leaves for the bar.
+    val still = play == OpeningPlay.Still || (play == OpeningPlay.Loop && LedeMotion.switchedOff)
+    val ms = remember { Animatable(if (!still) 0f else moment ?: if (paper) 1050f else if (signal) 1900f else 1345f) }
     DisposableEffect(Unit) {
         if (!preview) LogoAnchor.splashShowing = true
         onDispose { if (!preview) LogoAnchor.splashShowing = false }
     }
     LaunchedEffect(Unit) {
+        if (still) return@LaunchedEffect
         // Let the app's first heavy frames pass before the clock starts (as Classic Signal does).
         withFrameNanos { }
         withFrameNanos { }
@@ -125,18 +130,20 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         // seconds at most, should a phone never hand it over).
         if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!LaunchIcon.lifted) withFrameNanos { } }
         if (preview) {
-            // The Opening animation page's small preview plays on a loop.
+            // The Opening animation page's preview plays on a loop, on real time: E-ink switches the app's motion off.
             while (true) {
                 ms.snapTo(0f)
-                if (paper) ms.fadeTo(total, total.toInt()) else ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
-                delay(900)
+                if (paper) ms.fadeTo(total, total.toInt()) else ms.playHeld(total, total)
+                delay(LOOP_REST_MS)
             }
         }
         // Lede (review, 24 Dec): on paper each step is one picture, so the clock may not leap over one. On a slow
         // start the app drew nothing for half a second and the grey step and the first ink page never showed
         // (recorded on the phone); one late frame now counts as 50 ms at most.
         if (fromLaunch && !paper) launch { dayIn.playHeld(1f, LaunchIcon.DAY_MS, heldMs = LaunchIcon.DAY_MS, maxStepMs = LaunchIcon.DAY_STEP_MS, budgetMs = LaunchIcon.DAY_WAITS_MS) }
-        if (paper) ms.fadeTo(total, total.toInt(), maxStepMs = 50f) else ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
+        if (paper) ms.fadeTo(total, total.toInt(), maxStepMs = 50f)
+        else if (play == OpeningPlay.Asked) ms.playHeld(total, total, play.speed())
+        else ms.animateTo(total, tween(total.toInt(), easing = LinearEasing))
         LogoAnchor.splashShowing = false
         onFinished()
     }
@@ -185,12 +192,8 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         val density = LocalDensity.current
         val screenW = with(density) { maxWidth.toPx() }
         val screenH = with(density) { maxHeight.toPx() }
-        // Where the mark waits: the Feeds top bar's logo; in the preview, a stand-in at the top left.
-        val anchor: Rect? = when {
-            preview -> with(density) { Rect(Offset(16.dp.toPx(), 16.dp.toPx()), Size(84.dp.toPx(), 84.dp.toPx() * MARK_H / MARK_W)) }
-            LogoAnchor.away -> null
-            else -> LogoAnchor.bounds
-        }
+        // Where the mark waits: the Feeds top bar's logo; in the preview, its place on the small page under it.
+        val anchor: Rect? = density.openingAnchor(play)
         val restS = minOf(screenW * 0.34f, screenH * 0.34f, with(density) { 132.dp.toPx() })
         val restC = Offset(screenW / 2f, if (paper) screenH / 2f else screenH * 0.46f) // E-ink: it stays where the launch screen had it
         val markW = anchor?.width ?: 0f
@@ -210,7 +213,7 @@ fun IconOpening(onFinished: () -> Unit, modifier: Modifier = Modifier, preview: 
         val centre = if (anchor != null) Offset(mix(midC.x, anchor.left + endS / 2f, fly), mix(midC.y, anchor.top + markH / 2f, fly)) else midC
 
         // The background: the system splash's flat colour with a soft glow, clearing as the icon lands.
-        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = if (preview) 1f else 1f - fade }) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade }) {
             val own = if (dark) Color(0xFF0A1A3A) else Color(0xFFF3F6FB)
             if (paper) {
                 // E-ink: the launch page's colour, one hard step halfway to paper, then paper. No glow.
@@ -364,10 +367,17 @@ object LaunchIcon {
     fun makerPaintsDarkLaunch(): Boolean = (Build.MANUFACTURER + " " + Build.BRAND).lowercase().let { "vivo" in it || "iqoo" in it }
     @Volatile var onScreen = false
         private set
+    /**
+     * Lede (owner, 26 Dec): the opening that took the icon goes on from it as it stands (E-ink's, and Classic's and
+     * Expressive's "By style"), so the launch page is taken off at once; else it fades away over the opening's first
+     * picture. Known by the time the launch page is handed over: the opening is composed for the app's first frame.
+     */
+    @Volatile var asItStands = false
+        private set
     /** The launch screen has faded away (or was taken off at once). */
     @Volatile var lifted = false
-    fun show() { lifted = false; onScreen = true }
-    fun take(): Boolean = onScreen.also { onScreen = false }
+    fun show() { lifted = false; asItStands = false; onScreen = true }
+    fun take(asItStands: Boolean = false): Boolean = onScreen.also { was -> onScreen = false; if (was) this.asItStands = asItStands }
 }
 
 private val launchSquircle by lazy {
@@ -453,29 +463,12 @@ private fun DrawScope.drawInkIcon(ink: Color, paper: Color, back: Boolean, line:
 
 /** The icon in its own 108 units: tile, the two back pages ([fan] 0..1), the front page, first line, sparkles, waves. */
 private fun DrawScope.drawIcon(dark: Boolean, fan: Float, bar: Float, s1: Float, s2: Float, s3: Float, w1: Float, w2: Float) {
-    val full = Size(108f, 108f)
-    drawRect(Brush.linearGradient(if (dark) listOf(Color(0xFF4A2A9A), Color(0xFF170B40)) else listOf(Color(0xFF2B62EE), Color(0xFF0B2577)), start = Offset.Zero, end = Offset(108f, 108f)), size = full)
-    if (!dark) drawRect(Brush.radialGradient(listOf(Color(0x597FA6FF), Color(0x007FA6FF)), center = Offset(34.56f, 30.24f), radius = 64.8f), size = full)
-    drawPath(Path().apply { moveTo(0f, 0f); lineTo(80f, 0f); lineTo(40f, 60f); lineTo(0f, 60f); close() }, Color.White, alpha = if (dark) 0.06f else 0.10f)
-    val back1 = if (dark) Color(0xFF7A5BE0) else Color(0xFF6F95F5)
-    val back2 = if (dark) Color(0xFFB9A6F5) else Color(0xFFC3D3FF)
-    val backLine = if (dark) Color(0xFF6E52D6) else Color(0xFF6F8FE6)
-    val pivot = Offset(45f, 54f)
-    withTransform({
-        scale(0.8f, 0.8f, Offset(54f, 54f))
-        translate(6f, -1.5f)
-    }) {
-        // The back pages start hidden behind the front page (all at −7°) and fan out to 12° and 4°.
-        rotate(mix(-7f, 12f, fan), pivot) { rr(20f, 33f, 38f, 52f, 7f, back1) }
-        rotate(mix(-7f, 4f, fan), pivot) {
-            rr(22f, 31f, 38f, 52f, 7f, back2)
-            for (y in floatArrayOf(58f, 65f, 72f)) rr(25f, y, 9f, 3.6f, 1.8f, backLine)
-        }
-        rotate(-7f, pivot) {
-            rr(27.5f, 29.5f, 38f, 54f, 7f, Color(0xFF06154A), 0.3f)
-            rr(26f, 27f, 38f, 54f, 7f, Color(0xFFFFF4E4))
-            rr(33f, 57f, 24f, 5.5f, 2.75f, Color(0xFFC9B9A0))
-            rr(33f, 66f, 16f, 5.5f, 2.75f, Color(0xFFC9B9A0))
+    val colours = IconColours.of(dark) // Lede (26 Dec): its parts are shared with the openings that take it apart (IconParts.kt)
+    drawRect(Brush.linearGradient(listOf(colours.tileFrom, colours.tileTo), start = Offset.Zero, end = Offset(108f, 108f)), size = Size(108f, 108f))
+    drawTileLight(colours)
+    inIconPages {
+        // The back pages start hidden behind the front page and fan out.
+        drawIconSheets(colours, fan) {
             // The first line sweeps in from its left end.
             if (bar > 0f) clipRect(left = 17f, top = 30f, right = 17f + 42f * bar, bottom = 55f) {
                 drawRoundRect(Brush.linearGradient(listOf(Color(0xFFFFB547), Color(0xFFF2641C)), start = Offset(17f, 0f), end = Offset(59f, 0f)), topLeft = Offset(17f, 34f), size = Size(42f, 15f), cornerRadius = CornerRadius(7.5f, 7.5f))

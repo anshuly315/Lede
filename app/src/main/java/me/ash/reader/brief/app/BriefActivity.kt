@@ -114,7 +114,7 @@ object BriefActivity {
             // Lede (owner, 24 Dec: "build the startup changes"): the launch screen now shows the opening's icon, and it
             // is faded away over the opening's first frames instead of being cut (measured on the phone: a blank page,
             // a one-frame cut, then the icon popping in). The opening draws the same icon in the same place under it.
-            // On paper nothing fades.
+            // On paper nothing fades; nor does it where the opening goes on from the icon as it stands (owner, 26 Dec).
             LaunchIcon.show()
             activity.splashScreen.setOnExitAnimationListener { view ->
                 // Lede (audit, 25 Dec): the colour this launch page really has (vivo paints it dark at night whatever
@@ -122,7 +122,7 @@ object BriefActivity {
                 LaunchIcon.seenArgb = launchColourOf(view)
                 // The opening waits for [LaunchIcon.lifted], its icon held exactly under this one, so the two never show
                 // apart (seen on the phone: the opening had already moved its icon up when this lifted).
-                if (BriefStyle.paper) { view.remove(); LaunchIcon.lifted = true }
+                if (BriefStyle.paper || LaunchIcon.asItStands) { view.remove(); LaunchIcon.lifted = true }
                 else view.animate().alpha(0f).setDuration(240L).withEndAction { view.remove(); LaunchIcon.lifted = true }.start()
             }
         }

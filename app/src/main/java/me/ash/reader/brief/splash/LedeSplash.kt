@@ -1,6 +1,5 @@
 package me.ash.reader.brief.splash
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -12,9 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -46,8 +43,6 @@ import me.ash.reader.brief.brand.ledeLettersVector
 import me.ash.reader.brief.brand.ledeSwishVector
 import androidx.compose.ui.platform.LocalContext
 import me.ash.reader.brief.looks.EinkMasthead
-import me.ash.reader.brief.looks.playHeld
-import kotlinx.coroutines.launch
 import me.ash.reader.brief.looks.HAND_PATH
 import me.ash.reader.brief.looks.LookOpening
 import me.ash.reader.brief.looks.StartStyle
@@ -78,12 +73,11 @@ import me.ash.reader.brief.ui.NewsreaderFontFamily
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import me.ash.reader.brief.looks.StartupTheme
 
 private fun seg(t: Float, from: Float, to: Float): Float = ((t - from) / (to - from)).coerceIn(0f, 1f)
 private fun ease(t: Float): Float = t * t * (3f - 2f * t)
-/** Ease out with a little overshoot, for the pop. */
 private fun easeInOut(t: Float): Float = if (t < 0.5f) 4f * t * t * t else 1f - (-2f * t + 2f).let { it * it * it } / 2f
-private fun pop(t: Float): Float { val c = 1.7f; val x = t - 1f; return 1f + (c + 1f) * x * x * x + c * x * x }
 
 /**
  * Lede: the opening animation, "Signal" (owner's pick, 28 Nov). A ripple spreads from the last "e",
@@ -96,62 +90,66 @@ private fun pop(t: Float): Float { val c = 1.7f; val x = t - 1f; return 1f + (c 
 fun LedeSplash(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     // Lede (startup v2, owner 14 Dec): the opening follows the app's design style. After an update the Night edition
     // opening plays (then What's new); otherwise Expressive plays its configurable opening, Classic plays Classic
-    // Signal and E-ink shows its still masthead. Play full screen in Advanced settings plays the Expressive one.
+    // Signal and E-ink shows its still masthead. "Play full screen" on the Opening animation page plays the one shown there.
     val context = LocalContext.current
     OpeningPrefs.init(context)
     BriefStyle.init(context)
     val updated = remember { BriefStyle.takeUpdated() or OpeningPrefs.takePlayUpdate() } // Lede (22 Dec): or asked for in Advanced settings
-    val expressiveOnly = remember { OpeningPrefs.takePlayExpressive() }
-    // Lede (owner, 19 Dec): the Icon opening is the default for Expressive and Classic; "By style" (Advanced settings →
-    // Motion → Opening animation) brings back each style's own. E-ink keeps its still masthead (no motion on paper).
-    val icon = OpeningPrefs.kind == OpeningKind.Icon
+    // Lede (owner, 26 Dec: "it still plays the expressive rather than one for each"): the page asks for the opening it shows, whichever style that is.
+    val asked = remember { OpeningPrefs.takeAsked() }
     when {
-        expressiveOnly -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
+        asked != null -> StyleOpening(asked, OpeningPrefs.kind, onFinished, modifier, OpeningPlay.Asked)
         // Lede (owner, 22 Dec): on paper the Night opening is all motion, so nothing showed after an update; E-ink
         // prints its masthead then too.
         updated && BriefStyle.paper -> EinkMasthead(onFinished)
         updated -> LookOpening(StartupLook.Night, onFinished, modifier)
-        else -> when (StartStyle.current()) {
-            // Lede (owner, 24 Dec): E-ink has the Icon opening too (the icon alone, in ink); "By style" is its masthead, the icon leading the name.
-            StartStyle.Eink -> if (icon) IconOpening(onFinished, modifier, paper = true) else EinkMasthead(onFinished)
-            StartStyle.Classic -> if (icon) IconOpening(onFinished, modifier, signal = true) else ClassicSignal(onFinished, modifier) // Lede (owner, 20 Dec): Classic's Icon opening has Signal's moment in the middle
-            StartStyle.Expressive -> if (icon) IconOpening(onFinished, modifier) else LedeOpening(onFinished, modifier)
+        else -> StyleOpening(StartStyle.current(), OpeningPrefs.kind, onFinished, modifier)
+    }
+}
+
+/**
+ * The opening of [style], the Icon one or its own. Lede (owner, 19 Dec): the Icon opening is the default; "By style"
+ * (Colour & style, hold Design style, Start-up animation) brings back each style's own: Classic Signal inside its fine
+ * rings, Expressive's orange ring and shapes, E-ink's masthead. In Classic the Icon opening has Signal's moment in its
+ * middle (owner, 20 Dec); in E-ink it is the icon alone, in ink (owner, 24 Dec). [moment] (ms) is what a picture that
+ * does not move shows; without one, the whole of it.
+ */
+@Composable
+internal fun StyleOpening(
+    style: StartStyle, kind: OpeningKind, onFinished: () -> Unit, modifier: Modifier = Modifier, play: OpeningPlay = OpeningPlay.Start, moment: Float? = null,
+) {
+    InStyle(style) {
+        when {
+            kind == OpeningKind.Icon -> IconOpening(onFinished, modifier, play, signal = style == StartStyle.Classic, paper = style == StartStyle.Eink, moment)
+            style == StartStyle.Eink -> EinkMasthead(onFinished, play, moment)
+            style == StartStyle.Classic -> ClassicSignal(onFinished, modifier, play, moment)
+            else -> LedeOpening(onFinished, modifier, play, moment)
         }
     }
 }
 
+/** [content] in the app's own colours when [style] is the one in use; else in that style's, as light or dark as the app is now. */
+@Composable
+internal fun InStyle(style: StartStyle, content: @Composable () -> Unit) {
+    if (style == StartStyle.current()) content()
+    else StartupTheme(style, dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f, content = content)
+}
+
 /** Lede: the earlier opening, "Signal" (28 Nov): Classic's opening on later starts (startup v2). */
 @Composable
-private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier = Modifier) {
-    val ms = remember { Animatable(0f) }
-    val fromLaunch = remember { LaunchIcon.take() }
-    // Lede (audit, 25 Dec): where the launch page was dark under a light look (the owner's phone in night mode), the
-    // page starts on that dark colour and turns to its own as the launch page lifts, as the other openings do
-    // ([LaunchIcon.darkStart]). Without it the page went from dark to grey in a single frame.
-    val lookIsDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val dayIn = remember { Animatable(if (fromLaunch) 0f else 1f) }
-    val launchDark = if (fromLaunch && dayIn.value < 1f) LaunchIcon.darkStart(lookIsDark) else null
+private fun ClassicSignal(onFinished: () -> Unit, modifier: Modifier, play: OpeningPlay, moment: Float?) {
     DisposableEffect(Unit) {
-        LogoAnchor.splashShowing = true
-        onDispose { LogoAnchor.splashShowing = false }
+        if (!play.picture) LogoAnchor.splashShowing = true
+        onDispose { if (!play.picture) LogoAnchor.splashShowing = false }
     }
-    LaunchedEffect(Unit) {
-        // Let the app's own first, heavy frames pass before the clock starts: started at once,
-        // the opening ripple and curves were spent on dropped frames and the start looked laggy.
-        withFrameNanos { }
-        withFrameNanos { }
-        // Lede (audit, 25 Dec): as Expressive's, it waits until the launch page has faded away (two seconds at most)
-        // instead of running under it, and a late frame at its start counts as 50 ms at most.
-        if (fromLaunch) kotlinx.coroutines.withTimeoutOrNull(2000L) { while (!LaunchIcon.lifted) withFrameNanos { } }
-        if (fromLaunch) launch { dayIn.playHeld(1f, LaunchIcon.DAY_MS, heldMs = LaunchIcon.DAY_MS, maxStepMs = LaunchIcon.DAY_STEP_MS, budgetMs = LaunchIcon.DAY_WAITS_MS) }
-        // Lede (owner, 24 Dec): opening "By style" stays on (two seconds with the whole picture) and has the fine rings.
-        ms.playHeld(SIGNAL_LATER.total, SIGNAL_LATER.total, me.ash.reader.brief.ui.style.LedeMotion.factor)
+    // Lede (owner, 24 Dec): opening "By style" stays on (two seconds with the whole picture) and has the fine rings.
+    val run = rememberOpeningRun(play, SIGNAL_LATER.total, whole = moment ?: (SIGNAL_LATER.tagOut - 200f)) {
         LogoAnchor.splashShowing = false
         onFinished()
     }
     ClassicSignalFrame(
-        { ms.value }, modifier, clock = SIGNAL_LATER, rings = true, details = rememberOpeningDetails(), lights = true,
-        launchDark = launchDark, day = ease(dayIn.value),
+        { run.clock.value }, modifier, clock = SIGNAL_LATER, rings = true, details = rememberOpeningDetails(fresh = !play.picture), lights = true,
+        launchDark = run.launchDark, day = run.day, icon = { run.icon }, play = play,
     )
 }
 
@@ -191,6 +189,9 @@ private fun ClassicSignalFrame(
     launchDark: Color? = null,
     /** 0 = still the launch page's colour, 1 = the opening's own page. */
     day: Float = 1f,
+    /** Lede (owner, 26 Dec): the launch icon's ink; its parts then become the picture ([QuietIcon]). Null: there is no icon (the first start). */
+    icon: (() -> Float)? = null,
+    play: OpeningPlay = OpeningPlay.Start,
 ) {
     val raw = ms()
     val t = raw.coerceAtLeast(0f)
@@ -200,22 +201,23 @@ private fun ClassicSignalFrame(
     val letters = remember(ink) { ledeLettersVector(ink) }
     val swish = remember { ledeSwishVector() }
 
-    val glow = ease(seg(t, 0f, 450f)) * (if (launchDark != null) day else 1f) // the lights come with the day, never light over dark
-    val ripple = seg(t, 120f, 1000f)
-    val ripple2 = seg(t, 380f, 1260f)
-    val inner = ease(seg(t, 220f, 620f))
-    val outer = ease(seg(t, 380f, 800f))
-    val word = seg(t, 620f, 1120f)
-    val sweep = ease(seg(t, 900f, 1400f))
-    val tag = ease(seg(t, 1150f, 1550f))
+    val glow = clock.glow.at(t) * (if (launchDark != null) day else 1f) // the lights come with the day, never light over dark
+    val ripple = seg(t, clock.ripples, clock.ripples + RIPPLE_MS)
+    val ripple2 = seg(t, clock.ripples + RIPPLE_NEXT, clock.ripples + RIPPLE_NEXT + RIPPLE_MS)
+    val home = if (t >= QuietIcon.HOME) 1f else 0f // the icon's own waves have become the curves
+    val inner = clock.curves?.first?.at(t) ?: home
+    val outer = clock.curves?.second?.at(t) ?: home
+    val word = clock.word.at(t)
+    val sweep = clock.swish.at(t)
+    val tag = clock.tag.at(t)
     val fly = easeInOut(seg(t, clock.flyFrom, clock.total))
     val fade = ease(seg(t, clock.fadeFrom, clock.fadeTo))
-    val anchor = if (LogoAnchor.away) null else LogoAnchor.bounds
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val screenW = with(density) { maxWidth.toPx() }
         val screenH = with(density) { maxHeight.toPx() }
+        val anchor = density.openingAnchor(play)
         // The mark's size and place at rest, in the middle of the screen.
         val restW = minOf(screenW * 0.62f, with(density) { 260.dp.toPx() })
         val restH = restW * MARK_H / MARK_W
@@ -226,7 +228,7 @@ private fun ClassicSignalFrame(
         val ringOut = restW * RING_PART * RING_OUTER
         val lift = if (details == null) null else signalLift(
             screenH, ringMid0 - ringOut, ringMid0 + ringOut, with(density) { FIGURES_NEED.toPx() },
-            WindowInsets.statusBars.getTop(density).toFloat(), WindowInsets.navigationBars.getBottom(density).toFloat(),
+            if (play.picture) 0f else WindowInsets.statusBars.getTop(density).toFloat(), if (play.picture) 0f else WindowInsets.navigationBars.getBottom(density).toFloat(),
         )
         val up = lift ?: 0f
         val restY = (screenH - restH) / 2f - restH * 0.15f - up
@@ -277,6 +279,26 @@ private fun ClassicSignalFrame(
             }
         }
 
+        // Lede (owner, 26 Dec, his pick "One quiet move"): the launch icon stands in the middle, as the launch page left
+        // it. Its tile opens into the rings' circle and lets its blue go; the dashed ring is then drawn along that edge.
+        val iconInk = icon?.invoke() ?: 0f
+        val iconSide = with(density) { LaunchIcon.SIZE_DP.dp.toPx() }
+        val colours = IconColours.of(dark)
+        if (iconInk > 0f && t < RING_WHOLE) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = iconInk }) {
+            val open = QuietIcon.opened(t)
+            val ring = restW * RING_PART * 159f / 150f // the dashed ring's own radius, as below
+            val r = iconSide / 2f + (ring - iconSide / 2f) * open
+            val middle = Offset(screenW / 2f, screenH / 2f + (ringMid0 - up - screenH / 2f) * open)
+            val edge = outlinePath(middle.x, middle.y, r, open)
+            val line = if (dark) Color.White else Color(0xFF0E244D)
+            drawIconTile(colours, middle, r, edge, QuietIcon.tile(t), QuietIcon.light(t))
+            if (open >= 1f) drawCircle(line.copy(alpha = .22f * (1f - signalRingDrawn(t))), ring, middle, style = Stroke(1.1f.dp.toPx()))
+            else if (open > 0f) {
+                val from = if (dark) colours.back else colours.tileFrom
+                drawPath(edge, androidx.compose.ui.graphics.lerp(from, line, open).copy(alpha = .8f + (.22f - .8f) * open), style = Stroke((2.4f + (1.1f - 2.4f) * open).dp.toPx()))
+            }
+        }
+
         // Lede (owner, 24 Dec: "the fine rings only in the opening by style animation"): behind the name, Pick your
         // style's dashed ring is drawn round once with its orange point leading, between two hairline rings. The
         // point then travels slowly on while the picture stands; the rings let go as the name leaves for Feeds.
@@ -312,15 +334,14 @@ private fun ClassicSignalFrame(
                 Modifier.fillMaxSize().drawWithContent { clipRect(right = size.width * sweep) { this@drawWithContent.drawContent() } },
             )
             // The letters, sliding and settling in.
-            val wordE = ease(word)
             Image(
                 letters, "Lede",
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = wordE
-                        translationX = (1f - wordE) * -14.dp.toPx()
-                        val sc = 0.94f + 0.06f * wordE
+                        alpha = word
+                        translationX = (1f - word) * -14.dp.toPx()
+                        val sc = 0.94f + 0.06f * word
                         scaleX = sc; scaleY = sc
                     },
             )
@@ -332,13 +353,41 @@ private fun ClassicSignalFrame(
                     drawCircle(Color(0xFFFF7A1A).copy(alpha = 0.85f * (1f - r)), radius = 8f * k + 150f * k * ease(r), center = o, style = Stroke((5f - 3f * r) * k))
                 }
                 // The point the signal starts from.
-                val dot = ease(seg(t, 60f, 300f)) * (1f - ease(seg(t, 700f, 1000f)))
+                val dot = clock.dot.at(t) * (1f - clock.dotGone.at(t))
                 if (dot > 0f) drawCircle(Color(0xFFF25200).copy(alpha = dot), radius = 9f * k, center = o)
                 val st = Stroke(16f * k, cap = StrokeCap.Round)
                 val orange = Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset((475.57f - MARK_X) * k, (58f - MARK_Y) * k), end = Offset((547.57f - MARK_X) * k, o.y))
                 if (inner > 0f) drawArc(orange, -90f, 90f * inner, false, topLeft = o - Offset(40f * k, 40f * k), size = Size(80f * k, 80f * k), style = st)
                 if (outer > 0f) drawArc(orange, -90f, 90f * outer, false, topLeft = o - Offset(72f * k, 72f * k), size = Size(144f * k, 144f * k), style = st)
             }
+        }
+        // The icon's pages and its two waves, over the name: the waves come on, slide to the name's end and turn up into
+        // its curves; the pages come out a little way and draw back into the waves' point, the name coming out from
+        // behind them.
+        if (iconInk > 0f && t < QuietIcon.HOME) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = iconInk }) {
+            val k = restW / MARK_W
+            val from = iconPoint(Offset(screenW / 2f, screenH / 2f), iconSide, 58f, 41f)
+            val to = Offset(restX + (475.57f - MARK_X) * k, restY + (130f - MARK_Y) * k)
+            val gone = QuietIcon.gone(t)
+            val at = Offset(from.x + (to.x - from.x) * gone, from.y + (to.y - from.y) * gone)
+            val side = iconSide * (1f - .9f * QuietIcon.drawnBack(t))
+            val u = pageUnit(side)
+            // Whatever their size, the pages keep the waves' point on [at] (it is 10 right of and 14.5 above the icon's middle).
+            drawIconPages(colours, Offset(at.x - 10f * u, at.y + 14.5f * u), side, QuietIcon.fan(t), if (dark) 0f else QuietIcon.edge(t), QuietIcon.pages(t))
+            val iu = pageUnit(iconSide)
+            fun wave(onIcon: Float, onName: Float, come: Float) {
+                if (come <= 0f) return
+                val r0 = onIcon * iu * (.3f + .7f * come)
+                val r = r0 + (onName * k - r0) * gone
+                val reach = r + (72f * k - r) * gone // both curves of the name share the outer one's colours
+                drawArc(
+                    Brush.linearGradient(listOf(Color(0xFFFF931E), Color(0xFFF25200)), start = Offset(at.x, at.y - reach), end = Offset(at.x + reach, at.y)),
+                    startAngle = -45f - 45f * gone, sweepAngle = 90f, useCenter = false,
+                    topLeft = at - Offset(r, r), size = Size(2f * r, 2f * r), alpha = come, style = Stroke(5.6f * iu + (16f * k - 5.6f * iu) * gone, cap = StrokeCap.Round),
+                )
+            }
+            wave(10.5f, 40f, QuietIcon.inner(t))
+            wave(19f, 72f, QuietIcon.outer(t))
         }
         // Lede (startup v2): the hand disc's glide into the orange point the signal starts from.
         // Lede (owner, 22 Dec, as the approved mock-up): the 64 dp disc glides for 0.9 s (100 to 1000 ms), its hand
@@ -375,7 +424,7 @@ private fun ClassicSignalFrame(
         // Lede (owner, 24 Dec, his pick B): under the rings, the date between two rules and two figures, as E-ink's
         // masthead has its date and its ears. They come in after the tagline and leave with it.
         if (details != null && lift != null) {
-            val shown = ease(seg(t, 1300f, 1750f)) * (1f - ease(seg(t, clock.tagOut, clock.tagOut + 250f)))
+            val shown = clock.figures.at(t) * (1f - ease(seg(t, clock.tagOut, clock.tagOut + 250f)))
             if (shown > 0f) SignalFigures(
                 details, dark,
                 Modifier
