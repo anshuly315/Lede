@@ -422,6 +422,18 @@ private val LocalPillSize = androidx.compose.runtime.compositionLocalOf { 48.dp 
  */
 private const val RING_PART = 24f / 48f
 
+/**
+ * Lede (owner, 25 Dec: "the circle is different colored, is there a reason"): the ring takes the [arrow]'s own ink. It had
+ * kept the bar's old one when the icons were made to stand out, and was whitish round a dark arrow on Expressive's blue.
+ * Classic's stays a softer line than its arrow, E-ink's is plain ink.
+ */
+@Composable
+private fun ringInk(arrow: Color): Color = when {
+    BriefStyle.paper -> MaterialTheme.colorScheme.onSurface
+    me.ash.reader.brief.ui.plainTitles -> arrow.copy(alpha = minOf(arrow.alpha, 0.6f))
+    else -> arrow
+}
+
 /** The arrow inside that ring: 12 dp of ink where a bare arrow has 15, so it keeps clear of the ring's line. */
 private const val RING_ARROW = 12f / 15f
 
@@ -489,11 +501,10 @@ private fun PillButton(
     val iconBox = (if (iconSize == Dp.Unspecified) barIconSize(icon) else iconSize).let { if (ring) it * RING_ARROW else it }
     val push = androidx.compose.runtime.remember { Animatable(0f) }
     val expressiveMotion = !me.ash.reader.brief.ui.plainTitles // Expressive; Classic and E-ink are the plain looks
-    val ringInk = LocalContentColor.current
     val pushScope = androidx.compose.runtime.rememberCoroutineScope()
     val paperRing = BriefStyle.paper
-    val ringColor = if (paperRing) MaterialTheme.colorScheme.onSurface else ringInk.copy(alpha = 0.6f)
     val ink = tint ?: if (enabled) barInk() else LocalContentColor.current.copy(alpha = 0.38f)
+    val ringColor = ringInk(ink)
     var label by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     LaunchedEffect(label) {
         if (label != null) { kotlinx.coroutines.delay(1400); label = null }
@@ -512,11 +523,10 @@ private fun PillButton(
                 } else Modifier)
                 // Lede (owner, 21 Dec: "apply default animations appropriately"): in Expressive the ring also fills
                 // for a moment as the arrow is tapped; Classic only nudges, quietly; E-ink stays still.
-                .then(if (ring && nudge != null && expressiveMotion) Modifier.drawBehind { drawCircle(ringInk.copy(alpha = 0.22f * push.value.coerceIn(0f, 1f)), radius = size.minDimension * RING_PART / 2f) } else Modifier)
+                .then(if (ring && nudge != null && expressiveMotion) Modifier.drawBehind { drawCircle(ink.copy(alpha = 0.22f * push.value.coerceIn(0f, 1f)), radius = size.minDimension * RING_PART / 2f) } else Modifier)
                 .combinedClickable(
                     enabled = true,
                     role = Role.Button,
-                    onClickLabel = description,
                     onLongClick = {
                         if (onLongClick != null) { onLongClick(); label = hint ?: description }
                         else label = description
@@ -671,13 +681,13 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                     val S = ArticleButtons.BarStyle.Sideways
                     // Lede (owner, 21 Dec): the sample answers taps like the real bar: a press that springs back, and the
                     // read, star, AI and full-text buttons turning filled and back.
-                    @Composable fun dot(icon: ImageVector, word: String? = null, ring: Boolean = false, onIcon: ImageVector? = null, offTint: Color? = null, onTint: Color? = null) {
+                    @Composable fun dot(icon: ImageVector, name: String, word: String? = null, ring: Boolean = false, onIcon: ImageVector? = null, offTint: Color? = null, onTint: Color? = null) {
                         var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                         val press = androidx.compose.runtime.remember { Animatable(1f) }
                         val tapScope = androidx.compose.runtime.rememberCoroutineScope()
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
-                                Modifier.size(LocalPillSize.current).then(if (style != S && ring) Modifier.padding(LocalPillSize.current * (1f - RING_PART) / 2f).clip(CircleShape).border(2.dp, content.copy(alpha = 0.6f), CircleShape) else Modifier)
+                                Modifier.size(LocalPillSize.current).then(if (style != S && ring) Modifier.padding(LocalPillSize.current * (1f - RING_PART) / 2f).clip(CircleShape).border(2.dp, ringInk(barInk(content)), CircleShape) else Modifier)
                                     .graphicsLayer { scaleX = press.value; scaleY = press.value }
                                     .clip(CircleShape)
                                     .clickable {
@@ -690,7 +700,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Crossfade(on && onIcon != null, label = "sampleIcon") { filled ->
-                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = null, tint = (if (filled) onTint else offTint) ?: barInk(content), modifier = Modifier.size(barIconSize(icon) * (if (style != S && ring) RING_ARROW else 1f)))
+                                    Icon(if (filled && onIcon != null) onIcon else icon, contentDescription = name, tint = (if (filled) onTint else offTint) ?: barInk(content), modifier = Modifier.size(barIconSize(icon) * (if (style != S && ring) RING_ARROW else 1f)))
                                 }
                             }
                             if (word != null) Text(word, style = MaterialTheme.typography.labelSmall, color = content)
@@ -726,7 +736,7 @@ fun ArticleBarPreview(modifier: Modifier = Modifier, short: Boolean = false) {
                                 halves.forEach { h -> Box(Modifier.size(LocalPillSize.current * 0.8f), contentAlignment = Alignment.Center) { Icon(h.icon(), contentDescription = null, tint = content, modifier = Modifier.size(barIconSize(h.icon()))) } }
                             }
                             if (words) Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_prev_next), style = MaterialTheme.typography.labelSmall, color = content)
-                        } else dot(item.icon(), if (words) item.word else null, ring = item.nav, onIcon = when (item.name) {
+                        } else dot(item.icon(), item.said, if (words) item.word else null, ring = item.nav, onIcon = when (item.name) {
                             "Read" -> Icons.Filled.Circle
                             "Star" -> Icons.Filled.Star
                             "Ai" -> Icons.Filled.AutoAwesome

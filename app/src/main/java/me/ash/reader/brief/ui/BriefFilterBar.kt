@@ -1,5 +1,7 @@
 package me.ash.reader.brief.ui
 
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
 import me.ash.reader.brief.ui.drawGlowRect
 import me.ash.reader.brief.motion.tabIconMotion
 import me.ash.reader.brief.motion.tabTick
@@ -330,7 +332,7 @@ fun BriefFilterBar(
             Modifier
                 .then(if (compact) Modifier.widthIn(min = compactMin) else Modifier)
                 .then(if (insideInsets) Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets) else Modifier)
-                .then(if (compact) Modifier.padding(horizontal = 6.dp) else Modifier.fillMaxWidth())
+                .then(if (compact) Modifier.padding(horizontal = 6.dp) else Modifier.fillMaxWidth().tabSides(filterBarPadding.coerceAtMost(MAX_BAR_PADDING.dp), if (edge) 0.dp else 8.dp))
                 .then(if (aiInside) Modifier.padding(end = 52.dp) else Modifier) // Lede (19 Dec): room for the AI spot
                 .then(if (edge) Modifier.height(LedeEdgeBarHeight) else Modifier.defaultMinSize(minHeight = if (compact) compactBarHeight().dp else containerHeight)) // Lede: one height with the story's bar
                 .selectableGroup(),
@@ -434,7 +436,6 @@ fun BriefFilterBar(
                 }
                 } // Lede: ripple
             } else {
-            Spacer(modifier = Modifier.width(filterBarPadding.coerceAtMost(MAX_BAR_PADDING.dp)))
             // Brief You: Classic and glass have no pill-shaped press highlight around a tab (its own square marks the selected one).
             CompositionLocalProvider(
                 LocalRippleConfiguration provides null // Lede: no grey press pill; the tab's own highlight swells instead
@@ -535,7 +536,6 @@ fun BriefFilterBar(
                 )
             }
             }
-            Spacer(modifier = Modifier.width(filterBarPadding.coerceAtMost(MAX_BAR_PADDING.dp)))
             } // Brief You: not compact
         }
         if (aiInside && ai != null) {
@@ -550,7 +550,7 @@ fun BriefFilterBar(
                 Box(
                     modifier = Modifier
                         .size(width = 51.dp, height = 48.dp)
-                        .clickable(onClickLabel = "AI gist") {
+                        .clickable(role = Role.Button) {
                             view.playSoundEffect(SoundEffectConstants.CLICK)
                             if (LedeGestures.haptics) LedeHaptics.tap()
                             ai.onTap()
@@ -655,6 +655,24 @@ private fun BarIndicator(
 
 /** Lede: past this the tabs no longer fit and overlap. */
 const val MAX_BAR_PADDING = 48
+
+/** A tab's icon (24) with the pill's room on both sides (20 each). */
+private val TAB_ROOM = 64.dp
+
+/**
+ * Lede (25 Dec): the room before the first tab and after the last: [wanted] (and the [gap] there is between tabs), or
+ * what is left on a narrow bar. The icons were what gave way there, down to a third of their size in the preview.
+ */
+internal fun tabSide(width: Dp, wanted: Dp, gap: Dp): Dp {
+    val tabs = Filter.values.size
+    return minOf(wanted + gap, (width - TAB_ROOM * tabs - gap * (tabs - 1)) / 2).coerceAtLeast(0.dp)
+}
+
+private fun Modifier.tabSides(wanted: Dp, gap: Dp): Modifier = layout { measurable, constraints ->
+    val side = if (constraints.hasBoundedWidth) tabSide(constraints.maxWidth.toDp(), wanted, gap).roundToPx() else (wanted + gap).roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = -2 * side))
+    layout(placeable.width + 2 * side, placeable.height) { placeable.placeRelative(side, 0) }
+}
 
 /**
  * Lede (owner, 12 Dec): the docked bar's top edge. Classic prints a thin ink line with a faint orange hairline just
