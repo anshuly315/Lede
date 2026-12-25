@@ -321,9 +321,10 @@ constructor(
             .invokeOnCompletion { searchFeed() }
     }
 
-    fun showDrawer() {
+    /** [page] (Lede): opens on "Follow any website" with this page read already, for What's new's "Try it". */
+    fun showDrawer(page: String? = null) {
         _subscribeState.value =
-            SubscribeState.Idle(importFromOpmlEnabled = rssService.get().importSubscription)
+            SubscribeState.Idle(importFromOpmlEnabled = rssService.get().importSubscription, page = page)
     }
 
     fun hideDrawer() {
@@ -402,6 +403,7 @@ sealed interface SubscribeState {
         override val linkState: TextFieldState = TextFieldState(),
         val importFromOpmlEnabled: Boolean = false,
         val errorMessage: String? = null,
+        val page: String? = null, // Lede (25 Dec)
     ) : SubscribeState, Input
 
     data class Fetching(override val linkState: TextFieldState, val job: Job) :

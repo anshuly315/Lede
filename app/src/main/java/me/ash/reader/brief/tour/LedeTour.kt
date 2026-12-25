@@ -95,7 +95,7 @@ object LedeTour {
 
     enum class Art { ForYou, Briefing, Summary, Voices, Accounts, Topics, Looks, Backup, Triage, Hold }
     /** Where "Show me" goes (the Feeds page picks it up). */
-    enum class Target { ForYou, Briefing, AddAccount, ColorAndStyle, HelpAndInfo } // Lede (9 Dec): What's new's Try it opens settings pages too
+    enum class Target { ForYou, Briefing, AddAccount, ColorAndStyle, HelpAndInfo, AddFeeds } // Lede (9 Dec): What's new's Try it opens settings pages too
 
     data class Card(val art: Art, val kicker: String, val title: String, val text: String, val target: Target? = null)
 
