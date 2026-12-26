@@ -699,3 +699,63 @@ These are lower than on 24 Dec because more was tried, not because Lede got wors
 
 Waits for the owner's word: one more database index (F100); taking "App language" out or translating (F46).
 No step deletes or changes what a reader has stored. Each group is one or more small commits with tests.
+
+## 14. Fixes made after the audit (26 Dec, afternoon and evening)
+
+Each commit has its own test unless the row says otherwise. Whole test run after the last of them: **744 tests, 0 failed** (628 at the audit). The share of lines the tests run (19 %) was not measured again.
+
+| Commit | What | Items |
+|---|---|---|
+| `c3f6ffd9` | A link no app opens no longer closes Lede; a story can't open the browser by itself | F33, F37, F34 |
+| `14e12587` | A story that is no longer on the phone is said, not a crash | F82, F98 |
+| `fb283c8e` | Saving a story's picture works offline, and only saves pictures | F104 |
+| `76737b8e` | An endless address is not read to its end; a story without a headline gets its first words | F03, F24, F78, F79 |
+| `51f742b5` | Half a file of read marks no longer closes Lede at each start | F12 |
+| `b1cb8f10` | Every key and password sealed by the phone's key store; a login over plain http is warned of | F61, F62, F106 |
+| `8a00b833` | Server account: a change made offline says why, instead of closing Lede | F07, F08 |
+| `7ae4f8ab` | What Lede was started with (a link, a shortcut) is done once | F14 |
+| `a6cd3cdb` | Podcast episodes without an address of their own arrive; long feeds refresh on Android 10 and 11 | F01, F23, F02, F06 |
+| `d18cee4c` | Kept full articles are found under their own name | F22 |
+| `752fffe8` | Server account: stars and read marks made offline are kept and sent later | F09, F10, F11, F13 |
+| `42926363` | What Lede marks itself reaches the server; Undo of "Mark all as read" is one write | F15, F111 |
+| `f90dfb62` | An alert leaves out what the filters put away; an episode's sound is saved at once | F88, F28 |
+| `1997d7bc` | Triage's undo leaves a star from before | F66 |
+| `d497f01d` | An automatic backup that broke off is removed (no test: the system's folder picker) | F25 |
+| `7344b061`, `63d75a5b` | Save for later, Follow, topic folders, Places, saved searches go on when the page is left | F93 |
+| `42469843` | A page shared to Read later is saved when its sheet is closed early | F58 |
+| `e068f352` | Questions about one feed use that feed's index (16 questions; SQLite's plan is read in the test) | F99 |
+| `f62d877c` | The name's refresh waves rest when nothing refreshes (guard test only; to be measured on a phone again) | F89 |
+| `36d5e0ee` | Import: folders inside folders bring their feeds; the default folder keeps its own | F05, F21 |
+| `515ea695` | E-ink's settings search no longer offers two switches E-ink doesn't have (found by the search walk in E-ink) | new |
+
+New, asked for by the owner: **backup password** (`5b153c75`, `3e23e33b`), **app lock** (`1bf1cbb2`, `150fed88`), **Pause** for a feed or a folder (`fc74904e`).
+
+### Tried on a device after the fixes
+
+- Emulator (Android 17 image, debug build): the app lock in the three looks, switching it on and off through the phone's PIN box, locking again after leaving, the kept picture in the recent apps view (blank); a backup made with a password, opened on the laptop by `tools/open_lede_backup.py` (right and wrong password), restored on the same phone (opens by itself) and with the password off (asks; a wrong one is refused in plain words); Pause for a folder and for a feed; the settings search walk in E-ink: 198 settings, 0 leading nowhere after `515ea695`.
+- The owner's phone (Lede Dev, debug build with the first two groups): a story id that no longer exists opens the list, no crash; a later refresh brought new Reddit posts without doubles.
+- **Not tried on a device:** a real fingerprint or face (the emulator has a PIN only); the quiet alert while locked (unit test only); Fever accounts (compiled, no stand-in server); F58 with a slow page; F89's resting work; saving a picture offline again; Android 10/11 with the last build.
+
+### Still open
+
+- Speed: F90 (two slow decorations drawn at full speed), F86 (a refresh with nothing new costs almost a full one), F39; F100 needs one more database index, so the owner's word.
+- Words and small things: F50, F53, F55, F85, F69, F20 with F41, F26, F60, F18, F63 to F65 and the rest of section 5; Lint (F109) is not in the gate yet; F114.
+- F46: "App language" changes nothing but dates. The owner chose a Hindi translation; not started.
+- The app lock does not cover the widgets (they show headlines) or the widget's set-up page, and does not encrypt what is on the phone. While Lede is open and unlocked, the phone's recent apps view shows the live page.
+
+### Scores after the fixes
+
+| Area | At the audit | Now | Why |
+|---|---|---|---|
+| Functionality | 8 | 8.5 | The named gaps in podcasts, Undo, lost saves, import and server accounts are closed; the small ones of section 5 are not |
+| Architecture | 7 | 7 | Unchanged |
+| Code quality | 7.5 | 7.5 | Unchanged; errors still end as "empty" in places |
+| Stability | 7 | 8.5 | The five known ways to close Lede are fixed, each with a test; one seen again on the phone |
+| Security | 8.5 | 9 | Keys sealed, a story can't open the browser, optional app lock and backup password |
+| Performance | 8 | 8.5 | F02, F89, F99 fixed; F86, F90, F100 open |
+| UI/UX | 8.5 | 8.5 | Unchanged |
+| Accessibility | 8 | 8 | Unchanged |
+| Testing | 6.5 | 7 | 628 to 744 tests, most of them on what had none; coverage not measured again, still no automatic run on a device |
+| Production readiness | 7.5 | 8 | Group 1 is done; Lint is still outside the gate |
+
+Average 8.1 (7.7 at the audit).
