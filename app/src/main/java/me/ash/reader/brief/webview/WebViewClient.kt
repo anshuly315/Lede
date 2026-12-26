@@ -219,10 +219,14 @@ class WebViewClient(
         PerfLog.note("page first visible") // Nightly stutter log
     }
 
+    /**
+     * Lede (audit, 26 Dec, F34): only what a reader started (a tap, TalkBack, Enter) is opened. Every jump was passed on, so
+     * a story with a "refresh" tag opened its address by itself, even while it was only being got ready beside the open one.
+     */
     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
         if (null == request?.url) return false
         val url = request.url.toString()
-        if (url.isNotEmpty()) onOpenLink(url)
+        if (url.isNotEmpty() && request.hasGesture()) onOpenLink(url)
         return true
     }
 

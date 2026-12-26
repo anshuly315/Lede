@@ -208,7 +208,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
     val openStory: (ForYouItem) -> Unit = { item ->
         if (inBrowser) {
             // Lede: straight to the web page in the browser; nothing is saved.
-            runCatching { uriHandlerOpen(context, item.link) }
+            uriHandlerOpen(context, item.link)
         } else if (opening == null) {
             opening = item.link
             scope.launch {

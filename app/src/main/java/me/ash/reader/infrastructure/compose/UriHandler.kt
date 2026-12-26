@@ -12,14 +12,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.core.net.toUri
-import me.ash.reader.R
 import me.ash.reader.brief.feeds.SignedLinks
+import me.ash.reader.brief.ui.openAnotherWay
 import me.ash.reader.infrastructure.preference.LocalSettings
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.infrastructure.preference.OpenLinkSpecificBrowserPreference
 import me.ash.reader.ui.ext.getCustomTabsPackages
 import me.ash.reader.ui.ext.getDefaultBrowserInfo
-import me.ash.reader.ui.ext.showToast
 
 @Composable
 internal fun ProvideUriHandler(content: @Composable () -> Unit) {
@@ -105,8 +104,7 @@ internal class AppUriHandler(
                         }
                     }
                 } catch (_: Throwable) {
-                    showToast(getString(R.string.open_link_something_wrong))
-                    startActivity(intent)
+                    openAnotherWay(uri) // Lede (audit, 26 Dec, F33): was a bare startActivity, which closed the app when nothing took the link
                 }
             }
         }

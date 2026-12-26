@@ -119,7 +119,7 @@ import me.ash.reader.ui.component.base.RYAsyncImage
 
 /** Lede: opens [link] in the browser. */
 internal fun uriHandlerOpen(context: Context, link: String) {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    context.openOrSay { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** Lede: Discover's Pictures size: the story's picture with its title under it; hold to see the picture large. */

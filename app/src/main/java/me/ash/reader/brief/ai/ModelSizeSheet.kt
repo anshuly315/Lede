@@ -1,5 +1,6 @@
 package me.ash.reader.brief.ai
 
+import me.ash.reader.brief.ui.openOrSay
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import android.content.Intent
@@ -109,7 +110,7 @@ fun ModelSizeSheet(
                                 selected = s.id == picked,
                                 onPhone = s == current,
                                 onPick = { picked = s.id },
-                                onOpenPage = { context.startActivity(Intent(Intent.ACTION_VIEW, s.page.toUri())) },
+                                onOpenPage = { context.openOrSay { context.startActivity(Intent(Intent.ACTION_VIEW, s.page.toUri())) } },
                                 onImport = {
                                     onImport()
                                     close()

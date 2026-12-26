@@ -17,6 +17,7 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.R
+import me.ash.reader.brief.ui.openAnotherWay
 import me.ash.reader.domain.model.general.Version
 import me.ash.reader.domain.model.general.toVersion
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
@@ -151,8 +152,7 @@ fun Context.openURL(
 
             }
         } catch (_: Throwable) {
-            showToast(getString(R.string.open_link_something_wrong))
-            startActivity(intent)
+            openAnotherWay(uri) // Lede (audit, 26 Dec, F33): was a bare startActivity, which closed the app when nothing took the link
         }
     }
 }

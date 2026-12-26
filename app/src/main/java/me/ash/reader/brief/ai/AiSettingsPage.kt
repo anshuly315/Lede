@@ -2,6 +2,7 @@
 
 package me.ash.reader.brief.ai
 
+import me.ash.reader.brief.ui.openOrSay
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.MoreVert
@@ -538,7 +539,7 @@ private fun ModelHero(
                             leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null) },
                             onClick = {
                                 menu = false
-                                context.startActivity(Intent(Intent.ACTION_VIEW, credited.page.toUri()))
+                                context.openOrSay { context.startActivity(Intent(Intent.ACTION_VIEW, credited.page.toUri())) }
                             },
                         )
                     }

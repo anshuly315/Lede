@@ -186,6 +186,7 @@ object FeedContent {
         if (html.isBlank()) return html
         return runCatching {
                 val doc = Jsoup.parseBodyFragment(html, link ?: "")
+                doc.select("meta, base").remove() // Lede (audit, 26 Dec, F34): a "refresh" tag sends the page elsewhere by itself
                 runCatching { repairLikeFeedsweep(doc, title) } // Lede (8 Dec): before addresses are completed, so revived pictures get theirs
                 makeAddressesComplete(doc, link)
                 // A newsletter read as a feed: the whole email, made a plain article first.
