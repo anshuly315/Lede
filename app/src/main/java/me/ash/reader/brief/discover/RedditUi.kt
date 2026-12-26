@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -166,6 +167,7 @@ fun RedlistenKeyDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.lede_t_reddit_free_key)) },
         text = {
+            val focus = LocalFocusManager.current // the box's own: it is a window of its own, and the page behind it has another
             Column(Modifier.verticalScroll(rememberScrollState())) { // over the keyboard there isn't room for all of it
                 Text(stringResource(R.string.lede_t_reddit_key_what), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.lede_t_reddit_key_steps), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
@@ -179,7 +181,7 @@ fun RedlistenKeyDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedButton(
-                    onClick = { testing = true; scope.launch { result = Redlisten.test(value); testing = false } },
+                    onClick = { focus.clearFocus(); testing = true; scope.launch { result = Redlisten.test(value); testing = false } }, // the keyboard goes: the answer stood behind it
                     enabled = value.isNotBlank() && !testing, shape = ledeButtonShape(), modifier = Modifier.padding(top = 8.dp),
                 ) { Text(stringResource(if (testing) R.string.lede_t_reddit_testing else R.string.lede_t_reddit_test)) }
                 result?.let { (ok, line) ->

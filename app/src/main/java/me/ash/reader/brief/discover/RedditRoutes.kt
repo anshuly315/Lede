@@ -268,7 +268,7 @@ object RedditRoutes {
         // Its rules: an answer is good for as long as it says (max-age), and after "too many" it is left alone.
         if (now < maxOf(place.openNext, openWait) && file != null && file.exists()) return keptPosts(address, file)
         if (now < openWait) throw IOException("Open RSS asked for a pause. Lede tries again later")
-        if (now < place.goneUntil) throw IOException(if (place.down) cannotRead(address) else "Open RSS ${if (place.openEmpty > 0) "found no posts in" else "has no"} ${address.name}. Is the name right?")
+        if (now < place.goneUntil) throw IOException(if (place.down) cannotRead(address) else if (place.openEmpty > 0) nothingYet(address) else "Open RSS has no ${address.name}. Is the name right?")
         var answer = openRssSays(address, now)
         var feed = RedditPosts.feed(address, answer.bytes)
         // An address nobody asked it for before comes back empty, with "ask again in 3 seconds": it is being fetched.
@@ -293,7 +293,7 @@ object RedditRoutes {
         }
         if (feed.entries.isEmpty()) {
             change(address.key) { it.copy(openEmpty = it.openEmpty + 1, goneUntil = now + again(it.openEmpty), down = false) }
-            throw IOException("Open RSS found no posts in ${address.name}. Is the name right?")
+            throw IOException(nothingYet(address))
         }
         val times = feed.entries.mapNotNull { it.publishedDate?.time }
         val made = minOf(feed.publishedDate?.time ?: now, now) // when it looked at Reddit
@@ -339,6 +339,9 @@ object RedditRoutes {
     }
 
     private fun cannotRead(address: RedditAddress) = "Open RSS can't read ${address.name} just now"
+
+    /** It answers the same for a name that doesn't exist and for a subreddit it is still fetching (some minutes for r/medicine, 26 Dec). */
+    private fun nothingYet(address: RedditAddress) = "Open RSS has no posts of ${address.name} yet. If the name is right, try again in a few minutes"
 
     /** How long a page that had nothing is left alone after [times] tries: 2 minutes, 8, half an hour, two hours, six. */
     private fun again(times: Int): Long = ((2 * MINUTE) shl (2 * times.coerceAtMost(4))).coerceAtMost(6 * HOUR)

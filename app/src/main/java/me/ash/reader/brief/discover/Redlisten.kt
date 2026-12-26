@@ -88,8 +88,10 @@ internal object Redlisten {
         prefs()?.edit { clear(); if (clean.isNotEmpty()) putString("key", clean) }
     }
 
-    /** What was pasted, without the spaces, quotes or "Bearer" that came along. */
-    internal fun clean(value: String): String = value.trim().removePrefix("Authorization:").trim().removePrefix("Bearer ").trim().trim('"', '\'', '<', '>').filter { it.code in 33..126 }
+    private val AROUND = Regex("""^["'<\s]*(?:authorization\s*:\s*)?(?:bearer(?:\s+|$))?""", RegexOption.IGNORE_CASE)
+
+    /** What was pasted, without the spaces, quotes or "Bearer" that came along ("Bearer" alone is no key). */
+    internal fun clean(value: String): String = value.trim().replace(AROUND, "").trim('"', '\'', '<', '>').filter { it.code in 33..126 }
 
     /** What the key has used at [now]: a new month starts at nothing until an answer says otherwise. */
     fun useNow(now: Long): Use = if (use.at > 0 && RedlistenBudget.monthOf(use.at) != RedlistenBudget.monthOf(now)) use.copy(used = 0, posts = 0, restUntil = 0) else use

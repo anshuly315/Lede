@@ -158,6 +158,36 @@ class RedditRoutesTest {
         assertTrue(bare, "<a href=\"https://www.example.com/news/1\">example.com</a>" in bare)
     }
 
+    @Test fun `a post that shares a story leads to it, and any other is all here`() {
+        val post = "https://www.reddit.com/r/space/comments/1a0001/words/"
+        fun leads(html: String) = RedditPosts.leadsTo(RedditPosts.page(html, post).first, post)
+        fun signed(to: String) = "<br/>submitted by /u/somebody <a href=\"$to\">[link]</a> <a href=\"$post\">[comments]</a>"
+        assertEquals("https://www.example.com/news/1", leads(signed("https://www.example.com/news/1")))
+        assertEquals("https://www.example.com/news/1", leads("<p><a href=\"https://www.example.com/news/1\">https://www.example.com/news/1</a></p>"))
+        assertEquals("a story with the poster's words", "https://www.example.com/news/1", leads("<div class=\"md\"><p>Worth a read.</p></div>" + signed("https://www.example.com/news/1")))
+        assertNull("its own words", leads("<div class=\"md\"><p>I saw [this](https://example.org/a) last night.</p></div>" + signed(post)))
+        assertNull("a picture", leads(signed("https://i.redd.it/one.jpeg")))
+        assertNull("a picture of another site", leads(signed("https://example.org/one.png?w=1")))
+        assertNull("a video", leads(signed("https://v.redd.it/abc")))
+        assertNull("a gallery", leads(signed("https://www.reddit.com/gallery/1a0001")))
+        // As Reddit's own feed wrote it, before 24 Dec.
+        val old = "<table><tr><td><a href=\"$post\"><img src=\"https://b.thumbs.redditmedia.com/x.jpg\"></a></td><td> submitted by <a href=\"https://www.reddit.com/user/somebody\"> /u/somebody </a> <br/> " +
+            "<span><a href=\"https://www.example.com/news/2\">[link]</a></span> <span><a href=\"$post\">[comments]</a></span></td></tr></table>"
+        assertEquals("https://www.example.com/news/2", RedditPosts.leadsTo(old, post))
+        assertNull("not a post", RedditPosts.leadsTo(old, "https://www.example.com/r/space/comments/1a0001/"))
+    }
+
+    @Test fun `the full article of such a post is the story, its own words and the way to the comments`() {
+        val post = "https://www.reddit.com/r/space/comments/1a0001/words/"
+        val lone = RedditPosts.page("<a href=\"https://www.example.com/news/1\">[link]</a>", post).first
+        assertEquals("<p>The story.</p>" + RedditPosts.commentsLine(post), RedditPosts.withStory(lone, post, "<p>The story.</p>"))
+        val words = RedditPosts.page("<p><img src=\"https://external-preview.redd.it/a.jpeg\"></p><div class=\"md\"><p>Worth a read.</p></div><a href=\"https://www.example.com/news/1\">[link]</a>", post).first
+        val full = RedditPosts.withStory(words, post, "<p>The story.</p>")
+        assertTrue(full, full.startsWith("<p>The story.</p><blockquote>") && "Worth a read." in full && full.endsWith(RedditPosts.commentsLine(post)))
+        assertFalse(full, "<img" in full || "example.com" in full)
+        assertEquals("said once", 1, Regex("Comments on Reddit").findAll(full).count())
+    }
+
     @Test fun `Reddit's marks become a page`() {
         assertEquals("<p>Some <b>bold</b>, <i>slanted</i> and <s>struck</s> words</p>", RedditPosts.marks("Some **bold**, *slanted* and ~~struck~~ words"))
         assertEquals("<h3>A head</h3><p>Words</p>", RedditPosts.marks("## A head\n\nWords"))
@@ -228,7 +258,8 @@ class RedditRoutesTest {
         assertEquals(5, ids().size)
         assertEquals(3, tries)
         openSays = { OpenRss.Answer(openFeed(emptyList(), "spcae"), 3_000) }
-        assertEquals("Open RSS found no posts in r/spcae. Is the name right?", whyNot("https://www.reddit.com/r/spcae/.rss"))
+        assertEquals("Open RSS has no posts of r/spcae yet. If the name is right, try again in a few minutes", whyNot("https://www.reddit.com/r/spcae/.rss"))
+        assertEquals("the same words while it is left alone", "Open RSS has no posts of r/spcae yet. If the name is right, try again in a few minutes", whyNot("https://www.reddit.com/r/spcae/.rss"))
     }
 
     @Test fun `when Open RSS asks for a rest nothing is asked until it is over, and the last posts stay`() {
@@ -648,7 +679,9 @@ class RedditRoutesTest {
     }
 
     @Test fun `a pasted key is cleaned of what came with it`() {
-        for (pasted in listOf("abc_123", " abc_123\n", "Bearer abc_123", "Authorization: Bearer abc_123", "\"abc_123\"")) assertEquals("abc_123", Redlisten.clean(pasted))
+        for (pasted in listOf("abc_123", " abc_123\n", "Bearer abc_123", "Authorization: Bearer abc_123", "\"abc_123\"", "bearer abc_123", "\"Authorization: Bearer abc_123\"")) assertEquals("abc_123", Redlisten.clean(pasted))
+        for (nothing in listOf("", " ", "Bearer", "Bearer ", "Authorization: Bearer ", "\"\"")) assertEquals("no key in it", "", Redlisten.clean(nothing))
+        assertEquals("a key may begin with the word", "bearer_123", Redlisten.clean("bearer_123"))
     }
 
     @Test fun `Open RSS's own times are kept`() {
