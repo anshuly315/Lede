@@ -81,11 +81,21 @@ class MainActivity : AppCompatActivity() {
         outState.putString("lede_list_feed", now.feed?.id)
         outState.putString("lede_list_group", now.group?.id)
         outState.putInt("lede_list_filter", now.filter.index)
+        outState.putBoolean("lede_start_done", startDone)
     }
+
+    /**
+     * Lede (audit, 26 Dec, F14): what started Lede (a shared address, an alert's story, a shortcut) is done once. Android hands the
+     * same start over again when it makes this screen anew (dark mode, memory needed elsewhere) and when Lede is picked
+     * from the recent apps, and Add feeds then opened again with the old address.
+     */
+    private var startDone = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         savedInstanceState?.let { filterUseCase.restore(it.getString("lede_list_feed"), it.getString("lede_list_group"), it.getInt("lede_list_filter", -1)) }
+        startDone = savedInstanceState?.getBoolean("lede_start_done") == true
+        if (startDone || intent.fromRecents()) intent = Intent(this, MainActivity::class.java)
         Log.i("RLog", "onCreate: ${ProfileInstallerInitializer().create(this)}")
 
         enableEdgeToEdge()
@@ -170,7 +180,8 @@ class MainActivity : AppCompatActivity() {
                             }
                             LaunchedEffect(Unit) { if (!isFirstLaunch) { kotlinx.coroutines.delay(6000L); NotificationAsk.ask() } } // after the opening has played
                             val initialPage = remember { initialPage }
-                            val launchAction = intent.getLaunchAction()
+                            // On a first start it is left for NewIntentHandlerEffect below.
+                            val launchAction = remember { if (isFirstLaunch) null else intent.getLaunchAction() }
 
                             val startDestination = remember {
                                 if (isFirstLaunch) listOf(Route.Startup)
@@ -263,6 +274,7 @@ class MainActivity : AppCompatActivity() {
 
                             is LaunchAction.Subscribe -> {
                                 subscribeViewModel.handleSharedUrlFromIntent(action.url)
+                                if (backStack.any { it == Route.Startup }) return@Consumer // the first-run pages first; the feed is offered after them
                                 val feedsIndex = backStack.indexOf(Route.Feeds)
                                 if (feedsIndex != -1) {
                                     repeat(backStack.size - (feedsIndex + 1)) {
@@ -277,6 +289,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             listener.accept(intent) // consume the launch intent as well
+            startDone = true
             addOnNewIntentListener(listener)
             onDispose { removeOnNewIntentListener(listener) }
         }
@@ -299,10 +312,14 @@ sealed interface LaunchAction {
         LaunchAction
 }
 
-private fun Intent.getLaunchAction(): LaunchAction? {
+/** Picked from the recent apps after it was closed: Android starts it with what started it the last time. */
+internal fun Intent.fromRecents(): Boolean = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+
+/** What this start asks for. It is taken out, so asking again brings nothing. */
+internal fun Intent.getLaunchAction(): LaunchAction? {
     return when (action) {
         Intent.ACTION_VIEW -> {
-            dataString?.let { LaunchAction.Subscribe(it) }
+            dataString?.also { data = null }?.let { LaunchAction.Subscribe(it) }
         }
 
         Intent.ACTION_SEND -> {
