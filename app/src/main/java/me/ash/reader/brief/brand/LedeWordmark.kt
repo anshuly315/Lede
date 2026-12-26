@@ -1,7 +1,6 @@
 package me.ash.reader.brief.brand
 
 import androidx.compose.foundation.Image
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -175,15 +174,21 @@ private fun SyncingMark(ink: Color, swish: Boolean, height: Dp, ratio: Float, pu
     val greyInner = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Inner), Color(0xFF9E9E9E)) }
     val greyOuter = remember(swish) { wordmarkVector(ink, swish, setOf(Part.Outer), Color(0xFF9E9E9E)) }
 
-    val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "logoSync")
-    val phase by loop.animateFloat(
-        initialValue = 0f,
-        targetValue = 3f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            androidx.compose.animation.core.tween(1200, easing = LinearEasing),
-        ),
-        label = "phase",
-    )
+    // Lede (audit, 26 Dec, F89): the waves' loop runs only while a refresh does. It was an endless transition, and it
+    // kept the main thread busy on every page with the name on top, refresh or not: 62 to 82 ms of work each second
+    // on the phone with nothing drawn (simpleperf, Feeds page left alone).
+    val phaseClock = remember { Animatable(0f) }
+    LaunchedEffect(syncing) {
+        if (!syncing) {
+            phaseClock.snapTo(0f)
+            return@LaunchedEffect
+        }
+        while (true) {
+            phaseClock.snapTo(0f)
+            phaseClock.animateTo(3f, androidx.compose.animation.core.tween(1200, easing = LinearEasing))
+        }
+    }
+    val phase by phaseClock.asState()
     val glow = remember { Animatable(0f) }
     var wasSyncing by remember { androidx.compose.runtime.mutableStateOf(syncing) }
     LaunchedEffect(syncing) {
