@@ -180,7 +180,7 @@ constructor(
 
                 if (found.isNotEmpty()) {
                     Timber.d("BriefFilters: marking ${found.size} articles as read")
-                    rssService.get().batchMarkAsRead(articleIds = found.keys, isUnread = false)
+                    rssService.get().markStories(found.keys, isUnread = false) // Lede (audit, 26 Dec, F15): the server hears of it too
                     val known = found.keys
                     writeLog(found.values.toList() + _log.value.filterNot { it.articleId in known })
                     ReadingStats.filtered(context, found.size)
@@ -193,7 +193,7 @@ constructor(
     suspend fun undo(entry: FilterLogEntry) =
         withContext(Dispatchers.IO) {
             lock.withLock {
-                rssService.get().batchMarkAsRead(articleIds = setOf(entry.articleId), isUnread = true)
+                rssService.get().markStories(setOf(entry.articleId), isUnread = true)
                 val exempt = prefs.getStringSet(KEY_EXEMPT, emptySet()).orEmpty() + entry.articleId
                 saveExempt(exempt)
                 writeLog(_log.value.filterNot { it.articleId == entry.articleId })

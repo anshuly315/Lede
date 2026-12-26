@@ -535,7 +535,7 @@ object BriefPlayer {
         main.launch(Dispatchers.IO) {
             runCatching {
                 EntryPointAccessors.fromApplication(context.applicationContext, Deps::class.java)
-                    .rssService().get().batchMarkAsRead(setOf(now.articleId), isUnread = false)
+                    .rssService().get().markStories(setOf(now.articleId), isUnread = false) // Lede (audit, 26 Dec, F15)
             }
         }
     }

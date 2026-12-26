@@ -29,7 +29,7 @@ class DigestActionReceiver : BroadcastReceiver() {
         applicationScope.launch {
             try {
                 val ids = notificationHelper.digestArticleIds()
-                if (ids.isNotEmpty()) rssService.get().batchMarkAsRead(ids, isUnread = false)
+                if (ids.isNotEmpty()) rssService.get().markStories(ids, isUnread = false) // Lede (audit, 26 Dec, F15)
             } catch (e: Exception) {
                 Timber.w(e, "digest: mark all read failed")
             } finally {

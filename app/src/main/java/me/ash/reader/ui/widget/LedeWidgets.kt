@@ -108,7 +108,7 @@ object LedeWidgetData {
     fun accountId(context: Context): Int = deps(context).accountService().getCurrentAccountId()
 
     suspend fun markRead(context: Context, articleId: String) =
-        deps(context).rssService().get().batchMarkAsRead(setOf(articleId), isUnread = false)
+        deps(context).rssService().get().markStories(setOf(articleId), isUnread = false) // Lede (audit, 26 Dec, F15)
 
     private fun minutes(a: ArticleWithFeed): Int {
         val words = (a.article.fullContent ?: a.article.rawDescription).split(Regex("\\s+")).size

@@ -228,11 +228,9 @@ constructor(
                     LedeToast.showWithAction(
                         if (wereUnread.size == 1) "1 story marked as read" else "${wereUnread.size} stories marked as read", "Undo",
                     ) {
-                        applicationScope.launch(ioDispatcher) {
-                            wereUnread.forEach { id ->
-                                runCatching { repo.markAsRead(groupId = null, feedId = null, articleId = id, before = null, isUnread = true) }
-                            }
-                        }
+                        // Lede (audit, 26 Dec, F111): a few writes. One for each story took minutes for a long list,
+                        // and what was left when Lede was closed meanwhile stayed read.
+                        applicationScope.launch(ioDispatcher) { runCatching { repo.markStories(wereUnread.toSet(), isUnread = true) } }
                     }
                 }
             }

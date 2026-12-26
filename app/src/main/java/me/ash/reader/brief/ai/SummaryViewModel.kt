@@ -555,7 +555,7 @@ constructor(
         if (ids.isEmpty() || _gistMarkedRead.value != null) return
         _gistMarkedRead.value = ids.size
         viewModelScope.launch(Dispatchers.IO) {
-            rssService.get().batchMarkAsRead(articleIds = ids, isUnread = false)
+            rssService.get().markStories(ids, isUnread = false) // Lede (audit, 26 Dec, F15)
         }
     }
 
