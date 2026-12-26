@@ -1,5 +1,9 @@
 package me.ash.reader.infrastructure.rss
 
+import me.ash.reader.brief.reading.StoryTitle
+import me.ash.reader.brief.net.LedeHttp
+import me.ash.reader.brief.net.readable
+import me.ash.reader.brief.net.bytesAtMost
 import me.ash.reader.brief.feeds.IconLookups // Brief You
 import me.ash.reader.brief.reading.FeedContent // Brief You
 
@@ -102,8 +106,10 @@ constructor(
                         return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
                     }
                 }
+                directResponse.close() // Lede (audit, 26 Dec, F24): a refused answer kept its connection
                 throw WebPages.Answered(directResponse.code) // Lede (25 Dec): in words; a newer connection sends none, and the page said "Something went wrong"
             }
+            directResponse.readable() // Lede (audit, 26 Dec, F03)
             val directHttpContentType = toHttpContentType(directResponse.header("Content-Type"))
 
             // Lede (owner, 24 Dec): a long feed is read and turned into stories one at a time (LongFeeds), so
@@ -130,8 +136,10 @@ constructor(
             val feed = parsedDirectFeed ?: guessed?.second ?: run {
                 val discoveredResponse = response(okHttpClient, resolvedFeedLink)
                 if (!discoveredResponse.isSuccessful) { // Brief You
+                    discoveredResponse.close() // Lede (audit, 26 Dec, F24)
                     throw WebPages.Answered(discoveredResponse.code)
                 }
+                discoveredResponse.readable() // Lede (audit, 26 Dec, F03)
                 val discoveredType = toHttpContentType(discoveredResponse.header("Content-Type"))
                 discoveredResponse.use { r ->
                     LongFeeds.read(r.body.source(), again = { bytesOf(resolvedFeedLink) }) { parseFeed(it, discoveredType) } // Lede (24 Dec)
@@ -194,14 +202,15 @@ constructor(
             if (response.isSuccessful) { // Brief You
                 val responseBody = response.body
                 if (responseBody.contentType()?.subtype == "pdf") return@withContext response.use { PageStories.documentLines(listOf("Open the document (PDF)" to PageStories.plainAddress(link) + PageStories.PAPER)) }
+                response.readable() // Lede (audit, 26 Dec, F03): a story can link to an episode's sound file: 400 MB were read as a page
                 val charset = responseBody.contentType()?.charset()
                 val content =
-                    responseBody.source().use {
+                    responseBody.bytesAtMost(LedeHttp.MAX_TEXT_BYTES.toLong()).let {
                         if (charset != null) {
-                            return@use it.readString(charset)
+                            return@let String(it, charset)
                         }
 
-                        val peekContent = it.peek().readString(Charsets.UTF_8)
+                        val peekContent = String(it, Charsets.UTF_8)
 
                         val charsetFromMeta =
                             runCatching {
@@ -223,7 +232,7 @@ constructor(
                         if (charsetFromMeta == Charsets.UTF_8) {
                             peekContent
                         } else {
-                            it.readString(charsetFromMeta)
+                            String(it, charsetFromMeta)
                         }
                     }
 
@@ -238,7 +247,10 @@ constructor(
                     }
                     NoticePage.withDocuments(articleContent.toString(), content, link, title)
                 } ?: throw IOException("articleContent is null")
-            } else throw WebPages.Answered(response.code)
+            } else {
+                response.close() // Lede (audit, 26 Dec, F24)
+                throw WebPages.Answered(response.code)
+            }
         }
     }
 
@@ -264,7 +276,7 @@ constructor(
                     .map { buildArticleFromSyndEntry(feed, accountId, it, preDate) }
                     .toList()
             } else {
-            val response = response(okHttpClient, feed.url)
+            val response = response(okHttpClient, feed.url).readable() // Lede (audit, 26 Dec, F03)
             val contentType = response.header("Content-Type")
 
             val httpContentType =
@@ -346,7 +358,7 @@ constructor(
             date =
                 (syndEntry.publishedDate ?: syndEntry.updatedDate)?.takeIf { !it.isFuture(preDate) }
                     ?: preDate,
-            title = syndEntry.title.decodeHTML() ?: feed.name,
+            title = StoryTitle.of(syndEntry.title.decodeHTML(), content ?: desc) ?: feed.name, // Lede (audit, 26 Dec, F78)
             author = syndEntry.author,
             rawDescription = content ?: desc ?: "",
             shortDescription = ((if (WebFeed.isWeb(feed.url)) NoticePage.excerpt(desc.orEmpty(), syndEntry.title.orEmpty()) else null) // Lede (25 Dec): a notice's facts, set apart
@@ -458,5 +470,5 @@ constructor(
         client.newCall(Request.Builder().url(url).build()).executeAsync()
 
     /** Lede (24 Dec): [url] fetched afresh and read whole; LongFeeds uses it once when a site hung up on a long feed that was waiting its turn. */
-    private suspend fun bytesOf(url: String): ByteArray = response(okHttpClient, url).use { it.body.bytes() }
+    private suspend fun bytesOf(url: String): ByteArray = response(okHttpClient, url).use { it.body.bytesAtMost(LongFeeds.MOST) }
 }

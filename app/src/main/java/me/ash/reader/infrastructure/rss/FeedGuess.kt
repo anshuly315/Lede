@@ -1,5 +1,8 @@
 package me.ash.reader.infrastructure.rss
 
+import me.ash.reader.brief.feeds.LongFeeds
+import me.ash.reader.brief.net.readable
+import me.ash.reader.brief.net.bytesAtMost
 import com.rometools.rome.feed.synd.SyndFeed
 import java.net.URI
 import java.util.concurrent.TimeUnit
@@ -72,7 +75,7 @@ internal object FeedGuess {
         client.newCall(Request.Builder().url(url).build()).executeAsync().use { r ->
             if (!r.isSuccessful) return null
             val type = r.header("Content-Type")
-            val body = r.body.bytes()
+            val body = r.readable().body.bytesAtMost(LongFeeds.MOST) // Lede (audit, 26 Dec, F03)
             // A web page (many sites answer every address with their home page) is not a feed.
             val head = String(body, 0, minOf(body.size, 512), Charsets.UTF_8).trimStart().lowercase()
             if (head.startsWith("<!doctype html") || head.startsWith("<html")) return null

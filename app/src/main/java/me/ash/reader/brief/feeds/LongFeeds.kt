@@ -1,5 +1,6 @@
 package me.ash.reader.brief.feeds
 
+import me.ash.reader.brief.net.TooLongException
 import java.io.IOException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,6 +21,15 @@ object LongFeeds {
     /** A feed over this many bytes waits its turn. */
     const val LONG = 1024 * 1024
 
+    /**
+     * Lede (audit, 26 Dec, F03): the most a feed may be. The longest podcast found lists 27 MB; there was no limit at all,
+     * and an address that never ends (a radio station) was read until the memory was full.
+     */
+    const val MOST = 40L * 1024 * 1024
+
+    /** Nor may it take longer than this to come. */
+    private const val MOST_NANOS = 5L * 60 * 1_000_000_000
+
     private val oneAtATime = Mutex()
 
     /** Whether a long feed is being read right now (for tests). */
@@ -37,18 +47,27 @@ object LongFeeds {
         source: BufferedSource,
         long: Int = LONG,
         again: (suspend () -> ByteArray)? = null,
+        most: Long = MOST,
         use: suspend (ByteArray) -> T,
     ): T {
         val buffer = Buffer()
-        var ended = false
-        while (buffer.size <= long) {
-            if (source.read(buffer, 64 * 1024L) == -1L) { ended = true; break }
+        /** Reads on until more than [upTo] bytes are here; true when the feed ended before that. */
+        fun fill(upTo: Long): Boolean {
+            val until = System.nanoTime() + MOST_NANOS
+            while (buffer.size <= upTo) {
+                if (source.read(buffer, 64 * 1024L) == -1L) return true
+                if (System.nanoTime() > until) throw TooLongException(buffer.size)
+            }
+            return false
         }
-        if (ended) return use(buffer.readByteArray())
+        if (fill(long.toLong())) return use(buffer.readByteArray())
         return oneAtATime.withLock {
             val bytes = try {
-                buffer.writeAll(source)
+                if (!fill(most)) throw TooLongException(most)
                 buffer.readByteArray()
+            } catch (e: TooLongException) {
+                buffer.clear()
+                throw e // not a hang-up: asking again would bring the same
             } catch (e: IOException) {
                 buffer.clear()
                 again?.invoke() ?: throw e

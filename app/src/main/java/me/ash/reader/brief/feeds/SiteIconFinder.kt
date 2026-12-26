@@ -1,5 +1,9 @@
 package me.ash.reader.brief.feeds
 
+import me.ash.reader.brief.net.LedeHttp
+import me.ash.reader.brief.net.textAtMost
+import me.ash.reader.brief.net.readable
+import me.ash.reader.brief.net.bytesAtMost
 import android.graphics.BitmapFactory
 import android.util.Log
 import java.net.URL
@@ -125,8 +129,8 @@ class SiteIconFinder(private val client: OkHttpClient) {
                     if (!response.isSuccessful) return null
                     val type = response.header("Content-Type")?.lowercase(Locale.ROOT) ?: ""
                     if (type.contains("text/html")) return null // a "not found" page sent as a success
-                    val bytes = response.body.bytes()
-                    if (bytes.isEmpty() || bytes.size > MAX_BYTES) return null
+                    val bytes = response.body.bytesAtMost(MAX_BYTES.toLong()) // Lede (audit, 26 Dec, F03): more than that is no icon
+                    if (bytes.isEmpty()) return null
                     if (type.contains("svg") || candidate.url.substringBefore('?').endsWith(".svg", ignoreCase = true)) {
                         // Scalable: sharp at any size; counted like a good home-screen icon.
                         return if (String(bytes.copyOfRange(0, minOf(bytes.size, 512))).contains("<svg", ignoreCase = true))
@@ -149,7 +153,7 @@ class SiteIconFinder(private val client: OkHttpClient) {
     /** The page's address after redirects and its text, or null when it couldn't be read. */
     private fun text(url: String): Pair<String, String>? =
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) null else response.request.url.toString() to response.body.string()
+            if (!response.isSuccessful) null else response.request.url.toString() to response.readable().body.textAtMost(LedeHttp.MAX_TEXT_BYTES.toLong())
         }
 
     private companion object {
