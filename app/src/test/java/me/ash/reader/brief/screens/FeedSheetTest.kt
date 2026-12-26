@@ -27,6 +27,7 @@ import me.ash.reader.brief.feeds.FolderHoldCard
 import me.ash.reader.brief.feeds.FolderSheetMix
 import me.ash.reader.brief.feeds.GroupColourStoriesRow
 import me.ash.reader.brief.feeds.GroupColours
+import me.ash.reader.brief.feeds.Paused
 import me.ash.reader.brief.reading.OpenMode
 import me.ash.reader.brief.readlater.ReadLater
 import me.ash.reader.brief.ui.style.BriefStyle
@@ -66,7 +67,7 @@ class FeedSheetTest {
 
     private class Taps { var full = 0; var notify = 0; var browser = 0; var moved: String? = null; var newFolder = 0; var clear = 0; var remove = 0 }
 
-    private fun show(feed: Feed?, showGroup: Boolean = true): Taps {
+    private fun show(feed: Feed?, showGroup: Boolean = true, onPhone: Boolean = false): Taps {
         val taps = Taps()
         compose.setContent {
             MaterialTheme {
@@ -80,6 +81,7 @@ class FeedSheetTest {
                         onGroupClick = { taps.moved = it },
                         onAddNewGroup = { taps.newFolder++ },
                         showGroup = showGroup,
+                        readOnPhone = onPhone,
                         clear = "Clear articles" to { taps.clear++ },
                         remove = "Unsubscribe" to { taps.remove++ },
                     )
@@ -89,7 +91,46 @@ class FeedSheetTest {
         return taps
     }
 
+    // Pause (owner, 26 Dec)
+
+    @Test fun aFeedReadOnThePhone_canBePaused_andSwitchedOnAgain() {
+        Paused.init(context)
+        show(feed(), onPhone = true)
+        compose.onNodeWithText("Refresh").assertIsDisplayed()
+        compose.onNodeWithText("Paused").performClick()
+        compose.waitForIdle()
+        assertTrue(Paused.isPaused("f1"))
+        compose.onAllNodesWithText("On")[1].performClick() // the first "On" is AI titles'
+        compose.waitForIdle()
+        assertTrue(!Paused.isPaused("f1"))
+    }
+
+    @Test fun aFeedTheServerReads_hasNoSuchRow() {
+        show(feed())
+        compose.onAllNodesWithText("Refresh").assertCountEquals(0)
+    }
+
+    @Test fun aWholeFolder_isPausedAndResumedFromItsBox() {
+        Paused.init(context)
+        compose.setContent {
+            MaterialTheme { Surface { Column { FolderHoldCard(groups[0], unread = 12, feedCount = 2, canRename = true, onOpen = {}, onMarkRead = {}, onClear = {}, onRename = {}, onMore = {}, close = {}, pausable = listOf("f1", "f2")) } } }
+        }
+        compose.onNodeWithContentDescription("Pause").performClick() // the round button; the word under it is its label
+        compose.waitForIdle()
+        assertTrue(Paused.isPaused("f1") && Paused.isPaused("f2"))
+        for (words in listOf("Open", "Mark read", "Clear", "Resume", "More")) compose.onNodeWithText(words).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Resume").performClick()
+        compose.waitForIdle()
+        assertTrue(!Paused.isPaused("f1") && !Paused.isPaused("f2"))
+    }
+
+    @Test fun aFolderOnAServerAccount_hasNoPauseButton() {
+        showFolder()
+        compose.onAllNodesWithText("Pause").assertCountEquals(0)
+    }
+
     @After fun forget() {
+        Paused.setAll(listOf("f1", "f2"), false)
         AiTitles.pickScope(context, "feed:f1", null)
         OpenMode.setFeed(context, "f1", null)
         AiTitles.pickScope(context, "group:g1", null)

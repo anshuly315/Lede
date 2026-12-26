@@ -415,6 +415,7 @@ fun FeedsPage(
                             onMarkRead = { feedsViewModel.markAllRead(group.id, null) },
                             onClear = { ledeGroupOptions.showClearDialog() },
                             onRename = { ledeGroupOptions.showRenameDialog() },
+                            pausable = if (ledeGroupOptions.rssService.get() is me.ash.reader.domain.service.LocalRssService) feeds.filterNot { me.ash.reader.brief.readlater.ReadLater.isSavedFeed(it) }.map { it.id } else emptyList(), // Lede (owner, 26 Dec)
                             onMore = { me.ash.reader.brief.feeds.FolderMore.fromCard = true; scope.launch { groupDrawerState.show() } }, // Lede (24 Dec): the box has Colour and Icon
                             close = close,
                         )

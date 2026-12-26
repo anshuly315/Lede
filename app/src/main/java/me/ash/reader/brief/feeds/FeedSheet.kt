@@ -113,10 +113,24 @@ fun FeedSheetMix(
             }
         }
 
+        // Lede (owner, 26 Dec, "is there ability to exclude folder / feeds from sync ?"): left out of every refresh until it is
+        // switched on again. Only where Lede reads the feed itself; a saved page is never fetched anyway.
+        if (readOnPhone && feed != null && !ReadLater.isSavedFeed(feed)) RefreshLine(feed.id)
+
         if (clear != null) {
             Spacer(Modifier.height(8.dp))
             SheetActions(clear, remove)
         }
+    }
+}
+
+/** "Refresh: On | Paused" for one feed. Its stories stay; the Feeds page writes "Paused" beside it. */
+@Composable
+fun RefreshLine(feedId: String) {
+    val paused = Paused.version.let { Paused.isPaused(feedId) }
+    val names = listOf(stringResource(R.string.lede_t_on), stringResource(R.string.lede_t_paused))
+    SheetLine(stringResource(R.string.lede_t_refresh)) {
+        SheetSegments(options = names, chosen = if (paused) 1 else 0, onPick = { Paused.set(feedId, it == 1) }, said = names)
     }
 }
 

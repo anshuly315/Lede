@@ -113,6 +113,13 @@ object Paused {
         app?.ledePrefs(FILE)?.edit()?.putStringSet("ids", ids)?.apply()
         version++
     }
+
+    /** Lede (owner, 26 Dec): a whole folder at once, in one write. */
+    fun setAll(feedIds: Collection<String>, paused: Boolean) {
+        ids = if (paused) ids + feedIds else ids - feedIds.toSet()
+        app?.ledePrefs(FILE)?.edit()?.putStringSet("ids", ids)?.apply()
+        version++
+    }
 }
 
 object SavedSearches {

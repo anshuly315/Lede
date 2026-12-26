@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,6 +96,8 @@ fun ColumnScope.FolderHoldCard(
     onRename: () -> Unit,
     onMore: () -> Unit,
     close: () -> Unit,
+    /** Lede (owner, 26 Dec): the folder's feeds, where Lede reads them itself: a fifth button leaves them all out of refreshes. */
+    pausable: List<String> = emptyList(),
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { GroupColours.load(context); GroupIcons.load(context); FeedsLayoutPrefs.init(context) }
@@ -139,6 +144,11 @@ fun ColumnScope.FolderHoldCard(
             Action(Icons.Outlined.FolderOpen, "Open", tint = if (paper) null else edge) { close(); onOpen() }
             Action(Icons.Outlined.DoneAll, "Mark read", tint = null) { close(); onMarkRead() }
             Action(Icons.Outlined.DeleteSweep, "Clear", tint = null) { close(); onClear() }
+            if (pausable.isNotEmpty()) {
+                val paused = Paused.version.let { pausable.all(Paused::isPaused) }
+                // The box stays open: the button turns into "Resume", so it shows what happened.
+                Action(if (paused) Icons.Outlined.PlayArrow else Icons.Outlined.Pause, if (paused) "Resume" else "Pause", tint = null) { Paused.setAll(pausable, !paused) }
+            }
             Action(Icons.Outlined.MoreHoriz, "More", tint = null) { close(); onMore() }
         }
 
@@ -236,8 +246,8 @@ private fun RoundButton(icon: ImageVector, name: String, size: Dp, tint: Color?,
 }
 
 @Composable
-private fun Action(icon: ImageVector, label: String, tint: Color?, onClick: () -> Unit) {
-    Column(Modifier.width(68.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun RowScope.Action(icon: ImageVector, label: String, tint: Color?, onClick: () -> Unit) {
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { // four or five share the row, also on a narrow phone
         RoundButton(icon, label, size = 46.dp, tint = tint, onClick = onClick)
         Text(
             label,
