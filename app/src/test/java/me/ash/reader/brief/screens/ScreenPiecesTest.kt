@@ -23,6 +23,8 @@ import me.ash.reader.brief.feeds.TopCardLook
 import me.ash.reader.brief.feeds.TopCardPreview
 import me.ash.reader.brief.feeds.add.AddFeedsActions
 import me.ash.reader.brief.feeds.add.CommunitiesHome
+import me.ash.reader.brief.feeds.add.CommunityChips
+import me.ash.reader.brief.feeds.add.RedditHome
 import me.ash.reader.brief.feeds.add.SourceButtons
 import me.ash.reader.brief.reading.LedeDateLine
 import me.ash.reader.brief.reading.LedeSourceLine
@@ -127,12 +129,34 @@ class ScreenPiecesTest {
     }
 
     @Test fun addFeeds_communitiesShowsEveryStarter_andTheWayIntoReddit() {
-        show { CommunitiesHome(actions()) }
+        show { CommunitiesHome(actions(), source = null) }
         compose.onNodeWithText("Places to start").assertIsDisplayed()
         assertEquals(8, Communities.starters.size)
         for (s in Communities.starters)
             assertTrue(s.title, compose.onAllNodesWithText(s.title, substring = true).fetchSemanticsNodes().isNotEmpty())
         assertTrue(compose.onAllNodesWithText("Reddit", substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun addFeeds_oneSourceChosen_showsOnlyItsStarters() {
+        val one = Communities.sources.first()
+        show { CommunitiesHome(actions(), source = one) }
+        for (s in Communities.starters)
+            assertEquals(s.title, Communities.sourceOf(s) == one, compose.onAllNodesWithText(s.title).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /** Lede (26 Dec): subreddits can be followed again, so the chip is there for someone without any key too. */
+    @Test fun addFeeds_redditIsAmongTheSources_withoutAKey() {
+        var picked: String? = null
+        show { CommunityChips(null) { picked = it } }
+        compose.onNodeWithText(Communities.REDDIT).performClick()
+        assertEquals(Communities.REDDIT, picked)
+    }
+
+    @Test fun addFeeds_redditSaysHowToAddASubreddit_andOffersTheFreeKey() {
+        show { RedditHome() }
+        compose.onNodeWithText("Type a subreddit's name above", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Add a free key").assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithText("Browse Reddit", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
 
     // Settings

@@ -1,0 +1,530 @@
+package me.ash.reader.brief.discover
+
+import android.content.Context
+import androidx.core.content.edit
+import androidx.test.core.app.ApplicationProvider
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.Instant
+import kotlinx.coroutines.runBlocking
+import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.feeds.add.FeedCatalogue
+import me.ash.reader.brief.feeds.add.SourceDirectory
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Lede (26 Dec): how subreddits are read through Open RSS and Redlisten. The two services are played by the test (every post here
+ * is made up); what they really send was looked at on 25 and 26 Dec 2026, and the samples have that form.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = android.app.Application::class)
+class RedditRoutesTest {
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val space = "https://www.reddit.com/r/space/.rss"
+    private val minute = 60_000L
+    private val hour = 60 * minute
+    private val day = 24 * hour
+
+    private var now = Instant.parse("2026-12-10T12:00:00Z").toEpochMilli()
+    private val openAsked = mutableListOf<String>()
+    private val redAsked = mutableListOf<String>()
+    private var openSays: (String) -> OpenRss.Answer = { throw IOException("not set") }
+    private var redSays: (String) -> Redlisten.Answer = { throw IOException("not set") }
+
+    @Before fun fresh() {
+        context.ledePrefs("lede_reddit_routes").edit(commit = true) { clear() }
+        context.ledePrefs("lede_redlisten_key").edit(commit = true) { clear() }
+        File(context.cacheDir, "reddit").deleteRecursively()
+        RedditRoutes.readAgain(context)
+        Redlisten.readAgain(context)
+        RedditRoutes.clock = { now }
+        RedditRoutes.rest = { }
+        RedditRoutes.askOpenRss = { openAsked += it; openSays(it) }
+        RedditRoutes.askRedlisten = { redAsked += it; redSays(it) }
+    }
+
+    @After fun putBack() {
+        RedditRoutes.clock = System::currentTimeMillis
+        RedditRoutes.rest = { kotlinx.coroutines.delay(it) }
+        RedditRoutes.askOpenRss = OpenRss::ask
+        RedditRoutes.askRedlisten = Redlisten::ask
+        context.ledePrefs("lede_reddit_routes").edit(commit = true) { clear() }
+        context.ledePrefs("lede_redlisten_key").edit(commit = true) { clear() }
+        RedditRoutes.readAgain(context)
+        Redlisten.readAgain(context)
+    }
+
+    // ---- made-up answers in the form of the two services; a post is its id and how many minutes old it is ----
+
+    private fun at(minutesAgo: Long) = Instant.ofEpochMilli(now - minutesAgo * minute).toString()
+
+    private fun openFeed(posts: List<Pair<String, Long>>, sub: String = "space") = posts.joinToString("", "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title><![CDATA[/r/$sub/new]]></title><id>x</id><updated>${at(0)}</updated>", "</feed>") { (id, age) ->
+        "<entry><updated>${at(age)}</updated><id>https://www.reddit.com/r/$sub/comments/$id/post_$id/</id><title><![CDATA[Post $id]]></title><published>${at(age)}</published>" +
+            "<author><name>/u/somebody</name></author><link href=\"https://www.reddit.com/r/$sub/comments/$id/post_$id/\" rel=\"alternate\"></link>" +
+            "<content type=\"html\">&lt;p&gt;Words of $id.&lt;/p&gt;&lt;p&gt;- (/u/somebody) December 10, 2026&lt;/p&gt;</content></entry>"
+    }.toByteArray()
+
+    private fun redFeed(posts: List<Pair<String, Long>>, sub: String = "space") = posts.joinToString("", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>r/$sub new</title><updated>${at(0)}</updated><id>x</id>", "</feed>") { (id, age) ->
+        "<entry><author><name>/u/somebody</name></author><content type=\"html\">&lt;div class=\"md\"&gt;&lt;p&gt;Words of $id.&lt;/p&gt;&lt;/div&gt;&lt;br/&gt;submitted by /u/somebody " +
+            "&lt;a href=\"https://www.reddit.com/r/$sub/comments/$id/post_$id/\"&gt;[link]&lt;/a&gt; &lt;a href=\"https://www.reddit.com/r/$sub/comments/$id/post_$id/\"&gt;[comments]&lt;/a&gt;</content>" +
+            "<id>t3_$id</id><link href=\"https://www.reddit.com/r/$sub/comments/$id/post_$id/\" /><updated>${at(age)}</updated><published>${at(age)}</published><title>Post $id</title></entry>"
+    }.toByteArray()
+
+    /** [n] posts, the newest [newest] minutes old and then one every [step] minutes; ids go up with time. */
+    private fun posts(n: Int, newest: Long, step: Long, from: Int): List<Pair<String, Long>> = List(n) { i -> "1a%04d".format(from + n - 1 - i) to newest + i * step }
+
+    private fun openAnswers(posts: List<Pair<String, Long>>, goodFor: Long = 30 * minute) { openSays = { OpenRss.Answer(openFeed(posts), goodFor) } }
+    private fun redAnswers(posts: List<Pair<String, Long>>) { redSays = { Redlisten.Answer(redFeed(posts)) } }
+
+    private fun read(url: String = space) = runBlocking { RedditRoutes.read(url) }
+    private fun whyNot(url: String = space): String = runBlocking { runCatching { RedditRoutes.read(url) }.exceptionOrNull()?.message ?: "it read" }
+    private fun ids(url: String = space) = read(url).entries.map { RedditPosts.id(it.link) }
+
+    // ---- which page of which service ----
+
+    @Test fun `each address is asked for where a service has it`() {
+        fun of(url: String) = RedditAddress.of(url).let { a -> a?.openRss to a?.redlisten }
+        val open = "https://openrss.org/feed/www.reddit.com/"
+        val red = "https://api.redlisten.com/r/"
+        assertEquals("${open}r/space/new/" to "${red}space/new.rss", of(space))
+        assertEquals("${open}r/space+astronomy/new/" to "${red}space+astronomy/new.rss", of("https://www.reddit.com/r/space+astronomy/.rss"))
+        assertEquals("${open}r/space/new/" to "${red}space/new.rss", of("https://www.reddit.com/r/space/new/.rss"))
+        assertEquals("${open}r/space/top/?t=week" to null, of("https://www.reddit.com/r/space/top/.rss?t=week&limit=25"))
+        assertEquals("${open}user/nasa/" to null, of("https://www.reddit.com/user/nasa/.rss"))
+        assertEquals("u/nasa", RedditAddress.of("https://www.reddit.com/user/nasa/.rss")?.name)
+        assertEquals("one memory for one subreddit, however it is written", RedditAddress.of(space)?.key, RedditAddress.of("https://old.reddit.com/r/Space/.rss?limit=100")?.key)
+        for (url in listOf(
+            "https://www.reddit.com/search.rss?sort=new&q=mars", "https://www.reddit.com/r/space/search.rss?q=mars&restrict_sr=1&sort=new",
+            "https://www.reddit.com/r/space/comments/abc123/words/.rss", "https://openrss.org/feed/www.reddit.com/r/space/", "https://example.com/r/space/.rss",
+        )) assertFalse(url, RedditRoutes.covers(url))
+        assertTrue("Lede still makes these feeds itself, with an app key", RedditFeed.handles("https://www.reddit.com/search.rss?sort=new&q=mars"))
+    }
+
+    @Test fun `the same post has the same address whichever service brings it`() {
+        val address = RedditAddress.of(space)!!
+        val one = RedditPosts.feed(address, openFeed(posts(3, 5, 60, 10))).entries
+        val two = RedditPosts.feed(address, redFeed(posts(3, 5, 60, 10))).entries
+        assertEquals(one.map { it.link }, two.map { it.link })
+        assertEquals("https://www.reddit.com/r/space/comments/1a0012/post_1a0012/", one.first().link)
+        assertEquals(one.map { it.description.value }, two.map { it.description.value })
+        assertEquals("Words of 1a0012.", one.first().description.value)
+        assertEquals("u/somebody", two.first().author)
+        for (link in listOf(
+            "https://old.reddit.com/r/space/comments/1a0012/post_1a0012", "https://www.reddit.com/r/space/comments/1a0012/post_1a0012/?utm_source=x",
+            "http://reddit.com/r/space/comments/1a0012/post_1a0012/#top",
+        )) assertEquals(one.first().link, RedditPosts.linkOf(link))
+    }
+
+    @Test fun `a post's page has its picture, its words and its link, and not who signed it`() {
+        val post = "https://www.reddit.com/r/space/comments/1a0001/a_picture/"
+        val (page, line) = RedditPosts.page(
+            "<p><a href=\"$post\"><img src=\"https://preview.redd.it/one.jpeg?width=1080&amp;s=abc\"></a></p><div class=\"md\"><p>Taken **last night** from [my garden](https://example.org/garden).</p></div>" +
+                "<br/>submitted by /u/somebody <a href=\"https://i.redd.it/one.jpeg\">[link]</a> <a href=\"$post\">[comments]</a>", post,
+        )
+        assertEquals("Taken last night from my garden.", line)
+        assertTrue(page, "<img src=\"https://preview.redd.it/one.jpeg?width=1080&amp;s=abc\">" in page)
+        assertTrue(page, "<b>last night</b>" in page && "<a href=\"https://example.org/garden\">my garden</a>" in page)
+        assertTrue(page, "Comments on Reddit" in page)
+        assertFalse(page, "submitted by" in page || "[comments]" in page || "somebody" in page)
+
+        val (news, site) = RedditPosts.page(
+            "<div class=\"md\"><p></p></div><br/>submitted by /u/somebody <a href=\"https://www.example.com/news/1\">[link]</a> <a href=\"$post\">[comments]</a>", post,
+        )
+        assertEquals("a post that only leads elsewhere says where", "example.com", site)
+        assertTrue(news, "<a href=\"https://www.example.com/news/1\">example.com</a>" in news)
+
+        val (bare, bareLine) = RedditPosts.page("<p><a href=\"https://www.example.com/news/1\">https://www.example.com/news/1</a></p><p>- (/u/somebody) December 10, 2026</p>", post)
+        assertEquals("Open RSS writes the same post as the bare address", site, bareLine)
+        assertTrue(bare, "<a href=\"https://www.example.com/news/1\">example.com</a>" in bare)
+    }
+
+    @Test fun `Reddit's marks become a page`() {
+        assertEquals("<p>Some <b>bold</b>, <i>slanted</i> and <s>struck</s> words</p>", RedditPosts.marks("Some **bold**, *slanted* and ~~struck~~ words"))
+        assertEquals("<h3>A head</h3><p>Words</p>", RedditPosts.marks("## A head\n\nWords"))
+        assertEquals("a # without a gap is no heading", "<p>#hashtag</p>", RedditPosts.marks("#hashtag"))
+        assertEquals("<ul><li>one</li><li>two</li></ul><ol><li>first</li></ol>", RedditPosts.marks("* one\n* two\n\n1. first"))
+        assertEquals("<blockquote>said</blockquote><p>answered</p>", RedditPosts.marks("&gt; said\n\nanswered".replace("&gt;", ">")))
+        assertEquals("<p>snake_case_name and 2*3*4 stay</p>", RedditPosts.marks("snake_case_name and 2*3*4 stay"))
+        assertEquals("<p>a &lt;b&gt; &amp; c</p>", RedditPosts.marks("a <b> & c"))
+        assertEquals("<pre>if (a &lt; b)</pre>", RedditPosts.marks("```\nif (a < b)\n```"))
+        assertTrue(RedditPosts.marks("see https://example.org/a_b_c."), "<a href=\"https://example.org/a_b_c\">" in RedditPosts.marks("see https://example.org/a_b_c."))
+    }
+
+    // ---- when a subreddit is too busy for Open RSS ----
+
+    @Test fun `a hole between two answers is seen, and a pinned post doesn't hide it`() {
+        val before = listOf("1a0010", "1a0009", "1a0008", "1a0007", "1a0006")
+        fun hole(vararg after: String, hours: Long = 1) = RedditRoutes.hole(before, now - hours * hour, after.toList(), now)
+        assertEquals("the newest of before is still there", false, hole("1a0013", "1a0012", "1a0011", "1a0010", "1a0009"))
+        assertEquals("one was taken down since", false, hole("1a0013", "1a0012", "1a0011", "1a0009", "1a0008"))
+        assertEquals("none of the newest three", true, hole("1a0030", "1a0029", "1a0028", "1a0027", "1a0026"))
+        assertEquals("only an old pinned one is in both", true, hole("1a0030", "1a0029", "1a0028", "1a0027", "1a0006"))
+        assertNull("the same copy again", hole("1a0010", "1a0009", "1a0008", "1a0007", "1a0006"))
+        assertNull("the phone was off for two days", hole("1a0030", "1a0029", "1a0028", "1a0027", "1a0026", hours = 50))
+        assertNull("too few to tell", hole("1a0030", "1a0029"))
+        assertTrue("a longer id is newer", RedditRoutes.hole(listOf("zzz1", "zzz2", "zzz3", "10001", "10002", "10003"), now - hour, listOf("zzz1", "zzz2", "zzz3", "20001"), now) == true)
+    }
+
+    @Test fun `posts that come faster than Open RSS looks are seen at the first answer`() {
+        fun times(vararg minutesAgo: Long) = minutesAgo.map { now - it * minute }
+        assertTrue(RedditRoutes.tooFast(times(1, 3, 5, 8, 12, 15, 19, 22, 25, 28)))
+        assertTrue("two old pinned posts don't make it slow", RedditRoutes.tooFast(times(1, 3, 5, 8, 12, 15, 19, 22, 90_000, 200_000)))
+        assertFalse(RedditRoutes.tooFast(times(10, 60, 130, 200, 400, 600, 800, 900, 1_000, 1_200)))
+        assertFalse("three posts say nothing", RedditRoutes.tooFast(times(1, 2, 3)))
+    }
+
+    @Test fun `a choice made by hand is kept`() {
+        fun plan(choice: RedditRoutes.Choice, busy: Boolean, open: Boolean = true, red: Boolean = true) = RedditRoutes.plan(choice, busy, open, red).joinToString { it.name }
+        assertEquals("OpenRss, Redlisten", plan(RedditRoutes.Choice.Automatic, busy = false))
+        assertEquals("Redlisten, OpenRss", plan(RedditRoutes.Choice.Automatic, busy = true))
+        assertEquals("without a key", "OpenRss", plan(RedditRoutes.Choice.Automatic, busy = true, red = false))
+        assertEquals("never spends a check", "OpenRss", plan(RedditRoutes.Choice.OpenRss, busy = true))
+        assertEquals("Redlisten, OpenRss", plan(RedditRoutes.Choice.Redlisten, busy = false))
+        assertEquals("the key can't be used now", "OpenRss", plan(RedditRoutes.Choice.Redlisten, busy = false, red = false))
+    }
+
+    // ---- reading ----
+
+    @Test fun `an answer is not asked for again before its own time is over`() {
+        openAnswers(posts(6, 60, 120, 10))
+        assertEquals(6, ids().size)
+        now += 20 * minute
+        assertEquals(6, ids().size)
+        assertEquals("one question for two refreshes", 1, openAsked.size)
+        assertEquals("https://openrss.org/feed/www.reddit.com/r/space/new/", openAsked.single())
+        now += 11 * minute
+        openAnswers(posts(6, 5, 120, 12))
+        assertEquals("1a0017", ids().first())
+        assertEquals(2, openAsked.size)
+        assertEquals(RedditRoutes.Service.OpenRss, RedditRoutes.reading(context, space)?.by)
+        assertFalse("two posts in half an hour: Open RSS brings them all", RedditRoutes.reading(context, space)!!.busy)
+        assertTrue("without a key nobody else is asked", redAsked.isEmpty())
+    }
+
+    @Test fun `an address nobody asked for before is asked again after a few seconds`() {
+        var tries = 0
+        openSays = { if (++tries < 3) OpenRss.Answer(openFeed(emptyList()), 3_000) else OpenRss.Answer(openFeed(posts(5, 10, 100, 1)), 30 * minute) }
+        assertEquals(5, ids().size)
+        assertEquals(3, tries)
+        openSays = { OpenRss.Answer(openFeed(emptyList(), "spcae"), 3_000) }
+        assertEquals("Open RSS found no posts in r/spcae. Is the name right?", whyNot("https://www.reddit.com/r/spcae/.rss"))
+    }
+
+    @Test fun `when Open RSS asks for a rest nothing is asked until it is over, and the last posts stay`() {
+        openAnswers(posts(5, 10, 100, 1))
+        read()
+        now += 40 * minute
+        openSays = { throw OpenRss.Rest(2 * hour, "Open RSS asks for a pause") }
+        assertEquals("the posts of before", 5, ids().size)
+        assertEquals(2, openAsked.size)
+        now += hour
+        assertEquals(5, ids().size)
+        assertEquals("another subreddit doesn't ask either", "Open RSS asked for a pause. Lede tries again later", whyNot("https://www.reddit.com/r/astronomy/.rss"))
+        assertEquals(2, openAsked.size)
+        now += hour + minute
+        openAnswers(posts(5, 10, 100, 3))
+        assertEquals("1a0007", ids().first())
+        assertEquals(3, openAsked.size)
+    }
+
+    @Test fun `without the internet the last posts stay for a day, then it is said`() {
+        openAnswers(posts(5, 10, 100, 1))
+        read()
+        openSays = { throw IOException("Unable to resolve host") }
+        now += 5 * hour
+        assertEquals(5, ids().size)
+        now += 2 * day
+        assertEquals("Unable to resolve host", whyNot())
+    }
+
+    @Test fun `a subreddit Open RSS doesn't have is not asked for again for some hours`() {
+        openSays = { throw OpenRss.Gone("Open RSS has no such page") }
+        assertEquals("Open RSS has no r/space. Is the name right?", whyNot())
+        now += hour
+        assertEquals("Open RSS has no r/space. Is the name right?", whyNot())
+        assertEquals(1, openAsked.size)
+        now += 6 * hour
+        openAnswers(posts(5, 10, 100, 1))
+        assertEquals(5, ids().size)
+    }
+
+    @Test fun `a busy subreddit goes to Redlisten once there is a key, and back when it is quiet`() {
+        openAnswers(posts(10, 1, 2, 100)) // ten posts in twenty minutes
+        read()
+        val busy = RedditRoutes.reading(context, space)!!
+        assertTrue(busy.busy)
+        assertTrue("posts are missed, and its sheet says so", busy.missing)
+        assertTrue(redAsked.isEmpty())
+
+        Redlisten.set(context, "a-key")
+        redAnswers(posts(50, 1, 30, 100)) // a day of posts
+        now += 10 * minute
+        assertEquals(50, ids().size)
+        assertEquals("https://api.redlisten.com/r/space/new.rss?limit=50", redAsked.single())
+        RedditRoutes.reading(context, space)!!.let { assertEquals(RedditRoutes.Service.Redlisten, it.by); assertFalse(it.missing) }
+
+        now += hour
+        assertEquals("not due again: the same posts, no check spent", 50, ids().size)
+        assertEquals(1, redAsked.size)
+
+        now += 5 * hour
+        redAnswers(posts(20, 60, 3 * 24 * 60, 200)) // one every three days
+        assertEquals(20, ids().size)
+        assertFalse("quiet again", RedditRoutes.reading(context, space)!!.busy)
+        now += 5 * hour
+        openAnswers(posts(6, 60, 900, 215))
+        assertEquals("1a0220", ids().first())
+        assertEquals("Open RSS is enough again", 2, redAsked.size)
+    }
+
+    @Test fun `two holes running make a subreddit busy, one doesn't`() {
+        var from = 100
+        fun look() { openAnswers(posts(6, 1, 12, from)); read(); now += hour }
+        look(); from += 20; look()
+        assertFalse(RedditRoutes.reading(context, space)!!.busy)
+        from += 20; look()
+        assertTrue(RedditRoutes.reading(context, space)!!.busy)
+    }
+
+    @Test fun `further pages are read back to the newest post Lede had, three at most`() {
+        Redlisten.set(context, "a-key")
+        RedditRoutes.choose(context, space, RedditRoutes.Choice.Redlisten)
+        redAnswers(posts(50, 1, 10, 1000))
+        read()
+        now += 12 * hour // 72 new posts since
+        val all = posts(200, 1, 10, 900 + 22)
+        redSays = { url -> Redlisten.Answer(redFeed(Regex("after=t3_(\\w+)").find(url)?.let { m -> all.dropWhile { it.first != m.groupValues[1] }.drop(1).take(50) } ?: all.take(50))) }
+        assertEquals(100, ids().size)
+        assertEquals("the first look, then two pages", 3, redAsked.size)
+        assertTrue(redAsked.last(), "&after=t3_" in redAsked.last())
+        assertEquals("no post twice", 100, ids().distinct().size)
+    }
+
+    @Test fun `a giant subreddit costs one check a look and says so`() {
+        Redlisten.set(context, "a-key")
+        RedditRoutes.choose(context, space, RedditRoutes.Choice.Redlisten)
+        redAnswers(posts(50, 0, 1, 1000)) // fifty posts in fifty minutes
+        read()
+        now += 6 * hour
+        redAnswers(posts(50, 0, 1, 1360))
+        read()
+        assertEquals(2, redAsked.size)
+        assertTrue(RedditRoutes.reading(context, space)!!.flood)
+        assertTrue(readingInWords(RedditRoutes.reading(context, space), now).endsWith("only its newest 50 each time"))
+    }
+
+    @Test fun `when the month is used up Open RSS takes over`() {
+        Redlisten.set(context, "a-key")
+        RedditRoutes.choose(context, space, RedditRoutes.Choice.Redlisten)
+        context.ledePrefs("lede_redlisten_key").edit(commit = true) { putInt("used", 1_000).putInt("limit", 1_000).putLong("at", now) }
+        Redlisten.readAgain(context)
+        openAnswers(posts(5, 10, 100, 1))
+        assertEquals(5, ids().size)
+        assertTrue("no check is tried", redAsked.isEmpty())
+        now = Instant.parse("2027-01-01T00:10:00Z").toEpochMilli()
+        redAnswers(posts(30, 1, 60, 10))
+        assertEquals("a new month", 30, ids().size)
+        assertEquals(1, redAsked.size)
+    }
+
+    @Test fun `a subreddit Redlisten doesn't know is said, not shown as an empty feed`() {
+        Redlisten.set(context, "a-key")
+        RedditRoutes.choose(context, space, RedditRoutes.Choice.Redlisten)
+        redAnswers(emptyList())
+        openSays = { throw OpenRss.Gone("Open RSS has no such page") }
+        assertEquals("Redlisten has no posts of r/space. Is the name right?", whyNot())
+        assertEquals("nor asked again at once", "Redlisten has no posts of r/space. Is the name right?", whyNot())
+        assertEquals(1, redAsked.size)
+    }
+
+    @Test fun `an old copy is asked for once more, and only once`() {
+        val copies = ArrayDeque(listOf(OpenRss.Answer(openFeed(posts(6, 300, 90, 10)), -20 * minute), OpenRss.Answer(openFeed(posts(6, 30, 90, 13)), 25 * minute)))
+        openSays = { copies.removeFirst() }
+        assertEquals("the newer copy's posts", "1a0018", ids().first())
+        assertEquals(2, openAsked.size)
+        now += 10 * minute
+        ids()
+        assertEquals("the newer copy is still good", 2, openAsked.size)
+
+        now += 50 * minute
+        openAnswers(posts(6, 80, 90, 13), goodFor = -5 * minute) // still being made: the next refresh asks again
+        ids()
+        assertEquals(4, openAsked.size)
+        now += 11 * minute
+        openAnswers(posts(6, 20, 90, 14))
+        assertEquals("1a0019", ids().first())
+        assertEquals(5, openAsked.size)
+    }
+
+    @Test fun `an old copy is still shown when the second ask fails`() {
+        var asks = 0
+        openSays = { if (++asks == 1) OpenRss.Answer(openFeed(posts(6, 300, 90, 10)), -20 * minute) else throw OpenRss.Rest(30 * minute, "a pause") }
+        assertEquals("1a0015", ids().first())
+        assertEquals(2, asks)
+        now += 15 * minute
+        assertEquals("it asked for a rest: the kept posts, and no question", "1a0015", ids().first())
+        assertEquals(2, asks)
+    }
+
+    @Test fun `what is remembered outlives the app, until nobody has read it for two months`() {
+        openAnswers(posts(10, 1, 2, 100))
+        read()
+        RedditRoutes.choose(context, space, RedditRoutes.Choice.OpenRss)
+        RedditRoutes.keepAsItIs(context, space)
+        RedditRoutes.readAgain(context)
+        RedditRoutes.reading(context, space)!!.let { assertTrue(it.busy); assertTrue(it.kept); assertEquals(RedditRoutes.Choice.OpenRss, it.choice); assertEquals(RedditRoutes.Service.OpenRss, it.by) }
+        now += 70 * day
+        read("https://www.reddit.com/r/astronomy/.rss")
+        RedditRoutes.readAgain(context)
+        assertNull(RedditRoutes.reading(context, space)!!.by)
+        assertEquals(RedditRoutes.Choice.Automatic, RedditRoutes.reading(context, space)!!.choice)
+    }
+
+    @Test fun `a subreddit that was only looked at doesn't count as followed`() {
+        openAnswers(posts(6, 60, 120, 10))
+        read()
+        assertFalse(RedditRoutes.inUse(context))
+        now += 30 * minute
+        read()
+        assertTrue("wanted again: it is followed", RedditRoutes.inUse(context))
+        now += 4 * day
+        assertFalse("not any more", RedditRoutes.inUse(context))
+    }
+
+    // ---- the month's free checks ----
+
+    private fun utc(text: String) = Instant.parse(text).toEpochMilli()
+
+    @Test fun `the checks are spread so that they last to the end of the month`() {
+        val start = utc("2026-12-01T00:00:00Z")
+        val fresh = Redlisten.Use(at = start)
+        assertEquals("one subreddit: every three hours", 3 * hour, RedlistenBudget.gap(start, fresh, 1))
+        for (pages in listOf(1, 5, 10, 40)) {
+            val gap = RedlistenBudget.gap(start, fresh, pages)
+            val spent = 31 * day / gap * pages
+            assertTrue("$pages at every ${gap / hour} h spend $spent", spent <= 1_000)
+        }
+        val late = utc("2026-12-31T12:00:00Z")
+        assertEquals("the last hours with one left: once more at most", 12 * hour, RedlistenBudget.gap(late, Redlisten.Use(used = 979, at = late), 1))
+        assertEquals(utc("2027-01-01T00:00:00Z"), RedlistenBudget.monthEnds(late))
+        assertEquals("posts run out before requests", 10, Redlisten.Use(used = 10, posts = 49_500).left)
+        assertEquals("a used-up month is tried again when it turns", utc("2027-01-01T00:00:00Z"), RedlistenBudget.nextTry(late, "9999999"))
+        assertEquals("a day later without a word", late - 5 * day + day, RedlistenBudget.nextTry(late - 5 * day, null))
+    }
+
+    @Test fun `the checks are told in plain words, with a warning when they run low`() {
+        val now = utc("2026-12-20T00:00:00Z")
+        fun words(use: Redlisten.Use, busy: Int = 2) = checksInWords(use, busy, 5 * hour, now)
+        assertEquals("312 of 1,000 free checks used in December. 2 busy subreddits share them: Lede looks at each every 5 hours." to null, words(Redlisten.Use(used = 312, at = now)))
+        assertEquals("0 of 1,000 free checks used in December. No subreddit needs them now." to null, words(Redlisten.Use(), 0))
+        words(Redlisten.Use(used = 850, at = now), 1).let { (line, warning) ->
+            assertEquals("850 of 1,000 free checks used in December. One busy subreddit uses them: Lede looks at it every 5 hours.", line)
+            assertEquals("Most of this month's checks are used. Lede looks less often, so that the rest lasts until 1 January.", warning)
+        }
+        words(Redlisten.Use(used = 1_003, at = now)).let { (line, warning) ->
+            assertEquals("1,000 of 1,000 free checks used in December.", line)
+            assertTrue(warning, warning!!.startsWith("This month's free checks are used up. Until 1 January"))
+        }
+        assertEquals("hour", apart(hour))
+        assertEquals("3 days", apart(72 * hour))
+    }
+
+    /** An answer as Java's own connection gives it. */
+    private class Said(private val code: Int, private val body: String, private val fields: Map<String, String>) : HttpURLConnection(URL("https://api.redlisten.com/x")) {
+        override fun getResponseCode() = code
+        override fun getInputStream(): InputStream = if (code in 200..299) ByteArrayInputStream(body.toByteArray()) else throw IOException("no")
+        override fun getErrorStream(): InputStream = ByteArrayInputStream(body.toByteArray())
+        override fun getHeaderField(name: String?): String? = fields[name?.lowercase()]
+        override fun disconnect() = Unit
+        override fun usingProxy() = false
+        override fun connect() = Unit
+    }
+
+    @Test fun `what an answer says about the limit is noted`() {
+        Redlisten.set(context, "a-key")
+        val limits = mapOf("x-quota-limit" to "1000", "x-quota-used" to "41", "x-items-limit" to "50000", "x-items-used" to "900")
+        Redlisten.read(Said(200, "words", limits), "a-key", count = true)
+        assertEquals("the answer tells of the time before it", 42, Redlisten.use.used)
+        assertEquals(950, Redlisten.use.posts)
+        Redlisten.read(Said(200, "words", limits + ("x-quota-used" to "77")), "another-key", count = true)
+        assertEquals("another key's count isn't mixed in", 42, Redlisten.use.used)
+
+        val now = System.currentTimeMillis()
+        val pause = runCatching { Redlisten.read(Said(429, "{\"error\":{\"code\":\"rate_limited\"}}", mapOf("retry-after" to "20")), "a-key", count = true) }.exceptionOrNull()
+        assertEquals("Redlisten asks for a short pause", pause?.message)
+        assertFalse(Redlisten.ready(now + 1_000))
+        assertTrue(Redlisten.ready(now + 5 * minute))
+
+        val month = runCatching { Redlisten.read(Said(429, "{\"error\":{\"code\":\"quota_exceeded\"}}", mapOf("retry-after" to "864000")), "a-key", count = true) }.exceptionOrNull()
+        assertEquals("This month's free checks are used up", month?.message)
+        assertFalse(Redlisten.ready(minOf(now + 23 * hour, RedlistenBudget.monthEnds(now) - 1)))
+        assertTrue(Redlisten.ready(RedlistenBudget.monthEnds(now) + 1))
+
+        Redlisten.set(context, "a-new-key")
+        assertTrue("a new key starts clean", Redlisten.ready(now))
+        val refused = runCatching { Redlisten.read(Said(401, "{\"error\":{\"code\":\"unauthorized\"}}", emptyMap()), "a-new-key", count = true) }.exceptionOrNull()
+        assertEquals("Redlisten didn't accept the key", refused?.message)
+        assertFalse(Redlisten.ready(now + 40 * day))
+        listOf(pause, month, refused).forEach { assertFalse("no message holds the key", "key-" in it.toString() || "a-key" in it.toString() || "a-new-key" in it.toString()) }
+        Redlisten.readAgain(context)
+        assertTrue("still known after a restart", Redlisten.turnedDown)
+    }
+
+    @Test fun `a pasted key is cleaned of what came with it`() {
+        for (pasted in listOf("abc_123", " abc_123\n", "Bearer abc_123", "Authorization: Bearer abc_123", "\"abc_123\"")) assertEquals("abc_123", Redlisten.clean(pasted))
+    }
+
+    @Test fun `Open RSS's own times are kept`() {
+        assertEquals(1_800_000L, OpenRss.goodFor("public, max-age=1800"))
+        assertEquals("nothing said: half an hour", 1_800_000L, OpenRss.goodFor(null))
+        assertEquals("a copy it has had for ten minutes", 1_200_000L, OpenRss.goodFor("public, max-age=1800", "600"))
+        assertTrue("a copy past its time", OpenRss.Answer(ByteArray(0), OpenRss.goodFor("public,max-age=2237,stale-while-revalidate=2237", "3706")).old)
+        assertFalse(OpenRss.Answer(ByteArray(0), OpenRss.goodFor("public,max-age=2290", "135")).old)
+        assertEquals(120_000L, OpenRss.restOf("120", 1L))
+        assertEquals("at least a minute", 60_000L, OpenRss.restOf("3", 1L))
+        val then = utc("2026-12-10T12:00:00Z")
+        assertEquals(10 * minute, OpenRss.restOf("Thu, 10 Dec 2026 12:10:00 GMT", 1L, then))
+        assertEquals(30 * minute, OpenRss.restOf(null, 30 * minute))
+    }
+
+    // ---- finding a subreddit ----
+
+    @Test fun `subreddits are found in the packed list without asking anyone`() {
+        fun sub(name: String, line: String, members: Int) = FeedCatalogue.Entry("r/$name", "https://www.reddit.com/r/$name/.rss", line, FeedCatalogue.Category.World, "", "", FeedCatalogue.Kind.Reddit).copy(readers = members)
+        val list = listOf(sub("spaceporn", "Pictures", 3_700_000), sub("space", "Share and discuss", 28_000_000), sub("nasa", "Everything about space agencies", 2_900_000), sub("cooking", "Food", 5_000_000))
+        assertEquals(listOf("r/space", "r/spaceporn", "r/nasa"), SourceDirectory.subredditsNamed("r/space", list).map { it.title })
+        assertEquals("28M members · Share and discuss", SourceDirectory.subredditsNamed("space", list).first().desc)
+        assertEquals(emptyList<String>(), SourceDirectory.subredditsNamed("  ", list).map { it.title })
+        assertEquals("https://www.reddit.com/r/AskDocs/.rss", SourceDirectory.subredditCalled("r/AskDocs")?.url)
+        assertNull("two words are no name", SourceDirectory.subredditCalled("space news"))
+        assertEquals(listOf("", "940 members", "177k members", "1.2M members"), listOf(0L, 940L, 177_000L, 1_234_000L).map(SourceDirectory::members))
+    }
+
+    @Test fun `what Reddit's search says is read, without what is for adults`() {
+        val found = SourceDirectory.subreddits(
+            """{"data":{"children":[{"kind":"t5","data":{"display_name":"astronomy","subscribers":3100000,"public_description":"The night sky","community_icon":"https://styles.redditmedia.com/t5_x/icon.png?width=256&amp;s=1","over18":false}},
+            {"kind":"t5","data":{"display_name":"notforhere","subscribers":5,"over18":true}},{"kind":"t5","data":{"display_name":"plain","subscribers":0,"public_description":null}}]}}""",
+        )
+        assertEquals(listOf("r/astronomy", "r/plain"), found.map { it.title })
+        assertEquals("3.1M members · The night sky", found.first().desc)
+        assertEquals("https://styles.redditmedia.com/t5_x/icon.png", found.first().image)
+        assertNull(found.last().image)
+        assertEquals("astronomy", RedditIcons.subreddit("https://www.reddit.com/r/Astronomy/.rss"))
+        assertNull("several in one have no picture of their own", RedditIcons.subreddit("https://www.reddit.com/r/space+astronomy/.rss"))
+        assertNotNull(found.first().url)
+    }
+}

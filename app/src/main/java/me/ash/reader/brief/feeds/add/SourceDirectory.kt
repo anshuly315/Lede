@@ -13,14 +13,17 @@ import me.ash.reader.brief.backup.ledePrefs
 import android.content.Context
 import me.ash.reader.brief.discover.LemmyProvider
 import me.ash.reader.brief.discover.Providers
+import me.ash.reader.brief.discover.RedditIcons
 import me.ash.reader.brief.discover.RedditKey
+import me.ash.reader.brief.discover.Redlisten
 import me.ash.reader.brief.discover.SearchSpec
 import me.ash.reader.brief.net.LedeHttp
 
 /**
  * Lede (owner, 6 Dec): live search inside the source tabs, as Podcasts already had. Each uses the
  * service's own public search, with no account and no key:
- *  - Reddit: reddit.com/subreddits/search.json
+ *  - Reddit: the 6,600 subreddits of NewsBlur's packed list, without asking anyone; all of Reddit through the reader's own
+ *    Redlisten key when they ask for it, or through their Reddit app key (26 Dec)
  *  - Bluesky: public.api.bsky.app (app.bsky.actor.searchActors)
  *  - Newsletters: Substack's publication search (substack.com/api/v1/publication/search)
  *  - YouTube: the channel results of youtube.com/results, read from the page
@@ -97,19 +100,71 @@ object SourceDirectory {
     }
 
     private fun reddit(term: String): List<FeedCatalogue.Entry> {
-        // Lede (owner, 19 Dec): with the owner's Reddit app key through the API; without it Reddit now refuses (RedditKey says so).
-        val body = runCatching { RedditKey.get("subreddits/search", "limit=25&include_over_18=off&raw_json=1&q=${q(term)}") }.getOrNull() ?: return emptyList()
+        // Lede (owner, 19 Dec): with a Reddit app key through Reddit's own search.
+        if (RedditKey.configured) runCatching { RedditKey.get("subreddits/search", "limit=25&include_over_18=off&raw_json=1&q=${q(term)}") }.getOrNull()?.let { return subreddits(it) }
+        return subredditsNamed(term, NewsBlurCatalogue.loaded().orEmpty())
+    }
+
+    private val SUBREDDIT = Regex("^(?:/?r/)?([A-Za-z0-9][A-Za-z0-9_]{1,20})/?$", RegexOption.IGNORE_CASE)
+
+    /** The subreddit called just what was typed, if that can be a name; whether there is one shows when its posts are looked at. */
+    internal fun subredditCalled(typed: String): FeedCatalogue.Entry? = SUBREDDIT.matchEntire(typed.trim())?.groupValues?.get(1)?.let { name ->
+        entry("r/$name", "https://www.reddit.com/r/$name/.rss", "Tap to see its newest posts", FeedCatalogue.Kind.Reddit, null)
+    }
+
+    /**
+     * Lede (owner, 26 Dec): the subreddits of [list] (NewsBlur's, packed in the app) that go with [term], without asking anyone:
+     * the one of that name, then those with every word in the name, then in the name or the line about them; the biggest first.
+     */
+    internal fun subredditsNamed(term: String, list: List<FeedCatalogue.Entry>): List<FeedCatalogue.Entry> {
+        val said = term.trim().removePrefix("/").removePrefix("r/").trim('/').lowercase()
+        val words = said.split(Regex("[^\\p{L}\\p{M}\\p{N}_]+")).filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptyList()
+        return list.asSequence().filter { it.kind == FeedCatalogue.Kind.Reddit }.mapNotNull { e ->
+            val name = e.title.removePrefix("r/").lowercase()
+            val place = when {
+                name == said.replace(" ", "") -> 0
+                words.all { it in name } -> 1
+                else -> e.desc.lowercase().let { line -> if (words.all { it in name || it in line }) 2 else return@mapNotNull null }
+            }
+            place to e
+        }.sortedWith(compareBy<Pair<Int, FeedCatalogue.Entry>> { it.first }.thenByDescending { it.second.readers }).take(20)
+            .map { (_, e) -> e.copy(desc = listOf(members(e.readers.toLong()), e.desc.replace('\n', ' ')).filter { it.isNotBlank() }.joinToString(" · ").take(140)) }.toList()
+    }
+
+    /** "28M members", "177k members"; nothing for a number nobody knows. */
+    internal fun members(n: Long): String = when {
+        n <= 0 -> ""
+        n >= 10_000_000 -> "${n / 1_000_000}M members"
+        n >= 1_000_000 -> "%.1fM members".format(java.util.Locale.ENGLISH, n / 1_000_000f)
+        n >= 1_000 -> "${n / 1_000}k members"
+        else -> "$n members"
+    }
+
+    /** Lede (owner, 26 Dec): all of Reddit's subreddits, through the reader's own Redlisten key: one of the month's checks. */
+    suspend fun allOfReddit(context: Context, term: String): Found = withContext(Dispatchers.IO) {
+        try {
+            val found = subreddits(String(Redlisten.ask(Redlisten.address("subreddits/search.json?limit=25&q=${q(term)}")).bytes))
+            found.forEach { e -> RedditIcons.subreddit(e.url)?.let { RedditIcons.remember(context, it, e.image) } } // they come with their pictures: none is asked for again
+            Found(found, null)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Found(emptyList(), e.plainMessage("No answer"))
+        }
+    }
+
+    /** What Reddit's search says, as entries; without what is marked for adults. Redlisten sends the same form. */
+    internal fun subreddits(body: String): List<FeedCatalogue.Entry> {
         val kids = JSONObject(body).optJSONObject("data")?.optJSONArray("children") ?: return emptyList()
         return (0 until kids.length()).mapNotNull { i ->
             val d = kids.optJSONObject(i)?.optJSONObject("data") ?: return@mapNotNull null
             if (d.optBoolean("over18")) return@mapNotNull null
             val name = d.optString("display_name").ifBlank { return@mapNotNull null }
-            val members = d.optLong("subscribers")
-            val icon = d.optString("community_icon").substringBefore('?').ifBlank { d.optString("icon_img").substringBefore('?') }
             entry(
                 "r/$name", "https://www.reddit.com/r/$name/.rss",
-                listOfNotNull(d.optString("public_description").takeIf { it.isNotBlank() }, if (members > 0) "%,d members".format(members) else null).joinToString(" · "),
-                FeedCatalogue.Kind.Reddit, icon.ifBlank { null },
+                listOf(members(d.optLong("subscribers")), d.optString("public_description").takeIf { it != "null" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                FeedCatalogue.Kind.Reddit, RedditIcons.iconIn(d),
             )
         }
     }
@@ -175,15 +230,12 @@ object SourceDirectory {
                 if (icon != null) prefs.edit().putString(key, icon).apply()
             }
         }
+        // Lede (owner, 26 Dec): a subreddit's picture is known, or Reddit's sign stands for it: a list never spends the key's checks.
+        if (RedditIcons.subreddit(e.url) != null) return@withContext RedditIcons.known(context, e.url) ?: if (RedditKey.configured) RedditIcons.of(context, e.url) else null
         (memory[e.url] ?: prefs.getString(e.url, null))?.let { return@withContext it.ifBlank { null } }
         val found = runCatching {
             when (e.kind) {
                 FeedCatalogue.Kind.Podcast -> PodcastDirectory.search(e.title).firstOrNull()?.artwork
-                FeedCatalogue.Kind.Reddit -> Regex("/r/([^/]+)").find(e.url)?.groupValues?.get(1)?.let { name ->
-                    runCatching { RedditKey.get("r/$name/about", "raw_json=1") }.getOrNull()?.let { body ->
-                        JSONObject(body).optJSONObject("data")?.let { d -> d.optString("community_icon").substringBefore('?').ifBlank { d.optString("icon_img").substringBefore('?') } }
-                    }
-                }
                 FeedCatalogue.Kind.Bluesky -> Regex("profile/([^/]+)").find(e.url)?.groupValues?.get(1)?.let { handle ->
                     get("https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=${q(handle)}")?.let { JSONObject(it).optString("avatar") }
                 }

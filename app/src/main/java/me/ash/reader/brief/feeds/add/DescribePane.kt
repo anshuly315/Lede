@@ -114,6 +114,7 @@ import java.util.Locale
 import me.ash.reader.brief.discover.Communities
 import me.ash.reader.brief.discover.LemmyProvider
 import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.RedditRoutes
 import me.ash.reader.brief.discover.TelegramFeed
 import me.ash.reader.brief.feeds.WebFeed
 import me.ash.reader.brief.foryou.GoogleNews
@@ -266,7 +267,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
     val context = LocalContext.current
     val entry = remember(page.url) { FeedCatalogue.all(context).firstOrNull { it.url == page.url } ?: Communities.starters.firstOrNull { it.url == page.url } }
         ?: FeedCatalogue.Entry(page.title, page.url, page.desc, FeedCatalogue.Category.World, "", "en",
-            kind = if (LemmyProvider.communityOf(page.url) != null) FeedCatalogue.Kind.Reddit else FeedCatalogue.Kind.Site, // Lede (owner, 26 Dec): with its own icon
+            kind = if (LemmyProvider.communityOf(page.url) != null || RedditRoutes.covers(page.url)) FeedCatalogue.Kind.Reddit else FeedCatalogue.Kind.Site, // Lede (owner, 26 Dec): with its own icon
             image = Communities.HN_ICON.takeIf { Communities.isHackerNews(page.url) })
     var preview by remember(page.url, FeedPreview.version) { mutableStateOf(FeedPreview.cached(page.url)) }
     var failed by remember(page.url) { mutableStateOf(false) }
@@ -290,7 +291,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
     Column(Modifier.fillMaxWidth().pinchToResizeList()) {
         when {
             preview != null -> preview!!.items.forEach { StoryRow(it, entry.title, find = Communities.isHackerNews(entry.url)) }
-            failed -> Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_its_stories_now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+            failed -> Text(FeedPreview.whyNot(page.url) ?: androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_its_stories_now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
             else -> BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
     }

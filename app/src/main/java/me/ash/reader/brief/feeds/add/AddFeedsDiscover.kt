@@ -120,6 +120,7 @@ import kotlinx.coroutines.SupervisorJob
 import me.ash.reader.brief.data.BriefArticleDao
 import me.ash.reader.brief.discover.OwnServices
 import me.ash.reader.brief.discover.RedditKeyDialog
+import me.ash.reader.brief.discover.RedditRoutes
 import me.ash.reader.brief.foryou.ForYouStore
 import me.ash.reader.brief.intel.StoryClusters
 import me.ash.reader.brief.list.ViewSheet
@@ -266,6 +267,9 @@ object FeedPreview {
     private val cache = ConcurrentHashMap<String, Preview>() // fetched this session
     private val known = ConcurrentHashMap<String, Preview>() // from an earlier visit or the snapshot
     private val failed = ConcurrentHashMap<String, Boolean>()
+    private val reasons = ConcurrentHashMap<String, String>()
+    /** Lede (26 Dec): why a subreddit's posts didn't come, in a sentence ("Open RSS has no r/spcae. Is the name right?"); null: nothing to say. */
+    fun whyNot(url: String): String? = reasons[url]
     private val gate = Semaphore(6)
     private val turns = ConcurrentHashMap<String, Mutex>() // Lede (24 Dec): one fetch per address; a second asker waits for the first
     private val img = Regex("""<img[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
@@ -370,16 +374,19 @@ object FeedPreview {
                             link = e.link ?: e.uri ?: "",
                             image = image?.takeIf { it.startsWith("http") } ?: LedeYouTube.thumbnail(e.link), // YouTube: the video's picture
                             date = (e.publishedDate ?: e.updatedDate)?.time ?: 0L,
-                            summary = html.replace(Regex("<[^>]+>"), " ").replace(Regex("&[a-z#0-9]+;"), " ").replace(Regex("\\s+"), " ").trim().take(220),
+                            summary = (e.description?.takeIf { it.type == "text/plain" }?.value ?: html).replace(Regex("<[^>]+>"), " ").replace(Regex("&[a-z#0-9]+;"), " ").replace(Regex("\\s+"), " ").trim().take(220),
                         )
                     }.sortedByDescending { it.date }
                     val dated = items.filter { it.date > 0 }
                     val perWeek = if (dated.size >= 2) {
-                        val span = (dated.first().date - dated.last().date).coerceAtLeast(86_400_000L) // at least a day, so a batch posted at once isn't "hundreds a day"
+                        val span = (dated.first().date - dated.last().date).coerceAtLeast(if (RedditRoutes.covers(link)) 3_600_000L else 86_400_000L) // a subreddit really can post hundreds a day (26 Dec); others: at least a day, so a batch posted at once isn't "hundreds a day"
                         ((dated.size - 1) * 7.0 * 86_400_000 / span).toInt().coerceAtLeast(if (dated.isNotEmpty()) 1 else 0)
                     } else 0
                     Preview(feed.title?.trim().orEmpty(), feed.description?.trim().orEmpty(), items, perWeek)
-                }.onFailure { failed[url] = true }.getOrNull()?.also { cache[url] = it; keep(context, url, it) } ?: known[url]
+                }.onFailure {
+                    // Lede (26 Dec): a subreddit may be asked for again: RedditRoutes knows when, and why it didn't come.
+                    if (runCatching { RedditRoutes.covers(FeedSourceResolver.resolve(url)) }.getOrDefault(false)) it.message?.let { why -> reasons[url] = why } else failed[url] = true
+                }.onSuccess { reasons.remove(url) }.getOrNull()?.also { cache[url] = it; keep(context, url, it) } ?: known[url]
             }
         }
     }

@@ -294,6 +294,7 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     // (YouTube, Reddit, newsletters, Bluesky, podcasts); a pasted link or handle can be followed straight away.
     val live = SourceDirectory.canSearch(kind)
     var query by remember(kind) { mutableStateOf("") }
+    var place by remember(kind) { mutableStateOf<String?>(null) } // Lede (24 Dec): Communities, the source chip chosen (null: all); since 26 Dec it stays while typing
     // Lede (owner, 19 Dec): set from Places & languages ("YouTube in Japan"); shown here so it can be undone.
     var setPlace by remember(kind) {
         mutableStateOf(when (kind) {
@@ -330,7 +331,8 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
         }
         // Lede (owner, 26 Dec: "in communities tab the view button does nothing"): there it switches Communities' own choice.
         // On Telegram and over search results it could switch nothing either, so it isn't shown there.
-        if (kind != FeedCatalogue.Kind.Telegram && !(live && query.isNotBlank())) IconButton(onClick = {
+        // Nor over the subreddits: every card would be a question to Open RSS (26 Dec).
+        if (kind != FeedCatalogue.Kind.Telegram && !(live && query.isNotBlank()) && !(kind == FeedCatalogue.Kind.Reddit && place == Communities.REDDIT)) IconButton(onClick = {
             if (kind == FeedCatalogue.Kind.Reddit) AddFeedsPrefs.setCommunityCards(context, !cards) else AddFeedsPrefs.setCards(context, !cards)
         }) {
             Icon(if (cards) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, contentDescription = if (cards) "Show as a list" else "Show as cards")
@@ -339,10 +341,14 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     if (kind == FeedCatalogue.Kind.Podcast) PodcastLanguageChip() // Lede (19 Dec, step 7)
     if (kind == FeedCatalogue.Kind.Newsletter && live && query.isNotBlank()) NewsletterPlatformChips() // Lede (19 Dec, step 7)
     if (live && query.isNotBlank() && kind == FeedCatalogue.Kind.YouTube) return YouTubeLive(query, a) // Lede (19 Dec): channels, videos, playlists, live
-    if (live && query.isNotBlank()) return LiveResults(kind, query, a)
-    // Lede (owner, 24 Dec): Communities. With nothing typed: places to start and the way into Reddit; the list of
-    // subreddits follows only for someone who has a Reddit key (without one none of them can be followed: note 26).
-    if (kind == FeedCatalogue.Kind.Reddit) { CommunitiesHome(a); if (!RedditKey.configured) return }
+    if (live && query.isNotBlank()) return LiveResults(kind, query, a, place) { place = it }
+    // Lede (owner, 24 Dec): Communities. With nothing typed: places to start and the way into Reddit. Since 26 Dec the source
+    // chips are here too, and Reddit shows how to add a subreddit and then the well-known ones, which can be followed again.
+    if (kind == FeedCatalogue.Kind.Reddit) {
+        CommunityChips(place) { place = it }
+        if (place != Communities.REDDIT) return CommunitiesHome(a, place)
+        RedditHome()
+    }
     if (kind == FeedCatalogue.Kind.Telegram) return TelegramPane(a) // Lede (8 Dec)
     // Lede (owner, 8 Dec): NewsBlur's catalogue, by its categories, in a drop-down (not pills).
     val nb by androidx.compose.runtime.produceState(NewsBlurCatalogue.loaded()) { value = NewsBlurCatalogue.all(context) }
@@ -375,10 +381,11 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
             NewsletterByEmail()
         }
         val shown = remember(nbList, kind, cat, platform) { NewsBlurCatalogue.of(nbList, kind, cat, platform).take(40) }
-        SectionTitle((if (kind == FeedCatalogue.Kind.Site) "Popular sites" else "Popular " + kind.label) + (cat?.let { " · " + NewsBlurCatalogue.label(it) } ?: ""))
+        SectionTitle((if (kind == FeedCatalogue.Kind.Site) "Popular sites" else if (kind == FeedCatalogue.Kind.Reddit) "Popular subreddits" else "Popular " + kind.label) + (cat?.let { " · " + NewsBlurCatalogue.label(it) } ?: ""))
         shown.forEach { e ->
             val readers = when { e.readers >= 1_000_000 -> "%.1fM".format(e.readers / 1_000_000f); e.readers >= 1000 -> "${e.readers / 1000}k"; else -> e.readers.toString() }
-            SourceItem(e.copy(desc = listOf(e.desc, "$readers readers").filter { it.isNotBlank() }.joinToString(" · ")), a, card = cards)
+            if (kind == FeedCatalogue.Kind.Reddit) SourceItem(e.copy(desc = listOf(SourceDirectory.members(e.readers.toLong()), e.desc).filter { it.isNotBlank() }.joinToString(" · ")), a, card = false)
+            else SourceItem(e.copy(desc = listOf(e.desc, "$readers readers").filter { it.isNotBlank() }.joinToString(" · ")), a, card = cards)
         }
         if (kind == FeedCatalogue.Kind.Podcast) PodcastResults(a, list)
         Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_lists_from_newsblur_s_open_catalogue), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
@@ -405,30 +412,38 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
  * what the service's search finds, each with its picture.
  */
 @Composable
-private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActions) {
+private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActions, source: String?, onSource: (String?) -> Unit) {
+    val context = LocalContext.current
     var results by remember(kind) { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
     var problem by remember(kind) { mutableStateOf<String?>(null) }
     var retry by remember { mutableStateOf(0) }
     LaunchedEffect(kind, query, retry) {
         results = null; problem = null
         kotlinx.coroutines.delay(450) // after a pause in typing
+        if (kind == FeedCatalogue.Kind.Reddit) NewsBlurCatalogue.all(context) // Lede (26 Dec): the packed list has the subreddits; read once
         // Lede (owner, 19 Dec, step 3): what went wrong is kept, so it can be said instead of "nothing found".
         val got = SourceDirectory.searchChecked(kind, query)
         problem = got.problem
         results = got.list
     }
-    var source by remember(kind) { mutableStateOf<String?>(null) } // Lede (24 Dec): Communities, the source chip chosen (null: all)
     val text = query.trim()
     val looksLikeLink = FeedSourceResolver.detect(text) != null || "://" in text || (text.contains('.') && !text.contains(' '))
     if (looksLikeLink) {
         SectionTitle("Add this")
-        SourceItem(FeedCatalogue.Entry(text, text, "Follow what you pasted", FeedCatalogue.Category.World, "", "", kind), a, card = false)
+        // Lede (26 Dec): a subreddit under its name and its own address, so "Following" shows for one that is followed.
+        val sub = FeedSourceResolver.detect(text)?.takeIf { it.kind == FeedSourceResolver.Kind.Reddit }
+        SourceItem(FeedCatalogue.Entry(sub?.title ?: text, sub?.feedUrl ?: text, "Follow what you pasted", FeedCatalogue.Category.World, "", "", kind), a, card = false)
     }
-    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) CommunityChips(source) { source = it } // Lede (owner, 24 Dec): in place of the "needs a key" banner
-    val found = results
+    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) CommunityChips(source, onSource) // Lede (owner, 24 Dec): in place of the "needs a key" banner
+    // Lede (owner, 26 Dec): the subreddit called just what was typed is offered too when the packed list doesn't have it.
+    val found = results?.let { all ->
+        val called = if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink) SourceDirectory.subredditCalled(text) else null
+        if (called == null || all.any { it.url.equals(called.url, ignoreCase = true) }) all
+        else all.toMutableList().apply { add(all.count { Communities.sourceOf(it) == Communities.REDDIT }.coerceAtMost(4), called) } // after the known ones, among the five that show
+    }
     // Lede (owner, 19 Dec, board 4): Reddit's own results, then Lemmy's, each under its own heading.
     if (kind == FeedCatalogue.Kind.Reddit && found != null && found.isNotEmpty()) {
-        // Lede (owner, 24 Dec): each source under its own heading, Reddit first (it only answers with a key).
+        // Lede (owner, 24 Dec): each source under its own heading, Reddit first.
         val groups = found.groupBy { Communities.sourceOf(it) }
         var shown = 0
         (listOf(Communities.REDDIT) + Communities.sources).forEach { name ->
@@ -439,7 +454,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
                 // source shows its first five; the rest are one tap away (that tap chooses the source's chip).
                 val few = if (source == null) rows.take(5) else rows
                 few.forEach { SourceItem(it, a, card = false) }
-                if (few.size < rows.size) TextButton(onClick = { source = name }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("All ${rows.size} from $name") }
+                if (few.size < rows.size) TextButton(onClick = { onSource(name) }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text("All ${rows.size} from $name") }
             }
         }
         if (shown == 0) Text("Nothing from ${source ?: "these places"} for that.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
@@ -458,6 +473,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
     }
     }
     if (kind == FeedCatalogue.Kind.Newsletter) NewsletterPlatformResults(text, looksLikeLink, a) // Lede (19 Dec, step 7)
+    if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink && found != null && (source == null || source == Communities.REDDIT)) AllOfReddit(text, found.mapTo(HashSet()) { it.url.lowercase() }, a)
     if (kind == FeedCatalogue.Kind.Reddit) BrowseRedditRow()
     // Reddit's search feed only answers with a key (24 Dec).
     if (kind == FeedCatalogue.Kind.Reddit && !looksLikeLink && RedditKey.configured) SaveSearchCard(
@@ -468,7 +484,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         when (kind) {
             FeedCatalogue.Kind.Podcast -> "Search: Apple's podcast directory, as GlassCast uses it."
             FeedCatalogue.Kind.YouTube -> "Search: YouTube's channel results."
-            FeedCatalogue.Kind.Reddit -> "Search: Lemmy communities, Hacker News (feeds by hnrss.org), Mastodon tags (mastodon.social) and Stack Exchange." + if (RedditKey.configured) " Reddit with your app key." else ""
+            FeedCatalogue.Kind.Reddit -> "Search: Lemmy communities, Hacker News (feeds by hnrss.org), Mastodon tags (mastodon.social) and Stack Exchange. Subreddits: " + if (RedditKey.configured) "Reddit, with your app key." else "NewsBlur's open catalogue."
             FeedCatalogue.Kind.Newsletter -> "Search: Substack's newsletters; Buttondown and Beehiiv through your own SearXNG (they have no public search)."
             FeedCatalogue.Kind.Bluesky -> "Search: Bluesky's public directory."
             else -> ""
