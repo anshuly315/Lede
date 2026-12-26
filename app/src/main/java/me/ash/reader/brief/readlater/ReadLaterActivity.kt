@@ -59,9 +59,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.EntryPointAccessors
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.ash.reader.brief.app.GoesOnDependencies
+import me.ash.reader.brief.motion.ledeToast
 import me.ash.reader.R
 import me.ash.reader.domain.service.AccountService
 import me.ash.reader.infrastructure.android.MainActivity
@@ -102,23 +108,34 @@ class ReadLaterActivity : ComponentActivity() {
 
     private var state by mutableStateOf<State>(State.Saving)
 
+    override fun onDestroy() {
+        sheets.decrementAndGet()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        sheets.incrementAndGet()
         val url = ReadLater.findUrl(intent?.getStringExtra(Intent.EXTRA_TEXT))
         if (url == null) {
             state = State.Failed(R.string.read_later_no_link)
         } else {
-            lifecycleScope.launch {
-                state =
-                    try {
-                        State.Saved(readLater.save(url, intent?.getStringExtra(Intent.EXTRA_SUBJECT), sharedText = intent?.getStringExtra(Intent.EXTRA_TEXT)))
-                    } catch (_: ReadLater.NotLocalAccount) {
-                        State.Failed(R.string.read_later_not_local)
-                    } catch (e: Exception) {
-                        State.Failed(R.string.read_later_failed)
-                    }
-            }
+            // Nothing of this sheet goes into the save: it outlives the sheet.
+            val app = applicationContext
+            val readLater = readLater
+            val subject = intent?.getStringExtra(Intent.EXTRA_SUBJECT)
+            val text = intent?.getStringExtra(Intent.EXTRA_TEXT)
+            val saving = saves.start(
+                scope = EntryPointAccessors.fromApplication(app, GoesOnDependencies::class.java).scope(),
+                key = url,
+                sheetGone = { sheets.get() <= 0 },
+                say = { result ->
+                    val words = result.fold({ R.string.read_later_saved }, ::failure)
+                    withContext(Dispatchers.Main) { ledeToast(app, app.getString(words), long = result.isFailure) }
+                },
+            ) { readLater.save(url, subject, sharedText = text) }
+            lifecycleScope.launch { state = saving.await().fold({ State.Saved(it) }, { State.Failed(failure(it)) }) }
         }
         setContent {
             AccountSettingsProvider(accountService = accountService) {
@@ -366,5 +383,12 @@ class ReadLaterActivity : ComponentActivity() {
 
     private companion object {
         const val AUTO_CLOSE_SECONDS = 3
+
+        /** Lede (audit, 26 Dec, F58): saves go on when their sheet is closed; see [SavesGoOn]. */
+        val saves = SavesGoOn<ReadLater.Saved>()
+        /** How many sheets are up: with none, the save's end is said by a toast. */
+        val sheets = AtomicInteger(0)
+
+        fun failure(e: Throwable) = if (e is ReadLater.NotLocalAccount) R.string.read_later_not_local else R.string.read_later_failed
     }
 }
