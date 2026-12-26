@@ -9,6 +9,7 @@ import java.security.MessageDigest
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import me.ash.reader.brief.discover.RedditPosts
 import me.ash.reader.brief.documents.DocumentFiles
 import me.ash.reader.brief.feeds.NoticePage
 import me.ash.reader.brief.feeds.PageStories
@@ -23,6 +24,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.ash.reader.brief.offline.OfflineCopies
 import me.ash.reader.brief.readlater.BrowserSites
+import me.ash.reader.brief.reading.FeedContent
 import me.ash.reader.brief.reading.Notice
 import me.ash.reader.brief.readlater.HiddenPage
 import me.ash.reader.brief.readlater.ReadLater
@@ -70,12 +72,11 @@ constructor(
         return withContext(ioDispatcher) {
             runCatching {
                 val file = currentCacheDir.resolve(getFileNameFor(articleId))
-                if (!file.exists()) {
+                // Lede (26 Dec): a page with nothing to see in it used to be kept like any other, and opened blank every time.
+                file.takeIf { it.exists() }?.readText()?.takeIf(FeedContent::hasSomething)
                     // Brief You: a starred article's offline copy (kept when the cache is cleared)
-                    OfflineCopies.fullText(context, articleId)?.let { return@withContext Result.success(it) } // Brief You
-                    return@withContext Result.failure(FileNotFoundException())
-                }
-                file.readText()
+                    ?: OfflineCopies.fullText(context, articleId)?.takeIf(FeedContent::hasSomething) // Brief You
+                    ?: throw FileNotFoundException()
             }
         }
     }
@@ -89,7 +90,7 @@ constructor(
      * for Full content feeds keeps to plain requests, so a refresh never opens dozens of hidden pages.
      */
     private suspend fun throughBrowser(article: Article, plain: String?, ahead: Boolean): String? {
-        if (PageStories.ENTRY in article.link || PageStories.isPaper(article.link)) return null // not a page of its own
+        if (PageStories.ENTRY in article.link || PageStories.isPaper(article.link) || RedditPosts.isPost(article.link)) return null // not a page of its own, or one that is closed to apps
         val seen = plain?.let { ReadLater.seenLength(it) } ?: 0
         if (seen >= 500 || plain?.let(NoticePage::hasDocuments) == true) return null
         // Lede (25 Dec): a story with nothing to show is asked for again each time. It failed once (no connection, a slow
@@ -110,6 +111,17 @@ constructor(
     }
 
     /**
+     * Lede (26 Dec): a post on Reddit. Reddit's pages are closed to apps, and fetching one gave an empty article. The full article of a
+     * post that shares a story is that story, with the way to the comments under it; any other post is all here already.
+     */
+    private suspend fun post(article: Article, browser: Boolean, ahead: Boolean): String {
+        val to = RedditPosts.leadsTo(article.rawDescription, article.link) ?: return article.rawDescription
+        if (!ahead) HiddenPage.first(to)
+        val story = page(article.copy(link = to), browser, ahead).takeIf(FeedContent::hasSomething) ?: throw IOException("Nothing to see on that page")
+        return RedditPosts.withStory(article.rawDescription, article.link, story)
+    }
+
+    /**
      * Lede (owner, 25 Dec): an entry on a notice board has no page of its own, so what the board says is all of it (its
      * link opened the whole board: 27 events in place of one). A story that is a PDF is told in the document's words.
      */
@@ -118,6 +130,7 @@ constructor(
             if (Notice.documentOf(article.link, article.rawDescription) != null) inWords(article, article.rawDescription)
             else NoticePage.withWay(article.rawDescription, article.link)
         PageStories.isPaper(article.link) -> try { NoticePage.joined(article.rawDescription, documents.story(article.link), article.link, wordsToo = true) } catch (_: DocumentFiles.NotADocument) { page(article, browser, ahead) }
+        RedditPosts.isPost(article.link) -> post(article, browser, ahead)
         else -> page(article, browser, ahead)
     }
 
@@ -132,7 +145,7 @@ constructor(
         return withContext(ioDispatcher) {
             runCatching {
                 val fullContent = everything(article, browser, ahead)
-                if (fullContent.isNotBlank()) {
+                if (FeedContent.hasSomething(fullContent)) { // Lede (26 Dec): was "not blank", which tags without a word in them are not
                     writeContentToCache(fullContent, article.id)
                     fullContent
                 } else return@withContext Result.failure(Exception())

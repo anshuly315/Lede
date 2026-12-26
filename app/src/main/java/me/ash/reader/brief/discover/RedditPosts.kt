@@ -20,10 +20,40 @@ import org.jsoup.nodes.TextNode
 internal object RedditPosts {
     private val POST = Regex("/comments/([a-z0-9]+)", RegexOption.IGNORE_CASE)
     private val SIGNED = Regex("^-?\\s*(?:submitted by\\s+|\\()/?u/[\\w-]+\\)?.*$", RegexOption.IGNORE_CASE)
+    private const val COMMENTS = "Comments on Reddit"
     private val PICTURE = Regex("\\.(?:jpe?g|png|gif|webp)(?:\\?.*)?$", RegexOption.IGNORE_CASE)
 
     /** The post's own id: Reddit gives them out in order, so a later post has a higher one. */
     fun id(link: String?): String? = link?.let { POST.find(it)?.groupValues?.get(1)?.lowercase() }
+
+    /** Whether [link] is a post on Reddit. */
+    fun isPost(link: String): Boolean = id(link) != null && hostOf(link)?.let { it == "reddit.com" || it.endsWith(".reddit.com") } == true
+
+    /**
+     * Where a post leads that shares a story of another site, from its page ([html]) as [page] wrote it, or as Reddit's own feed did
+     * ("[link] [comments]"). Null for a post that is all here: its own words, a picture or a video of Reddit's.
+     */
+    fun leadsTo(html: String, link: String): String? {
+        if (!isPost(link)) return null
+        val body = Jsoup.parseBodyFragment(html).body()
+        val lines = body.children()
+        val a = lines.getOrNull(lines.indexOfLast { it.text() == COMMENTS } - 1)?.takeIf { it.tagName() == "p" }?.children()?.singleOrNull()?.takeIf { it.tagName() == "a" && it.text() == hostOf(it.attr("href")) }
+            ?: body.select("a").firstOrNull { it.text().trim() == "[link]" }
+        val to = a?.attr("href")?.takeIf { it.startsWith("http") && !PICTURE.containsMatchIn(it) } ?: return null
+        return to.takeUnless { hostOf(it).let { host -> host == null || host.endsWith("redd.it") || host.endsWith("reddit.com") } }
+    }
+
+    /** The full article of a post that shares [story]: that story, what the post itself says under it, and the way to the comments. */
+    fun withStory(html: String, link: String, story: String): String {
+        val body = Jsoup.parseBodyFragment(html).body()
+        body.select("img, picture, figure, video, iframe").remove() // the story has its own
+        val lead = body.children().filter { p -> p.text() == COMMENTS || p.select("a").singleOrNull()?.let { it.text() == p.text() && it.text() == hostOf(it.attr("href")) } == true }
+        val own = if (lead.isEmpty()) "" else { lead.forEach { it.remove() }; if (body.hasText()) "<blockquote>${body.html()}</blockquote>" else "" } // not in Reddit's own old form, which only signs
+        return story + own + commentsLine(link)
+    }
+
+    /** The way to a post's comments, as the last line of its page. */
+    fun commentsLine(link: String): String = Element("p").appendChild(Element("a").attr("href", link).text(COMMENTS)).outerHtml()
 
     /** The feed in [bytes], newest post first, named after [address]. */
     fun feed(address: RedditAddress, bytes: ByteArray): SyndFeed {
@@ -95,7 +125,7 @@ internal object RedditPosts {
             if (PICTURE.containsMatchIn(to)) { if (body.selectFirst("img") == null) body.prependChild(Element("p").appendChild(Element("img").attr("src", to))) }
             else body.appendChild(Element("p").appendChild(Element("a").attr("href", to).text(named(host, to))))
         }
-        body.appendChild(Element("p").appendChild(Element("a").attr("href", link).text("Comments on Reddit")))
+        body.append(commentsLine(link))
         return body.html() to line.ifEmpty { host?.takeIf { !it.endsWith("redd.it") && !it.endsWith("reddit.com") && !PICTURE.containsMatchIn(to.orEmpty()) }.orEmpty() }
     }
 
