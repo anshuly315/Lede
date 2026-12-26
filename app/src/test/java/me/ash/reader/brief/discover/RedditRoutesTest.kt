@@ -476,7 +476,12 @@ class RedditRoutesTest {
 
         Redlisten.set(context, "a-new-key")
         assertTrue("a new key starts clean", Redlisten.ready(now))
-        val refused = runCatching { Redlisten.read(Said(401, "{\"error\":{\"code\":\"unauthorized\"}}", emptyMap()), "a-new-key", count = true) }.exceptionOrNull()
+        val closed = runCatching { Redlisten.read(Said(403, "{\"error\":{\"status\":403,\"message\":\"private\"}}", emptyMap()), "a-new-key", count = true) }.exceptionOrNull()
+        assertEquals("Redlisten doesn't know this subreddit", closed?.message)
+        assertTrue("a closed subreddit says nothing about the key", Redlisten.ready(now))
+        assertEquals(Redlisten.Why.Key, Redlisten.whyNot(403, "plan_required"))
+        // As it answered a made-up key on 26 Dec.
+        val refused = runCatching { Redlisten.read(Said(401, "{\"error\":{\"status\":401,\"message\":\"Invalid API key.\"}}", emptyMap()), "a-new-key", count = true) }.exceptionOrNull()
         assertEquals("Redlisten didn't accept the key", refused?.message)
         assertFalse(Redlisten.ready(now + 40 * day))
         listOf(pause, month, refused).forEach { assertFalse("no message holds the key", "key-" in it.toString() || "a-key" in it.toString() || "a-new-key" in it.toString()) }

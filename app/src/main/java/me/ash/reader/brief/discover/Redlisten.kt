@@ -150,9 +150,9 @@ internal object Redlisten {
     /** What an answer that isn't 2xx means. */
     internal fun whyNot(code: Int, said: String?): Why = when {
         said == "quota_exceeded" || said == "items_quota_exceeded" -> Why.Month
-        code == 401 || code == 403 -> Why.Key
+        code == 401 || said == "plan_required" -> Why.Key
         code == 429 -> Why.Busy
-        code == 404 || code == 410 -> Why.Unknown
+        code == 403 || code == 404 || code == 410 -> Why.Unknown // a 403 for one subreddit says nothing about the key
         else -> Why.Other
     }
 
