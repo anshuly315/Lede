@@ -188,11 +188,11 @@ class PagePicturesTest {
         val hour = 3_600_000L
         val feeds = listOf("r/astronomy", "r/space", "r/worldnews").map(::feed)
         /** [used] of the key's checks; null: no key. */
-        fun state(used: Int?, busyBy: String) = compose.runOnIdle {
+        fun state(used: Int?, busyBy: String, more: String = "") = compose.runOnIdle {
             kept("lede_redlisten_key") { if (used != null) putString("key", "not-a-key").putInt("used", used).putInt("limit", 1_000).putInt("posts", used * 40).putLong("at", now) }
             kept("lede_reddit_routes") {
                 putString("p r/space", """{"c":"Automatic","by":"OpenRss","ba":${now - hour / 5},"on":${now + hour / 2},"w":$now,"s":${now - 90 * hour}}""")
-                putString("p r/worldnews", """{"c":"Automatic","busy":true,"by":"$busyBy","ba":${now - hour},"ra":${now - hour},"on":${now + hour / 2},"rp":2,"w":$now,"s":${now - 90 * hour}}""")
+                putString("p r/worldnews", """{"c":"Automatic","busy":true,"by":"$busyBy","ba":${now - hour},"ra":${now - hour},"on":${now + hour / 2},"rp":2,"w":$now,"s":${now - 90 * hour}$more}""")
             }
             RedditRoutes.readAgain(context); Redlisten.readAgain(context)
         }
@@ -209,6 +209,10 @@ class PagePicturesTest {
         val cuts = each("reddit-nokey", page) + each("reddit-sheet-nokey", sheet) +
             each("reddit-communities", { Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp)) { CommunityChips("Reddit") {}; RedditHome() } }) +
             each("reddit-keybox", keyBox)
+        state(null, "OpenRss", ",\"om\":${now - 48 * 24 * hour},\"st\":3")
+        val stuck = each("reddit-stuck", page) + each("reddit-sheet-stuck", sheet)
+        state(null, "", ",\"d\":true,\"g\":${now + hour / 2}")
+        val down = each("reddit-down", page) + each("reddit-sheet-down", sheet)
         state(312, "Redlisten")
         val more = each("reddit-key", page) + each("reddit-sheet-key", sheet) + each("reddit-keybox-added", keyBox)
         state(861, "Redlisten")
@@ -217,7 +221,7 @@ class PagePicturesTest {
         val out = each("reddit-usedup", page) + each("reddit-sheet-usedup", sheet)
         listOf("lede_redlisten_key", "lede_reddit_routes").forEach { kept(it) {} }
         RedditRoutes.readAgain(context); Redlisten.readAgain(context)
-        assertEquals(emptyList<String>(), cuts + more + low + out)
+        assertEquals(emptyList<String>(), cuts + stuck + down + more + low + out)
     }
 
     @Test fun thePagesHeAskedAbout() {

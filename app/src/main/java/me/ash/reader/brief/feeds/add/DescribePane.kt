@@ -114,8 +114,10 @@ import java.util.Locale
 import me.ash.reader.brief.discover.Communities
 import me.ash.reader.brief.discover.LemmyProvider
 import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.RedditKeyOffer
 import me.ash.reader.brief.discover.RedditOldCopyLine
 import me.ash.reader.brief.discover.RedditRoutes
+import me.ash.reader.brief.discover.Redlisten
 import me.ash.reader.brief.discover.TelegramFeed
 import me.ash.reader.brief.feeds.WebFeed
 import me.ash.reader.brief.foryou.GoogleNews
@@ -272,7 +274,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
             image = Communities.HN_ICON.takeIf { Communities.isHackerNews(page.url) })
     var preview by remember(page.url, FeedPreview.version) { mutableStateOf(FeedPreview.cached(page.url)) }
     var failed by remember(page.url) { mutableStateOf(false) }
-    LaunchedEffect(page.url) { val p = FeedPreview.load(context, page.url); if (p != null) preview = p; failed = p == null && preview == null }
+    LaunchedEffect(page.url, Redlisten.hasKey) { failed = false; val p = FeedPreview.load(context, page.url); if (p != null) preview = p; failed = p == null && preview == null } // with a key a subreddit may come after all
     Row(Modifier.fillMaxWidth()) {
         TextButton(onClick = { a.options(entry.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_options)) }
         Spacer(Modifier.weight(1f))
@@ -293,7 +295,10 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
     Column(Modifier.fillMaxWidth().pinchToResizeList()) {
         when {
             preview != null -> preview!!.items.forEach { StoryRow(it, entry.title, find = Communities.isHackerNews(entry.url)) }
-            failed -> Text(FeedPreview.whyNot(page.url) ?: androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_its_stories_now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+            failed -> {
+                    Text(FeedPreview.whyNot(page.url) ?: androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_couldn_t_load_its_stories_now), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+                RedditKeyOffer(entry.url)
+            }
             else -> BriefLinearProgress(Modifier.fillMaxWidth().padding(vertical = 12.dp))
         }
     }

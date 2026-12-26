@@ -537,12 +537,15 @@ bring its posts (owner: "go ahead with build for both"):
 - **Open RSS** `https://openrss.org/feed/www.reddit.com/r/<name>/new/` (also `/top/?t=week`, `/user/<name>/`; searches answer
   503). No account, run on donations. **At each of its own looks it sees only the three newest posts** and puts them before the
   ones it had, ten at most: r/worldnews came as 23:01 22:56 22:40, 17:57 17:56 17:56, 11:56 11:12 11:10 ..., ten of fifty. So the
-  posts of the answer before are always in the next one, and comparing the two shows no gap. Its looks are 3 to 12 hours apart
-  (`<updated>` says when it looked, `max-age` how long that is good for). Past that time it hands out the old copy once more and
-  the new one a few seconds later, so Lede asks twice. An address nobody asked for lately has an old copy (r/india: seven weeks
-  old), one nobody ever asked for answers 200 with an **empty** feed and `max-age=3`, and has posts a few seconds later. Lede says
-  its own name, asks one thing at a time, never before `max-age` is over, waits after a 429 or 5xx, and asks less and less for a
-  page that stays empty.
+  posts of the answer before are always in the next one, and comparing the two shows no gap. Its looks are half an hour to 12
+  hours apart (`<updated>` says when it looked, not when the last post was; `max-age` how long that is good for). Past that time
+  it hands out the old copy once more and the new one a few seconds later, so Lede asks twice. One nobody ever asked for answers
+  200 with an **empty** feed and `max-age=3`, and has posts a few seconds later. **It can't read every subreddit:** on 26 Dec
+  r/technology, r/news, r/Android, r/space and r/worldnews were fresh; r/india was a copy of 8 November however often it was
+  asked for (`Trouble.Stuck`), and r/cricket and r/medicine answered 503, "This feed is temporarily unavailable while it
+  recovers", without a `Retry-After` (`Trouble.Down`: only that subreddit is left alone, 2 minutes, 8, 32, 2 hours, 6; a 429, or
+  a 5xx **with** `Retry-After`, is a rest for all). Lede says its own name, asks one thing at a time, never before `max-age` is
+  over, and asks less and less for a page that stays empty.
 - **Redlisten** `https://api.redlisten.com/r/<name>/new.rss?limit=50[&after=t3_…]` with the reader's own key in the
   Authorization header. Free: 1,000 requests and 50,000 posts a month, two at once. `x-quota-used` tells the count **before** the
   answer. **An unknown subreddit answers 200 with an empty feed**, not 404. `subreddits/search.json` and `r/<name>/about.json`
@@ -550,8 +553,9 @@ bring its posts (owner: "go ahead with build for both"):
 - Rules: addresses stay `https://www.reddit.com/r/x/.rss`; Automatic = Open RSS, and Redlisten first once the subreddit is busy
   and a key is there. Busy (`RedditRoutes.missed`): two looks of Open RSS that brought three new posts with a longer break behind
   them than the three took to come, or three posts in the hour before its first look (`rushes`); quiet again after two looks
-  without that, or at 8 posts or fewer in two days on Redlisten. An old copy is passed over for Redlisten when there is a key,
-  once a day at most. Time between two looks through Redlisten = the longer of 3 hours and (time left in the
+  without that, or at 8 posts or fewer in two days on Redlisten. An old copy, and a subreddit Open RSS can't read, is passed over
+  for Redlisten when there is a key, once a day at most, or always once it turns out to post more than Open RSS brings in a day
+  (`A_DAY`). Without a key the feed's sheet and the preview say what is wrong and offer one. Time between two looks through Redlisten = the longer of 3 hours and (time left in the
   month × pages of all subreddits on the key ÷ requests left). At the limit nothing is asked until the month turns. A subreddit
   whose newest 50 posts span less than a third of that gets one page a look (`flood`). A Reddit app key, if someone has one,
   still comes first; a followed Reddit **search** works only with it.

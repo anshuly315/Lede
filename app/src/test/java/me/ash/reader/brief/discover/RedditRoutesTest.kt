@@ -3,11 +3,14 @@ package me.ash.reader.brief.discover
 import android.content.Context
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
+import com.sun.net.httpserver.HttpServer
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -35,6 +38,8 @@ import org.robolectric.annotation.Config
 class RedditRoutesTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val space = "https://www.reddit.com/r/space/.rss"
+    private val india = "https://www.reddit.com/r/india/.rss"
+    private val cricket = "https://www.reddit.com/r/cricket/.rss"
     private val minute = 60_000L
     private val hour = 60 * minute
     private val day = 24 * hour
@@ -88,8 +93,8 @@ class RedditRoutesTest {
     /** [n] posts, the newest [newest] minutes old and then one every [step] minutes; ids go up with time. */
     private fun posts(n: Int, newest: Long, step: Long, from: Int): List<Pair<String, Long>> = List(n) { i -> "1a%04d".format(from + n - 1 - i) to newest + i * step }
 
-    private fun openAnswers(posts: List<Pair<String, Long>>, goodFor: Long = 30 * minute, madeAgo: Long = 0) { openSays = { OpenRss.Answer(openFeed(posts, madeAgo = madeAgo), goodFor) } }
-    private fun redAnswers(posts: List<Pair<String, Long>>) { redSays = { Redlisten.Answer(redFeed(posts)) } }
+    private fun openAnswers(posts: List<Pair<String, Long>>, goodFor: Long = 30 * minute, madeAgo: Long = 0, sub: String = "space") { openSays = { OpenRss.Answer(openFeed(posts, sub, madeAgo), goodFor) } }
+    private fun redAnswers(posts: List<Pair<String, Long>>, sub: String = "space") { redSays = { Redlisten.Answer(redFeed(posts, sub)) } }
 
     private fun read(url: String = space) = runBlocking { RedditRoutes.read(url) }
     private fun whyNot(url: String = space): String = runBlocking { runCatching { RedditRoutes.read(url) }.exceptionOrNull()?.message ?: "it read" }
@@ -269,7 +274,7 @@ class RedditRoutesTest {
         read()
         val busy = RedditRoutes.reading(context, space)!!
         assertTrue(busy.busy)
-        assertTrue("posts are missed, and its sheet says so", busy.missing)
+        assertEquals("posts are missed, and its sheet says so", RedditRoutes.Trouble.Misses, busy.trouble)
         assertTrue(redAsked.isEmpty())
 
         Redlisten.set(context, "a-key")
@@ -277,7 +282,7 @@ class RedditRoutesTest {
         now += 10 * minute
         assertEquals(50, ids().size)
         assertEquals("https://api.redlisten.com/r/space/new.rss?limit=50", redAsked.single())
-        RedditRoutes.reading(context, space)!!.let { assertEquals(RedditRoutes.Service.Redlisten, it.by); assertFalse(it.missing) }
+        RedditRoutes.reading(context, space)!!.let { assertEquals(RedditRoutes.Service.Redlisten, it.by); assertNull(it.trouble) }
 
         now += hour
         assertEquals("not due again: the same posts, no check spent", 50, ids().size)
@@ -308,7 +313,7 @@ class RedditRoutesTest {
         assertFalse("nothing to compare it with yet", look(40, 90, 200))
         assertFalse("once can be chance", look(10, 40, 80))
         assertTrue(look(20, 50, 70))
-        assertTrue("its sheet says so", RedditRoutes.reading(context, space)!!.missing)
+        assertEquals("its sheet says so", RedditRoutes.Trouble.Misses, RedditRoutes.reading(context, space)!!.trouble)
         assertTrue("one quiet look can be chance too", look(300))
         assertFalse(look(100, 200))
     }
@@ -325,7 +330,7 @@ class RedditRoutesTest {
         assertTrue("no pace can be told from them", RedditRoutes.onlySome(context, space))
 
         Redlisten.set(context, "a-key")
-        redAnswers(posts(50, 5, 60, 900))
+        redAnswers(posts(50, 5, 200, 900)) // seven a day: Open RSS will do, once it looks again
         now += 5 * minute
         assertEquals("1a0949", ids().first())
         assertFalse(RedditRoutes.onlySome(context, space))
@@ -339,6 +344,103 @@ class RedditRoutesTest {
         assertEquals("1a0955", ids().first())
         assertEquals(RedditRoutes.Service.OpenRss, RedditRoutes.reading(context, space)!!.by)
         assertEquals("one check", 1, redAsked.size)
+    }
+
+    @Test fun `an old copy of a subreddit that posts a lot hands it over to Redlisten`() {
+        Redlisten.set(context, "a-key")
+        val weeks = 48 * 24 * 60L // r/india, 26 Dec 2026: four posts of 8 November, whenever Open RSS was asked
+        openAnswers(posts(4, weeks + 90, 10, 100), madeAgo = weeks, sub = "india")
+        redAnswers(posts(50, 5, 60, 900), "india") // one an hour
+        assertEquals("1a0949", ids(india).first())
+        assertTrue(RedditRoutes.reading(context, india)!!.busy)
+        now += 6 * hour
+        redAnswers(posts(50, 5, 60, 906), "india")
+        assertEquals("the new posts, not once a day only", "1a0955", ids(india).first())
+        assertEquals("Open RSS isn't asked in vain", 1, openAsked.size)
+    }
+
+    @Test fun `a copy that stays old however often it is asked for is told`() {
+        val weeks = 48 * 24 * 60L
+        val made = now - weeks * minute
+        fun look() { ((now - made) / minute).let { ago -> openAnswers(posts(4, ago + 90, 10, 100), madeAgo = ago, sub = "india") }; read(india); now += 40 * minute }
+        look()
+        assertNull("nobody may have asked for it before", RedditRoutes.reading(context, india)!!.trouble)
+        look()
+        assertNull(RedditRoutes.reading(context, india)!!.trouble)
+        look()
+        assertEquals(RedditRoutes.Trouble.Stuck, RedditRoutes.reading(context, india)!!.trouble)
+        RedditRoutes.readAgain(context)
+        assertEquals("still known after a restart", RedditRoutes.Trouble.Stuck, RedditRoutes.reading(context, india)!!.trouble)
+        openAnswers(posts(5, 30, 90, 200), sub = "india") // it has made a new one
+        read(india)
+        assertNull(RedditRoutes.reading(context, india)!!.trouble)
+    }
+
+    // ---- when Open RSS can't read one of them ----
+
+    @Test fun `a subreddit Open RSS has trouble with doesn't hold up the others`() {
+        val fine = OpenRss.Answer(openFeed(posts(5, 10, 100, 1)), 30 * minute)
+        openSays = { if ("cricket" in it) throw OpenRss.Down("503") else fine }
+        assertEquals("Open RSS can't read r/cricket just now", whyNot(cricket))
+        assertEquals("the next in line is read", 5, ids().size)
+        RedditRoutes.reading(context, cricket)!!.let {
+            assertEquals(RedditRoutes.Trouble.Down, it.trouble)
+            assertTrue(readingInWords(it, now), readingInWords(it, now).startsWith("Open RSS can't read it just now, next "))
+        }
+        assertEquals("nor is it asked again at once", "Open RSS can't read r/cricket just now", whyNot(cricket))
+        assertEquals(2, openAsked.size)
+    }
+
+    @Test fun `such a subreddit is asked for less and less, and is read again when it has come right`() {
+        openSays = { throw OpenRss.Down("503") }
+        repeat(24 * 6) { whyNot(cricket); now += 10 * minute }
+        assertTrue("a day of refreshes every ten minutes asked ${openAsked.size} times", openAsked.size in 6..9)
+        openAnswers(posts(5, 10, 100, 1), sub = "cricket")
+        now += 6 * hour
+        assertEquals(5, ids(cricket).size)
+        assertNull(RedditRoutes.reading(context, cricket)!!.trouble)
+        now += 40 * minute
+        openSays = { throw OpenRss.Down("503") }
+        assertEquals("its last posts stay for a day", 5, ids(cricket).size)
+        assertEquals(RedditRoutes.Trouble.Down, RedditRoutes.reading(context, cricket)!!.trouble)
+    }
+
+    @Test fun `with a key Redlisten reads what Open RSS can't`() {
+        Redlisten.set(context, "a-key")
+        openSays = { throw OpenRss.Down("503") }
+        redAnswers(posts(50, 5, 60, 900), "cricket")
+        assertEquals("1a0949", ids(cricket).first())
+        assertNull("nothing to tell", RedditRoutes.reading(context, cricket)!!.trouble)
+        now += 6 * hour
+        redAnswers(posts(50, 5, 60, 906), "cricket")
+        assertEquals("1a0955", ids(cricket).first())
+        assertEquals(2, redAsked.size)
+    }
+
+    @Test fun `when Open RSS doesn't answer at all the others in line don't wait for the same`() {
+        openSays = { throw SocketTimeoutException("timeout") }
+        assertEquals("Open RSS isn't answering just now", whyNot())
+        assertEquals("Open RSS asked for a pause. Lede tries again later", whyNot(cricket))
+        assertEquals(1, openAsked.size)
+        now += 6 * minute
+        openAnswers(posts(5, 10, 100, 1))
+        assertEquals(5, ids().size)
+    }
+
+    @Test fun `a fault of one page is told from a rest for all`() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { x ->
+            if (x.requestURI.path == "/rest") x.responseHeaders.add("Retry-After", "900")
+            x.sendResponseHeaders(503, -1); x.close()
+        }
+        server.start()
+        try {
+            fun ask(path: String) = runBlocking { runCatching { OpenRss.ask("http://127.0.0.1:${server.address.port}$path") }.exceptionOrNull() }
+            assertTrue(ask("/page") is OpenRss.Down)
+            assertEquals(15 * minute, (ask("/rest") as OpenRss.Rest).ms)
+        } finally {
+            server.stop(0)
+        }
     }
 
     @Test fun `an old copy is what there is when Redlisten can't help`() {

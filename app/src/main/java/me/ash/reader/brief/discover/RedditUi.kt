@@ -195,6 +195,19 @@ fun RedlistenKeyDialog(onDismiss: () -> Unit) {
     )
 }
 
+/** What is wrong, in a few words, and in a sentence. */
+private fun titleOf(trouble: RedditRoutes.Trouble): Int = when (trouble) {
+    RedditRoutes.Trouble.Misses -> R.string.lede_t_reddit_missed
+    RedditRoutes.Trouble.Stuck -> R.string.lede_t_reddit_stuck
+    RedditRoutes.Trouble.Down -> R.string.lede_t_reddit_down
+}
+
+private fun inWords(trouble: RedditRoutes.Trouble, reading: RedditRoutes.Reading): String = when (trouble) {
+    RedditRoutes.Trouble.Misses -> "${reading.name} posts faster than Open RSS brings them."
+    RedditRoutes.Trouble.Stuck -> "Its copy of ${reading.name} is from ${day(reading.made)}, and it has made no newer one."
+    RedditRoutes.Trouble.Down -> "It has trouble with ${reading.name}. Lede tries again by itself."
+}
+
 /** In a subreddit's own sheet, above its options: posts are being missed, and what can be done about it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -204,17 +217,19 @@ fun RedditFeedNotice(feed: Feed?) {
     Redlisten.init(context)
     RedditRoutes.version // read again after every look
     val reading = RedditRoutes.reading(context, url) ?: return
-    if (!reading.missing || reading.kept || RedditKey.configured || RedditRoutes.Choice.Redlisten !in reading.offers) return
+    val trouble = reading.trouble ?: return
+    if (reading.kept || RedditKey.configured || RedditRoutes.Choice.Redlisten !in reading.offers) return
     val now = System.currentTimeMillis()
     var keyBox by remember { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    val (line, button) = when {
-        Redlisten.turnedDown -> "Redlisten didn't accept your key, so ${reading.name} is read through Open RSS, which brings only its newest posts." to stringResource(R.string.lede_t_reddit_change_key)
-        !Redlisten.hasKey -> "${reading.name} posts faster than Open RSS brings them. With a free key of your own, Lede reads it through Redlisten, 50 posts at a time." to stringResource(R.string.lede_t_reddit_add_free_key)
-        !Redlisten.ready(now) -> "This month's free checks are used up. Until ${nextMonth(now)} ${reading.name} is read through Open RSS, which brings only its newest posts." to null
-        reading.choice == RedditRoutes.Choice.OpenRss -> "${reading.name} posts faster than Open RSS brings them. Set Read through to Automatic, and your key is used for it." to null
-        else -> "${reading.name} posts faster than Open RSS brings them. From the next refresh on, Lede reads it through Redlisten, 50 posts at a time." to null
+    val (more, button) = when {
+        Redlisten.turnedDown -> "Redlisten, which could read it, didn't accept your key." to stringResource(R.string.lede_t_reddit_change_key)
+        !Redlisten.hasKey -> "With a free key of your own, Lede reads it through Redlisten, 50 posts at a time." to stringResource(R.string.lede_t_reddit_add_free_key)
+        !Redlisten.ready(now) -> "This month's free checks are used up. From ${nextMonth(now)} on Lede reads it through Redlisten again." to null
+        reading.choice == RedditRoutes.Choice.OpenRss -> "Set Read through to Automatic, and your key is used for it." to null
+        else -> "From the next refresh on, Lede reads it through Redlisten, 50 posts at a time." to null
     }
+    val line = inWords(trouble, reading) + " " + more
     // As quiet as the sheet's own controls: their fill, and in E-ink a hairline.
     Surface(
         shape = RoundedCornerShape(Corner.Small), color = if (BriefStyle.paper) Color.Transparent else scheme.surfaceContainerHigh,
@@ -223,7 +238,7 @@ fun RedditFeedNotice(feed: Feed?) {
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Info, null, Modifier.size(20.dp), tint = if (BriefStyle.paper) scheme.onSurface else scheme.primary)
-                Text(stringResource(R.string.lede_t_reddit_missed), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, modifier = Modifier.padding(start = 8.dp))
+                Text(stringResource(titleOf(trouble)), style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, modifier = Modifier.padding(start = 8.dp))
             }
             Text(line, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -276,6 +291,23 @@ fun RedditOldCopyLine(url: String) {
         oldCopyInWords(reading, now), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
         modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
     )
+}
+
+/** Under the reason why a subreddit's posts didn't come, in Add feeds: the way to a free key, for someone who has none. */
+@Composable
+fun RedditKeyOffer(url: String) {
+    val context = LocalContext.current
+    Redlisten.init(context)
+    RedditRoutes.version
+    val reading = RedditRoutes.reading(context, url)?.takeIf { it.trouble != null && RedditRoutes.Choice.Redlisten in it.offers } ?: return
+    if (Redlisten.hasKey || RedditKey.configured) return
+    var keyBox by remember { mutableStateOf(false) }
+    Text(
+        "With a free key of your own, Lede reads ${reading.name} through Redlisten.", style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+    )
+    OutlinedButton(onClick = { keyBox = true }, shape = ledeButtonShape(), modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.lede_t_reddit_add_free_key)) }
+    if (keyBox) RedlistenKeyDialog { keyBox = false }
 }
 
 internal fun oldCopyInWords(reading: RedditRoutes.Reading, now: Long): String =
@@ -400,11 +432,12 @@ internal fun RedditPage(onBack: () -> Unit, followed: RedditViewModel.Followed?)
 /** "Open RSS · 12 min ago", "Redlisten · 2 h ago, next 14:20", with "misses some posts" or "a copy from 8 November" where it is so. */
 internal fun readingInWords(reading: RedditRoutes.Reading?, now: Long): String {
     if (reading == null) return "Can only be read with a Reddit app key"
-    val by = reading.by ?: return "Not read yet"
     val next = if (reading.next > now + 60_000L) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(reading.next)).let { ", next $it" } else ""
+    val by = reading.by ?: return if (reading.trouble == RedditRoutes.Trouble.Down) "Open RSS can't read it just now$next" else "Not read yet"
     return by.label + " · " + since(reading.at, now) + next + when {
         reading.old(now) -> " · a copy from ${day(reading.made)}"
-        reading.missing -> " · misses some posts"
+        reading.trouble == RedditRoutes.Trouble.Down -> " · can't be read just now"
+        reading.trouble == RedditRoutes.Trouble.Misses -> " · misses some posts"
         reading.flood && by == RedditRoutes.Service.Redlisten -> " · only its newest 50 each time"
         else -> ""
     }
