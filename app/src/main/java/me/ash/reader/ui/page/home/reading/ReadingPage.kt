@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.reading
 
 
+import me.ash.reader.brief.ui.isNoConnection
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.automirrored.outlined.Article
 
@@ -585,11 +586,8 @@ fun ReadingPage(
                 viewModel.downloadImage(
                     it,
                     onSuccess = { context.showToast(localResources.getString(R.string.image_saved)) },
-                    onFailure = {
-                        // FIXME: crash the app for error report
-                        th ->
-                        throw th
-                    },
+                    // Lede (audit, 26 Dec, F104): the failure was thrown on purpose here, which closed the app
+                    onFailure = { context.showToast(localResources.getString(if (it.isNoConnection()) R.string.lede_t_picture_not_saved_offline else R.string.lede_t_picture_not_saved)) },
                 )
             },
             onDismissRequest = { showFullScreenImageViewer = false },
