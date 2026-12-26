@@ -68,6 +68,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -272,15 +273,29 @@ private fun StoryLine(it: FeedPreview.Item, find: Boolean = false) {
     }
 }
 
-/** A source tab (YouTube, Reddit, Podcasts, Newsletters, Bluesky): its sources at once; cards or list. */
+/** Communities' place among the start page's tabs. */
+internal const val COMMUNITIES_TAB = 3
+
+/** Lede (26 Dec): the last search of a source tab, so that Back from one of its finds shows the others at once instead of asking again. */
+internal object LastLiveSearch {
+    private var asked: Any? = null
+    private var found: Any? = null
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> of(question: Any): T? = if (asked == question) found as T? else null
+    fun keep(question: Any, answer: Any) { asked = question; found = answer }
+    fun forget() { asked = null; found = null }
+}
+
+/** A source tab (YouTube, Reddit, Podcasts, Newsletters, Bluesky): its sources at once; cards or list. [typed]: what its box starts with. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -> Unit) {
+fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, typed: String = "", onSearch: (String) -> Unit) {
     val context = LocalContext.current
     AddFeedsPrefs.init(context)
     val cards = if (kind == FeedCatalogue.Kind.Reddit) AddFeedsPrefs.communityCards else AddFeedsPrefs.cards
-    var topic by remember(kind) { mutableStateOf<FeedCatalogue.Category?>(null) }
-    var topicsOpen by remember { mutableStateOf(false) }
+    var topic by rememberSaveable(kind) { mutableStateOf<FeedCatalogue.Category?>(null) }
+    var topicsOpen by rememberSaveable { mutableStateOf(false) }
     val list = remember(kind, topic) { FeedCatalogue.ofKind(context, kind, topic) }
     val hint = when (kind) {
         FeedCatalogue.Kind.YouTube -> "a channel link or @handle"
@@ -293,8 +308,8 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
     // Lede (owner, 6 Dec): one box per tab. Where the service has a public search it searches live
     // (YouTube, Reddit, newsletters, Bluesky, podcasts); a pasted link or handle can be followed straight away.
     val live = SourceDirectory.canSearch(kind)
-    var query by remember(kind) { mutableStateOf("") }
-    var place by remember(kind) { mutableStateOf<String?>(null) } // Lede (24 Dec): Communities, the source chip chosen (null: all); since 26 Dec it stays while typing
+    var query by rememberSaveable(kind) { mutableStateOf(typed) }
+    var place by rememberSaveable(kind) { mutableStateOf<String?>(null) } // Lede (24 Dec): Communities, the source chip chosen (null: all); since 26 Dec it stays while typing
     // Lede (owner, 19 Dec): set from Places & languages ("YouTube in Japan"); shown here so it can be undone.
     var setPlace by remember(kind) {
         mutableStateOf(when (kind) {
@@ -414,10 +429,13 @@ fun SourceTab(kind: FeedCatalogue.Kind, a: AddFeedsActions, onSearch: (String) -
 @Composable
 private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActions, source: String?, onSource: (String?) -> Unit) {
     val context = LocalContext.current
-    var results by remember(kind) { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
-    var problem by remember(kind) { mutableStateOf<String?>(null) }
+    val question = Triple(kind, query, PodcastDirectory.countryOverride)
+    val before = remember { LastLiveSearch.of<SourceDirectory.Found>(question) } // Lede (26 Dec): back from one of the finds
+    var results by remember(kind) { mutableStateOf(before?.list) }
+    var problem by remember(kind) { mutableStateOf(before?.problem) }
     var retry by remember { mutableStateOf(0) }
     LaunchedEffect(kind, query, retry) {
+        if (retry == 0 && LastLiveSearch.of<SourceDirectory.Found>(question)?.list === results && results != null) return@LaunchedEffect
         results = null; problem = null
         kotlinx.coroutines.delay(450) // after a pause in typing
         if (kind == FeedCatalogue.Kind.Reddit) NewsBlurCatalogue.all(context) // Lede (26 Dec): the packed list has the subreddits; read once
@@ -425,6 +443,7 @@ private fun LiveResults(kind: FeedCatalogue.Kind, query: String, a: AddFeedsActi
         val got = SourceDirectory.searchChecked(kind, query)
         problem = got.problem
         results = got.list
+        if (got.problem == null) LastLiveSearch.keep(question, got)
     }
     val text = query.trim()
     val looksLikeLink = FeedSourceResolver.detect(text) != null || "://" in text || (text.contains('.') && !text.contains(' '))
@@ -567,15 +586,18 @@ private fun YouTubeLive(query: String, a: AddFeedsActions) {
             }
         }
     }
-    var results by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
+    val question = listOf(query, c.type, c.newest, c.within, c.length, shortsMode, c.language, YouTubeSearch.countryOverride)
+    var results by remember { mutableStateOf(LastLiveSearch.of<List<FeedCatalogue.Entry>>(question)) } // Lede (26 Dec): back from one of the finds
     var timedOut by remember { mutableStateOf(false) }
     var retry by remember { mutableStateOf(0) }
     LaunchedEffect(query, c.type, c.newest, c.within, c.length, shortsMode, c.language, retry) {
+        if (retry == 0 && results != null && LastLiveSearch.of<List<FeedCatalogue.Entry>>(question) === results) return@LaunchedEffect
         results = null; timedOut = false
         kotlinx.coroutines.delay(450) // after a pause in typing
         val found = kotlinx.coroutines.withTimeoutOrNull(25_000) { YouTubeSearch.search(query, c.type, sortNewest = c.newest, within = if (videos) c.within else YouTubeSearch.When.Any, length = if (c.type == YouTubeSearch.Type.Videos) c.length else YouTubeSearch.Length.Any, shorts = shortsMode, language = if (videos) c.language else null) }
         if (found == null) { timedOut = true; results = emptyList(); return@LaunchedEffect } // Lede (19 Dec, step 3): no endless loading
-        results = if (found.isEmpty() && c.type == YouTubeSearch.Type.Channels) SourceDirectory.search(FeedCatalogue.Kind.YouTube, query) else found
+        results = (if (found.isEmpty() && c.type == YouTubeSearch.Type.Channels) SourceDirectory.search(FeedCatalogue.Kind.YouTube, query) else found)
+            .also { if (it.isNotEmpty()) LastLiveSearch.keep(question, it) }
     }
     val text = query.trim()
     if (FeedSourceResolver.detect(text) != null || "://" in text) {

@@ -87,6 +87,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -333,23 +334,38 @@ fun SiteFollowBar(page: AddPage.Site, a: AddFeedsActions) {
     )
 }
 
+/**
+ * Lede (26 Dec): what was described and what was found for it, held by the page the tab is on: a look at one find used to throw
+ * the others away, and the AI and seven searches had to be asked again.
+ */
+internal class DescribeKept(val scope: CoroutineScope) {
+    val text = TextFieldState()
+    val asked = mutableStateOf("")
+    val fromLede = mutableStateOf<List<FeedCatalogue.Entry>?>(null)
+    val further = mutableStateOf<List<Pair<String, List<FeedCatalogue.Entry>>>?>(null)
+    val working = mutableStateOf(false)
+    val note = mutableStateOf<String?>(null)
+    val oneFolderNote = mutableStateOf<String?>(null)
+    val parts = androidx.compose.runtime.mutableStateListOf<DescribePart>()
+}
+
 /** Describe it: the AI suggests sites for what you describe; each is checked before it's shown. */
 @Composable
-fun DescribePane(a: AddFeedsActions) {
+internal fun DescribePane(a: AddFeedsActions, kept: DescribeKept) {
     // Lede (owner, 6 Dec): two steps. "Find feeds" looks in Lede's own list at once. "Search further"
     // is a button: the AI's picks (each home page searched for its feed) and the sources' own searches
     // (YouTube, Reddit, newsletters, Bluesky). No podcasts here; they have their own tab.
     val context = LocalContext.current
     val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
-    val scope = rememberCoroutineScope()
-    val text = remember { TextFieldState() }
-    var asked by remember { mutableStateOf("") }
-    var fromLede by remember { mutableStateOf<List<FeedCatalogue.Entry>?>(null) }
-    var further by remember { mutableStateOf<List<Pair<String, List<FeedCatalogue.Entry>>>?>(null) }
-    var working by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf<String?>(null) }
+    val scope = kept.scope
+    val text = kept.text
+    var asked by kept.asked
+    var fromLede by kept.fromLede
+    var further by kept.further
+    var working by kept.working
+    var note by kept.note
     var sources by remember { mutableStateOf(DescribeSource.chosen(context)) }
-    var oneFolderNote by remember { mutableStateOf<String?>(null) }
+    var oneFolderNote by kept.oneFolderNote
     fun findInLede() {
         val wanted = text.text.toString().trim()
         if (wanted.isBlank()) return
@@ -362,7 +378,7 @@ fun DescribePane(a: AddFeedsActions) {
         }.filter { it.second > 0 }.sortedByDescending { it.second }.take(10).map { it.first }
     }
     // Lede (owner, 19 Dec, plan step 3): each source shows as soon as it answers, with why when it doesn't.
-    val parts = remember { androidx.compose.runtime.mutableStateListOf<DescribePart>() }
+    val parts = kept.parts
     fun run(part: DescribePart) {
         part.list = null; part.problem = null
         scope.launch {

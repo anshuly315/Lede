@@ -177,7 +177,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             LedeTour.Target.ColorAndStyle -> backStack.add(Route.ColorAndStyle)
             LedeTour.Target.HelpAndInfo -> backStack.add(Route.TipsAndSupport)
             LedeTour.Target.AddFeeds -> subscribeViewModel.showDrawer(me.ash.reader.brief.feeds.WebPages.EXAMPLE)
-            LedeTour.Target.Subreddit -> subscribeViewModel.showDrawer("r/space") // Lede (26 Dec)
+            LedeTour.Target.Subreddit -> subscribeViewModel.showDrawer(community = "r/space") // Lede (26 Dec)
         }
         if (keepStack) whatsNew.returnDepth = backStack.size
     }

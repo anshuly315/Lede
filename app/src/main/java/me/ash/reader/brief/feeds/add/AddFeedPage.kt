@@ -96,6 +96,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
@@ -191,6 +192,8 @@ fun AddFeedPage(
     var noFeedFor by remember { mutableStateOf<String?>(null) } // Lede (12 Dec): the typed site that has no feed
     // Lede (12 Dec): handed to "Follow any website"; What's new's "Try it" opens with an example there (25 Dec).
     var webSeed by remember { mutableStateOf((state as? SubscribeState.Idle)?.page) }
+    // Lede (26 Dec): typed into Communities as the page opens; gone once another tab is chosen.
+    var communitySeed by remember { mutableStateOf((state as? SubscribeState.Idle)?.community) }
     var askFolder by remember { mutableStateOf(false) } // Lede (19 Dec, step 3): "Make a folder" for the ticked results
     var followedNow by remember { mutableStateOf(emptySet<String>()) }
     DisposableEffect(Unit) { onDispose { AddSelect.clear() } }
@@ -321,7 +324,14 @@ fun AddFeedPage(
     // Lede (Batch D): the pages inside Add feeds (start, search, topic, site, trending, all topics).
     val pages = remember { androidx.compose.runtime.mutableStateListOf<AddPage>() }
     val page = pages.lastOrNull() ?: AddPage.Start
-    var startTab by rememberSaveable { mutableStateOf(if (webSeed != null) 7 else 0) }
+    var startTab by rememberSaveable { mutableStateOf(if (webSeed != null) 7 else if (communitySeed != null) COMMUNITIES_TAB else 0) }
+    // Lede (26 Dec): a look at one find (its page takes the start page's place) used to throw away what was typed and all the
+    // other finds: Back came to an empty tab. The start page's words, its place and its ticks are kept meanwhile.
+    val startKept = rememberSaveableStateHolder()
+    val startScroll = rememberScrollState()
+    val describeKept = remember { DescribeKept(scope) }
+    var tickedTab by remember { mutableStateOf(startTab) }
+    DisposableEffect(Unit) { onDispose { LastLiveSearch.forget() } }
     val searchFocus = remember { FocusRequester() }
     var searchFocused by remember { mutableStateOf(false) } // Lede (owner, 6 Dec evening): the topics fold as soon as the box is tapped
     // Lede (adaptive UI, 9 Dec): on a window 960 dp wide or more, the start page shows two columns (the box and the
@@ -404,11 +414,11 @@ fun AddFeedPage(
                 }
 
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.runtime.key(page) { rememberScrollState() }).padding(horizontal = 16.dp + if (ledeTwo) ((ledeWindowWidth - 1140.dp) / 2).coerceAtLeast(0.dp) else me.ash.reader.brief.ui.adaptive.ledeSidePadding(LedeWidth.Form)) // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width (1140 dp in two columns)
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(if (page == AddPage.Start || page == AddPage.Search) startScroll else androidx.compose.runtime.key(page) { rememberScrollState() }).padding(horizontal = 16.dp + if (ledeTwo) ((ledeWindowWidth - 1140.dp) / 2).coerceAtLeast(0.dp) else me.ash.reader.brief.ui.adaptive.ledeSidePadding(LedeWidth.Form)) // Lede (adaptive UI, phase 3): centred on wider windows, scrolls full width (1140 dp in two columns)
                 ) {
                     // Lede (Batch D): the start page and the other pages; the search page is the box below.
                     when (val p = page) {
-                        AddPage.Start, AddPage.Search -> { // Lede (owner, 6 Dec): one page; the search happens in place
+                        AddPage.Start, AddPage.Search -> startKept.SaveableStateProvider("start") { // Lede (owner, 6 Dec): one page; the search happens in place
                     // Lede (adaptive UI): one Row in both layouts; the box is always the first thing in its first column,
                     // so it keeps its focus when the page goes from two columns to one.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) { // Lede
@@ -537,16 +547,20 @@ fun AddFeedPage(
                                     startTab = pick
                                 }
                                 BackHandler(enabled = startTab != 0) { startTab = 0 }
-                                LaunchedEffect(startTab) { AddSelect.clear() } // Lede (19 Dec, step 3): ticks belong to one tab
+                                LaunchedEffect(startTab) { // Lede (19 Dec, step 3): ticks belong to one tab
+                                    if (tickedTab != startTab) { AddSelect.clear(); tickedTab = startTab }
+                                    if (startTab != COMMUNITIES_TAB) communitySeed = null
+                                }
                                 if (startTab == 0) SavedSearchesLine() // Lede (owner, 19 Dec, step 4)
                                 when (startTab) {
                                     0 -> DiscoverHome(actions)
-                                    1 -> DescribePane(actions)
+                                    1 -> DescribePane(actions, describeKept)
                                     7 -> WebFeedPane(actions, webSeed) // Lede (6 Dec): follow a page without RSS
                                     8 -> PlacesPane(actions) { startTab = it } // Lede (8 Dec); owner, 19 Dec: Places & languages in place of Countries
                                     else -> SourceTab(
                                         listOf(FeedCatalogue.Kind.YouTube, FeedCatalogue.Kind.Reddit, FeedCatalogue.Kind.Podcast, FeedCatalogue.Kind.Newsletter, FeedCatalogue.Kind.Telegram)[startTab - 2],
                                         actions,
+                                        typed = communitySeed.takeIf { startTab == COMMUNITIES_TAB }.orEmpty(),
                                     ) { prefix -> linkState.edit { replace(0, length, prefix) }; focusSearch() }
                                 }
 
