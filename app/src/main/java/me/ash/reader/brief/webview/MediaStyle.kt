@@ -34,6 +34,14 @@ article article {
     margin-left: 0 !important;
     margin-right: 0 !important;
 }
+/* Lede (26 Dec, seen on the owner's phone): a moving picture is drawn on a sheet of its own. The web view draws
+   the article in very tall tiles and is allowed memory by how much of it is on screen. A GIF inside the text made
+   its whole tile be drawn again for every frame of the GIF, and with only a strip of the article on screen (under
+   a long headline or the summary card) the allowance didn't hold the old tile and the new one together: the text
+   went blank on every other frame. On its own sheet only the picture is drawn again. */
+img[src*=".gif" i] {
+    will-change: transform;
+}
 /* Brief You: videos (the Videos page) */
 iframe, video, embed, object {
     margin-left: calc(0px - var(--text-margin) + $pad) !important;

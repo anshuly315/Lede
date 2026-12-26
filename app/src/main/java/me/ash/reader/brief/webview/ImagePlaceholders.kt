@@ -72,6 +72,9 @@ object ImagePlaceholders {
     margin: -22px 0 0 -22px;
     background: url("$indicator") center / contain no-repeat;
     transition: opacity 0.2s ease;
+    /* Lede (26 Dec): on a sheet of its own, so its turning doesn't have the text around it drawn again on every
+       frame (see MediaStyle: the text blinked while only a strip of the article was on screen). */
+    will-change: transform;
 }
 .brief-box.brief-loaded {
     background-color: transparent;
@@ -83,6 +86,9 @@ object ImagePlaceholders {
 }
 .brief-box.brief-loaded::after {
     opacity: 0;
+    /* Lede (26 Dec): gone once it has faded, so it stops turning unseen. */
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
 }
 .brief-box > img {
     display: block !important;
