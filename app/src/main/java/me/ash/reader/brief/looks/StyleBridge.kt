@@ -501,6 +501,8 @@ private fun Ear(parts: Triple<String, String, String>?, modifier: Modifier) {
 internal fun EinkMasthead(onFinished: () -> Unit, play: OpeningPlay = OpeningPlay.Start, moment: Float? = null) {
     val context = LocalContext.current
     val number = remember { if (play.picture) EinkEdition.now(context) else EinkEdition.next(context) } // a picture of it is no new edition
+    // Lede (owner, 26 Dec): on the app lock's page the ears stay empty: the counts are for whoever has unlocked.
+    val quiet = me.ash.reader.brief.splash.LocalOpeningQuiet.current
     // Lede (owner, 15 Dec: as the approved mock-up): the left ear shows the last refresh's count when there is one.
     remember {
         NewSinceRefresh.init(context)
@@ -545,7 +547,7 @@ internal fun EinkMasthead(onFinished: () -> Unit, play: OpeningPlay = OpeningPla
                     top = { },
                     topRight = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_your_edition), style = edLabel, color = scheme.onSurface) },
                     columns = false,
-                    ears = EinkEdition.ears,
+                    ears = if (quiet) null to null else EinkEdition.ears,
                     vol = "VOL. I · NO. $number",
                     at = { clock.value - lead },
                     headIcon = true,

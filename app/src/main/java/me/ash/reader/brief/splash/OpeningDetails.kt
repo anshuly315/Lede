@@ -32,6 +32,7 @@ internal fun openingDate(long: Boolean, now: Date = Date(), locale: Locale = Loc
  */
 @Composable
 internal fun rememberOpeningDetails(fresh: Boolean = true): OpeningDetails {
+    if (LocalOpeningQuiet.current) return OpeningDetails(null, null)
     val context = LocalContext.current
     remember {
         NewSinceRefresh.init(context)
@@ -42,6 +43,9 @@ internal fun rememberOpeningDetails(fresh: Boolean = true): OpeningDetails {
     if (fresh) LaunchedEffect(Unit) { EinkEdition.countTopics(context) }
     return OpeningDetails(EinkEdition.newSinceLast, EinkEdition.topics)
 }
+
+/** Lede (owner, 26 Dec): on the app lock's page the picture keeps its counts to itself, and counts nothing. */
+internal val LocalOpeningQuiet = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 // ---- Classic: the two figures under the rings ----
 

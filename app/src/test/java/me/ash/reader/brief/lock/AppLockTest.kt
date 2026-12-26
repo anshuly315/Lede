@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -19,11 +20,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.feeds.NewSinceRefresh
 import me.ash.reader.brief.notifications.NotificationHelper
+import me.ash.reader.brief.splash.LocalOpeningQuiet
+import me.ash.reader.brief.splash.OpeningDetails
+import me.ash.reader.brief.splash.rememberOpeningDetails
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.domain.model.article.Article
 import me.ash.reader.domain.model.feed.Feed
+import me.ash.reader.ui.ext.currentAccountId
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -127,6 +133,22 @@ class AppLockTest {
         compose.onNodeWithText("Unlock").performClick()
         compose.waitForIdle()
         assertEquals(1, asked)
+    }
+
+    /** The opening's picture stands on the lock page; its figures ("5 new since you last read") must not. */
+    @Test fun theLockPagesPicture_keepsTheCountsToItself() {
+        val account = context.currentAccountId
+        NewSinceRefresh.init(context)
+        NewSinceRefresh.set(context, account, 5)
+        var open: OpeningDetails? = null
+        var locked: OpeningDetails? = null
+        compose.setContent {
+            open = rememberOpeningDetails(fresh = false)
+            CompositionLocalProvider(LocalOpeningQuiet provides true) { locked = rememberOpeningDetails(fresh = false) }
+        }
+        compose.waitForIdle()
+        assertEquals("the test has a count to hide", 5, open?.newSince)
+        assertEquals(OpeningDetails(null, null), locked)
     }
 
     // Alerts

@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -35,7 +36,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
@@ -44,12 +47,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import me.ash.reader.R
 import me.ash.reader.brief.looks.StartStyle
 import me.ash.reader.brief.splash.InStyle
+import me.ash.reader.brief.splash.LocalOpeningQuiet
 import me.ash.reader.brief.splash.OpeningKind
 import me.ash.reader.brief.splash.OpeningPlay
 import me.ash.reader.brief.splash.StyleOpening
@@ -93,6 +99,14 @@ fun AppLockGate(content: @Composable () -> Unit) {
                 properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false, decorFitsSystemWindows = false),
             ) {
                 BackHandler { activity?.moveTaskToBack(true) }
+                // The window is new: its status bar's clock and icons must be dark on a light page, as in the app.
+                val view = LocalView.current
+                val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                SideEffect {
+                    (view.parent as? DialogWindowProvider)?.window?.let { window ->
+                        WindowCompat.getInsetsController(window, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+                    }
+                }
                 LockPage(onUnlock = { activity?.let(::askToUnlock) })
                 LaunchedEffect(Unit) { activity?.let(::askToUnlock) }
             }
@@ -107,7 +121,10 @@ internal fun LockPage(onUnlock: () -> Unit) {
     InStyle(style) {
         val scheme = MaterialTheme.colorScheme
         Box(Modifier.fillMaxSize().background(scheme.surface)) {
-            Box(Modifier.fillMaxSize().clearAndSetSemantics { }) { StyleOpening(style, OpeningKind.Style, onFinished = {}, play = OpeningPlay.Still) }
+            Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+                // Without its figures ("5 new since you last read"): they are for whoever has unlocked.
+                CompositionLocalProvider(LocalOpeningQuiet provides true) { StyleOpening(style, OpeningKind.Style, onFinished = {}, play = OpeningPlay.Still) }
+            }
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
