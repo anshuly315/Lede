@@ -162,7 +162,11 @@ object AutoBackup {
                                         DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
                                     val doc = DocumentsContract.createDocument(resolver, parent, "application/zip", name)
                                     checkNotNull(doc)
-                                    checkNotNull(resolver.openOutputStream(doc)).use { it.write(bytes) }
+                                    // Lede (audit, 26 Dec, F25): a file that broke off (the card full, the folder gone) is taken
+                                    // away again: it counted as a backup, and an older, whole one was removed for it.
+                                    runCatching { checkNotNull(resolver.openOutputStream(doc)).use { it.write(bytes) } }
+                                        .onFailure { runCatching { DocumentsContract.deleteDocument(resolver, doc) } }
+                                        .getOrThrow()
                                     prune(context, tree)
                                 }
                                 .isSuccess
