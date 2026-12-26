@@ -12,12 +12,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import java.util.concurrent.Executor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import me.ash.reader.R
+import me.ash.reader.brief.motion.ledeToast
 import me.ash.reader.brief.reading.BriefReadingPage
 import me.ash.reader.ui.component.reader.LocalTextContentWidth
 import me.ash.reader.ui.component.reader.MediumContentWidth
@@ -27,6 +32,19 @@ import me.ash.reader.ui.page.adaptive.NavigationAction
 import me.ash.reader.ui.page.home.flow.FlowPage
 import me.ash.reader.brief.app.LedeOverlay
 import me.ash.reader.brief.reading.ArticleOrigin
+
+/** Lede (audit, 26 Dec, F82): the story asked for is not on the phone any more: said, and [close] goes back to the list. */
+@Composable
+fun GoneStoryEffect(viewModel: ArticleListReaderViewModel, close: () -> Unit) {
+    val context = LocalContext.current
+    val closeNow by rememberUpdatedState(close)
+    LaunchedEffect(viewModel) {
+        viewModel.goneStory.collect {
+            ledeToast(context, R.string.lede_t_story_gone)
+            closeNow()
+        }
+    }
+}
 
 /**
  * Lede (adaptive UI, owner 9 Dec): Sidebar + cards and List above, story below. The same story list and
@@ -55,6 +73,7 @@ fun DeskReaderPage(
         if (LedeOverlay.articleFromPage || !navigator.canNavigateBack(back)) { onBack(); return }
         scope.launch { navigator.navigateBack(back) }.invokeOnCompletion { viewModel.clearReadingData() }
     }
+    GoneStoryEffect(viewModel, ::close)
     CompositionLocalProvider(LocalDeskOpenId provides contentKey?.articleId.takeIf { open }) {
         DeskListStory(
             layout = layout,

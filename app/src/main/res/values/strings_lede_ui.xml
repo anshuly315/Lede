@@ -14,6 +14,7 @@
     <string name="lede_t_add_a_time">Add a time</string>
     <string name="lede_t_add_a_word">Add a word</string>
     <string name="lede_t_address">Address</string>
+    <string name="lede_t_address_on_server">This account keeps its feeds on a server, where an address can\'t be changed. Unfollow the feed and follow the new address.</string>
     <string name="lede_t_adds_google_news_for_it_to">Adds Google News for it to your Feeds page</string>
     <string name="lede_t_ai">AI</string>
     <string name="lede_t_ai_provider">AI Provider</string>
@@ -308,6 +309,8 @@
     <string name="lede_t_pick_from_a_photo">Pick from a photo</string>
     <string name="lede_t_pick_topics_and_words_lede_keeps">Pick topics and words; Lede keeps a folder of only matching articles</string>
     <string name="lede_t_pick_your_style">Pick your style</string>
+    <string name="lede_t_picture_not_saved">Couldn\'t save the picture</string>
+    <string name="lede_t_picture_not_saved_offline">No connection, so the picture couldn\'t be saved</string>
     <string name="lede_t_play_full_screen">Play full screen</string>
     <string name="lede_t_podcast_index_key">Podcast Index key</string>
     <string name="lede_t_podcasts_in">"Podcasts in "</string>
@@ -394,6 +397,8 @@
     <string name="lede_t_see_the_channel">See the channel</string>
     <string name="lede_t_see_what_s_new">See what\'s new</string>
     <string name="lede_t_server_address">Server address</string>
+    <string name="lede_t_server_login">The server didn\'t accept your login. Check the account in Settings.</string>
+    <string name="lede_t_server_refused">The server didn\'t accept this change</string>
     <string name="lede_t_set_up_ai">Set up AI</string>
     <string name="lede_t_share_as_a_picture">Share as a picture</string>
     <string name="lede_t_share_link">Share link</string>
@@ -413,6 +418,7 @@
     <string name="lede_t_star">★ STAR</string>
     <string name="lede_t_stop">Stop</string>
     <string name="lede_t_stop_press">STOP PRESS</string>
+    <string name="lede_t_story_gone">This story is no longer on your phone</string>
     <string name="lede_t_style">Style</string>
     <string name="lede_t_substack">Substack</string>
     <string name="lede_t_suggest_folders">Suggest folders</string>

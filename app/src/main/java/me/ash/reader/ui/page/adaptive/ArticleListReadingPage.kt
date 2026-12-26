@@ -68,6 +68,7 @@ import me.ash.reader.brief.motion.PictureFlight
 import me.ash.reader.brief.perf.PerfLog
 import me.ash.reader.brief.reading.ArticleOrigin
 import me.ash.reader.brief.ui.adaptive.DeskReaderPage
+import me.ash.reader.brief.ui.adaptive.GoneStoryEffect
 import me.ash.reader.brief.ui.adaptive.LedeListAlone
 import me.ash.reader.brief.ui.adaptive.LedeWideList
 import me.ash.reader.brief.ui.adaptive.LocalDeskOpenId
@@ -160,6 +161,17 @@ fun ArticleListReaderPage(
         }
 
     var listAlpha by rememberSaveable { mutableFloatStateOf(1f) }
+
+    fun closeStory() { // Lede (audit, 26 Dec, F82): a function of its own, also for a story that is gone
+        if (!LedeOverlay.articleFromPage && navigator.canNavigateBack(backBehavior)) { // Brief You (Lede)
+            scope
+                .launch { navigator.navigateBack(backBehavior) }
+                .invokeOnCompletion { viewModel.clearReadingData() }
+        } else {
+            onBack()
+        }
+    }
+    GoneStoryEffect(viewModel, ::closeStory) // Lede (audit, 26 Dec, F82)
 
     LaunchedEffect(isTwoPane) {
         Timber.d("isTwoPane: $isTwoPane")
@@ -316,15 +328,7 @@ fun ArticleListReaderPage(
                         },
                         onNavAction = {
                             when (it) {
-                                NavigationAction.Close -> {
-                                    if (!LedeOverlay.articleFromPage && navigator.canNavigateBack(backBehavior)) { // Brief You (Lede)
-                                        scope
-                                            .launch { navigator.navigateBack(backBehavior) }
-                                            .invokeOnCompletion { viewModel.clearReadingData() }
-                                    } else {
-                                        onBack()
-                                    }
-                                }
+                                NavigationAction.Close -> closeStory()
                                 NavigationAction.HideList -> {
                                     scope.launch {
                                         listAlpha = 0f

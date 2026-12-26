@@ -74,7 +74,7 @@ constructor(
 
     fun getCurrentDataSources(): Flow<List<NamedDataSource>> =
         accountService.currentAccountFlow.mapNotNull { account ->
-            val accountId = account?.id!!
+            val accountId = account?.id ?: return@mapNotNull null // Lede (audit, 26 Dec, F98): not known yet; it comes a moment later
             val feeds = feedDao.queryAll(accountId)
             val groups = groupDao.queryAll(accountId)
             buildList {

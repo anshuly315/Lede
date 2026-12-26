@@ -1,5 +1,7 @@
 package me.ash.reader.ui.page.adaptive
 
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
 import me.ash.reader.brief.documents.documentShown
 import me.ash.reader.brief.reading.FeedContent // Brief You
 import android.net.Uri
@@ -407,6 +409,14 @@ constructor(
         }
     }
 
+    /**
+     * Lede (audit, 26 Dec, F82): the id of a story that was asked for but is not on the phone any more: tapped in an older
+     * alert, in a widget, or in the list of caught words, after it was cleaned up or its feed was unfollowed. That closed
+     * Lede; the page says so now and goes back to the list.
+     */
+    private val goneStories = Channel<String>(Channel.CONFLATED)
+    val goneStory = goneStories.receiveAsFlow()
+
     fun initData(articleId: String, listIndex: Int? = null) {
         if (openedEarly != null) { // Brief You
             val early = openedEarly // Brief You
@@ -457,7 +467,11 @@ constructor(
             ) // Brief You
             val item =
                 readyArticle?.first // Brief You
-                    ?: rssService.get().findArticleById(targetId) ?: listItem!! // Brief You
+                    ?: rssService.get().findArticleById(targetId) ?: listItem // Brief You
+            if (item == null) { // Lede (audit, 26 Dec, F82): see goneStory
+                goneStories.trySend(articleId)
+                return@launch
+            }
 
             markOpened(item) // Brief You: not an episode or video (see markOpened)
             item.run {
@@ -734,8 +748,8 @@ constructor(
         readingUiState.value.articleWithFeed?.let {
             diffMapHolder.updateDiff(it, isUnread = isUnread)
         }
-        _readingUiState.update {
-            it.copy(isUnread = diffMapHolder.checkIfUnread(it.articleWithFeed!!))
+        _readingUiState.update { state -> // Lede (audit, 26 Dec, F82): no story open, nothing to say about it
+            state.articleWithFeed?.let { state.copy(isUnread = diffMapHolder.checkIfUnread(it)) } ?: state
         }
     }
 
