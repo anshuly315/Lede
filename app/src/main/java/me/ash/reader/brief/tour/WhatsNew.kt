@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -103,10 +104,11 @@ object WhatsNew {
     /** Newest first. */
     val releases: List<Release> = listOf(
         Release("1.1.0-26dec", "26 Dec", name = "1.1.0", notes = listOf(
+            Note("Subreddits work again", "Follow them without a Reddit account. A free key of your own is for the ones that post a lot.", Icons.Outlined.Forum, highlight = true, target = LedeTour.Target.Subreddit),
             Note("Follow pages without a feed", "Paste the address of a notices, exam or news page in Add feeds, and Lede makes a feed from it.", Icons.Outlined.TravelExplore, highlight = true, target = LedeTour.Target.AddFeeds),
             Note("Hear about new notices", "Switch on “Tell me about new ones” as you follow a page.", Icons.Outlined.NotificationsActive, highlight = true),
             Note("Notices laid out as notices", "Date, department and number on top. A notice that is a PDF shows its pages right there.", Icons.Outlined.Newspaper, highlight = true),
-            Note("A PDF viewer", "Zoom, find a word, go to a page, or read its words as text and listen to them.", Icons.Outlined.PictureAsPdf, highlight = true),
+            Note("A PDF viewer", "Zoom, find a word, go to a page, or read its words as text and listen to them.", Icons.Outlined.PictureAsPdf),
             Note("Openings that grow from the icon", "Classic’s and Expressive’s own openings begin as the app’s icon and build on it.", Icons.Outlined.Palette, highlight = true),
             Note("Old Hindi typing, readable", "PDFs typed in Kruti Dev or DevLys come out as real Hindi, for reading, listening and summaries."),
             Note("Back to a style’s own look", "One button at the end of Colour & style puts back how the style looks when new, and can be undone."),

@@ -272,7 +272,7 @@ The full feature list, section by section. For the short version, see the [READM
 - **Add feeds** (laid out after Inoreader's Discover, with NewsBlur's source cards): a search box with
   a paste button; a row of one-colour buttons that scrolls sideways: **Describe** (tell it what you want
   to read: Lede's own list at once, then *Search further* for the AI's picks, each home page searched
-  for its feed, and matches on YouTube, Reddit, newsletters and Bluesky), **YouTube** (channels, videos, **Shorts**, playlists and live; *No Shorts*; a language to search in; hold a result to follow only a channel's videos, only its Shorts or only its live streams), **Reddit**, **Podcasts** (a language chip keeps shows in your languages, read from each show's own feed), **Letters** (Substack, plus Buttondown and Beehiiv: their links become feeds, and your SearXNG searches them)
+  for its feed, and matches on YouTube, Reddit, newsletters and Bluesky), **YouTube** (channels, videos, **Shorts**, playlists and live; *No Shorts*; a language to search in; hold a result to follow only a channel's videos, only its Shorts or only its live streams), **Communities** (Reddit, Lemmy, Hacker News, Mastodon hashtags and Stack Exchange, together or one at a time; subreddits are found by name in a packed list of 6,600), **Podcasts** (a language chip keeps shows in your languages, read from each show's own feed), **Letters** (Substack, plus Buttondown and Beehiiv: their links become feeds, and your SearXNG searches them)
   (with "Get any newsletter by email" through Kill the Newsletter), **Telegram** (public channels, read
   from their public page, no login; each channel shows a card with its picture, subscribers, about and
   how often it posts, and **Keep posts** limits a feed to posts with pictures, with links or with text), **Web page** (after NewsBlur's Web Feed: follow a page that has no
@@ -303,6 +303,12 @@ The full feature list, section by section. For the short version, see the [READM
   library and archive feeds (GLAM). Checked every month; feeds that are gone are removed.
 - **Platforms**: shortcuts for blogs, podcasts (Apple Podcasts links), **YouTube** (@handle, channel,
   video or playlist), **Reddit** (r/name, u/name), Substack, Medium, Mastodon and Bluesky.
+- **Subreddits without a Reddit account**: Reddit has closed its feeds to apps, so Lede reads subreddits through Open RSS (no
+  account; the newest posts, a little late). One that posts faster than that is marked as busy, and its sheet says so; with a
+  **free Redlisten key** of your own Lede reads it through Redlisten, 50 posts at a time. The free key allows 1,000 checks a
+  month: Lede counts them, spreads them so that they last, warns when most are used, and falls back to Open RSS when they are
+  gone. Hold a subreddit to choose *Read through* by hand; Settings → Refresh & accounts → Reddit shows every subreddit, who
+  read it last and when, and the month's checks. The key stays on the phone: in no backup, export or log.
 - **Cleaner articles**: pictures and videos that normally need the site's scripts are made to show, a heading
   that repeats the title is dropped, hidden blocks, sign-up boxes, adverts and author boxes go, and tracking
   tags come off links (the repairs of the Feedsweep library, written again for Lede).

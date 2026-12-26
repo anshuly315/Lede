@@ -159,7 +159,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         val target = LedeTour.showMe ?: return@LaunchedEffect
         LedeTour.showMe = null
         val whatsNew = WhatsNew
-        val overlay = target == LedeTour.Target.ForYou || target == LedeTour.Target.Briefing || target == LedeTour.Target.AddFeeds // Lede: these live over Feeds
+        val overlay = target == LedeTour.Target.ForYou || target == LedeTour.Target.Briefing || target == LedeTour.Target.AddFeeds || target == LedeTour.Target.Subreddit // Lede: these live over Feeds
         // Lede (owner, 12 Dec): from Help & info's What's new, a settings page opens on top of Help & info,
         // so Back returns there with What's new open again (below). Discover and the Front page live over
         // Feeds, so they still go back to Feeds first.
@@ -177,6 +177,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
             LedeTour.Target.ColorAndStyle -> backStack.add(Route.ColorAndStyle)
             LedeTour.Target.HelpAndInfo -> backStack.add(Route.TipsAndSupport)
             LedeTour.Target.AddFeeds -> subscribeViewModel.showDrawer(me.ash.reader.brief.feeds.WebPages.EXAMPLE)
+            LedeTour.Target.Subreddit -> subscribeViewModel.showDrawer("r/space") // Lede (26 Dec)
         }
         if (keepStack) whatsNew.returnDepth = backStack.size
     }

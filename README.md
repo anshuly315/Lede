@@ -139,7 +139,7 @@ The highlights are below. **[Everything Lede does](docs/FEATURES.md)** lists eve
 ### Follow anything
 - **Add feeds**: search the catalogue (NewsBlur's 65,000 feeds included), browse topics and 25 countries,
   or *Describe* what you want to read and let the AI find it.
-- **Sources**: YouTube (Shorts too), Reddit, podcasts with chapters and transcripts, newsletters by email,
+- **Sources**: YouTube (Shorts too), subreddits without a Reddit account, Lemmy and Hacker News, podcasts with chapters and transcripts, newsletters by email,
   public Telegram channels, Substack, Medium, Mastodon, Bluesky, JSON Feed, and web pages with no RSS.
 - **Cleaner articles**: missing pictures found, sign-up boxes, adverts and tracking tags removed.
 

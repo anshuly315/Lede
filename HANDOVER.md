@@ -238,7 +238,8 @@ Other places worth knowing:
 | `brief/feeds/add/AddFeedsDiscover.kt` | Batch D Add feeds pages, shown inside `AddFeedPage`'s dialog by a page stack (`AddPage`: Start, Search = the old box and results, AllTopics, Trending, Topic, Site). `AddFeedsActions` (follow / followInto / options / open), `FeedPreview` (a feed's newest items via `RssHelper.searchFeed`, cached, 4 at a time), trending = `StoryClusters.tokens/similar` over ~28 catalogue feeds, `DescribePane` (AI via `summarizerOf(...).runAction`, results checked with `FeedPreview`), `AddFeedsPrefs` (prefs `lede_add_feeds`: topic order, cards). |
 | `brief/feeds/SavedCard.kt` | The Saved folder as a card above the folders (`isSavedGroup`, `ArticleDao.flowLatestInGroup`). |
 | `brief/feeds/add/AddFeedsTopics.kt`, `TopicPhotos.kt` | Add feeds start page parts: `SourceButtons` (eight one-colour buttons in two rows of four), `TopicGrid` (More topics boxes, Fluent 3D emoji, no counts), `ExploreTile` (a drawn cover from `TopicPhotos`; which ten show is `ExploreTrending.kt`), `AllTopicsPage` (with counts), `TopicEmoji`. |
-| `brief/feeds/add/SourceDirectory.kt` | Live search in the source tabs (6 Dec 2026): Reddit (`subreddits/search.json`), Bluesky (`public.api.bsky.app`), Substack (`/api/v1/publication/search`, unofficial), YouTube (channel results read from `youtube.com/results`, unofficial), podcasts via `PodcastDirectory`. `artwork()` finds pictures for Lede's own picks (prefs `lede_artwork`, looked up once). |
+| `brief/feeds/add/SourceDirectory.kt` | Live search in the source tabs (6 Dec 2026): Reddit (since 26 Dec from the packed NewsBlur list, `subredditsNamed`, no request; all of Reddit through the reader's Redlisten key on a tap, `allOfReddit`; Reddit's own search with an app key), Bluesky (`public.api.bsky.app`), Substack (`/api/v1/publication/search`, unofficial), YouTube (channel results read from `youtube.com/results`, unofficial), podcasts via `PodcastDirectory`. `artwork()` finds pictures for Lede's own picks (prefs `lede_artwork`, looked up once). |
+| `brief/discover/RedditRoutes.kt`, `OpenRss.kt`, `Redlisten.kt`, `RedditPosts.kt`, `RedditIcons.kt`, `RedditUi.kt` | **How subreddits are read (26 Dec 2026)**, see "Reddit" under Pitfalls. `RedditRoutes`: who is asked, when, and what is remembered (prefs `lede_reddit_routes`, last answers in `cache/reddit`); `OpenRss`/`Redlisten`: the asking; `RedlistenBudget`: spreads the free key's 1,000 requests over the month; `RedditPosts`: both services' answers in one form; `RedditUi`: the note and "Read through" in the feed's sheet, the key box, Settings → Reddit (`Route.Reddit`). `RedditFeed.build` is the only way in. |
 | `brief/feeds/add/PodcastDirectory.kt` | Apple iTunes Search / lookup / top charts in the phone's country store (after GlassCast, GPL-3.0); `entryOf` carries the artwork. |
 | `brief/feeds/WebFeed.kt`, `brief/feeds/add/AddFeedsWeb.kt` | **Web page feeds** (after NewsBlur's Web Feed, done on the phone): stored as the page address + `#lede-web` (`=words` or a CSS selector for which stories). `WebFeed.build` finds the largest group of similar headline links with Jsoup and makes a `SyndFeed`; `RssHelper.searchFeed` and `queryRssXml` call it for such addresses. `WebFeedPane` is the tab (Find stories → preview → Follow this page). |
 | `brief/feeds/add/AddFeedsOptions.kt` | `FollowOptionsSheet`: Options… on a site page (folder, full article, notify, Follow) over the same page; `SubscribeViewModel.quickFollow` takes `fullContent` and `notify`. |
@@ -529,6 +530,27 @@ You's warnings are left alone on purpose).
 - **Gemini's error 400 can mean a bad key** (`API_KEY_INVALID`), not a bad request; `OnlineAi.errorMessage` checks the body. A retired model name answers 404: `complete` then picks a current model from the company's list once.
 - **YouTube embeds need an https base URL** (`loadDataWithBaseURL`), or YouTube shows "Error 153".
 - Older parts of this guide say "Brief You" for the app; read it as Lede.
+
+### Reddit (26 Dec 2026, facts seen with real requests)
+Reddit answers no app any more: RSS off since 17 Nov 2026, logged-out JSON refused, no new app keys since 31 Oct. Two services
+bring its posts (owner: "go ahead with build for both"):
+- **Open RSS** `https://openrss.org/feed/www.reddit.com/r/<name>/new/` (also `/top/?t=week`, `/user/<name>/`; searches answer
+  503). No account, run on donations. 4 to 10 posts. It answers with the copy of the time before, so posts come **one refresh
+  late**; an address nobody asked for before answers 200 with an **empty** feed and `max-age=3`, and has posts a few seconds later.
+  `max-age` is 30 to 40 minutes, sometimes hours. Lede says its own name, asks one thing at a time, never before `max-age` is
+  over, waits after a 429 or 5xx, and asks less and less for a page that stays empty.
+- **Redlisten** `https://api.redlisten.com/r/<name>/new.rss?limit=50[&after=t3_…]` with the reader's own key in the
+  Authorization header. Free: 1,000 requests and 50,000 posts a month, two at once. `x-quota-used` tells the count **before** the
+  answer. **An unknown subreddit answers 200 with an empty feed**, not 404. `subreddits/search.json` and `r/<name>/about.json`
+  (icon) cost one request, no posts. **Never call `/v1/posts` without a subreddit** (random posts, also adult ones).
+- Rules: addresses stay `https://www.reddit.com/r/x/.rss`; Automatic = Open RSS, and Redlisten first once the subreddit is busy
+  (two answers of Open RSS running with a hole between them, or one that spans under half an hour) and a key is there; quiet
+  again at 8 posts or fewer in two days. Time between two looks through Redlisten = the longer of 3 hours and (time left in the
+  month × pages of all subreddits on the key ÷ requests left). At the limit nothing is asked until the month turns. A subreddit
+  whose newest 50 posts span less than a third of that gets one page a look (`flood`). A Reddit app key, if someone has one,
+  still comes first; a followed Reddit **search** works only with it.
+- The key is in `lede_redlisten_key` (`SettingsFiles.secret`, excluded in both backup XML files), never in an address, a message or
+  a log. Tests play both services (`RedditRoutesTest`); don't put a real key in them.
 
 ### Lede pitfalls (December 2026)
 - **`LedeSettingsPage` replaces the lazy list**: an `item {}` lambda that uses `LazyItemScope`
