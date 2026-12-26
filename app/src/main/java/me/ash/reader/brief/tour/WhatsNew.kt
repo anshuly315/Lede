@@ -33,9 +33,12 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Interests
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.TabletAndroid
 import androidx.compose.material.icons.outlined.TextFields
@@ -103,6 +106,20 @@ object WhatsNew {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        // Lede (owner, 26 Dec, evening): the app lock, the backup password, Pause and the second audit's repairs. An id
+        // of its own: the morning's build (2113) has shown "1.1.0-26dec" already.
+        Release("1.1.0-26dec-b", "26 Dec", name = "1.1.0", notes = listOf(
+            Note("Lock Lede", "Lede can ask for the phone’s fingerprint, face or PIN when it opens. Settings › Startup & alerts.", Icons.Outlined.Lock, highlight = true),
+            Note("A backup password", "Backups can be encrypted with a password of your own. Settings › Backup & move.", Icons.Outlined.Key, highlight = true),
+            Note("Pause a feed or a folder", "Hold it and choose Pause: it is left out of refreshes until you switch it on again.", Icons.Outlined.PauseCircle, highlight = true),
+            Note("Missing podcast episodes", "Shows whose episodes never arrived bring them with the next refresh."),
+            Note("Stars and read marks, offline", "On a server account they are kept and sent once you are online again."),
+            Note("Quieter alerts", "An alert no longer names stories your filters put away."),
+            Note("Steadier", "A link no app can open, a story that is gone, or saving a picture offline no longer closes Lede."),
+            Note("Triage’s undo", "Taking a card back leaves a star the story had before."),
+            Note("Discover", "Save for later and Follow finish even when you leave the page at once."),
+            Note("Long feeds on Android 10 and 11", "Feeds with a thousand stories refresh again."),
+        )),
         Release("1.1.0-26dec", "26 Dec", name = "1.1.0", notes = listOf(
             Note("Subreddits work again", "Many can be followed without any account. A free key of your own brings the busy ones and the rest.", Icons.Outlined.Forum, highlight = true, target = LedeTour.Target.Subreddit),
             Note("Follow pages without a feed", "Paste the address of a notices, exam or news page in Add feeds, and Lede makes a feed from it.", Icons.Outlined.TravelExplore, highlight = true, target = LedeTour.Target.AddFeeds),
