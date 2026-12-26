@@ -21,9 +21,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import me.ash.reader.brief.backup.BackupLock
 import me.ash.reader.brief.backup.BackupManifest
+import me.ash.reader.brief.backup.BackupPasswordNeeded
 import me.ash.reader.brief.backup.BackupService
 import me.ash.reader.brief.backup.StarredArticleBackup
+import me.ash.reader.brief.feeds.Paused
 import me.ash.reader.domain.data.SyncLogger
 import me.ash.reader.domain.model.account.Account
 import me.ash.reader.domain.model.account.AccountType
@@ -110,6 +113,25 @@ class EpisodesComeTest {
     private suspend fun refresh() { service.sync(accounts.getCurrentAccountId(), null, null) }
     private fun forgetAll() { db.openHelper.writableDatabase.apply { execSQL("DELETE FROM article"); execSQL("DELETE FROM feed"); execSQL("DELETE FROM archived_article") } }
 
+    /** Lede (owner, 26 Dec): a paused feed is left out of the refresh, and catches up once it is switched on again. */
+    @Test fun aPausedShowBringsNothingUntilItIsSwitchedOnAgain(): Unit = runBlocking {
+        forgetAll()
+        Paused.init(context)
+        val address = addresses.values.first()
+        body = show(3 downTo 1, address = address); follow()
+        val id = db.openHelper.readableDatabase.query("SELECT id FROM feed").use { it.moveToFirst(); it.getString(0) }
+        try {
+            Paused.set(id, true)
+            body = show(5 downTo 1, address = address); refresh()
+            assertEquals("paused", listOf(1, 2, 3), titles())
+            Paused.set(id, false)
+            refresh()
+            assertEquals("switched on again", listOf(1, 2, 3, 4, 5), titles())
+        } finally {
+            Paused.set(id, false)
+        }
+    }
+
     @Test fun newEpisodesComeWhateverTheirAddress(): Unit = runBlocking {
         for ((name, address) in addresses) {
             forgetAll()
@@ -195,6 +217,25 @@ class EpisodesComeTest {
             assertEquals("and the others with the refresh, $name", (1..6).toList(), titles())
             assertEquals(name, listOf(2, 3, 5), titles("isStarred = 1"))
         }
+    }
+
+    /** Lede (owner, 26 Dec): a backup behind a password is restored with it, and not without. */
+    @Test fun aBackupBehindAPassword_isRestoredWithIt(): Unit = runBlocking {
+        val backup = BackupService(
+            context, mock(), mock(), mock(), db.articleDao(), db.briefArticleDao(), db.feedDao(), db.groupDao(), accounts, mock(), mock(), mock(), mock(), Dispatchers.IO,
+        )
+        forgetAll()
+        body = show(4 downTo 1, address = addresses.values.first())
+        follow()
+        db.openHelper.writableDatabase.execSQL("UPDATE article SET isStarred = 1 WHERE title = 'Episode 2'")
+        val sealed = BackupLock.seal(backupOfTheStarred(), "correct horse", rounds = 1000)
+        db.openHelper.writableDatabase.execSQL("UPDATE article SET isStarred = 0")
+
+        assertEquals(false, (runCatching { backup.restore(sealed) }.exceptionOrNull() as BackupPasswordNeeded).wrong)
+        assertEquals(true, (runCatching { backup.restore(sealed, password = "something else") }.exceptionOrNull() as BackupPasswordNeeded).wrong)
+        assertEquals("nothing was touched", emptyList<Int>(), titles("isStarred = 1"))
+        backup.restore(sealed, password = "correct horse")
+        assertEquals(listOf(2), titles("isStarred = 1"))
     }
 
     /** A backup file as Lede writes it, with only its list of starred stories (the other parts need the rest of the app). */

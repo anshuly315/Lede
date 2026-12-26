@@ -10,6 +10,7 @@
         <exclude domain="sharedpref" path="lede_cloud_backup.xml" />
         <exclude domain="sharedpref" path="lede_reddit_key.xml" />
         <exclude domain="sharedpref" path="lede_redlisten_key.xml" />
+        <exclude domain="sharedpref" path="lede_backup_lock.xml" />
         <exclude domain="sharedpref" path="lede_own_services.xml" />
         <exclude domain="sharedpref" path="lede_podcast_index.xml" /> <!-- Lede (audit, 24 Dec, SEC-02): the Podcast Index key and secret -->
     </cloud-backup>
@@ -21,6 +22,7 @@
         <exclude domain="sharedpref" path="lede_cloud_backup.xml" />
         <exclude domain="sharedpref" path="lede_reddit_key.xml" />
         <exclude domain="sharedpref" path="lede_redlisten_key.xml" />
+        <exclude domain="sharedpref" path="lede_backup_lock.xml" />
         <exclude domain="sharedpref" path="lede_own_services.xml" />
         <exclude domain="sharedpref" path="lede_podcast_index.xml" /> <!-- Lede (audit, 24 Dec, SEC-02): the Podcast Index key and secret -->
     </device-transfer>

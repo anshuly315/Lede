@@ -159,8 +159,8 @@ internal fun rememberTourUi(firstRun: Boolean, onRestored: () -> Unit): StartTou
                                     appContext.contentResolver.openInputStream(uri)!!.use {
                                         BackupService.readBackupFile(it)
                                     }
-                                if (bytes.size > 1 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) {
-                                    // A zip: the full backup.
+                                if ((bytes.size > 1 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) || me.ash.reader.brief.backup.BackupLock.isSealed(bytes)) {
+                                    // A zip: the full backup (Lede, 26 Dec: or one behind a backup password).
                                     val result =
                                         EntryPointAccessors.fromApplication(appContext, TourEntryPoint::class.java)
                                             .backupService()
@@ -177,6 +177,9 @@ internal fun rememberTourUi(firstRun: Boolean, onRestored: () -> Unit): StartTou
                 restoredWhat = outcome.getOrNull()
                 val ok = outcome.isSuccess
                 restored = ok
+                // Lede (owner, 26 Dec): a new phone doesn't have the backup's password, and these pages don't ask for one.
+                if (outcome.exceptionOrNull() is me.ash.reader.brief.backup.BackupPasswordNeeded)
+                    me.ash.reader.brief.motion.ledeToast(appContext, appContext.getString(me.ash.reader.R.string.lede_t_backup_password_first_run), long = true)
                 if (ok) {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onRestored()

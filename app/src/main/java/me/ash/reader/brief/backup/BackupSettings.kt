@@ -118,11 +118,11 @@ constructor(
     }
 
     /** Lede (8 Dec): restores the copy Android brought back with the phone's backup. */
-    fun restoreOnlineCopy(callback: (Result<BackupService.RestoreResult>) -> Unit) {
+    fun restoreOnlineCopy(password: String? = null, callback: (Result<BackupService.RestoreResult>) -> Unit) {
         applicationScope.launch(ioDispatcher) {
             val result = runCatching {
                 val bytes = OnlineCopy.file(appContext).inputStream().use { BackupService.readBackupFile(it) }
-                backupService.restore(bytes).also { OnlineCopy.answered(appContext) }
+                backupService.restore(bytes, password = password).also { OnlineCopy.answered(appContext) }
             }
             refreshAfter(result)
             withContext(mainDispatcher) { callback(result) }
@@ -149,6 +149,14 @@ constructor(
     }
 
     /** Lede (owner, 24 Dec: "Exact, with a switch"): whether this file can replace the looks; read off the main thread. */
+    /** Lede (owner, 26 Dec): the ZIP inside a backup behind a password; null when [password] (or the one kept here) doesn't open it. */
+    fun openBackup(bytes: ByteArray, password: String?, callback: (ByteArray?) -> Unit) {
+        viewModelScope.launch(defaultDispatcher) {
+            val plain = runCatching { BackupLock.plain(appContext, bytes, password) }.getOrNull()
+            withContext(mainDispatcher) { callback(plain) }
+        }
+    }
+
     fun canReplaceLooks(bytes: ByteArray, callback: (Boolean) -> Unit) {
         viewModelScope.launch(ioDispatcher) {
             val can = backupService.canReplaceLooks(bytes)
@@ -171,6 +179,9 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
     // that says which settings it covers (made since then); an older one can only be added to what is here.
     var replaceLooks by remember { mutableStateOf(false) }
     var canReplace by remember { mutableStateOf(false) }
+    // Lede (owner, 26 Dec): a backup behind a password this phone doesn't keep: asked for before anything else.
+    var locked by remember { mutableStateOf<ByteArray?>(null) }
+    var wrongPassword by remember { mutableStateOf(false) }
     LaunchedEffect(pendingRestore) {
         replaceLooks = false
         canReplace = false
@@ -207,7 +218,7 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let {
                 scope.launch {
-                    pendingRestore =
+                    val read =
                         withContext(Dispatchers.IO) {
                             runCatching {
                                     context.contentResolver.openInputStream(it)?.use { s ->
@@ -216,6 +227,11 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
                                 }
                                 .getOrNull()
                         }
+                    if (read != null && BackupLock.isSealed(read)) {
+                        viewModel.openBackup(read, null) { plain ->
+                            if (plain != null) pendingRestore = plain else { wrongPassword = false; locked = read }
+                        }
+                    } else pendingRestore = read
                 }
             }
         }
@@ -237,6 +253,19 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
         tint = MaterialTheme.colorScheme.tertiary,
         onClick = restore,
     ) { LedeCardButton(Icons.Outlined.UploadFile, "Restore", restore) }
+
+    BackupPasswordAsk(
+        visible = locked != null,
+        wrong = wrongPassword,
+        onPassword = { typed ->
+            locked?.let { sealed ->
+                viewModel.openBackup(sealed, typed) { plain ->
+                    if (plain != null) { locked = null; pendingRestore = plain } else wrongPassword = true
+                }
+            }
+        },
+        onDismiss = { locked = null },
+    )
 
     RYDialog(
         visible = pendingRestore != null,

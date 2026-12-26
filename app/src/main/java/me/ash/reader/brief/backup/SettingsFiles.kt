@@ -23,6 +23,7 @@ object SettingsFiles {
      */
     val secret: List<String> = listOf(
         "brief_online_ai", "lede_cloud_backup", "lede_reddit_key", "lede_redlisten_key", "lede_own_services", "lede_podcast_index",
+        "lede_backup_lock", // Lede (owner, 26 Dec): the backup password; in no backup, or it would open itself
     )
 
     /** Written into Lede's own backup file (`lede_settings.json`) and put back on restore. */
@@ -45,6 +46,7 @@ object SettingsFiles {
      * still carries them. Moving a file from here to [inBackup] changes what a restore brings back.
      */
     val thisPhoneOnly: List<String> = listOf(
+        "lede_app_lock", // Lede (owner, 26 Dec): a restored backup doesn't lock a phone that may have no screen lock
         "ai_settings", "auto_backup", "brief_ask", "brief_cleanup", "brief_feed_pictures",
         "brief_feed_pictures_chosen", "brief_filters", "brief_foryou", "brief_hints", "brief_migration",
         "brief_picture_hosts", "brief_video_shapes", "direct_site_icons", "feed_accent_v3",

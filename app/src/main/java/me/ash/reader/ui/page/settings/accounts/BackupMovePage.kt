@@ -153,6 +153,7 @@ fun BackupMovePage(
                         LedeCardColumn {
                             BackupSettingItems(id)
                             AutoBackupSettingItems(id)
+                            me.ash.reader.brief.backup.BackupPasswordCard() // Lede (owner, 26 Dec)
                         }
                     }
                     LedeCardSection("Settings only")

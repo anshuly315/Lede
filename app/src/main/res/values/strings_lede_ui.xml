@@ -20,6 +20,7 @@
     <string name="lede_t_ai_provider">AI Provider</string>
     <string name="lede_t_ai_suggestion">AI suggestion</string>
     <string name="lede_t_ai_titles">AI titles</string>
+    <string name="lede_t_alert_locked">Unlock Lede to read them</string>
     <string name="lede_t_alert_n_more">+%1$d more</string>
     <string name="lede_t_alert_n_new">%1$d new</string>
     <string name="lede_t_all">All</string>
@@ -36,6 +37,7 @@
     <string name="lede_t_api_secret">API secret</string>
     <string name="lede_t_app">App</string>
     <string name="lede_t_app_id">App ID</string>
+    <string name="lede_t_app_lock">App lock</string>
     <string name="lede_t_app_password">App password</string>
     <string name="lede_t_ask_about_it">Ask about it</string>
     <string name="lede_t_ask_about_this_story">Ask about this story</string>
@@ -45,6 +47,24 @@
     <string name="lede_t_back_to_lede_s_bar_settings">↺ Back to Lede\'s bar settings</string>
     <string name="lede_t_back_to_lede_s_buttons">Back to Lede\'s buttons</string>
     <string name="lede_t_back_to_the_colour_wheel">Back to the colour wheel</string>
+    <string name="lede_t_backup_has_password">This backup has a password</string>
+    <string name="lede_t_backup_open">Open</string>
+    <string name="lede_t_backup_password">Backup password</string>
+    <string name="lede_t_backup_password_again">Once more</string>
+    <string name="lede_t_backup_password_change">Change</string>
+    <string name="lede_t_backup_password_desc">Backup files open only with it</string>
+    <string name="lede_t_backup_password_differ">The two are not the same</string>
+    <string name="lede_t_backup_password_do_set">Set password</string>
+    <string name="lede_t_backup_password_field">Password</string>
+    <string name="lede_t_backup_password_first_run">This backup has a password. Finish these pages, then restore it in Settings › Backup &amp; move.</string>
+    <string name="lede_t_backup_password_is_on">Backups are encrypted</string>
+    <string name="lede_t_backup_password_is_on_text">New backups open only with your password. Turning it off leaves the backups already made as they are.</string>
+    <string name="lede_t_backup_password_set">Set a backup password</string>
+    <string name="lede_t_backup_password_short">At least 8 characters</string>
+    <string name="lede_t_backup_password_text">Every backup Lede makes from now on is encrypted with it: saved files, automatic backups, the copy in Google\'s backup and Nextcloud. Older backups and OPML files stay as they are.</string>
+    <string name="lede_t_backup_password_turn_off">Turn off</string>
+    <string name="lede_t_backup_password_warning">If you forget it, nobody can open these backups, Lede included. Write it down somewhere safe.</string>
+    <string name="lede_t_backup_wrong_password">That password doesn\'t open this backup.</string>
     <string name="lede_t_beehiiv">Beehiiv</string>
     <string name="lede_t_brightness">Brightness</string>
     <string name="lede_t_bring_back_your_feeds">Bring back your feeds?</string>
@@ -128,6 +148,7 @@
     <string name="lede_t_edit">Edit</string>
     <string name="lede_t_edit_search">Edit search</string>
     <string name="lede_t_edition">Edition</string>
+    <string name="lede_t_edition_locked">This edition is locked.</string>
     <string name="lede_t_empty_skip_it">Empty: skip it</string>
     <string name="lede_t_english_under_each_paragraph">English under each paragraph</string>
     <string name="lede_t_equalizer">Equalizer</string>
@@ -199,6 +220,7 @@
     <string name="lede_t_leave_where_it_is">Leave where it is</string>
     <string name="lede_t_lede">Lede</string>
     <string name="lede_t_lede_checks_your_login_before_it">Lede checks your login before it starts.</string>
+    <string name="lede_t_lede_is_locked">Lede is locked</string>
     <string name="lede_t_lede_now">Lede · now</string>
     <string name="lede_t_lede_s_list_has_no_papers">"Lede\'s list has no papers for "</string>
     <string name="lede_t_lede_s_voices">Lede\'s voices</string>
@@ -208,6 +230,19 @@
     <string name="lede_t_listen">Listen</string>
     <string name="lede_t_lists_from_newsblur_s_open_catalogue">Lists from NewsBlur\'s open catalogue.</string>
     <string name="lede_t_loading_the_story_from">Only the link was saved. Loading the story from %1$s now.</string>
+    <string name="lede_t_lock_after_1">1 minute after you leave Lede</string>
+    <string name="lede_t_lock_after_15">15 minutes after you leave Lede</string>
+    <string name="lede_t_lock_after_5">5 minutes after you leave Lede</string>
+    <string name="lede_t_lock_again">Lock again</string>
+    <string name="lede_t_lock_at_once">As soon as you leave Lede</string>
+    <string name="lede_t_lock_confirm">Confirm it is you</string>
+    <string name="lede_t_lock_hide_headlines">Hide headlines in alerts</string>
+    <string name="lede_t_lock_hide_headlines_desc">Only how many are new, no titles</string>
+    <string name="lede_t_lock_lede">Lock Lede</string>
+    <string name="lede_t_lock_lede_desc">Asks for fingerprint, face or phone PIN</string>
+    <string name="lede_t_lock_needs_screen_lock">Set a screen lock on your phone first</string>
+    <string name="lede_t_lock_note">While the lock is on, the recent apps view shows no page of Lede. Widgets on your home screen still show headlines. Sharing a link to Read later works without unlocking.</string>
+    <string name="lede_t_locked">locked</string>
     <string name="lede_t_logo">Logo</string>
     <string name="lede_t_looking_for_the_site_s_sitemap">Looking for the site\'s sitemap…</string>
     <string name="lede_t_make_a_feed_from_this_page">Make a feed from this page</string>
@@ -404,6 +439,7 @@
     <string name="lede_t_share_link">Share link</string>
     <string name="lede_t_shorter_names">Shorter names</string>
     <string name="lede_t_show">"Show "</string>
+    <string name="lede_t_show_hide_password">Show or hide the password</string>
     <string name="lede_t_show_more_d" formatted="false">Show more (%,d)</string>
     <string name="lede_t_show_the_controls">Show the controls</string>
     <string name="lede_t_sign_in_certificate">The server\'s security certificate isn\'t trusted, so Lede didn\'t sign in. Check the address.</string>
@@ -456,6 +492,8 @@
     <string name="lede_t_turn_on">Turn on</string>
     <string name="lede_t_undo">Undo</string>
     <string name="lede_t_unfollow">Unfollow</string>
+    <string name="lede_t_unlock">Unlock</string>
+    <string name="lede_t_unlock_lede">Unlock Lede</string>
     <string name="lede_t_untick_what_you_do_not_want">Untick what you do not want. Reddit starts unticked.</string>
     <string name="lede_t_use">Use</string>
     <string name="lede_t_use_all_lists_look">Use All lists\' look</string>

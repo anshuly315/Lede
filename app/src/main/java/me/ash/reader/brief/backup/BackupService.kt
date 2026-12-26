@@ -183,7 +183,11 @@ constructor(
             }
         }
 
+    /** Lede (owner, 26 Dec): behind the backup password when one is set ([BackupLock]); otherwise the ZIP as it always was. */
     suspend fun create(accountId: Int): ByteArray =
+        createOpen(accountId).let { zip -> withContext(ioDispatcher) { BackupLock.sealIfOn(context, zip) } }
+
+    private suspend fun createOpen(accountId: Int): ByteArray =
         withContext(ioDispatcher) {
             val manifest =
                 BackupManifest(
@@ -280,9 +284,11 @@ constructor(
      * are kept as they are), muted keywords are merged, and settings are replaced by the backup's.
      * Each part is restored on its own, so one bad part doesn't stop the others.
      */
-    suspend fun restore(bytes: ByteArray, replaceLooks: Boolean = false): RestoreResult =
+    suspend fun restore(bytes: ByteArray, replaceLooks: Boolean = false, password: String? = null): RestoreResult =
         withContext(ioDispatcher) {
-            val entries = readZip(bytes)
+            // Lede (owner, 26 Dec): a backup behind a password is opened first, with [password] or else the one kept on
+            // this phone. BackupPasswordNeeded says that it must be asked for.
+            val entries = readZip(BackupLock.plain(context, bytes, password))
             val manifest =
                 entries[MANIFEST]?.let {
                     runCatching { json.decodeFromString<BackupManifest>(String(it)) }.getOrNull()

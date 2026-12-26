@@ -214,18 +214,27 @@ fun OnlineCopyItems(accountId: Int, viewModel: BackupViewModel = hiltViewModel()
 fun OnlineCopyRestoreDialog(visible: Boolean, onDone: () -> Unit, viewModel: BackupViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val made = remember(visible) { OnlineCopy.file(context).lastModified() }
+    // Lede (owner, 26 Dec): the copy may be behind a backup password, which a new phone doesn't have: it is asked for.
+    var busy by remember { mutableStateOf(false) }
+    var ask by remember { mutableStateOf(false) }
+    var wrong by remember { mutableStateOf(false) }
+    fun restore(password: String?) {
+        busy = true
+        viewModel.restoreOnlineCopy(password) { result ->
+            result.onSuccess { r -> context.showToastLong(restoreMessage(context, r)); onDone() }
+                .onFailure {
+                    if (it is BackupPasswordNeeded) { wrong = password != null; ask = true }
+                    else { context.showToast("The backup could not be restored"); onDone() }
+                }
+        }
+    }
+    BackupPasswordAsk(visible = visible && ask, wrong = wrong, onPassword = { restore(it) }, onDismiss = onDone)
     RYDialog(
-        visible = visible,
+        visible = visible && !busy,
         title = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_bring_back_your_feeds)) },
         text = { Text("A Lede backup from ${stamp(made)} came with this phone's Google backup. Restoring adds its feeds, starred articles, filters and settings.") },
         confirmButton = {
-            TextButton(onClick = {
-                onDone()
-                viewModel.restoreOnlineCopy { result ->
-                    result.onSuccess { r -> context.showToastLong(restoreMessage(context, r)) }
-                        .onFailure { context.showToast("The backup could not be restored") }
-                }
-            }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_restore)) }
+            TextButton(onClick = { restore(null) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_restore)) }
         },
         dismissButton = { TextButton(onClick = { OnlineCopy.answered(context); onDone() }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_not_now)) } },
         onDismissRequest = onDone,
