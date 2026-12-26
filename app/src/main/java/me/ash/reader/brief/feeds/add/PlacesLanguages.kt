@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import me.ash.reader.brief.app.goesOn
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -302,7 +303,10 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
     var showAllPapers by remember { mutableStateOf(false) }
     val many = places.size > 1 // one place: an Add button on each; several places: tick boxes and "Add selected"
     fun toast(s: String) = me.ash.reader.brief.motion.ledeToast(context, s)
-    fun followNow(feeds: List<Pair<String, String>>) = scope.launch { toast(Places.follow(context, feeds, a.groupId ?: a.groups.firstOrNull()?.id)) }
+    // Lede (audit, 26 Dec, F93): following goes on when Add feeds is left at once; in the page's scope some of the
+    // papers picked were followed and the rest were not, without a word.
+    val app = context.applicationContext
+    fun followNow(feeds: List<Pair<String, String>>) = context.goesOn { Places.follow(app, feeds, a.groupId ?: a.groups.firstOrNull()?.id) }
     fun isFollowed(url: String) = FollowKey.isFollowed(url, followed)
     fun toggle(url: String, name: String) { val p = url to name; if (p in picked) picked.remove(p) else picked.add(p) }
 
@@ -474,7 +478,7 @@ fun PlacesPane(a: AddFeedsActions, openTab: (Int) -> Unit) {
             confirmButton = {
                 Button(enabled = name.isNotBlank(), onClick = {
                     val n = name.trim(); folderFor = null; picked.clear()
-                    scope.launch { toast(Places.follow(context, feeds, null, newFolder = n, topic = words)) }
+                    context.goesOn { Places.follow(app, feeds, null, newFolder = n, topic = words) }
                 }, shape = me.ash.reader.brief.ui.ledeButtonShape()) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_make_folder)) }
             },
             dismissButton = { TextButton(onClick = { folderFor = null }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_cancel)) } },

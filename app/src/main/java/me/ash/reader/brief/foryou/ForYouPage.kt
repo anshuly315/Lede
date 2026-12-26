@@ -664,9 +664,10 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                 // Google News as a feed: the section on screen, or each of your topics as a search.
                 val sec = GoogleNews.Section.entries.firstOrNull { it.name == section }
                 Row(Modifier.fillMaxWidth().clickable {
-                    scope.launch {
-                        if (sec != null) toast(viewModel.followFeed(GoogleNews.sectionFeed(sec, edition), "Google News: " + sec.label))
-                        else topics.forEach { t -> toast(viewModel.followFeed(GoogleNews.searchFeed(t, edition), "Google News: $t")) }
+                    // Lede (audit, 26 Dec, F93): also when Discover is left at once. With several topics, what each came to is said together.
+                    context.goesOn {
+                        if (sec != null) viewModel.followFeed(GoogleNews.sectionFeed(sec, edition), "Google News: " + sec.label)
+                        else topics.map { t -> viewModel.followFeed(GoogleNews.searchFeed(t, edition), "Google News: $t") }.distinct().joinToString("\n").ifBlank { null }
                     }
                     optionsVisible = false
                 }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -70,6 +70,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.launch
+import me.ash.reader.brief.app.goesOn
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import me.ash.reader.brief.discover.TelegramFeed
@@ -489,7 +490,9 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
                         shape = ledeButtonShape(),
                         onClick = {
                             saving = true
-                            scope.launch {
+                            // Lede (audit, 26 Dec, F93): the save goes on when the box is closed meanwhile: a topic folder's
+                            // searches are saved one after another, and Cancel or Back left the first ones changed and the rest not.
+                            val save = context.goesOn {
                                 runCatching {
                                     feeds.forEachIndexed { i, f ->
                                         val own = SavedSearches.parse(f.url) ?: return@forEachIndexed
@@ -498,8 +501,10 @@ fun EditSearchDialog(feeds: List<Feed>, start: SavedSearches.Spec, topicGroup: S
                                         SavedSearches.save(context, f, s, if (i == 0) editions.drop(1) else emptyList())
                                     }
                                     if (topicGroup != null) TopicFolders.of(context, topicGroup)?.let { TopicFolders.add(context, it.copy(words = spec.any, leaveOut = spec.none)) }
-                                }.onFailure { me.ash.reader.brief.motion.ledeToast(context, "Couldn't save: " + (it.message ?: "error"), long = true) }
-                                    .onSuccess { me.ash.reader.brief.motion.ledeToast(context, "Search saved · refreshing it") }
+                                }.fold({ "Search saved · refreshing it" }, { "Couldn't save: " + (it.message ?: "error") })
+                            }
+                            scope.launch {
+                                save.join()
                                 saving = false
                                 onDismiss()
                             }
