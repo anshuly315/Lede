@@ -101,7 +101,7 @@ object WebDavTarget : CloudTarget {
                 Request.Builder()
                     .url(folder + Uri.encode(name))
                     .header("Authorization", auth)
-                    .put(bytes.toRequestBody("application/zip".toMediaType()))
+                    .put(bytes.toRequestBody(me.ash.reader.brief.backup.BackupLock.run { kind(isSealed(bytes)) }.toMediaType()))
                     .build()
             )
             .execute()

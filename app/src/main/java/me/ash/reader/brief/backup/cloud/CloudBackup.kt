@@ -77,7 +77,7 @@ object CloudBackup {
 
     private fun prune(context: Context, t: CloudTarget, prefix: String, keep: Int) {
         t.list(context)
-            .filter { it.name.startsWith(prefix) && it.name.endsWith(".zip") }
+            .filter { it.name.startsWith(prefix) && me.ash.reader.brief.backup.BackupLock.isBackupName(it.name) }
             .sortedByDescending { it.name } // the date is in the name
             .drop(keep.coerceAtLeast(1))
             .forEach { runCatching { t.delete(context, it) } }

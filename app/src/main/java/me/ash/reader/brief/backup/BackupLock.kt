@@ -32,6 +32,16 @@ object BackupLock {
     private const val KEY = "password"
     const val MIN = 8
     const val ROUNDS = 600_000
+
+    /**
+     * A backup behind a password is no ZIP any more, and its name says so: under ".zip" a file manager calls it a
+     * broken archive. Restoring goes by what is in the file, never by its name.
+     */
+    const val SEALED_END = ".ledebackup"
+    fun ending(sealed: Boolean) = if (sealed) SEALED_END else ".zip"
+    fun kind(sealed: Boolean) = if (sealed) "application/octet-stream" else "application/zip"
+    /** Whether a file of this name is one of Lede's backups, of either kind (the clean-up of old ones counts both). */
+    fun isBackupName(name: String) = name.endsWith(".zip") || name.endsWith(SEALED_END)
     private const val MOST_ROUNDS = 5_000_000 // a made-up file can't keep the phone busy for hours
     private val MAGIC = byteArrayOf('L'.code.toByte(), 'E'.code.toByte(), 'D'.code.toByte(), 'E'.code.toByte(), 'B'.code.toByte(), 'K'.code.toByte(), '1'.code.toByte(), 0)
     private const val SALT = 16

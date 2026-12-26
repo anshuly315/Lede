@@ -153,14 +153,14 @@ object AutoBackup {
                     val bytes = service.create(accountId)
                     check(bytes.isNotEmpty())
                     val name =
-                        NAME_PREFIX + SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(Date()) + ".zip"
+                        NAME_PREFIX + SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US).format(Date()) + BackupLock.ending(BackupLock.isSealed(bytes))
                     val folderOk =
                         tree == null ||
                             runCatching {
                                     val resolver = context.contentResolver
                                     val parent =
                                         DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-                                    val doc = DocumentsContract.createDocument(resolver, parent, "application/zip", name)
+                                    val doc = DocumentsContract.createDocument(resolver, parent, BackupLock.kind(BackupLock.isSealed(bytes)), name)
                                     checkNotNull(doc)
                                     // Lede (audit, 26 Dec, F25): a file that broke off (the card full, the folder gone) is taken
                                     // away again: it counted as a backup, and an older, whole one was removed for it.
@@ -201,7 +201,7 @@ object AutoBackup {
             ?.use { c -> while (c.moveToNext()) found += c.getString(0) to c.getString(1) }
         // The date is in the name, so the names sort by age.
         found
-            .filter { it.second.startsWith(NAME_PREFIX) && it.second.endsWith(".zip") }
+            .filter { it.second.startsWith(NAME_PREFIX) && BackupLock.isBackupName(it.second) }
             .sortedByDescending { it.second }
             .drop(keep(context).coerceAtLeast(1))
             .forEach {

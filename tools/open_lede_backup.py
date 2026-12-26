@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Opens a Lede backup that is behind a backup password, on a computer.
 
-    python tools/open_lede_backup.py Lede-backup-2026-12-26.zip opened.zip
+    python tools/open_lede_backup.py Lede-backup-2026-12-26.ledebackup opened.zip
 
 It asks for the password and writes the ordinary ZIP that is inside. Needs the "cryptography" package
 (pip install cryptography). The file: 8 bytes "LEDEBK1" and a zero, the number of rounds (4 bytes, big-endian),

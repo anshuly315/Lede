@@ -56,6 +56,15 @@ class BackupLockTest {
         assertTrue("cut short", runCatching { BackupLock.open(sealed.copyOf(sealed.size - 5), "correct horse") }.isFailure)
     }
 
+    /** Under ".zip" a file manager calls an encrypted backup a broken archive; the clean-up of old backups counts both kinds. */
+    @Test fun aBackupBehindAPassword_hasItsOwnEnding_andStillCountsAsABackup() {
+        assertEquals(".zip", BackupLock.ending(sealed = false))
+        assertEquals(".ledebackup", BackupLock.ending(sealed = true))
+        assertTrue(BackupLock.isBackupName("Lede-backup-2026-12-26-17-27-52.zip"))
+        assertTrue(BackupLock.isBackupName("Lede-backup-2026-12-26-17-27-52.ledebackup"))
+        assertFalse(BackupLock.isBackupName("Lede-backup-2026-12-26-17-27-52.opml"))
+    }
+
     @Test fun aBackupWithoutPassword_isLeftAsItIs() {
         assertFalse(BackupLock.isSealed(zip))
         assertArrayEquals(zip, BackupLock.plain(context, zip, null))

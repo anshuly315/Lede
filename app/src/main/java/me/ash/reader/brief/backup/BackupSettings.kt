@@ -237,7 +237,7 @@ fun BackupSettingItems(accountId: Int, viewModel: BackupViewModel = hiltViewMode
         }
 
     // Lede (owner, 12 Dec): Back up and Restore as two cards of Backup & move → Everything (same actions).
-    val backUp = { backupLauncher.launch("Lede-backup-" + "${Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH)}.zip") }
+    val backUp = { backupLauncher.launch("Lede-backup-" + Date().toString(DateFormat.YYYY_MM_DD_DASH_HH_MM_SS_DASH) + BackupLock.ending(BackupLock.isOn(context))) }
     val restore = { restoreLauncher.launch(arrayOf(MimeType.ANY)) }
     LedeActionCard(
         icon = Icons.Outlined.Backup,
