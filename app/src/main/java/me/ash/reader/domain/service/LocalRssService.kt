@@ -13,6 +13,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import me.ash.reader.brief.discover.RedditRoutes
 import me.ash.reader.domain.data.SyncLogger
 import me.ash.reader.domain.model.account.AccountType
 import me.ash.reader.domain.model.feed.Feed
@@ -93,6 +94,7 @@ constructor(
             val feedsToSync =
                 pick().filterNot { ReadLater.isSavedFeed(it) } // Brief You: saved pages aren't fetched
                     .filterNot { Paused.isPaused(it.id) } // Lede (owner, 19 Dec: "build pause too"): paused feeds aren't fetched
+                    .sortedBy { RedditRoutes.covers(it.url) } // Lede (26 Dec): subreddits wait in one line for Open RSS: they go last, so no other feed waits behind them
 
             feedsToSync
                 .mapIndexed { _, currentFeed ->

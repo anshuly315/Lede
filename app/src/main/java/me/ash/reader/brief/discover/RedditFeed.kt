@@ -7,6 +7,7 @@ import com.rometools.rome.feed.synd.SyndFeed
 import com.rometools.rome.feed.synd.SyndFeedImpl
 import java.io.IOException
 import java.util.Date
+import kotlinx.coroutines.CancellationException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
@@ -20,8 +21,9 @@ import kotlinx.coroutines.Dispatchers
  * (`…/.json`, no account) and builds the feed itself. Existing Reddit feeds keep their address and
  * start working again on the next refresh; nothing is moved or renamed.
  *
- * Reddit says its remaining public access ends in March 2027; when it stops answering, the feed is
- * marked as failing like any other, and Lemmy communities ([LemmyProvider]) are the lasting route.
+ * Lede (owner, 26 Dec): since then Reddit refuses that too, and gives no new keys. Without a Reddit app key a subreddit or a
+ * person is read through Open RSS and Redlisten ([RedditRoutes]); with one, through Reddit's API first, as before. A search or a
+ * post's comments, which neither service has as a feed, still need the key.
  *
  * Address forms handled (all the ones Lede ever made, plus pasted ones):
  *  r/name/.rss → r/name/new.json (newest first, so refreshes stay in time order)
@@ -57,6 +59,18 @@ object RedditFeed : VirtualFeeds.Source {
     }.getOrNull()
 
     override suspend fun build(client: OkHttpClient, url: String): SyndFeed {
+        if (!RedditRoutes.covers(url)) return fromReddit(url)
+        if (!RedditKey.configured) return RedditRoutes.read(url)
+        return try {
+            fromReddit(url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            RedditRoutes.read(url) // the key was refused, or Reddit is down
+        }
+    }
+
+    private suspend fun fromReddit(url: String): SyndFeed {
         // Lede (owner, 19 Dec): through Reddit's API with the owner's app key, or directly without one
         // (RedditKey notes when Reddit refuses, so the feed and the Reddit tab can say why).
         val (path0, query) = listingOf(url)

@@ -11,8 +11,8 @@ import me.ash.reader.brief.net.LedeHttp
  * Lede (owner, 24 Dec: "go ahead and build the communities tab"): Reddit answers no app without a key and no longer
  * gives new accounts one, so its tab stood empty for most people. The tab is Communities now: places where people
  * post and talk that still have open feeds and need no key or sign-in. Lemmy was there already ([LemmyProvider]);
- * these add Hacker News, Mastodon hashtags and Stack Exchange. Reddit's own search still runs for someone who has a
- * key. Every entry keeps the tab's kind (Reddit) and says where it is from at the start of its description.
+ * these add Hacker News, Mastodon hashtags and Stack Exchange. Since 26 Dec subreddits can be followed again, through
+ * Open RSS and Redlisten ([RedditRoutes]), so Reddit stands among them. Every entry keeps the tab's kind (Reddit) and says where it is from at the start of its description.
  */
 object Communities {
     const val REDDIT = "Reddit"
@@ -22,7 +22,7 @@ object Communities {
     const val STACK = "Stack Exchange"
     internal const val HN_ICON = "https://news.ycombinator.com/favicon.ico"
 
-    /** The keyless sources, in the order their results are shown. */
+    /** The sources beside Reddit, in the order their results are shown. */
     val sources = listOf(LEMMY, HN, MASTODON, STACK)
 
     fun sourceOf(e: FeedCatalogue.Entry): String = sources.firstOrNull { e.desc.startsWith("$it ·") } ?: REDDIT

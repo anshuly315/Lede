@@ -37,6 +37,8 @@ import okio.IOException
 import org.jsoup.Jsoup
 import kotlinx.coroutines.CancellationException
 import me.ash.reader.brief.discover.Communities
+import me.ash.reader.brief.discover.RedditIcons
+import me.ash.reader.brief.discover.RedditRoutes
 import me.ash.reader.brief.discover.VirtualFeeds
 import me.ash.reader.brief.feeds.FeedHealth
 import me.ash.reader.brief.feeds.FeedPictures
@@ -422,6 +424,7 @@ constructor(
         val site = feedLink.extractDomain() ?: feedLink
         if (!force && !IconLookups.shouldTry(context, site)) return null
         withContext(ioDispatcher) { Communities.iconFor(feedLink) }?.let { return it } // Lede (owner, 26 Dec): a community's own icon, not its server's
+        if (RedditRoutes.covers(feedLink)) RedditIcons.of(context, feedLink)?.let { return it } // and a subreddit's, for someone with a free key
         val website = (siteLink ?: websiteOf(feedLink))?.takeIf { it.startsWith("http", ignoreCase = true) }
         val domain = website.extractDomain() ?: feedLink.extractDomain()
         return iconFinder.find(domain ?: feedLink).also { // Brief You

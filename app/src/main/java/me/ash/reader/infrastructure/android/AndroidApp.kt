@@ -46,6 +46,8 @@ import me.ash.reader.brief.backup.AutoBackup
 import me.ash.reader.brief.data.BriefArticleDao
 import me.ash.reader.brief.discover.OwnServices
 import me.ash.reader.brief.discover.RedditKey
+import me.ash.reader.brief.discover.RedditRoutes
+import me.ash.reader.brief.discover.Redlisten
 import me.ash.reader.brief.feeds.FeedAccent
 import me.ash.reader.brief.feeds.Paused
 import me.ash.reader.brief.feeds.add.AddFeedsRefresh
@@ -131,6 +133,8 @@ class AndroidApp : Application(), Configuration.Provider {
         ListReadingTime.start(this) { briefArticleDao.textOf(it) } // Brief You: the lists' reading times
         FeedAccent.start(this) // Brief You: the feeds' colours, ready for the first list
         RedditKey.init(this) // Lede (19 Dec): the owner's Reddit app key, for refreshes in the background
+        RedditRoutes.init(this) // Lede (owner, 26 Dec): who reads each subreddit, and when it may be asked again
+        Redlisten.init(this)
         OwnServices.init(this) // Lede (19 Dec, step 2): the owner's RSSHub, RSS-Bridge and SearXNG
         Paused.init(this) // Lede (19 Dec, step 4): feeds the owner paused
         ArticleMedia.start(this, briefArticleDao) // Brief You: articles' episodes, videos and comments links
