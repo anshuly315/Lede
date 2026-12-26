@@ -167,6 +167,8 @@ fun NotificationsPage(onBack: () -> Unit, onOpenNotifications: () -> Unit = {}, 
                 item {
                     DisplayText(text = stringResource(R.string.start_and_feeds), desc = "") // Lede (owner, 7 Dec): On start, Feeds page and Triage join the notification settings
                     Spacer(Modifier.height(8.dp))
+                    me.ash.reader.brief.lock.AppLockSection() // Lede (owner, 26 Dec)
+                    Spacer(Modifier.height(16.dp))
                     StartFeedsTriageSections(onOpenTriage)
                     Spacer(Modifier.height(24.dp))
                     // Lede (owner, 12 Dec): notifications have their own page now (Notifications → When, preview, feeds).

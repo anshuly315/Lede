@@ -216,7 +216,8 @@ class MainActivity : AppCompatActivity() {
                             val backStack = rememberNavBackStack(*startDestination.toTypedArray())
 
                             NewIntentHandlerEffect(backStack, subscribeViewModel)
-                            BriefRoot(playSplash) { AppEntry(backStack) } // Brief You
+                            // Lede (owner, 26 Dec): behind the app lock while it is on (brief/lock).
+                            me.ash.reader.brief.lock.AppLockGate { BriefRoot(playSplash) { AppEntry(backStack) } } // Brief You
                         }
                         } // Brief You (Lede): ThemeReveal
                     }

@@ -156,6 +156,11 @@ object SettingsIndex {
         Extra("Europe PMC", Route.AiActions, "AI actions", "ask about it web search study paper research pubmed science health", under = "Answers read from"),
         Extra("Gemini's own web search", Route.AiActions, "AI actions", "ask about it google search grounding online", under = "Answers read from"),
         Extra("Send a test notification", Route.NotificationAlerts, "Startup & alerts › Notifications", "try alert"),
+        // Lede (owner, 26 Dec): the app lock, the backup password and Pause.
+        Extra("Lock Lede", Route.Notifications, "Startup & alerts › App lock", "app lock fingerprint face pin password biometric privacy secure"),
+        Extra("Lock again", Route.Notifications, "Startup & alerts › App lock", "app lock after minutes leave", under = "Lock Lede"),
+        Extra("Hide headlines in alerts", Route.Notifications, "Startup & alerts › App lock", "notification private titles lock", under = "Lock Lede"),
+        Extra("Backup password", Route.BackupMove, "Backup & move", "encrypt encrypted protect secure lock"),
         Extra("Android's notification settings", Route.NotificationAlerts, "Startup & alerts › Notifications", "system permission allow"),
         Extra("Pitch", Route.ReadAloud, "Read aloud", "voice tone higher lower", under = "Who reads"),
         Extra("Play the opening", Route.HiddenSettings, "Advanced settings › For testing", "splash animation intro"),

@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" /> <!-- Brief You (Lede): its own haptics -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" /> <!-- Lede (owner, 26 Dec): the app lock asks the phone's own fingerprint, face or PIN -->
     <!-- Brief You: Android 17, servers and feeds on the home network. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Brief You (Lede): the read aloud equalizer on its own audio session -->

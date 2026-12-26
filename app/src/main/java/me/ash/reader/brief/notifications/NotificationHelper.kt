@@ -316,13 +316,16 @@ constructor(
                 else if (feed?.feedId != null && feed.accountId != null) putExtra(ExtraName.FEED_ID, feed.feedId).putExtra(ExtraName.ACCOUNT_ID, feed.accountId)
             }
 
+        // Lede (owner, 26 Dec): with the app lock on and "Hide headlines in alerts", only how many are new: no headline
+        // and no feed's name on a phone lying on the table.
+        val quiet = me.ash.reader.brief.lock.AppLock.hidesHeadlines(context)
         val notification =
             NotificationCompat.Builder(context, NotificationGroupName.ARTICLE_UPDATE)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(title)
-                .setContentText(collapsed)
+                .setContentTitle(if (quiet) context.resources.getQuantityString(R.plurals.digest_title, total, total) else title)
+                .setContentText(if (quiet) context.getString(R.string.lede_t_alert_locked) else collapsed)
                 .setNumber(total)
-                .setStyle(style)
+                .setStyle(if (quiet) null else style)
                 .setOnlyAlertOnce(true)
                 .setAutoCancel(true)
                 .setCategory(NotificationCompat.CATEGORY_SOCIAL)
