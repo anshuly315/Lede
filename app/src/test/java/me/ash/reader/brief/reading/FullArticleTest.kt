@@ -6,6 +6,8 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import me.ash.reader.brief.discover.RedditPosts
 import me.ash.reader.domain.model.article.Article
@@ -88,5 +90,15 @@ class FullArticleTest {
         val a = article(post, RedditPosts.page("<div class=\"md\"><p>I saw it last night.</p></div>", post).first)
         assertEquals(a.rawDescription, read(a).getOrNull())
         verifyBlocking(rss, never()) { parseFullContent(any(), any()) }
+    }
+
+    /** Lede (audit, 26 Dec, F22): the neighbouring stories are prepared at once; one shared name-maker gave them each other's kept pages. */
+    @Test fun `many stories asked for at once each get their own kept page`() {
+        val many = (1..300).map { article("https://example.com/many/$it") }
+        many.forEach { copyOf(it).run { parentFile!!.mkdirs(); writeText("<div><p>Kept for ${it.id}, in full. " + "More words. ".repeat(20) + "</p></div>") } }
+        val got = runBlocking(Dispatchers.Default) {
+            (1..6).flatMap { many }.map { a -> async { a.id to helper.readFullContent(a.id).getOrNull() } }.awaitAll()
+        }
+        assertEquals(emptyList<String>(), got.filter { (id, text) -> text == null || "Kept for $id," !in text }.map { it.first })
     }
 }
