@@ -159,6 +159,19 @@ abstract class AbstractRssRepository(
         return emptySet()
     }
 
+    /**
+     * Lede (audit, 26 Dec, F15 and F111): these stories read or unread, here and on the account's server, in a few writes.
+     * What marks stories without the reader's own swipe (muted words, the alert's button, a gist, an episode played out, a
+     * widget, Undo) only wrote here ([batchMarkAsRead]): on an account on a server the next refresh took it back.
+     */
+    suspend fun markStories(articleIds: Set<String>, isUnread: Boolean) {
+        val own = accountService.getCurrentAccountId().toString() + "$"
+        val ids = articleIds.filterTo(HashSet()) { it.startsWith(own) } // an alert can name another account's stories
+        if (ids.isEmpty()) return
+        batchMarkAsRead(ids, isUnread)
+        runCatching { syncReadStatus(ids, isUnread) }
+    }
+
     open suspend fun markAsStarred(articleId: String, isStarred: Boolean) {
         val accountId = accountService.getCurrentAccountId()
         articleDao.markAsStarredByArticleId(accountId, articleId, isStarred)

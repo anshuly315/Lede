@@ -1,5 +1,9 @@
 package me.ash.reader.domain.service
 
+import me.ash.reader.brief.accounts.ServerMarks.Mark
+import me.ash.reader.brief.accounts.ServerMarks
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import android.content.Context
 import android.util.Log
 import androidx.annotation.CheckResult
@@ -274,17 +278,21 @@ constructor(
             }
 
             // 4. Synchronize read/unread and starred/un-starred
-            val unreadArticleIds = feverAPI.getUnreadItems().unread_item_ids?.split(",")
-            val starredArticleIds = feverAPI.getSavedItems().saved_item_ids?.split(",")
+            // Lede (audit, 26 Dec, F09 and F11): first what was done here without a connection; what still waits after
+            // that stays the way the reader left it.
+            sendWaiting(accountId)
+            val waits = ServerMarks.waiting(context, accountId)
+            val unreadArticleIds = feverAPI.getUnreadItems().unread_item_ids?.split(",")?.toHashSet()
+            val starredArticleIds = feverAPI.getSavedItems().saved_item_ids?.split(",")?.toHashSet()
             val articleMeta = articleDao.queryMetadataAll(accountId)
             for (meta: ArticleMeta in articleMeta) {
                 val articleId = meta.id.dollarLast()
                 val shouldBeUnread = unreadArticleIds?.contains(articleId)
                 val shouldBeStarred = starredArticleIds?.contains(articleId)
-                if (meta.isUnread != shouldBeUnread) {
+                if (meta.isUnread != shouldBeUnread && articleId !in waits.getValue(Mark.Read) && articleId !in waits.getValue(Mark.Unread)) {
                     articleDao.markAsReadByArticleId(accountId, meta.id, shouldBeUnread ?: true)
                 }
-                if (meta.isStarred != shouldBeStarred) {
+                if (meta.isStarred != shouldBeStarred && articleId !in waits.getValue(Mark.Star) && articleId !in waits.getValue(Mark.Unstar)) {
                     articleDao.markAsStarredByArticleId(
                         accountId,
                         meta.id,
@@ -337,9 +345,17 @@ constructor(
         before: Date?,
         isUnread: Boolean,
     ) {
+        // Lede (audit, 26 Dec, F11): the stories this is about, in case the server can't be told now.
+        val accountId = accountService.getCurrentAccountId()
+        val ids = when {
+            articleId != null -> listOf(articleId)
+            !isUnread -> runCatching { unreadIdsBefore(groupId, feedId, before) }.getOrDefault(emptyList())
+            else -> emptyList()
+        }
         super.markAsRead(groupId, feedId, articleId, before, isUnread)
         val feverAPI = getFeverAPI()
         val beforeUnixTimestamp = (before?.time ?: Date(Long.MAX_VALUE).time) / 1000
+        runCatching {
         when {
             groupId != null -> {
                 feverAPI.markGroup(
@@ -375,31 +391,61 @@ constructor(
                 }
             }
         }
+        }.onFailure { // it stopped here with the story read on the phone only, and the next refresh took that back
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            ServerMarks.add(context, accountId, if (isUnread) Mark.Unread else Mark.Read, ids.map { id -> id.dollarLast() })
+        }
     }
 
+    /** The marks are taken over: they wait in [ServerMarks] until the server has them, also when Lede is closed meanwhile. */
     @CheckResult
     override suspend fun syncReadStatus(articleIds: Set<String>, isUnread: Boolean): Set<String> {
-        val feverAPI = getFeverAPI()
-        val syncedEntries = mutableSetOf<String>()
-        articleIds
-            .takeIf { it.isNotEmpty() }
-            ?.forEachIndexed { index, it ->
-                Log.d("RLog", "sync markAsRead: ${index}/${articleIds.size} num")
-                feverAPI.markItem(
-                    status = if (isUnread) FeverDTO.StatusEnum.Unread else FeverDTO.StatusEnum.Read,
-                    id = it.dollarLast(),
-                )
-                syncedEntries += it
-            }
-        return syncedEntries
+        if (articleIds.isEmpty()) return emptySet()
+        val accountId = accountService.getCurrentAccountId()
+        ServerMarks.add(context, accountId, if (isUnread) Mark.Unread else Mark.Read, articleIds.map { it.dollarLast() })
+        sendWaiting(accountId)
+        return articleIds
     }
 
     override suspend fun markAsStarred(articleId: String, isStarred: Boolean) {
         super.markAsStarred(articleId, isStarred)
-        val feverAPI = getFeverAPI()
-        feverAPI.markItem(
-            status = if (isStarred) FeverDTO.StatusEnum.Saved else FeverDTO.StatusEnum.Unsaved,
-            id = articleId.dollarLast(),
-        )
+        val accountId = accountService.getCurrentAccountId()
+        ServerMarks.add(context, accountId, if (isStarred) Mark.Star else Mark.Unstar, listOf(articleId.dollarLast())) // Lede (F09)
+        sendWaiting(accountId)
+    }
+
+    private val sending = Mutex()
+
+    /**
+     * Lede (audit, 26 Dec, F09, F11): tells the server what waits in [ServerMarks]. Fever takes one story a request, so at
+     * most 500 at a time; the rest goes with the next refresh. What fails stays. Never throws.
+     */
+    private suspend fun sendWaiting(accountId: Int) {
+        if (accountId != accountService.getCurrentAccountId()) return // the login is the open account's
+        runCatching {
+            sending.withLock {
+                val api = getFeverAPI()
+                var left = 500
+                for (mark in Mark.entries) {
+                    val status = when (mark) {
+                        Mark.Read -> FeverDTO.StatusEnum.Read
+                        Mark.Unread -> FeverDTO.StatusEnum.Unread
+                        Mark.Star -> FeverDTO.StatusEnum.Saved
+                        Mark.Unstar -> FeverDTO.StatusEnum.Unsaved
+                    }
+                    val done = ArrayList<String>()
+                    try {
+                        for (id in ServerMarks.waiting(context, accountId, mark).take(left)) {
+                            api.markItem(status = status, id = id)
+                            done += id
+                        }
+                    } finally {
+                        left -= done.size
+                        ServerMarks.told(context, accountId, mark, done)
+                    }
+                    if (left <= 0) return@withLock
+                }
+            }
+        }
     }
 }

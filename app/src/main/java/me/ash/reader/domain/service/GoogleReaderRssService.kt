@@ -1,5 +1,11 @@
 package me.ash.reader.domain.service
 
+import me.ash.reader.infrastructure.exception.GoogleReaderAPIException
+import me.ash.reader.brief.accounts.ServerMarks.Mark
+import me.ash.reader.brief.accounts.ServerMarks
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import java.io.IOException
 import android.content.Context
 import android.util.Log
 import androidx.compose.ui.util.fastFilter
@@ -230,7 +236,14 @@ constructor(
         groupId: String?,
     ): ListenableWorker.Result {
         return if (feedId != null) {
-            syncFeed(accountId, feedId)
+            try { // Lede (audit, 26 Dec, F10): as for a whole refresh, a failure is kept and tried again
+                syncFeed(accountId, feedId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                syncLogger.log(e)
+                ListenableWorker.Result.retry()
+            }
         } else {
             sync(accountId)
         }
@@ -284,6 +297,7 @@ constructor(
             }
             val googleReaderAPI = getGoogleReaderAPI(account)
             googleReaderAPI.refreshCredentialsIfNeeded()
+            sendWaiting(accountId) // Lede (audit, 26 Dec, F09 and F11): first what was done here without a connection
             val lastMonthAt =
                 Calendar.getInstance()
                     .apply {
@@ -293,17 +307,16 @@ constructor(
                     .time
                     .time / 1000
 
+            // Lede (audit, 26 Dec, F10): a list that didn't come whole is no list. It counted as an empty one: every story
+            // was marked read here, or every star taken away, until the next refresh that worked.
             val remoteUnreadIds = async {
-                fetchItemIdsAndContinue { googleReaderAPI.getUnreadItemIds(continuationId = it) }
+                (fetchItemIdsAndContinue { googleReaderAPI.getUnreadItemIds(continuationId = it) } ?: throw IOException("The server's list of unread stories didn't come"))
                     .map { it.shortId }
                     .toSet()
             }
 
-            val remoteStarredIds = async {
-                fetchItemIdsAndContinue { googleReaderAPI.getStarredItemIds(continuationId = it) }
-                    .map { it.shortId }
-                    .toSet()
-            }
+            val starsCame = async { fetchItemIdsAndContinue { googleReaderAPI.getStarredItemIds(continuationId = it) }?.map { it.shortId }?.toSet() }
+            val remoteStarredIds = async { starsCame.await().orEmpty() }
 
             val isFreshRss = account.type.id == FreshRSS.id
             val remoteReadIds = async {
@@ -314,6 +327,7 @@ constructor(
                             useIt = isFreshRss,
                         )
                     }
+                    .orEmpty()
                     .map { it.shortId }
                     .toSet()
             }
@@ -339,37 +353,31 @@ constructor(
             //                }
             //            }
 
+            // Lede (audit, 26 Dec, F09): what the server hasn't been told yet stays the way the reader left it.
+            val waits = ServerMarks.waiting(context, accountId)
+
             launch {
-                val toBeStarredLocal =
-                    (localItemIds - localStarredIds)
-                        .intersect(remoteStarredIds.await())
-                        .map { accountId spacerDollar it }
-                        .toSet()
-                articleDao.markAsStarredByIdSet(
-                    accountId = accountId,
-                    ids = toBeStarredLocal,
-                    isStarred = true,
-                )
+                if (starsCame.await() == null) return@launch // the stars stay as they are
+                ((localItemIds - localStarredIds).intersect(remoteStarredIds.await()) - waits.getValue(Mark.Unstar))
+                    .map { accountId spacerDollar it }
+                    .chunked(900)
+                    .forEach { articleDao.markAsStarredByIdSet(accountId = accountId, ids = it.toSet(), isStarred = true) }
             }
 
             launch {
-                val toBeUnstarredLocal =
-                    (localStarredIds - remoteStarredIds.await())
-                        .map { accountId spacerDollar it }
-                        .toSet()
-                articleDao.markAsStarredByIdSet(
-                    accountId = accountId,
-                    ids = toBeUnstarredLocal,
-                    isStarred = false,
-                )
+                if (starsCame.await() == null) return@launch
+                (localStarredIds - remoteStarredIds.await() - waits.getValue(Mark.Star))
+                    .map { accountId spacerDollar it }
+                    .chunked(900)
+                    .forEach { articleDao.markAsStarredByIdSet(accountId = accountId, ids = it.toSet(), isStarred = false) }
             }
 
             launch {
                 val toBeReadLocal =
-                    remoteReadIds.await().intersect(localUnreadIds).map {
+                    (remoteReadIds.await().intersect(localUnreadIds) - waits.getValue(Mark.Unread)).map {
                         accountId spacerDollar it
                     }
-                toBeReadLocal.chunked(1000).forEach {
+                toBeReadLocal.chunked(900).forEach { // Lede (audit, 26 Dec, F02): 999 values at most before Android 12
                     articleDao.markAsReadByIdSet(
                         accountId = accountId,
                         ids = it.toSet(),
@@ -380,10 +388,10 @@ constructor(
 
             launch {
                 val toBeUnreadLocal =
-                    localReadIds.intersect(remoteUnreadIds.await()).map {
+                    (localReadIds.intersect(remoteUnreadIds.await()) - waits.getValue(Mark.Read)).map {
                         accountId spacerDollar it
                     }
-                toBeUnreadLocal.chunked(1000).forEach {
+                toBeUnreadLocal.chunked(900).forEach { // Lede (audit, 26 Dec, F02): 999 values at most before Android 12
                     articleDao.markAsReadByIdSet(
                         accountId = accountId,
                         ids = it.toSet(),
@@ -546,25 +554,18 @@ constructor(
 
             val feed = feedDao.queryById(feedId)!!
 
-            val localStarredIds =
-                articleDao
-                    .queryMetadataByFeedId(accountId, feedId, isUnread = true)
-                    .map { it.id.remoteId }
-                    .toSet()
-
-            val localUnreadIds =
-                articleDao
-                    .queryMetadataByFeedId(accountId, feedId, isUnread = true)
-                    .map { it.id.remoteId }
-                    .toSet()
-
-            val localReadIds =
-                articleDao
-                    .queryMetadataByFeedId(accountId, feedId, isUnread = false)
-                    .map { it.id.remoteId }
-                    .toSet()
+            // Lede (audit, 26 Dec, F13): the starred ones were asked for as "the unread ones", so a star from the server
+            // never came to an unread story.
+            val localUnread = articleDao.queryMetadataByFeedId(accountId, feedId, isUnread = true)
+            val localRead = articleDao.queryMetadataByFeedId(accountId, feedId, isUnread = false)
+            val localStarredIds = (localUnread + localRead).filter { it.isStarred }.map { it.id.remoteId }.toSet()
+            val localUnreadIds = localUnread.map { it.id.remoteId }.toSet()
+            val localReadIds = localRead.map { it.id.remoteId }.toSet()
 
             val localIds = (localReadIds + localUnreadIds).toSet()
+            sendWaiting(accountId) // Lede (audit, 26 Dec, F09 and F11)
+            val waits = ServerMarks.waiting(context, accountId)
+            fun listOfFeed(came: MutableList<String>?) = came ?: throw IOException("The server's list for this feed didn't come") // F10
 
             val remoteUnreadIds = async {
                 fetchItemIdsAndContinue {
@@ -574,6 +575,7 @@ constructor(
                             continuationId = it,
                         )
                     }
+                    .let(::listOfFeed)
                     .map { it.shortId }
                     .toSet()
             }
@@ -586,15 +588,13 @@ constructor(
                             continuationId = it,
                         )
                     }
+                    .let(::listOfFeed)
                     .map { it.shortId }
                     .toSet()
             }
 
-            val remoteStarredIds = async {
-                fetchItemIdsAndContinue { googleReaderAPI.getStarredItemIds(continuationId = it) }
-                    .map { it.shortId }
-                    .toSet()
-            }
+            val starsCame = async { fetchItemIdsAndContinue { googleReaderAPI.getStarredItemIds(continuationId = it) }?.map { it.shortId }?.toSet() }
+            val remoteStarredIds = async { starsCame.await().orEmpty() }
 
             val toFetch = remoteAllIds.await() - localIds
 
@@ -614,11 +614,11 @@ constructor(
 
             launch {
                 val remoteReadIds = remoteAllIds.await() - remoteUnreadIds.await()
-                val toBeReadIds = remoteReadIds.intersect(localUnreadIds)
+                val toBeReadIds = remoteReadIds.intersect(localUnreadIds) - waits.getValue(Mark.Unread)
 
                 toBeReadIds
                     .map { it.dbId(accountId) }
-                    .chunked(1000)
+                    .chunked(900) // Lede (audit, 26 Dec, F02): 999 values at most before Android 12
                     .forEach {
                         articleDao.markAsReadByIdSet(
                             accountId = accountId,
@@ -629,10 +629,10 @@ constructor(
             }
 
             launch {
-                val toBeUnreadIds = localReadIds.intersect(remoteUnreadIds.await())
+                val toBeUnreadIds = localReadIds.intersect(remoteUnreadIds.await()) - waits.getValue(Mark.Read)
                 toBeUnreadIds
                     .map { it.dbId(accountId) }
-                    .chunked(1000)
+                    .chunked(900) // Lede (audit, 26 Dec, F02): 999 values at most before Android 12
                     .forEach {
                         articleDao.markAsReadByIdSet(
                             accountId = accountId,
@@ -643,11 +643,12 @@ constructor(
             }
 
             launch {
-                val toBeStarred = remoteStarredIds.await().intersect(localIds) - localStarredIds
+                if (starsCame.await() == null) return@launch // Lede (F10): the stars stay as they are
+                val toBeStarred = remoteStarredIds.await().intersect(localIds) - localStarredIds - waits.getValue(Mark.Unstar)
 
                 toBeStarred
                     .map { it.dbId(accountId) }
-                    .chunked(1000)
+                    .chunked(900) // Lede (audit, 26 Dec, F02): 999 values at most before Android 12
                     .forEach {
                         articleDao.markAsStarredByIdSet(
                             accountId = accountId,
@@ -658,10 +659,11 @@ constructor(
             }
 
             launch {
-                val toBeUnstarred = localStarredIds - remoteStarredIds.await()
+                if (starsCame.await() == null) return@launch
+                val toBeUnstarred = localStarredIds - remoteStarredIds.await() - waits.getValue(Mark.Star)
                 toBeUnstarred
                     .map { it.dbId(accountId) }
-                    .chunked(1000)
+                    .chunked(900) // Lede (audit, 26 Dec, F02): 999 values at most before Android 12
                     .forEach {
                         articleDao.markAsStarredByIdSet(
                             accountId = accountId,
@@ -677,16 +679,41 @@ constructor(
             ListenableWorker.Result.success()
         }
 
+    /** The whole list, or null when a part of it didn't come (Lede, audit 26 Dec, F10: it counted as an empty list). */
     private suspend fun fetchItemIdsAndContinue(
         getItemIdsFunc: suspend (continuationId: String?) -> GoogleReaderDTO.ItemIds?
-    ): MutableList<String> {
-        var result = getItemIdsFunc(null)
-        val ids = result?.itemRefs?.mapNotNull { it.id }?.toMutableList() ?: return mutableListOf()
-        while (result != null && result.continuation != null) {
-            result = getItemIdsFunc(result.continuation)
-            result?.itemRefs?.mapNotNull { it.id }?.let { ids.addAll(it) }
+    ): MutableList<String>? {
+        var result = getItemIdsFunc(null) ?: return null
+        val ids = result.itemRefs?.mapNotNull { it.id }?.toMutableList() ?: mutableListOf()
+        while (result.continuation != null) {
+            result = getItemIdsFunc(result.continuation) ?: return null
+            result.itemRefs?.mapNotNull { it.id }?.let { ids.addAll(it) }
         }
         return ids
+    }
+
+    private val sending = Mutex()
+
+    /**
+     * Lede (audit, 26 Dec, F09, F11): tells the server what waits in [ServerMarks], 250 stories at a time. What it refuses for
+     * good is dropped; anything else (no connection, a busy server) stays for the next time. Never throws.
+     */
+    private suspend fun sendWaiting(accountId: Int) {
+        if (accountId != accountService.getCurrentAccountId()) return // the login is the open account's
+        runCatching {
+            sending.withLock {
+                val api = getGoogleReaderAPI()
+                for (mark in Mark.entries) {
+                    val tag = if (mark == Mark.Read || mark == Mark.Unread) GoogleReaderAPI.Stream.Read.tag else GoogleReaderAPI.Stream.Starred.tag
+                    val sets = mark == Mark.Read || mark == Mark.Star
+                    for (ids in ServerMarks.waiting(context, accountId, mark).chunked(250)) {
+                        val said = api.editTag(itemIds = ids, mark = tag.takeIf { sets }, unmark = tag.takeIf { !sets })
+                        val refused = (said.exceptionOrNull() as? GoogleReaderAPIException)?.message == "BadRequest"
+                        if (said.isSuccess || refused) ServerMarks.told(context, accountId, mark, ids) else return@withLock
+                    }
+                }
+            }
+        }
     }
 
     fun fetchItemsContentsDeferred(
@@ -783,7 +810,6 @@ constructor(
         isUnread: Boolean,
     ) {
         val accountId = accountService.getCurrentAccountId()
-        val googleReaderAPI = getGoogleReaderAPI()
         val markList: List<String> =
             when {
                 groupId != null -> {
@@ -827,52 +853,25 @@ constructor(
                 }
             }
         super.markAsRead(groupId, feedId, articleId, before, isUnread)
-        markList
-            .takeIf { it.isNotEmpty() }
-            ?.chunked(500)
-            ?.forEachIndexed { index, it ->
-                Log.d("RLog", "sync markAsRead:  ${(index * 500) + it.size}/${markList.size} num")
-                googleReaderAPI.editTag(
-                    itemIds = it,
-                    mark = if (!isUnread) GoogleReaderAPI.Stream.Read.tag else null,
-                    unmark = if (isUnread) GoogleReaderAPI.Stream.Read.tag else null,
-                )
-            }
+        // Lede (audit, 26 Dec, F11): noted, then told. What the server doesn't take now goes with the next refresh; its
+        // answer used to be thrown away.
+        ServerMarks.add(context, accountId, if (isUnread) Mark.Unread else Mark.Read, markList)
+        sendWaiting(accountId)
     }
 
+    /** The marks are taken over: they wait in [ServerMarks] until the server has them, also when Lede is closed meanwhile. */
     override suspend fun syncReadStatus(articleIds: Set<String>, isUnread: Boolean): Set<String> {
-        val googleReaderAPI = getGoogleReaderAPI()
-        val syncedEntries = mutableSetOf<String>()
-        articleIds
-            .takeIf { it.isNotEmpty() }
-            ?.chunked(500)
-            ?.forEachIndexed { index, idList ->
-                Log.d(
-                    "RLog",
-                    "sync markAsRead:  ${(index * 500) + idList.size}/${articleIds.size} num",
-                )
-                googleReaderAPI
-                    .editTag(
-                        itemIds = idList.map { it.dollarLast() },
-                        mark = if (!isUnread) GoogleReaderAPI.Stream.Read.tag else null,
-                        unmark = if (isUnread) GoogleReaderAPI.Stream.Read.tag else null,
-                    )
-                    .onFailure { it.printStackTrace() }
-                    .onSuccess {
-                        syncedEntries += idList
-                        println("synced $idList to isUnread: $isUnread")
-                    }
-            }
-        return syncedEntries
+        if (articleIds.isEmpty()) return emptySet()
+        val accountId = accountService.getCurrentAccountId()
+        ServerMarks.add(context, accountId, if (isUnread) Mark.Unread else Mark.Read, articleIds.map { it.dollarLast() })
+        sendWaiting(accountId)
+        return articleIds
     }
 
     override suspend fun markAsStarred(articleId: String, isStarred: Boolean) {
         super.markAsStarred(articleId, isStarred)
-        getGoogleReaderAPI()
-            .editTag(
-                itemIds = listOf(articleId.dollarLast()),
-                mark = if (isStarred) GoogleReaderAPI.Stream.Starred.tag else null,
-                unmark = if (!isStarred) GoogleReaderAPI.Stream.Starred.tag else null,
-            )
+        val accountId = accountService.getCurrentAccountId()
+        ServerMarks.add(context, accountId, if (isStarred) Mark.Star else Mark.Unstar, listOf(articleId.dollarLast())) // Lede (F09)
+        sendWaiting(accountId)
     }
 }

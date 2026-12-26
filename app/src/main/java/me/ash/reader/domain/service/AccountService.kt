@@ -1,5 +1,8 @@
 package me.ash.reader.domain.service
 
+import me.ash.reader.brief.accounts.ServerMarks
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.content.Context
 import android.os.Looper
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -182,9 +185,9 @@ constructor(
 
     suspend fun delete(accountId: Int) {
         if (accountDao.queryAll().size == 1) {
-            Looper.myLooper() ?: Looper.prepare()
-            context.showToast(context.getString(R.string.must_have_an_account))
-            Looper.loop()
+            // Lede (audit, 26 Dec, F06): said on the main thread. It was said from here with a message loop of its own,
+            // which never ended, so whatever asked never got its answer.
+            withContext(Dispatchers.Main) { context.showToast(context.getString(R.string.must_have_an_account)) }
             return
         }
         accountDao.queryById(accountId)?.let {
@@ -192,6 +195,7 @@ constructor(
             feedDao.deleteByAccountId(accountId)
             groupDao.deleteByAccountId(accountId)
             accountDao.delete(it)
+            ServerMarks.forget(context, accountId) // Lede (audit, 26 Dec): nothing left to tell its server
             // Lede (audit, 25 Dec): only when it was the open one; deleting another account moved you to the first.
             if (accountId == getCurrentAccountId()) accountDao.queryAll().getOrNull(0)?.let {
                 context.dataStore.put(DataStoreKey.currentAccountId, it.id!!)
