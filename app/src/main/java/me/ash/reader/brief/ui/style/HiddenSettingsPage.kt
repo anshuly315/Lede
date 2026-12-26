@@ -65,7 +65,7 @@ import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.brief.discover.OwnServiceRow
 import me.ash.reader.brief.discover.OwnServices
-import me.ash.reader.brief.discover.RedditKeyRow
+import me.ash.reader.brief.discover.RedditRow
 import me.ash.reader.brief.perf.PerfLogButton
 import me.ash.reader.brief.search.SettingsSearch
 import me.ash.reader.brief.splash.OpeningPrefs
@@ -86,7 +86,7 @@ import me.ash.reader.ui.page.nav3.key.Route
  * The dialogs left here from before 9 Dec (their buttons had moved away) are gone.
  */
 @Composable
-fun HiddenSettingsPage(onBack: () -> Unit) {
+fun HiddenSettingsPage(onBack: () -> Unit, toReddit: () -> Unit) {
     val context = LocalContext.current
     BriefStyle.init(context)
     val backStack = LocalBackStack.current
@@ -140,7 +140,7 @@ fun HiddenSettingsPage(onBack: () -> Unit) {
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Keys")
                     SettingGroup {
                         PodcastIndexKeyRow()
-                        RedditKeyRow()
+                        RedditRow(toReddit) // Lede (owner, 26 Dec): its page has both keys
                     }
                     // Lede (owner, 19 Dec, plan step 2): addresses of the owner's own services; blank = as before.
                     Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Your own services")

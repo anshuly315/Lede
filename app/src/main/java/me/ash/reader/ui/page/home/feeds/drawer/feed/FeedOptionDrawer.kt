@@ -64,6 +64,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import me.ash.reader.brief.discover.RedditFeedKeyNotice
+import me.ash.reader.brief.discover.RedditFeedNotice
 import me.ash.reader.brief.feeds.FeedSheetMix
 import me.ash.reader.brief.feeds.FeedPictures
 import me.ash.reader.brief.feeds.PageStories
@@ -74,6 +75,7 @@ import me.ash.reader.brief.ui.OptionSheet
 import me.ash.reader.brief.ui.OptionSheetDialogs
 import me.ash.reader.brief.ui.SheetHeader
 import me.ash.reader.brief.ui.SheetSwitch
+import me.ash.reader.domain.service.LocalRssService
 
 @OptIn(ExperimentalFoundationApi::class) // Brief You
 @Composable
@@ -166,6 +168,7 @@ fun FeedOptionDrawer(
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { // Brief You
             // Lede (owner, 19 Dec, board 4): a Reddit feed that can't refresh for want of a key says so, with a way out.
             if (feedOptionViewModel.rssService.get().updateSubscription) SavedSearchCard(feed) // Lede (owner, 19 Dec, step 4): a saved search's words, Edit search, Pause
+            if (feedOptionViewModel.rssService.get() is LocalRssService) RedditFeedNotice(feed) // Lede (owner, 26 Dec): a busy subreddit's posts are being missed
             RedditFeedKeyNotice(feed?.url, feed?.name) { lemmyUrl ->
                 feedOptionViewModel.showFeedUrlDialog()
                 feedOptionViewModel.inputNewUrl(lemmyUrl)
@@ -182,6 +185,7 @@ fun FeedOptionDrawer(
                 onGroupClick = { feedOptionViewModel.selectedGroup(it) },
                 onAddNewGroup = { feedOptionViewModel.showNewGroupDialog() },
                 showGroup = feedOptionViewModel.rssService.get().moveSubscription,
+                readOnPhone = feedOptionViewModel.rssService.get() is LocalRssService,
                 clear = stringResource(R.string.clear_articles) to { feedOptionViewModel.showClearDialog() },
                 remove = if (feedOptionViewModel.rssService.get().deleteSubscription) stringResource(R.string.unsubscribe) to { feedOptionViewModel.showDeleteDialog() } else null,
             )

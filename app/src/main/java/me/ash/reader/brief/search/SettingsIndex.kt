@@ -294,7 +294,9 @@ object SettingsIndex {
         Extra("Hide Discover", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "for you remove"),
         Extra("Hide Front page", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "briefing remove"),
         Extra("Podcast Index key", Route.HiddenSettings, "Advanced settings › Keys", "podcasts search indie api"),
-        Extra("Reddit app key", Route.HiddenSettings, "Advanced settings › Keys", "reddit subreddit api key blocked lemmy"), // Lede (owner, 19 Dec)
+        Extra("Reddit", Route.Reddit, "", "subreddit subreddits open rss redlisten communities missed posts busy free checks", isPage = true), // Lede (owner, 26 Dec)
+        Extra("Redlisten key", Route.Reddit, "Reddit", "reddit subreddit free key api checks limit month busy missed posts"),
+        Extra("Reddit app key", Route.Reddit, "Reddit", "reddit subreddit api key blocked lemmy"), // Lede (owner, 19 Dec)
         Extra("RSSHub address", Route.HiddenSettings, "Advanced settings › Your own services", "rsshub route self-hosted telegram"), // Lede (owner, 19 Dec, step 2)
         Extra("RSS-Bridge address", Route.HiddenSettings, "Advanced settings › Your own services", "rss-bridge bridge self-hosted web page"),
         Extra("SearXNG address", Route.HiddenSettings, "Advanced settings › Your own services", "searxng search web self-hosted channels"),

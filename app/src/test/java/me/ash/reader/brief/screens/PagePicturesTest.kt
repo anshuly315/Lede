@@ -1,6 +1,7 @@
 package me.ash.reader.brief.screens
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,8 +35,18 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.discover.RedditFeedNotice
+import me.ash.reader.brief.discover.RedditPage
+import me.ash.reader.brief.discover.RedditRoutes
+import me.ash.reader.brief.discover.RedditViewModel
+import me.ash.reader.brief.discover.Redlisten
+import me.ash.reader.brief.feeds.FeedSheetMix
+import me.ash.reader.brief.feeds.add.CommunityChips
+import me.ash.reader.brief.feeds.add.RedditHome
 import me.ash.reader.brief.reading.DayNightMenuRow
 import me.ash.reader.brief.splash.OpeningPage
 import me.ash.reader.brief.ui.PlainSettingsHeader
@@ -45,6 +56,8 @@ import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.brief.ui.style.DesignStyle
 import me.ash.reader.brief.ui.style.FeedsPageHoldOptions
 import me.ash.reader.brief.ui.style.OwnLookButton
+import me.ash.reader.domain.model.feed.Feed
+import me.ash.reader.domain.model.group.Group
 import me.ash.reader.infrastructure.preference.DarkThemePreference
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.ui.page.settings.color.ColorAndStylePage
@@ -161,6 +174,44 @@ class PagePicturesTest {
             compose.waitForIdle()
         }
         assertEquals(emptyList<String>(), cuts)
+    }
+
+    /** Lede (26 Dec): how subreddits are read, as the reader sees it: without a key, with one, and when the month runs low. */
+    @Test fun theRedditScreens() {
+        fun feed(name: String) = Feed(id = "1$$name", name = name, url = "https://www.reddit.com/$name/.rss", groupId = "g", accountId = 1)
+        fun kept(file: String, how: SharedPreferences.Editor.() -> Unit) = context.ledePrefs(file).edit(commit = true) { clear(); how() }
+        val now = System.currentTimeMillis()
+        val hour = 3_600_000L
+        val feeds = listOf("r/astronomy", "r/space", "r/worldnews").map(::feed)
+        /** [used] of the key's checks; null: no key. */
+        fun state(used: Int?, busyBy: String) = compose.runOnIdle {
+            kept("lede_redlisten_key") { if (used != null) putString("key", "not-a-key").putInt("used", used).putInt("limit", 1_000).putInt("posts", used * 40).putLong("at", now) }
+            kept("lede_reddit_routes") {
+                putString("p r/space", """{"c":"Automatic","by":"OpenRss","ba":${now - hour / 5},"on":${now + hour / 2},"w":$now,"s":${now - 90 * hour}}""")
+                putString("p r/worldnews", """{"c":"Automatic","busy":true,"by":"$busyBy","ba":${now - hour},"ra":${now - hour},"on":${now + hour / 2},"rp":2,"w":$now,"s":${now - 90 * hour}}""")
+            }
+            RedditRoutes.readAgain(context); Redlisten.readAgain(context)
+        }
+        val page: @Composable () -> Unit = { RedditPage({}, RedditViewModel.Followed(feeds, server = false)) }
+        val sheet: @Composable () -> Unit = {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp)) {
+                RedditFeedNotice(feeds[2])
+                FeedSheetMix(feeds[2], {}, {}, {}, listOf(Group("g", "News", 1)), {}, {}, showGroup = true, readOnPhone = true, clear = "Clear articles" to {}, remove = "Unsubscribe" to {})
+            }
+        }
+        start()
+        state(null, "OpenRss")
+        val cuts = each("reddit-nokey", page) + each("reddit-sheet-nokey", sheet) +
+            each("reddit-communities", { Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp)) { CommunityChips("Reddit") {}; RedditHome() } })
+        state(312, "Redlisten")
+        val more = each("reddit-key", page) + each("reddit-sheet-key", sheet)
+        state(861, "Redlisten")
+        val low = each("reddit-low", page)
+        state(1_000, "OpenRss")
+        val out = each("reddit-usedup", page) + each("reddit-sheet-usedup", sheet)
+        listOf("lede_redlisten_key", "lede_reddit_routes").forEach { kept(it) {} }
+        RedditRoutes.readAgain(context); Redlisten.readAgain(context)
+        assertEquals(emptyList<String>(), cuts + more + low + out)
     }
 
     @Test fun thePagesHeAskedAbout() {

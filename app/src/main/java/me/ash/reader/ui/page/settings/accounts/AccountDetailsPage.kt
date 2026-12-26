@@ -85,13 +85,17 @@ import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.page.settings.accounts.connection.AccountConnection
 import me.ash.reader.ui.theme.palette.onLight
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import me.ash.reader.brief.discover.RedditRoutes
+import me.ash.reader.brief.discover.Redlisten
 import me.ash.reader.brief.offline.OfflineSettingsItem
 import me.ash.reader.brief.search.SettingsLazyColumn
 import me.ash.reader.brief.settings.SyncStatusCard
 import me.ash.reader.brief.ui.style.BriefStyle
 import me.ash.reader.domain.model.account.Account
+import me.ash.reader.domain.model.account.AccountType
 
 @OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -101,6 +105,7 @@ fun AccountDetailsPage(
     navigateToFeeds: () -> Unit,
     /** Lede (8 Dec): set where this page stands in for the accounts list (one account): shows "Add an account". */
     navigateToAddAccount: (() -> Unit)? = null,
+    navigateToReddit: () -> Unit = {},
 ) {
     val uiState = viewModel.accountUiState.collectAsStateValue()
     val accountCount = viewModel.accounts.collectAsStateValue(initial = emptyList()).size // Lede (8 Dec)
@@ -222,6 +227,13 @@ fun AccountDetailsPage(
                             onClick = { keepArchivedDialogVisible = true },
                         ) { LedeValuePill(selectedAccount?.keepArchived?.toDesc(context).orEmpty()) { keepArchivedDialogVisible = true } }
                         OfflineSettingsItem() // Brief You
+                    }
+                    // Lede (owner, 26 Dec): for someone who follows subreddits; a server account's are read by the server.
+                    if (selectedAccount?.type?.id == AccountType.Local.id && (RedditRoutes.inUse(context) || Redlisten.hasKey)) {
+                        LedeCardSection("Reddit", "Read through Open RSS and Redlisten")
+                        LedeCardColumn {
+                            LedeActionCard(icon = Icons.Outlined.Forum, title = "Reddit", desc = stringResource(R.string.lede_t_reddit_row), onClick = navigateToReddit)
+                        }
                     }
                     if (navigateToAddAccount != null) {
                         LedeCardSection("Accounts", "Read feeds from your own server or a reader service")

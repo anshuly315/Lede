@@ -35,6 +35,7 @@ import me.ash.reader.R
 import me.ash.reader.brief.about.PrivacyPolicyPage
 import me.ash.reader.brief.ai.AiActionsPage
 import me.ash.reader.brief.ai.SavedWordsPage
+import me.ash.reader.brief.discover.RedditPage
 import me.ash.reader.brief.notifications.AlertsPage
 import me.ash.reader.brief.notifications.NotificationsPage
 import me.ash.reader.brief.readaloud.ReadAloudSettingsPage
@@ -84,11 +85,11 @@ fun settingsEntry(
                 val searched = rememberSaveable { SettingsSearch.target.let { it != null && it != adding } }
                 if (only != null) {
                     LaunchedEffect(only.id) { only.id?.let { accountsVm.initData(it) } }
-                    AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = nav.toFeeds, navigateToAddAccount = { nav.add(Route.AddAccounts) })
+                    AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = nav.toFeeds, navigateToAddAccount = { nav.add(Route.AddAccounts) }, navigateToReddit = { nav.add(Route.Reddit) })
                 } else if (accountList != null && searched) {
                     // Lede (26 Dec): with several accounts, what the settings search leads to is on the page of the one in use.
                     LaunchedEffect(Unit) { accountsVm.initData(context.currentAccountId) }
-                    AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = nav.toFeeds, navigateToAddAccount = { nav.add(Route.AddAccounts) })
+                    AccountDetailsPage(viewModel = accountsVm, onBack = onBack, navigateToFeeds = nav.toFeeds, navigateToAddAccount = { nav.add(Route.AddAccounts) }, navigateToReddit = { nav.add(Route.Reddit) })
                 } else if (accountList != null) AccountsPage(
                     onBack = onBack,
                     navigateToAddAccount = { nav.add(Route.AddAccounts) },
@@ -101,6 +102,7 @@ fun settingsEntry(
                     viewModel = hiltViewModel<AccountViewModel>().also { it.initData(key.accountId) },
                     onBack = onBack,
                     navigateToFeeds = nav.toFeeds,
+                    navigateToReddit = { nav.add(Route.Reddit) },
                 )
             }
         Route.BackupMove -> entry(key) { BackupMovePage(onBack = onBack) } // Lede (owner, 12 Dec)
@@ -149,7 +151,8 @@ fun settingsEntry(
         Route.BriefingPrompts -> entry(key) { AiSettingsPage(onBack = onBack, only = "prompts") } // Lede
         Route.Glass -> entry(key) { GlassPage(onBack = onBack) } // Lede
         Route.Opening -> entry(key) { OpeningPage(onBack = onBack) } // Lede
-        Route.HiddenSettings -> entry(key) { HiddenSettingsPage(onBack = onBack) } // Lede
+        Route.HiddenSettings -> entry(key) { HiddenSettingsPage(onBack = onBack, toReddit = { nav.add(Route.Reddit) }) } // Lede
+        Route.Reddit -> entry(key) { RedditPage(onBack = onBack) } // Lede (owner, 26 Dec)
         Route.SavedWords -> entry(key) { SavedWordsPage(onBack = onBack) } // Lede
         Route.Languages -> entry(key) { LanguagesPage(onBack = onBack) }
         Route.AiModel -> entry(key) { AiSettingsPage(onBack = onBack) } // Brief You

@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
 import me.ash.reader.brief.ai.AiTitles
+import me.ash.reader.brief.discover.RedditReadThroughLine
 import me.ash.reader.brief.reading.OpenMode
 import me.ash.reader.brief.readlater.ReadLater
 import me.ash.reader.brief.ui.SheetActions
@@ -50,6 +51,8 @@ fun FeedSheetMix(
     onGroupClick: (String) -> Unit,
     onAddNewGroup: () -> Unit,
     showGroup: Boolean,
+    /** Lede reads this feed itself; a server account's feeds are read by the server, which has its own way. */
+    readOnPhone: Boolean = false,
     clear: Pair<String, () -> Unit>?,
     remove: Pair<String, () -> Unit>?,
 ) {
@@ -91,6 +94,8 @@ fun FeedSheetMix(
                 }
             }
         }
+
+        if (readOnPhone && feed != null) RedditReadThroughLine(feed.url) // Lede (owner, 26 Dec): Open RSS or Redlisten, for a subreddit
 
         if (showGroup) {
             val label = stringResource(R.string.lede_t_folder)

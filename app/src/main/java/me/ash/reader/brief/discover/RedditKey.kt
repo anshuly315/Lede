@@ -206,7 +206,7 @@ fun RedditKeyDialog(onDismiss: () -> Unit) {
             Column {
                 Text(
                     buildAnnotatedString {
-                        append("Reddit no longer lets apps read it without a key. With your own key, Lede reads ")
+                        append("With a Reddit app key of your own, Lede reads Reddit directly and can follow a search there. It only reads ")
                         withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("public") }
                         append(" subreddits: no sign-in, no posting, nothing else.")
                     },
@@ -236,7 +236,7 @@ fun RedditKeyDialog(onDismiss: () -> Unit) {
                     )
                 }
                 Text(
-                    "Kept only on this phone, never in backups or exports. Reddit may ask new developers to request access first.",
+                    "Kept only on this phone, never in backups or exports. Reddit has given out no new keys since October 2026; one made before still works.",
                     style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
                 )
@@ -266,51 +266,10 @@ fun RedditKeyRow() {
     var open by remember { mutableStateOf(false) }
     SettingItem(
         title = "Reddit app key",
-        desc = if (RedditKey.configured) "Added: subreddits search and refresh through Reddit's API" else "Not added: Reddit search and subreddit feeds need one",
+        desc = if (RedditKey.configured) "Added: subreddits are read straight from Reddit" else "Not added. Only following a search on Reddit needs one",
         icon = Icons.Outlined.Forum,
         onClick = { open = true },
     ) {}
-    if (open) RedditKeyDialog { open = false }
-}
-
-/**
- * Lede (owner, 19 Dec, board 3): above the Reddit tab's results when Reddit refuses and there is no key.
- * It goes by itself once Reddit answers again or a key is added.
- */
-@Composable
-fun RedditNeedsKeyBanner(alone: Boolean = false) {
-    // Lede (owner, 21 Dec, note 26): [alone] is the Reddit tab with nothing typed and no key: Reddit answers no app
-    // without one since Nov 2026, so the tab shows only this, not a list of subreddits that can't be followed.
-    if (!RedditKey.needsKey && !(alone && !RedditKey.configured)) return
-    var open by remember { mutableStateOf(false) }
-    var why by remember { mutableStateOf(false) }
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(Corner.Small),
-        color = scheme.tertiaryContainer,
-        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_reddit_needs_an_app_key_now), style = MaterialTheme.typography.titleSmall, color = scheme.onTertiaryContainer)
-            Text(
-                if (alone) "Reddit stopped answering apps without one, so subreddits can't be listed, searched or followed. Type a name above to find Lemmy communities instead, or paste a subreddit link to keep it for when a key is added."
-                else "Reddit stopped answering apps without one, so subreddits can't be searched or followed. Lemmy's communities below still work.",
-                style = MaterialTheme.typography.bodySmall, color = scheme.onTertiaryContainer, modifier = Modifier.padding(top = 2.dp),
-            )
-            if (why) Text(
-                "Reddit turned off its RSS in Nov 2026 and now refuses apps that read it without a key. A key is free from reddit.com/prefs/apps; Lede uses it only to read public subreddits. It lives in Advanced settings → Keys.",
-                style = MaterialTheme.typography.bodySmall, color = scheme.onTertiaryContainer, modifier = Modifier.padding(top = 6.dp),
-            )
-            Row(Modifier.padding(top = 6.dp)) {
-                Button( // Lede (owner, 19 Dec, phone check): the outlined one was faint on the note
-                    onClick = { open = true }, shape = me.ash.reader.brief.ui.ledeButtonShape(),
-                    colors = ButtonDefaults.buttonColors(containerColor = scheme.onTertiaryContainer, contentColor = scheme.tertiaryContainer),
-                ) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_add_a_key)) }
-                Spacer(Modifier.padding(start = 8.dp))
-                TextButton(onClick = { why = !why }, colors = ButtonDefaults.textButtonColors(contentColor = scheme.onTertiaryContainer)) { Text(if (why) "Less" else "What's this?") }
-            }
-        }
-    }
     if (open) RedditKeyDialog { open = false }
 }
 
@@ -321,7 +280,7 @@ fun RedditNeedsKeyBanner(alone: Boolean = false) {
  */
 @Composable
 fun RedditFeedKeyNotice(url: String?, name: String?, onUseAddress: (String) -> Unit) {
-    if (url == null || !RedditFeed.handles(url) || !RedditKey.needsKey) return
+    if (url == null || !RedditFeed.handles(url) || !RedditKey.needsKey || RedditRoutes.covers(url)) return // Lede (26 Dec): subreddits are read without one
     val sub = remember(url) { Regex("/r/([\\w]+)", RegexOption.IGNORE_CASE).find(url)?.groupValues?.get(1) }
     var lemmy by remember(url) { mutableStateOf<FeedCatalogue.Entry?>(null) }
     LaunchedEffect(sub) {

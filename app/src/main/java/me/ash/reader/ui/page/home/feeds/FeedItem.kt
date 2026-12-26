@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import me.ash.reader.brief.discover.RedditFeed
 import me.ash.reader.brief.discover.RedditKey
+import me.ash.reader.brief.discover.RedditRoutes
 import me.ash.reader.brief.feeds.FeedsLayoutPrefs
 import me.ash.reader.brief.feeds.Paused
 import me.ash.reader.brief.filters.WatchedCount
@@ -129,7 +130,7 @@ private fun FeedItemImpl(
                     maxLines = 1,
                     modifier = Modifier.padding(start = 12.dp, top = 1.dp),
                 )
-                if (RedditKey.needsKey && RedditFeed.handles(feed.url)) Text( // Lede (owner, 19 Dec, board 4)
+                if (RedditKey.needsKey && RedditFeed.handles(feed.url) && !RedditRoutes.covers(feed.url)) Text( // Lede (owner, 19 Dec, board 4; since 26 Dec only what the two services can't read)
                     "Reddit needs an app key",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
