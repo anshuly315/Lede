@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Forum
@@ -74,6 +76,7 @@ import me.ash.reader.brief.search.SettingsLazyColumn
 import me.ash.reader.brief.ui.Button
 import me.ash.reader.brief.ui.Corner
 import me.ash.reader.brief.ui.InWindowAlertDialog
+import me.ash.reader.brief.ui.OutlinedButton
 import me.ash.reader.brief.ui.SettingGroup
 import me.ash.reader.brief.ui.SheetDropDown
 import me.ash.reader.brief.ui.SheetLine
@@ -163,33 +166,31 @@ fun RedlistenKeyDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.lede_t_reddit_free_key)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) { // over the keyboard there isn't room for all of it
                 Text(stringResource(R.string.lede_t_reddit_key_what), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.lede_t_reddit_key_steps), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-                TextButton(onClick = open(Redlisten.SITE)) { Text(stringResource(R.string.lede_t_reddit_open_redlisten)) }
+                OutlinedButton(onClick = open(Redlisten.SITE), shape = ledeButtonShape(), modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) { Text(stringResource(R.string.lede_t_reddit_open_redlisten)) }
                 OutlinedTextField(
                     value = value, onValueChange = { value = it; result = null },
                     label = { Text(stringResource(if (Redlisten.hasKey) R.string.lede_t_reddit_key_new else R.string.lede_t_reddit_key)) },
+                    supportingText = { Text(stringResource(R.string.lede_t_reddit_key_kept)) },
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedButton(
+                    onClick = { testing = true; scope.launch { result = Redlisten.test(value); testing = false } },
+                    enabled = value.isNotBlank() && !testing, shape = ledeButtonShape(), modifier = Modifier.padding(top = 8.dp),
+                ) { Text(stringResource(if (testing) R.string.lede_t_reddit_testing else R.string.lede_t_reddit_test)) }
                 result?.let { (ok, line) ->
                     Text((if (ok) "✓ " else "") + line, style = MaterialTheme.typography.bodySmall, color = if (BriefStyle.paper) scheme.onSurface else if (ok) scheme.primary else scheme.error, modifier = Modifier.padding(top = 6.dp))
                 }
-                Text(stringResource(R.string.lede_t_reddit_key_kept), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
             }
         },
         confirmButton = {
             if (Redlisten.hasKey) TextButton(onClick = { Redlisten.set(context, ""); onDismiss() }) { Text(stringResource(R.string.lede_t_remove)) }
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.lede_t_cancel)) }
-            TextButton(onClick = { Redlisten.set(context, value); onDismiss() }, enabled = value.isNotBlank()) { Text(stringResource(R.string.lede_t_save)) }
-        },
-        dismissButton = {
-            TextButton(
-                enabled = value.isNotBlank() && !testing,
-                onClick = { testing = true; scope.launch { result = Redlisten.test(value); testing = false } },
-            ) { Text(stringResource(if (testing) R.string.lede_t_reddit_testing else R.string.lede_t_reddit_test)) }
+            Button(onClick = { Redlisten.set(context, value); onDismiss() }, enabled = value.isNotBlank(), shape = ledeButtonShape()) { Text(stringResource(R.string.lede_t_save)) }
         },
     )
 }

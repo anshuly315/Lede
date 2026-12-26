@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -44,6 +45,7 @@ import me.ash.reader.brief.discover.RedditPage
 import me.ash.reader.brief.discover.RedditRoutes
 import me.ash.reader.brief.discover.RedditViewModel
 import me.ash.reader.brief.discover.Redlisten
+import me.ash.reader.brief.discover.RedlistenKeyDialog
 import me.ash.reader.brief.feeds.FeedSheetMix
 import me.ash.reader.brief.feeds.add.CommunityChips
 import me.ash.reader.brief.feeds.add.RedditHome
@@ -109,11 +111,13 @@ class PagePicturesTest {
 
     private fun shot(file: String) {
         val to = folder ?: return
-        val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes().size
-        // the page, and over it the box that is open, if one is
-        val base = compose.onAllNodes(isRoot())[0].captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
-        if (roots > 1) {
-            val top = compose.onAllNodes(isRoot())[roots - 1].captureToImage().asAndroidBitmap()
+        // the page, and over it the box that is open, if one is: it has a window of its own, which only its own node leads to
+        fun isBox(n: androidx.compose.ui.semantics.SemanticsNode): Boolean = SemanticsProperties.IsDialog in n.config || n.children.any(::isBox)
+        val roots = compose.onAllNodes(isRoot())
+        val base = roots[roots.fetchSemanticsNodes().indexOfFirst { !isBox(it) }].captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, true)
+        val boxes = compose.onAllNodes(isDialog())
+        val last = boxes.fetchSemanticsNodes().lastIndex
+        if (last >= 0) boxes[last].captureToImage().asAndroidBitmap().let { top ->
             android.graphics.Canvas(base).drawBitmap(top, (base.width - top.width) / 2f, (base.height - top.height) / 2f, null)
         }
         File(to, "$file.png").outputStream().use { base.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -199,12 +203,14 @@ class PagePicturesTest {
                 FeedSheetMix(feeds[2], {}, {}, {}, listOf(Group("g", "News", 1)), {}, {}, showGroup = true, readOnPhone = true, clear = "Clear articles" to {}, remove = "Unsubscribe" to {})
             }
         }
+        val keyBox: @Composable () -> Unit = { Box(Modifier.fillMaxSize()) { RedlistenKeyDialog {} } }
         start()
         state(null, "OpenRss")
         val cuts = each("reddit-nokey", page) + each("reddit-sheet-nokey", sheet) +
-            each("reddit-communities", { Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp)) { CommunityChips("Reddit") {}; RedditHome() } })
+            each("reddit-communities", { Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp)) { CommunityChips("Reddit") {}; RedditHome() } }) +
+            each("reddit-keybox", keyBox)
         state(312, "Redlisten")
-        val more = each("reddit-key", page) + each("reddit-sheet-key", sheet)
+        val more = each("reddit-key", page) + each("reddit-sheet-key", sheet) + each("reddit-keybox-added", keyBox)
         state(861, "Redlisten")
         val low = each("reddit-low", page)
         state(1_000, "OpenRss")

@@ -342,7 +342,7 @@
     <string name="lede_t_reddit_key_new">New key</string>
     <string name="lede_t_reddit_key_none">Not added. Quiet subreddits work without one</string>
     <string name="lede_t_reddit_key_refused">Redlisten didn\'t accept it. Tap to change it</string>
-    <string name="lede_t_reddit_key_steps">1. Open redlisten.com and make a free account.\n2. Copy the key it gives you.\n3. Paste it here.</string>
+    <string name="lede_t_reddit_key_steps">Make a free account at redlisten.com, copy the key it gives you and paste it here.</string>
     <string name="lede_t_reddit_key_what">For subreddits that post a lot. A free key allows 1,000 checks a month, 50 posts each. Lede spreads them so that they last.</string>
     <string name="lede_t_reddit_missed">Some posts are being missed</string>
     <string name="lede_t_reddit_none_yet">You don\'t follow a subreddit yet. Add one in Add feeds, under Communities.</string>
