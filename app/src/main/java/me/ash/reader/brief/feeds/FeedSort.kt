@@ -2,6 +2,9 @@
 
 package me.ash.reader.brief.feeds
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
+import me.ash.reader.brief.app.orSayWhy
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.History
@@ -99,6 +102,7 @@ class FeedSortViewModel @Inject constructor(
     private val accountService: AccountService,
     @ApplicationScope private val applicationScope: CoroutineScope,
     private val folderSorter: AiFolderSorter, // Lede (14 Dec): AI-made folders go once empty
+    @param:ApplicationContext private val context: Context, // Lede (audit, 26 Dec, F07): for orSayWhy
 ) : ViewModel() {
 
     // ---- Lede (owner, 8 Dec 23:09): arranging on the Feeds page (FeedArrangeInPage.kt) ----
@@ -118,13 +122,13 @@ class FeedSortViewModel @Inject constructor(
         feedOrdering.setFeedOrder(groupId, merge(ids, feedOrdering.settings().feedOrder[groupId].orEmpty()))
 
     fun unfollow(feed: Feed) {
-        applicationScope.launch(Dispatchers.IO) { runCatching { rssService.get().deleteFeed(feed) }; folderSorter.tidyMadeFolders() }
+        applicationScope.launch(Dispatchers.IO) { context.orSayWhy { rssService.get().deleteFeed(feed) }; folderSorter.tidyMadeFolders() }
     }
 
     /** Deletes [group]; with [keepFeedsIn] its feeds move there first, otherwise they are unfollowed with it. */
     fun deleteGroup(group: Group, keepFeedsIn: Group?) {
         applicationScope.launch(Dispatchers.IO) {
-            runCatching {
+            context.orSayWhy {
                 if (keepFeedsIn != null) rssService.get().groupMoveToTargetGroup(group, keepFeedsIn)
                 rssService.get().deleteGroup(group)
             }

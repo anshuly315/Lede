@@ -1,5 +1,8 @@
 package me.ash.reader.ui.page.home.feeds.drawer.feed
 
+import me.ash.reader.brief.app.orSayWhy
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -39,6 +42,7 @@ constructor(
     private val feedDao: FeedDao,
     private val iconOverrides: FeedIconOverrides, // Brief You
     private val folderSorter: AiFolderSorter, // Lede (14 Dec): AI-made folders go once empty
+    @param:ApplicationContext private val context: Context, // Lede (audit, 26 Dec, F07): for orSayWhy
 ) : ViewModel() {
 
     private val _feedOptionUiState = MutableStateFlow(FeedOptionUiState())
@@ -74,15 +78,17 @@ constructor(
     fun addNewGroup() {
         if (_feedOptionUiState.value.newGroupContent.isNotBlank()) {
             applicationScope.launch {
-                selectedGroup(
-                    rssService
-                        .get()
-                        .addGroup(
-                            destFeed = _feedOptionUiState.value.feed,
-                            newGroupName = _feedOptionUiState.value.newGroupContent,
-                        )
-                )
-                hideNewGroupDialog()
+                val done = context.orSayWhy {
+                    selectedGroup(
+                        rssService
+                            .get()
+                            .addGroup(
+                                destFeed = _feedOptionUiState.value.feed,
+                                newGroupName = _feedOptionUiState.value.newGroupContent,
+                            )
+                    )
+                }
+                if (done) hideNewGroupDialog()
             }
         }
     }
@@ -90,9 +96,11 @@ constructor(
     fun selectedGroup(groupId: String) {
         applicationScope.launch(ioDispatcher) {
             _feedOptionUiState.value.feed?.let {
-                rssService
-                    .get()
-                    .moveFeed(originGroupId = it.groupId, feed = it.copy(groupId = groupId))
+                context.orSayWhy {
+                    rssService
+                        .get()
+                        .moveFeed(originGroupId = it.groupId, feed = it.copy(groupId = groupId))
+                }
                 fetchFeed(it.id)
                 folderSorter.tidyMadeFolders()
             }
@@ -137,7 +145,7 @@ constructor(
     fun delete(callback: () -> Unit = {}) {
         _feedOptionUiState.value.feed?.let {
             applicationScope.launch(ioDispatcher) {
-                rssService.get().deleteFeed(it)
+                if (!context.orSayWhy { rssService.get().deleteFeed(it) }) return@launch
                 runCatching { iconOverrides.feedDeleted(it.id, it.url) } // Brief You: its custom icon and noted picture go too
                 folderSorter.tidyMadeFolders()
                 withContext(mainDispatcher) { callback() }
@@ -170,11 +178,13 @@ constructor(
         }
     }
 
-    fun renameFeed() {
+    /** [callback]: once it is done (the server may refuse, or not be reached). */
+    fun renameFeed(callback: () -> Unit = {}) {
         _feedOptionUiState.value.feed?.let {
             applicationScope.launch {
-                rssService.get().renameFeed(it.copy(name = _feedOptionUiState.value.newName))
+                if (!context.orSayWhy { rssService.get().renameFeed(it.copy(name = _feedOptionUiState.value.newName)) }) return@launch
                 _feedOptionUiState.update { it.copy(renameDialogVisible = false) }
+                withContext(mainDispatcher) { callback() }
             }
         }
     }
@@ -210,11 +220,12 @@ constructor(
         _feedOptionUiState.update { it.copy(newUrl = content) }
     }
 
-    fun changeFeedUrl() {
+    fun changeFeedUrl(callback: () -> Unit = {}) {
         _feedOptionUiState.value.feed?.let {
             applicationScope.launch {
-                rssService.get().changeFeedUrl(it.copy(url = _feedOptionUiState.value.newUrl))
+                if (!context.orSayWhy { rssService.get().changeFeedUrl(it.copy(url = _feedOptionUiState.value.newUrl)) }) return@launch
                 _feedOptionUiState.update { it.copy(changeUrlDialogVisible = false) }
+                withContext(mainDispatcher) { callback() }
             }
         }
     }

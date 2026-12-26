@@ -200,7 +200,7 @@ constructor(
     }
 
     override suspend fun changeFeedUrl(feed: Feed) {
-        throw Exception("Unsupported")
+        throw UnsupportedOperationException(context.getString(R.string.lede_t_address_on_server)) // Lede (audit, 26 Dec, F08): said to the reader; "Unsupported" closed the app
     }
 
     override suspend fun renameFeed(feed: Feed) {

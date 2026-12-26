@@ -1,5 +1,8 @@
 package me.ash.reader.ui.page.home.feeds.drawer.group
 
+import me.ash.reader.brief.app.orSayWhy
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.ModalBottomSheetState
 import androidx.compose.material.ModalBottomSheetValue
@@ -32,6 +35,7 @@ class GroupOptionViewModel @Inject constructor(
     private val ioDispatcher: CoroutineDispatcher,
     @ApplicationScope
     private val applicationScope: CoroutineScope,
+    @param:ApplicationContext private val context: Context, // Lede (audit, 26 Dec, F07): for orSayWhy
 ) : ViewModel() {
 
     private val _groupOptionUiState = MutableStateFlow(GroupOptionUiState())
@@ -115,7 +119,7 @@ class GroupOptionViewModel @Inject constructor(
     fun delete(callback: () -> Unit = {}) {
         _groupOptionUiState.value.group?.let {
             applicationScope.launch(ioDispatcher) {
-                rssService.get().deleteGroup(it)
+                if (!context.orSayWhy { rssService.get().deleteGroup(it) }) return@launch
                 withContext(mainDispatcher) {
                     callback()
                 }
@@ -154,7 +158,7 @@ class GroupOptionViewModel @Inject constructor(
         _groupOptionUiState.value.group?.let { group ->
             _groupOptionUiState.value.targetGroup?.let { targetGroup ->
                 viewModelScope.launch(ioDispatcher) {
-                    rssService.get().groupMoveToTargetGroup(group, targetGroup)
+                    if (!context.orSayWhy { rssService.get().groupMoveToTargetGroup(group, targetGroup) }) return@launch
                     withContext(mainDispatcher) {
                         callback()
                     }
@@ -181,11 +185,13 @@ class GroupOptionViewModel @Inject constructor(
         }
     }
 
-    fun rename() {
+    /** [callback]: once it is done (the server may refuse, or not be reached). */
+    fun rename(callback: () -> Unit = {}) {
         _groupOptionUiState.value.group?.let {
             applicationScope.launch {
-                rssService.get().renameGroup(it.copy(name = _groupOptionUiState.value.newName))
+                if (!context.orSayWhy { rssService.get().renameGroup(it.copy(name = _groupOptionUiState.value.newName)) }) return@launch
                 _groupOptionUiState.update { it.copy(renameDialogVisible = false) }
+                withContext(mainDispatcher) { callback() }
             }
         }
     }

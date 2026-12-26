@@ -1,5 +1,8 @@
 package me.ash.reader.ui.page.home.feeds.subscribe
 
+import me.ash.reader.brief.app.orSayWhy
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import me.ash.reader.brief.ui.plainMessage
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.lifecycle.ViewModel
@@ -48,6 +51,7 @@ constructor(
     private val androidStringsHelper: AndroidStringsHelper,
     @ApplicationScope private val applicationScope: CoroutineScope,
     accountService: AccountService,
+    @param:ApplicationContext private val context: Context, // Lede (audit, 26 Dec, F07): for orSayWhy
 ) : ViewModel() {
 
     private val _subscribeUiState = MutableStateFlow(SubscribeUiState())
@@ -123,9 +127,12 @@ constructor(
         if (_subscribeUiState.value.newGroupContent.isNotBlank()) {
             applicationScope.launch {
                 // TODO: How to add a single group without no feeds via Google Reader API?
-                selectedGroup(
-                    rssService.get().addGroup(null, _subscribeUiState.value.newGroupContent)
-                )
+                val done = context.orSayWhy {
+                    selectedGroup(
+                        rssService.get().addGroup(null, _subscribeUiState.value.newGroupContent)
+                    )
+                }
+                if (!done) return@launch
                 hideNewGroupDialog()
                 _subscribeUiState.update { it.copy(newGroupContent = "") }
             }
@@ -261,8 +268,8 @@ constructor(
         applicationScope.launch {
             val service = rssService.get()
             val links = feedLinks.toSet()
-            service.pullFeeds().first().flatMap { it.feeds }.filter { it.url in links }.forEach {
-                runCatching { service.deleteFeed(it) }
+            context.orSayWhy {
+                service.pullFeeds().first().flatMap { it.feeds }.filter { it.url in links }.forEach { service.deleteFeed(it) }
             }
         }
     }
@@ -272,9 +279,11 @@ constructor(
         applicationScope.launch {
             val service = rssService.get()
             val key = FollowKey.of(url)
-            service.pullFeeds().first().flatMap { it.feeds }
-                .filter { FollowKey.isFollowed(url, setOf(FollowKey.of(it.url))) || FollowKey.of(it.url) == key }
-                .forEach { runCatching { service.deleteFeed(it) } }
+            context.orSayWhy {
+                service.pullFeeds().first().flatMap { it.feeds }
+                    .filter { FollowKey.isFollowed(url, setOf(FollowKey.of(it.url))) || FollowKey.of(it.url) == key }
+                    .forEach { service.deleteFeed(it) }
+            }
         }
     }
 
@@ -294,17 +303,19 @@ constructor(
             val searchedFeed = state.searchedFeed
             val mediaKind = MediaFolders.kindOf(state.feedLink, searchedFeed) // Brief You (Lede): own folders
             val target = mediaKind?.let { MediaFolders.folderId(rssService.get(), it) } ?: state.selectedGroupId // Brief You
-            rssService
-                .get()
-                .subscribe(
-                    searchedFeed = searchedFeed,
-                    feedLink = state.feedLink,
-                    groupId = target, // Brief You
-                    isNotification = state.notification,
-                    isFullContent = state.fullContent,
-                    isBrowser = state.browser,
-                )
-            hideDrawer()
+            val done = context.orSayWhy {
+                rssService
+                    .get()
+                    .subscribe(
+                        searchedFeed = searchedFeed,
+                        feedLink = state.feedLink,
+                        groupId = target, // Brief You
+                        isNotification = state.notification,
+                        isFullContent = state.fullContent,
+                        isBrowser = state.browser,
+                    )
+            }
+            if (done) hideDrawer()
         }
     }
 

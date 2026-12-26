@@ -230,9 +230,10 @@ fun FeedOptionDrawer(
         },
         suggestShorter = true,
         onConfirm = {
-            feedOptionViewModel.renameFeed()
-            scope.launch { drawerState.hide() }
-            context.showToast(toastString)
+            feedOptionViewModel.renameFeed { // Lede (audit, 26 Dec, F07): said once it is done; it was said before the server had answered
+                scope.launch { drawerState.hide() }
+                context.showToast(toastString)
+            }
         }
     )
 
@@ -246,8 +247,7 @@ fun FeedOptionDrawer(
             feedOptionViewModel.hideFeedUrlDialog()
         },
         onConfirm = {
-            feedOptionViewModel.changeFeedUrl()
-            scope.launch { drawerState.hide() }
+            feedOptionViewModel.changeFeedUrl { scope.launch { drawerState.hide() } }
         }
     )
     } // Brief You

@@ -167,9 +167,10 @@ fun GroupOptionDrawer(
             viewModel.hideRenameDialog()
         },
         onConfirm = {
-            viewModel.rename()
-            scope.launch { drawerState.hide() }
-            context.showToast(toastString)
+            viewModel.rename { // Lede (audit, 26 Dec, F07): said once it is done
+                scope.launch { drawerState.hide() }
+                context.showToast(toastString)
+            }
         }
     )
     } // Brief You
