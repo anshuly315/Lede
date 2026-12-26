@@ -114,6 +114,7 @@ import java.util.Locale
 import me.ash.reader.brief.discover.Communities
 import me.ash.reader.brief.discover.LemmyProvider
 import me.ash.reader.brief.discover.OwnServices
+import me.ash.reader.brief.discover.RedditOldCopyLine
 import me.ash.reader.brief.discover.RedditRoutes
 import me.ash.reader.brief.discover.TelegramFeed
 import me.ash.reader.brief.feeds.WebFeed
@@ -287,6 +288,7 @@ fun SitePage(page: AddPage.Site, a: AddFeedsActions) {
         ).filter { it.isNotBlank() }
         if (facts.isNotEmpty()) Text(facts.joinToString("  ·  ").uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         TextButton(onClick = { openLink(context, entry.url) }) { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_website)) }
+        RedditOldCopyLine(entry.url) // Lede (26 Dec): Open RSS had only posts of weeks ago
     }
     Column(Modifier.fillMaxWidth().pinchToResizeList()) {
         when {

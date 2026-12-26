@@ -535,17 +535,23 @@ You's warnings are left alone on purpose).
 Reddit answers no app any more: RSS off since 17 Nov 2026, logged-out JSON refused, no new app keys since 31 Oct. Two services
 bring its posts (owner: "go ahead with build for both"):
 - **Open RSS** `https://openrss.org/feed/www.reddit.com/r/<name>/new/` (also `/top/?t=week`, `/user/<name>/`; searches answer
-  503). No account, run on donations. 4 to 10 posts. It answers with the copy of the time before, so posts come **one refresh
-  late**; an address nobody asked for before answers 200 with an **empty** feed and `max-age=3`, and has posts a few seconds later.
-  `max-age` is 30 to 40 minutes, sometimes hours. Lede says its own name, asks one thing at a time, never before `max-age` is
-  over, waits after a 429 or 5xx, and asks less and less for a page that stays empty.
+  503). No account, run on donations. **At each of its own looks it sees only the three newest posts** and puts them before the
+  ones it had, ten at most: r/worldnews came as 23:01 22:56 22:40, 17:57 17:56 17:56, 11:56 11:12 11:10 ..., ten of fifty. So the
+  posts of the answer before are always in the next one, and comparing the two shows no gap. Its looks are 3 to 12 hours apart
+  (`<updated>` says when it looked, `max-age` how long that is good for). Past that time it hands out the old copy once more and
+  the new one a few seconds later, so Lede asks twice. An address nobody asked for lately has an old copy (r/india: seven weeks
+  old), one nobody ever asked for answers 200 with an **empty** feed and `max-age=3`, and has posts a few seconds later. Lede says
+  its own name, asks one thing at a time, never before `max-age` is over, waits after a 429 or 5xx, and asks less and less for a
+  page that stays empty.
 - **Redlisten** `https://api.redlisten.com/r/<name>/new.rss?limit=50[&after=t3_…]` with the reader's own key in the
   Authorization header. Free: 1,000 requests and 50,000 posts a month, two at once. `x-quota-used` tells the count **before** the
   answer. **An unknown subreddit answers 200 with an empty feed**, not 404. `subreddits/search.json` and `r/<name>/about.json`
   (icon) cost one request, no posts. **Never call `/v1/posts` without a subreddit** (random posts, also adult ones).
 - Rules: addresses stay `https://www.reddit.com/r/x/.rss`; Automatic = Open RSS, and Redlisten first once the subreddit is busy
-  (two answers of Open RSS running with a hole between them, or one that spans under half an hour) and a key is there; quiet
-  again at 8 posts or fewer in two days. Time between two looks through Redlisten = the longer of 3 hours and (time left in the
+  and a key is there. Busy (`RedditRoutes.missed`): two looks of Open RSS that brought three new posts with a longer break behind
+  them than the three took to come, or three posts in the hour before its first look (`rushes`); quiet again after two looks
+  without that, or at 8 posts or fewer in two days on Redlisten. An old copy is passed over for Redlisten when there is a key,
+  once a day at most. Time between two looks through Redlisten = the longer of 3 hours and (time left in the
   month × pages of all subreddits on the key ÷ requests left). At the limit nothing is asked until the month turns. A subreddit
   whose newest 50 posts span less than a third of that gets one page a look (`flood`). A Reddit app key, if someone has one,
   still comes first; a followed Reddit **search** works only with it.

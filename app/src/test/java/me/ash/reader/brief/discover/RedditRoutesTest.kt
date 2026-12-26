@@ -72,7 +72,8 @@ class RedditRoutesTest {
 
     private fun at(minutesAgo: Long) = Instant.ofEpochMilli(now - minutesAgo * minute).toString()
 
-    private fun openFeed(posts: List<Pair<String, Long>>, sub: String = "space") = posts.joinToString("", "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title><![CDATA[/r/$sub/new]]></title><id>x</id><updated>${at(0)}</updated>", "</feed>") { (id, age) ->
+    /** [madeAgo]: how many minutes ago Open RSS looked at Reddit for it. */
+    private fun openFeed(posts: List<Pair<String, Long>>, sub: String = "space", madeAgo: Long = 0) = posts.joinToString("", "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title><![CDATA[/r/$sub/new]]></title><id>x</id><updated>${at(madeAgo)}</updated>", "</feed>") { (id, age) ->
         "<entry><updated>${at(age)}</updated><id>https://www.reddit.com/r/$sub/comments/$id/post_$id/</id><title><![CDATA[Post $id]]></title><published>${at(age)}</published>" +
             "<author><name>/u/somebody</name></author><link href=\"https://www.reddit.com/r/$sub/comments/$id/post_$id/\" rel=\"alternate\"></link>" +
             "<content type=\"html\">&lt;p&gt;Words of $id.&lt;/p&gt;&lt;p&gt;- (/u/somebody) December 10, 2026&lt;/p&gt;</content></entry>"
@@ -87,7 +88,7 @@ class RedditRoutesTest {
     /** [n] posts, the newest [newest] minutes old and then one every [step] minutes; ids go up with time. */
     private fun posts(n: Int, newest: Long, step: Long, from: Int): List<Pair<String, Long>> = List(n) { i -> "1a%04d".format(from + n - 1 - i) to newest + i * step }
 
-    private fun openAnswers(posts: List<Pair<String, Long>>, goodFor: Long = 30 * minute) { openSays = { OpenRss.Answer(openFeed(posts), goodFor) } }
+    private fun openAnswers(posts: List<Pair<String, Long>>, goodFor: Long = 30 * minute, madeAgo: Long = 0) { openSays = { OpenRss.Answer(openFeed(posts, madeAgo = madeAgo), goodFor) } }
     private fun redAnswers(posts: List<Pair<String, Long>>) { redSays = { Redlisten.Answer(redFeed(posts)) } }
 
     private fun read(url: String = space) = runBlocking { RedditRoutes.read(url) }
@@ -166,25 +167,26 @@ class RedditRoutesTest {
 
     // ---- when a subreddit is too busy for Open RSS ----
 
-    @Test fun `a hole between two answers is seen, and a pinned post doesn't hide it`() {
-        val before = listOf("1a0010", "1a0009", "1a0008", "1a0007", "1a0006")
-        fun hole(vararg after: String, hours: Long = 1) = RedditRoutes.hole(before, now - hours * hour, after.toList(), now)
-        assertEquals("the newest of before is still there", false, hole("1a0013", "1a0012", "1a0011", "1a0010", "1a0009"))
-        assertEquals("one was taken down since", false, hole("1a0013", "1a0012", "1a0011", "1a0009", "1a0008"))
-        assertEquals("none of the newest three", true, hole("1a0030", "1a0029", "1a0028", "1a0027", "1a0026"))
-        assertEquals("only an old pinned one is in both", true, hole("1a0030", "1a0029", "1a0028", "1a0027", "1a0006"))
-        assertNull("the same copy again", hole("1a0010", "1a0009", "1a0008", "1a0007", "1a0006"))
-        assertNull("the phone was off for two days", hole("1a0030", "1a0029", "1a0028", "1a0027", "1a0026", hours = 50))
-        assertNull("too few to tell", hole("1a0030", "1a0029"))
-        assertTrue("a longer id is newer", RedditRoutes.hole(listOf("zzz1", "zzz2", "zzz3", "10001", "10002", "10003"), now - hour, listOf("zzz1", "zzz2", "zzz3", "20001"), now) == true)
+    /** When the posts of r/worldnews came that Open RSS had on 26 Dec 2026, in minutes before its look: ten of the fifty there were. */
+    private val worldnews = longArrayOf(29, 34, 50, 333, 334, 334, 694, 738, 740, 1_167)
+
+    @Test fun `posts missed between two looks show as a long break behind the new ones`() {
+        fun missed(newest: Long, vararg ages: Long, hours: Long = 6) = RedditRoutes.missed(now - newest * minute, now - hours * hour, ages.map { now - it * minute }, now)
+        assertEquals("r/worldnews as it really came", true, missed(333, *worldnews))
+        assertEquals("two new ones: it saw back to those it had", false, missed(400, 10, 20, 400, 401, 402))
+        assertEquals("three, spread over the hours", false, missed(400, 60, 170, 290, 400, 700))
+        assertEquals("nothing new", false, missed(400, 400, 700, 900))
+        assertNull("the phone was off for two days", missed(3_000, 10, 20, 30, 3_000, hours = 50))
+        assertNull("the same copy again", RedditRoutes.missed(now - 333 * minute, now, worldnews.map { now - it * minute }, now))
+        assertNull("the first answer", RedditRoutes.missed(0, 0, worldnews.map { now - it * minute }, now))
     }
 
-    @Test fun `posts that come faster than Open RSS looks are seen at the first answer`() {
-        fun times(vararg minutesAgo: Long) = minutesAgo.map { now - it * minute }
-        assertTrue(RedditRoutes.tooFast(times(1, 3, 5, 8, 12, 15, 19, 22, 25, 28)))
-        assertTrue("two old pinned posts don't make it slow", RedditRoutes.tooFast(times(1, 3, 5, 8, 12, 15, 19, 22, 90_000, 200_000)))
-        assertFalse(RedditRoutes.tooFast(times(10, 60, 130, 200, 400, 600, 800, 900, 1_000, 1_200)))
-        assertFalse("three posts say nothing", RedditRoutes.tooFast(times(1, 2, 3)))
+    @Test fun `three posts in the hour before the first look make a subreddit busy at once`() {
+        fun rushes(vararg ages: Long) = RedditRoutes.rushes(ages.map { now - it * minute }, now)
+        assertTrue("r/worldnews", rushes(*worldnews))
+        assertFalse("r/space: three in two and a half hours", rushes(19, 127, 152, 4_556, 4_571, 5_444))
+        assertFalse("three at once, but days ago", rushes(5_764, 5_765, 5_765, 21_556))
+        assertFalse("two say nothing", rushes(1, 2))
     }
 
     @Test fun `a choice made by hand is kept`() {
@@ -291,13 +293,67 @@ class RedditRoutesTest {
         assertEquals("Open RSS is enough again", 2, redAsked.size)
     }
 
-    @Test fun `two holes running make a subreddit busy, one doesn't`() {
-        var from = 100
-        fun look() { openAnswers(posts(6, 1, 12, from)); read(); now += hour }
-        look(); from += 20; look()
-        assertFalse(RedditRoutes.reading(context, space)!!.busy)
-        from += 20; look()
-        assertTrue(RedditRoutes.reading(context, space)!!.busy)
+    @Test fun `two looks that missed posts make a subreddit busy, and two that didn't make it quiet again`() {
+        var had = emptyList<Pair<String, Long>>()
+        var id = 100
+        /** Open RSS's next look, six hours on: the new posts, so many minutes old, before the ones it had. Whether the subreddit is busy then. */
+        fun look(vararg ages: Long): Boolean {
+            now += 6 * hour
+            had = (ages.mapIndexed { i, age -> "1a%04d".format(id + ages.size - i) to age } + had.map { (post, age) -> post to age + 360 }).take(10)
+            id += ages.size
+            openAnswers(had)
+            read()
+            return RedditRoutes.reading(context, space)!!.busy
+        }
+        assertFalse("nothing to compare it with yet", look(40, 90, 200))
+        assertFalse("once can be chance", look(10, 40, 80))
+        assertTrue(look(20, 50, 70))
+        assertTrue("its sheet says so", RedditRoutes.reading(context, space)!!.missing)
+        assertTrue("one quiet look can be chance too", look(300))
+        assertFalse(look(100, 200))
+    }
+
+    @Test fun `with a key Redlisten stands in for an old copy, once a day at most`() {
+        val weeks = 48 * 24 * 60L // nobody had asked Open RSS for it in all that time
+        openAnswers(posts(4, weeks + 90, 10, 100), madeAgo = weeks)
+        assertEquals("without a key it is all there is", "1a0103", ids().first())
+        RedditRoutes.reading(context, space)!!.let {
+            assertTrue(it.old(now))
+            assertTrue(oldCopyInWords(it, now), oldCopyInWords(it, now).startsWith("Open RSS's copy of r/space is from 23 October. Lede looks again at "))
+            assertTrue(readingInWords(it, now), readingInWords(it, now).endsWith(" · a copy from 23 October"))
+        }
+        assertTrue("no pace can be told from them", RedditRoutes.onlySome(context, space))
+
+        Redlisten.set(context, "a-key")
+        redAnswers(posts(50, 5, 60, 900))
+        now += 5 * minute
+        assertEquals("1a0949", ids().first())
+        assertFalse(RedditRoutes.onlySome(context, space))
+        assertFalse(RedditRoutes.reading(context, space)!!.old(now))
+        now += 20 * minute
+        assertEquals("following it brings what was just looked at", "1a0949", ids().first())
+        assertEquals("one check", 1, redAsked.size)
+
+        now += 10 * minute
+        openAnswers(posts(6, 8, 200, 950)) // Open RSS has looked again
+        assertEquals("1a0955", ids().first())
+        assertEquals(RedditRoutes.Service.OpenRss, RedditRoutes.reading(context, space)!!.by)
+        assertEquals("one check", 1, redAsked.size)
+    }
+
+    @Test fun `an old copy is what there is when Redlisten can't help`() {
+        Redlisten.set(context, "a-key")
+        openAnswers(posts(4, 9_000, 10, 100), madeAgo = 8_900)
+        redSays = { throw IOException("Unable to resolve host") }
+        assertEquals("1a0103", ids().first())
+        assertEquals(RedditRoutes.Service.OpenRss, RedditRoutes.reading(context, space)!!.by)
+    }
+
+    @Test fun `top posts are never taken for missed ones`() {
+        val top = "https://www.reddit.com/r/space/top/.rss?t=week"
+        openAnswers(posts(10, 1, 2, 100))
+        read(top)
+        assertFalse(RedditRoutes.reading(context, top)!!.busy)
     }
 
     @Test fun `further pages are read back to the newest post Lede had, three at most`() {

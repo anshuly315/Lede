@@ -333,7 +333,7 @@
     <string name="lede_t_reddit_change_key">Change the key</string>
     <string name="lede_t_reddit_free_checks">Free checks</string>
     <string name="lede_t_reddit_free_key">A free Redlisten key</string>
-    <string name="lede_t_reddit_how">Reddit no longer lets apps read its feeds, so Lede reads subreddits through two services. Open RSS needs no account and brings the newest posts. Redlisten, with a free key of your own, is for subreddits that post a lot.</string>
+    <string name="lede_t_reddit_how">Reddit no longer lets apps read its feeds, so Lede reads subreddits through two services. Open RSS needs no account, but brings only three posts at a time, a few times a day. Redlisten, with a free key of your own, brings every post of the busy ones.</string>
     <string name="lede_t_reddit_how_app_key">Lede reads subreddits straight from Reddit with your app key. If Reddit refuses it, Open RSS and Redlisten take over.</string>
     <string name="lede_t_reddit_keep">Keep as it is</string>
     <string name="lede_t_reddit_key">Key</string>
@@ -347,7 +347,7 @@
     <string name="lede_t_reddit_missed">Some posts are being missed</string>
     <string name="lede_t_reddit_none_yet">You don\'t follow a subreddit yet. Add one in Add feeds, under Communities.</string>
     <string name="lede_t_reddit_open_redlisten">Open redlisten.com</string>
-    <string name="lede_t_reddit_open_rss_line">No account needed. The newest posts, a little late. Runs on donations</string>
+    <string name="lede_t_reddit_open_rss_line">No account needed. Three posts at a time, a few times a day. Runs on donations</string>
     <string name="lede_t_reddit_read_through">Read through</string>
     <string name="lede_t_reddit_redlisten_key">Redlisten key</string>
     <string name="lede_t_reddit_redlisten_line">With a free key of your own. 1,000 checks a month, 50 posts each</string>

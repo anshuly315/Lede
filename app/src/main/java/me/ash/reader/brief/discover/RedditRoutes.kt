@@ -16,14 +16,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.backup.ledePrefs
-import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * Lede (owner, 26 Dec: "you go ahead with build for both"). Reddit has closed every way in for an app without an account: its
  * RSS (17 Nov 2026), its logged-out pages, and new app keys (31 Oct). Two services still bring its posts, and Lede uses both:
  *
- * - **Open RSS** (openrss.org): no account. The newest 4 to 10 posts, one refresh behind.
+ * - **Open RSS** (openrss.org): no account. Three posts at a time, a few times a day (see [missed]).
  * - **Redlisten** (redlisten.com): the reader's own free key, 1,000 requests a month. Every post.
  *
  * Every subreddit starts on Open RSS. One that posts faster than Open RSS brings them is marked busy and is read through Redlisten
@@ -41,10 +40,10 @@ object RedditRoutes {
         val choice: Choice = Choice.Automatic,
         /** It posts faster than Open RSS brings them. */
         val busy: Boolean = false,
-        /** How many times running Open RSS's answers had a hole between them. */
+        /** Goes up with every look of Open RSS that missed posts, and down with every one that didn't. */
         val holes: Int = 0,
-        /** Open RSS: when its last new copy came, the posts in it, and when it may be asked again. */
-        val openAt: Long = 0, val openPosts: List<String> = emptyList(), val openNext: Long = 0,
+        /** Open RSS: when it made its last copy, the time of the newest post in it, and when it may be asked again. */
+        val openMade: Long = 0, val openNewest: Long = 0, val openNext: Long = 0,
         /** Redlisten: when it was asked last, its newest post's time then, and how many requests that took. */
         val redAt: Long = 0, val redNewest: Long = 0, val redPages: Int = 1,
         /** Who brought the last posts, and when. */
@@ -61,17 +60,16 @@ object RedditRoutes {
         val flood: Boolean = false,
     ) {
         fun json(): String = JSONObject().put("c", choice.name).put("busy", busy).put("holes", holes)
-            .put("oa", openAt).put("op", JSONArray(openPosts)).put("on", openNext)
+            .put("om", openMade).put("ot", openNewest).put("on", openNext)
             .put("ra", redAt).put("rn", redNewest).put("rp", redPages).put("by", by?.name.orEmpty()).put("ba", byAt)
             .put("w", wanted).put("s", since).put("g", goneUntil).put("k", kept).put("f", flood).put("oe", openEmpty).put("re", redEmpty).toString()
 
         companion object {
             fun of(text: String): Place? = runCatching {
                 val o = JSONObject(text)
-                val posts = o.optJSONArray("op") ?: JSONArray()
                 Place(
                     Choice.entries.firstOrNull { it.name == o.optString("c") } ?: Choice.Automatic, o.optBoolean("busy"), o.optInt("holes"),
-                    o.optLong("oa"), List(posts.length()) { posts.optString(it) }, o.optLong("on"),
+                    o.optLong("om"), o.optLong("ot"), o.optLong("on"),
                     o.optLong("ra"), o.optLong("rn"), o.optInt("rp", 1),
                     Service.entries.firstOrNull { it.name == o.optString("by") }, o.optLong("ba"), o.optLong("w"), o.optLong("s"), o.optLong("g"),
                     o.optInt("oe"), o.optInt("re"), o.optBoolean("k"), o.optBoolean("f"),
@@ -85,10 +83,11 @@ object RedditRoutes {
     private const val MINUTE = 60_000L
     private const val HOUR = 60 * MINUTE
     private const val DAY = 24 * HOUR
-    /** Fewer posts than this in one answer say nothing about how fast a subreddit is. */
-    private const val ENOUGH = 4
-    /** Open RSS looks at a page every half hour at best: posts that come faster than one answer holds for that long are missed. */
-    private const val OPEN_RSS_AT_BEST = 30 * MINUTE
+    /** Open RSS sees only so many of a subreddit's posts, the newest, at each of its looks. */
+    private const val AT_ONCE = 3
+    /** So many looks that missed posts make a subreddit busy, and as many that didn't make it quiet again. No more than [HOLES] are counted. */
+    private const val BUSY = 2
+    private const val HOLES = 4
     private const val FORGET = 60 * DAY
 
     // What the tests put their own in place of.
@@ -134,10 +133,19 @@ object RedditRoutes {
     // ---- For the screens ----
 
     /** How [url] is read, in the words its sheet and the Reddit page use. */
-    class Reading internal constructor(val name: String, val choice: Choice, val busy: Boolean, val by: Service?, val at: Long, val next: Long, val offers: List<Choice>, val kept: Boolean, val flood: Boolean) {
+    class Reading internal constructor(
+        val name: String, val choice: Choice, val busy: Boolean, val by: Service?, val at: Long, val next: Long, val offers: List<Choice>, val kept: Boolean, val flood: Boolean,
+        /** When Open RSS made the copy that is shown; 0 when the posts aren't Open RSS's. */
+        val made: Long,
+    ) {
         /** Posts are being missed: it is busy and Open RSS still reads it. */
         val missing get() = busy && by != Service.Redlisten
+        /** The copy that is shown is more than a day old, as Open RSS has of a subreddit that nobody asks for. */
+        fun old(now: Long) = made > 0 && now - made > DAY
     }
+
+    /** Whether [url]'s last posts are only some of those there were (Open RSS's), so that nothing can be counted from them. */
+    fun onlySome(context: Context, url: String): Boolean = reading(context, url)?.by == Service.OpenRss
 
     /** Whether either service reads [url]: subreddits and people, not searches or comments. */
     fun covers(url: String): Boolean = RedditAddress.of(url)?.let { it.openRss != null || it.redlisten != null } == true
@@ -151,13 +159,14 @@ object RedditRoutes {
         val address = RedditAddress.of(url) ?: return null
         if (address.openRss == null && address.redlisten == null) return null
         val p = placeOf(address.key)
-        val next = when (p.by) {
-            Service.Redlisten -> p.redAt + gap(clock())
-            Service.OpenRss -> p.openNext
-            null -> 0L
+        val next = when {
+            p.by == null -> 0L
+            // Redlisten may have stood in for an old copy only (inPlaceOfAnOldCopy).
+            p.by == Service.Redlisten && (p.choice == Choice.Redlisten || (p.choice == Choice.Automatic && p.busy) || address.openRss == null) -> p.redAt + gap(clock())
+            else -> p.openNext
         }
         val offers = buildList { add(Choice.Automatic); if (address.openRss != null) add(Choice.OpenRss); if (address.redlisten != null) add(Choice.Redlisten) }
-        return Reading(address.name, p.choice, p.busy, p.by, p.byAt, next, offers, p.kept, p.flood)
+        return Reading(address.name, p.choice, p.busy, p.by, p.byAt, next, offers, p.kept, p.flood, if (p.by == Service.OpenRss) p.openMade else 0L)
     }
 
     fun choose(context: Context, url: String, choice: Choice) {
@@ -198,7 +207,9 @@ object RedditRoutes {
             var why: Exception? = null
             for (service in plan) {
                 try {
-                    return@withLock if (service == Service.OpenRss) throughOpenRss(address, now) else throughRedlisten(address, now)
+                    if (service == Service.Redlisten) return@withLock throughRedlisten(address, now)
+                    val feed = throughOpenRss(address, now)
+                    return@withLock (if (plan.last() == Service.Redlisten) inPlaceOfAnOldCopy(address, now) else null) ?: feed
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -259,14 +270,20 @@ object RedditRoutes {
             change(address.key) { it.copy(openEmpty = it.openEmpty + 1, goneUntil = now + wait) }
             throw IOException("Open RSS found no posts in ${address.name}. Is the name right?")
         }
-        val posts = feed.entries.mapNotNull { RedditPosts.id(it.link) }
-        val hole = hole(place.openPosts, place.openAt, posts, now)
-        val fast = tooFast(feed.entries.mapNotNull { it.publishedDate?.time })
+        val times = feed.entries.mapNotNull { it.publishedDate?.time }
+        val made = minOf(feed.publishedDate?.time ?: now, now) // when it looked at Reddit
+        val missed = if (address.newestFirst) missed(place.openNewest, place.openMade, times, made) else null
+        val rushes = address.newestFirst && place.openMade == 0L && rushes(times, made)
         change(address.key) {
-            val holes = when (hole) { true -> it.holes + 1; false -> 0; null -> it.holes }
+            val holes = when {
+                rushes -> BUSY
+                missed == true -> (it.holes + 1).coerceAtMost(HOLES)
+                missed == false -> (it.holes - 1).coerceAtLeast(0)
+                else -> it.holes
+            }
             it.copy(
-                holes = holes, busy = it.busy || fast || holes >= 2, openAt = now, goneUntil = 0, openEmpty = 0, openPosts = posts,
-                openNext = now + answer.goodForMs.coerceIn(10 * MINUTE, 8 * HOUR), by = Service.OpenRss, byAt = now,
+                holes = holes, busy = if (it.busy) holes > 0 else holes >= BUSY, openMade = made, openNewest = times.maxOrNull() ?: 0L, goneUntil = 0, openEmpty = 0,
+                openNext = now + answer.goodForMs.coerceIn(10 * MINUTE, DAY), by = Service.OpenRss, byAt = now,
             )
         }
         keep(file, answer.bytes)
@@ -286,23 +303,39 @@ object RedditRoutes {
     }
 
     /**
-     * Whether posts were missed between two answers of Open RSS ([before], [after]: post ids). An answer that reaches back to the
-     * one before it holds that one's newest posts; three are looked for, as one may have been deleted since. A pinned post is in
-     * every answer and among the newest in none, so it hides nothing. Null when it can't be told: the first answer, very few
-     * posts, the same copy again, or more than a day between them (the phone was off).
+     * Whether posts were missed between two looks of Open RSS. At each look it sees only the three newest posts of a subreddit
+     * and puts them before the ones it had. On 26 Dec 2026 r/worldnews came as 23:01 22:56 22:40, 17:57 17:56 17:56, 11:56 11:12
+     * 11:10 and so on: ten of the fifty posts there were. So the posts of the answer before are in the next one whatever was
+     * missed, and say nothing. What tells is a look that brought three new posts or more ([times], ms, made at [made]) with a
+     * longer break behind them, back to the [newest] of the answer before, than the three newest took to come. Null when it can't
+     * be told: the first answer, the same copy again ([before] is when the one before was made), or more than a day between them
+     * (the phone was off).
      */
-    internal fun hole(before: List<String>, beforeAt: Long, after: List<String>, now: Long): Boolean? = when {
-        before.size < ENOUGH || after.size < ENOUGH || now - beforeAt > 26 * HOUR || before.toSet() == after.toSet() -> null
-        else -> before.sortedWith(NEWEST_ID).take(3).none { it in after }
+    internal fun missed(newest: Long, before: Long, times: List<Long>, made: Long): Boolean? {
+        if (before == 0L || made <= before || made - before > 26 * HOUR) return null
+        val fresh = times.filter { it > newest }.sortedDescending()
+        return fresh.size >= AT_ONCE && fresh.last() - newest > fresh[0] - fresh[AT_ONCE - 1]
     }
 
-    /** Reddit counts its posts upwards in letters and digits: a longer id is newer, and of two as long the one later in the order. */
-    private val NEWEST_ID = compareByDescending<String> { it.length }.thenByDescending { it }
+    /** Whether three posts ([times], ms) came in the hour before Open RSS looked for the first time: most of the next hours' are missed at that pace. */
+    internal fun rushes(times: List<Long>, made: Long): Boolean = times.size >= AT_ONCE && made - times.sortedDescending()[AT_ONCE - 1] < HOUR
 
-    /** Whether posts ([times], ms) come so fast that one answer covers less than the half hour Open RSS needs between two looks. */
-    internal fun tooFast(times: List<Long>): Boolean {
-        val newest = times.sortedDescending().let { it.dropLast(minOf(2, it.size / 4)) } // without a pinned post or two
-        return newest.size >= ENOUGH && newest.first() - newest.last() < OPEN_RSS_AT_BEST
+    /**
+     * Redlisten's posts in place of a copy that Open RSS made days ago: nobody had asked it for this subreddit, and its next look
+     * is some time away (r/india came with four posts of seven weeks before). Asked for once a day at most, as the subreddit may
+     * just be that quiet; until then the last answer stands in. Null when the copy is a fresh one, or Redlisten can't help.
+     */
+    private suspend fun inPlaceOfAnOldCopy(address: RedditAddress, now: Long): SyndFeed? {
+        val place = placeOf(address.key)
+        if (now - place.openMade <= DAY) return null
+        return try {
+            if (now - place.redAt > DAY) throughRedlisten(address, now)
+            else kept(address.key, Service.Redlisten)?.takeIf { it.exists() && place.redAt > place.openMade }?.let { keptPosts(address, it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private suspend fun throughRedlisten(address: RedditAddress, now: Long): SyndFeed {
@@ -348,7 +381,7 @@ object RedditRoutes {
         change(address.key) {
             it.copy(
                 redAt = now, redEmpty = 0, redNewest = times.maxOrNull() ?: it.redNewest, redPages = pages, flood = flood, by = Service.Redlisten, byAt = now,
-                busy = it.busy && !quiet, holes = if (quiet) 0 else it.holes, openPosts = if (quiet) emptyList() else it.openPosts,
+                busy = it.busy && !quiet, holes = if (quiet) 0 else it.holes, openMade = if (quiet && it.busy) 0 else it.openMade,
             )
         }
         return feed
@@ -424,6 +457,9 @@ internal class RedditAddress private constructor(path: String, query: List<Strin
 
     /** Redlisten has the new posts of a subreddit (or several) as a ready feed. */
     val redlisten: String? = if (front || (sub && parts.size == 3 && parts[2].equals("new", ignoreCase = true))) "https://api.redlisten.com/r/${parts[1]}/new.rss" else null
+
+    /** Its page has the newest posts first, so a break between them says that others were missed. Not so for "top" and "hot". */
+    val newestFirst: Boolean get() = redlisten != null || !sub
 
     companion object {
         private val FORM = Regex("^https?://(?:www\\.|old\\.|new\\.)?reddit\\.com/(.+?)/?\\.rss(?:\\?(.*))?$", RegexOption.IGNORE_CASE)

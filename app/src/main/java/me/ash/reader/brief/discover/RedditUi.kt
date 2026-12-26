@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -112,6 +113,9 @@ internal fun apart(ms: Long): String {
     val hours = ((ms + 30 * 60_000L) / (60 * 60_000L)).coerceAtLeast(1)
     return if (hours < 48) "$hours hours".replace(Regex("^1 hours$"), "hour") else "${(hours + 12) / 24} days"
 }
+
+/** "8 November". */
+private fun day(at: Long): String = SimpleDateFormat("d MMMM", Locale.ENGLISH).format(Date(at))
 
 /** "12 min ago", "3 h ago". */
 internal fun since(at: Long, now: Long): String = ((now - at) / 60_000L).let { m ->
@@ -260,6 +264,23 @@ fun RedditReadThroughLine(url: String) {
     if (keyBox) RedlistenKeyDialog { keyBox = false }
 }
 
+/** Under a subreddit's name in Add feeds: that its posts are from an old copy, and when Lede looks again. */
+@Composable
+fun RedditOldCopyLine(url: String) {
+    val context = LocalContext.current
+    RedditRoutes.version // read again after every look
+    val now = System.currentTimeMillis()
+    val reading = RedditRoutes.reading(context, url)?.takeIf { it.old(now) } ?: return
+    Text(
+        oldCopyInWords(reading, now), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+    )
+}
+
+internal fun oldCopyInWords(reading: RedditRoutes.Reading, now: Long): String =
+    "Open RSS's copy of ${reading.name} is from ${day(reading.made)}." +
+        if (reading.next > now) " Lede looks again at ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(reading.next))}." else ""
+
 /** Settings › Advanced › Keys, and Communities: the way to the page. */
 @Composable
 fun RedditRow(onOpen: () -> Unit) {
@@ -375,12 +396,13 @@ internal fun RedditPage(onBack: () -> Unit, followed: RedditViewModel.Followed?)
     )
 }
 
-/** "Open RSS · 12 min ago", "Redlisten · 2 h ago, next 14:20", with "misses some posts" where it does. */
+/** "Open RSS · 12 min ago", "Redlisten · 2 h ago, next 14:20", with "misses some posts" or "a copy from 8 November" where it is so. */
 internal fun readingInWords(reading: RedditRoutes.Reading?, now: Long): String {
     if (reading == null) return "Can only be read with a Reddit app key"
     val by = reading.by ?: return "Not read yet"
     val next = if (reading.next > now + 60_000L) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(reading.next)).let { ", next $it" } else ""
     return by.label + " · " + since(reading.at, now) + next + when {
+        reading.old(now) -> " · a copy from ${day(reading.made)}"
         reading.missing -> " · misses some posts"
         reading.flood && by == RedditRoutes.Service.Redlisten -> " · only its newest 50 each time"
         else -> ""

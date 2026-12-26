@@ -378,7 +378,8 @@ object FeedPreview {
                         )
                     }.sortedByDescending { it.date }
                     val dated = items.filter { it.date > 0 }
-                    val perWeek = if (dated.size >= 2) {
+                    // Lede (26 Dec): Open RSS brings some of a subreddit's posts, three at a time, and no pace can be told from them.
+                    val perWeek = if (dated.size >= 2 && !RedditRoutes.onlySome(context, link)) {
                         val span = (dated.first().date - dated.last().date).coerceAtLeast(if (RedditRoutes.covers(link)) 3_600_000L else 86_400_000L) // a subreddit really can post hundreds a day (26 Dec); others: at least a day, so a batch posted at once isn't "hundreds a day"
                         ((dated.size - 1) * 7.0 * 86_400_000 / span).toInt().coerceAtLeast(if (dated.isNotEmpty()) 1 else 0)
                     } else 0

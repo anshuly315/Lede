@@ -304,7 +304,7 @@ The full feature list, section by section. For the short version, see the [READM
 - **Platforms**: shortcuts for blogs, podcasts (Apple Podcasts links), **YouTube** (@handle, channel,
   video or playlist), **Reddit** (r/name, u/name), Substack, Medium, Mastodon and Bluesky.
 - **Subreddits without a Reddit account**: Reddit has closed its feeds to apps, so Lede reads subreddits through Open RSS (no
-  account; the newest posts, a little late). One that posts faster than that is marked as busy, and its sheet says so; with a
+  account; three posts at a time, a few times a day). One that posts faster than that is marked as busy, and its sheet says so; with a
   **free Redlisten key** of your own Lede reads it through Redlisten, 50 posts at a time. The free key allows 1,000 checks a
   month: Lede counts them, spreads them so that they last, warns when most are used, and falls back to Open RSS when they are
   gone. Hold a subreddit to choose *Read through* by hand; Settings → Refresh & accounts → Reddit shows every subreddit, who
