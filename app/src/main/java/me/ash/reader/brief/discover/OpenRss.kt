@@ -36,6 +36,9 @@ internal object OpenRss {
     /** It has trouble with this page alone ("This feed is temporarily unavailable while it recovers"): the others may well be fine. */
     class Down(message: String) : IOException(message)
 
+    /** It is still fetching this page ("It's taking a while for this page to load"), and gives the same answer to everyone for [ms]. */
+    class Slow(val ms: Long, message: String) : IOException(message)
+
     private const val BETWEEN = 1_500L
     private const val MOST_BYTES = 4 * 1024 * 1024
     private val turn = Mutex()
@@ -57,6 +60,7 @@ internal object OpenRss {
             return when (val code = conn.responseCode) {
                 in 200..299 -> Answer(body(conn, MOST_BYTES), goodFor(conn.getHeaderField("Cache-Control"), conn.getHeaderField("Age")))
                 404, 410 -> throw Gone("Open RSS has no such page")
+                408 -> throw Slow(goodFor(conn.getHeaderField("Cache-Control"), conn.getHeaderField("Age")).coerceIn(60_000L, 60 * 60_000L), "Open RSS is still fetching this page")
                 429 -> throw Rest(restOf(conn.getHeaderField("Retry-After"), 30 * 60_000L), "Open RSS asks for a pause")
                 in 500..599 -> throw conn.getHeaderField("Retry-After")?.let { Rest(restOf(it, 5 * 60_000L), "Open RSS asks for a pause") } ?: Down("Open RSS can't read this page just now ($code)")
                 else -> throw IOException("Open RSS answered $code")

@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import java.util.Date
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.KeepArchivedPreference
@@ -88,7 +89,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
-import me.ash.reader.brief.discover.RedditRoutes
+import me.ash.reader.brief.discover.RedditViewModel
 import me.ash.reader.brief.discover.Redlisten
 import me.ash.reader.brief.offline.OfflineSettingsItem
 import me.ash.reader.brief.search.SettingsLazyColumn
@@ -110,6 +111,7 @@ fun AccountDetailsPage(
     val uiState = viewModel.accountUiState.collectAsStateValue()
     val accountCount = viewModel.accounts.collectAsStateValue(initial = emptyList()).size // Lede (8 Dec)
     val context = LocalContext.current
+    val subreddits = hiltViewModel<RedditViewModel>().followed.collectAsStateValue()?.feeds?.isNotEmpty() == true // Lede (26 Dec)
     val localResources = LocalResources.current // Lede (audit, 24 Dec, Lint): text read this way follows a language or size change
 
     val selectedAccount = uiState.selectedAccount.collectAsStateValue(initial = null)
@@ -229,7 +231,7 @@ fun AccountDetailsPage(
                         OfflineSettingsItem() // Brief You
                     }
                     // Lede (owner, 26 Dec): for someone who follows subreddits; a server account's are read by the server.
-                    if (selectedAccount?.type?.id == AccountType.Local.id && (RedditRoutes.inUse(context) || Redlisten.hasKey)) {
+                    if (selectedAccount?.type?.id == AccountType.Local.id && (subreddits || Redlisten.hasKey)) {
                         LedeCardSection("Reddit", "Read through Open RSS and Redlisten")
                         LedeCardColumn {
                             LedeActionCard(icon = Icons.Outlined.Forum, title = "Reddit", desc = stringResource(R.string.lede_t_reddit_row), onClick = navigateToReddit)

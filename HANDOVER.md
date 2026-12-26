@@ -539,13 +539,18 @@ bring its posts (owner: "go ahead with build for both"):
   ones it had, ten at most: r/worldnews came as 23:01 22:56 22:40, 17:57 17:56 17:56, 11:56 11:12 11:10 ..., ten of fifty. So the
   posts of the answer before are always in the next one, and comparing the two shows no gap. Its looks are half an hour to 12
   hours apart (`<updated>` says when it looked, not when the last post was; `max-age` how long that is good for). Past that time
-  it hands out the old copy once more and the new one a few seconds later, so Lede asks twice. One nobody ever asked for answers
-  200 with an **empty** feed and `max-age=3`, and has posts a few seconds later. **It can't read every subreddit:** on 26 Dec
+  it hands out the old copy once more and the new one a few seconds later, so Lede asks twice. One nobody asked for lately answers
+  200 with an **empty** feed (`<generating>true`) and `max-age=3`, and has posts some seconds later. When fetching it takes longer
+  than about 13 seconds the answer is **408**, "It's taking a while for this page to load", and its cache hands that same answer to
+  everyone for the 20 minutes of its `max-age` (`OpenRss.Slow`: not asked again before they are over; r/astronomy, 26 Dec). Such a
+  subreddit is followed all the same when Lede's own list of 6,600 has the name (`RedditRoutes.withoutPosts`): the bar and the Reddit
+  page say when its first posts can come. A name the list doesn't have may be misspelt, and is not followed.
+  **It can't read every subreddit at all times:** on 26 Dec
   r/technology, r/news, r/Android, r/space and r/worldnews were fresh; r/india was a copy of 8 November however often it was
-  asked for (`Trouble.Stuck`), and r/cricket and r/medicine answered 503, "This feed is temporarily unavailable while it
+  asked for (`Trouble.Stuck`), and r/cricket and r/medicine answered 503 in the night, "This feed is temporarily unavailable while it
   recovers", without a `Retry-After` (`Trouble.Down`: only that subreddit is left alone, 2 minutes, 8, 32, 2 hours, 6; a 429, or
-  a 5xx **with** `Retry-After`, is a rest for all). Lede says its own name, asks one thing at a time, never before `max-age` is
-  over, and asks less and less for a page that stays empty.
+  a 5xx **with** `Retry-After`, is a rest for all), and could be read again in the morning. Lede says its own name, asks one thing at a
+  time, never before `max-age` is over, and asks less and less for a page that stays empty.
 - **Redlisten** `https://api.redlisten.com/r/<name>/new.rss?limit=50[&after=t3_…]` with the reader's own key in the
   Authorization header. Free: 1,000 requests and 50,000 posts a month, two at once. `x-quota-used` tells the count **before** the
   answer. **An unknown subreddit answers 200 with an empty feed**, not 404. `subreddits/search.json` and `r/<name>/about.json`

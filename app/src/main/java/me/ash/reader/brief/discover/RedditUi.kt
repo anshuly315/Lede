@@ -435,7 +435,11 @@ internal fun RedditPage(onBack: () -> Unit, followed: RedditViewModel.Followed?)
 internal fun readingInWords(reading: RedditRoutes.Reading?, now: Long): String {
     if (reading == null) return "Can only be read with a Reddit app key"
     val next = if (reading.next > now + 60_000L) DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(reading.next)).let { ", next $it" } else ""
-    val by = reading.by ?: return if (reading.trouble == RedditRoutes.Trouble.Down) "Open RSS can't read it just now$next" else "Not read yet"
+    val by = reading.by ?: return when {
+        reading.trouble == RedditRoutes.Trouble.Down -> "Open RSS can't read it just now$next"
+        next.isNotEmpty() -> "No posts yet$next"
+        else -> "Not read yet"
+    }
     return by.label + " · " + since(reading.at, now) + next + when {
         reading.old(now) -> " · a copy from ${day(reading.made)}"
         reading.trouble == RedditRoutes.Trouble.Down -> " · can't be read just now"

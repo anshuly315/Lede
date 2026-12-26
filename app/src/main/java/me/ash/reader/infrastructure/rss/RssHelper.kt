@@ -79,8 +79,11 @@ constructor(
     suspend fun searchFeed(feedLink: String): SearchFeedResult {
         return withContext(ioDispatcher) {
             VirtualFeeds.find(feedLink)?.let { source -> // Lede (19 Dec): a feed Lede builds itself
-                val feed = source.build(okHttpClient, feedLink)
-                if (feed.entries.isEmpty()) throw IOException("Nothing found there yet")
+                val feed = try {
+                    source.build(okHttpClient, feedLink).also { if (it.entries.isEmpty()) throw IOException("Nothing found there yet") }
+                } catch (e: RedditRoutes.NotYet) {
+                    RedditRoutes.withoutPosts(context, feedLink) ?: throw e // Lede (26 Dec): a subreddit that is there; its posts come with a refresh
+                }
                 feed.icon = SyndImageImpl().apply { link = queryRssIconLink(feedLink, siteLink = source.siteOf(feedLink) ?: feed.link); url = link }
                 return@withContext SearchFeedResult(feed = feed, feedLink = feedLink)
             }

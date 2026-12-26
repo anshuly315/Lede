@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.rometools.rome.feed.synd.SyndFeed
+import com.rometools.rome.feed.synd.SyndFeedImpl
 import java.io.File
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -17,6 +18,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.ash.reader.brief.backup.ledePrefs
+import me.ash.reader.brief.feeds.add.FeedCatalogue
+import me.ash.reader.brief.feeds.add.NewsBlurCatalogue
 import org.json.JSONObject
 
 /**
@@ -167,9 +170,6 @@ object RedditRoutes {
     /** Whether either service reads [url]: subreddits and people, not searches or comments. */
     fun covers(url: String): Boolean = RedditAddress.of(url)?.let { it.openRss != null || it.redlisten != null } == true
 
-    /** Whether subreddits are followed here (one that was only looked at isn't wanted again), so that there is something to show about them. */
-    fun inUse(context: Context): Boolean { init(context); return clock().let { now -> places.values.any { now - it.wanted < 3 * DAY && it.wanted - it.since > 10 * MINUTE } } }
-
     /** How [url] is read now; null for an address neither service reads. */
     fun reading(context: Context, url: String): Reading? {
         init(context)
@@ -180,7 +180,7 @@ object RedditRoutes {
         val down = p.down && (p.by != Service.Redlisten || now - p.byAt > DAY)
         val next = when {
             down -> maxOf(p.goneUntil, openWait)
-            p.by == null -> 0L
+            p.by == null -> maxOf(if (p.openEmpty > 0) p.goneUntil else 0L, openWait).takeIf { it > now } ?: 0L
             // Redlisten may have stood in for an old copy only (inPlaceOfAnOldCopy).
             p.by == Service.Redlisten && (p.choice == Choice.Redlisten || (p.choice == Choice.Automatic && p.busy) || address.openRss == null) -> p.redAt + gap(now)
             else -> p.openNext
@@ -193,6 +193,37 @@ object RedditRoutes {
         }
         val offers = buildList { add(Choice.Automatic); if (address.openRss != null) add(Choice.OpenRss); if (address.redlisten != null) add(Choice.Redlisten) }
         return Reading(address.name, p.choice, p.busy, p.by, p.byAt, next, offers, p.kept, p.flood, trouble, if (p.by == Service.OpenRss) p.openMade else 0L)
+    }
+
+    /**
+     * There are no posts of it for now, and the reason passes by itself: Open RSS is still fetching them, or wants a pause. [until]:
+     * when it can be asked again.
+     */
+    class NotYet(val until: Long, message: String) : IOException(message)
+
+    /**
+     * The subreddit at [url] as a feed without posts, when Lede's own list of 6,600 has it: it can be followed before Open RSS has
+     * fetched it (which is what happens with most that nobody asked it for lately), and its posts come with a refresh. Null for a name
+     * the list doesn't have: that one may be misspelt.
+     */
+    suspend fun withoutPosts(context: Context, url: String): SyndFeed? {
+        val address = RedditAddress.of(url) ?: return null
+        val known = NewsBlurCatalogue.all(context).firstOrNull { it.kind == FeedCatalogue.Kind.Reddit && it.title.equals(address.name, ignoreCase = true) } ?: return null
+        return SyndFeedImpl().apply { feedType = "atom_1.0"; title = known.title; link = address.site; description = ""; entries = emptyList() }
+    }
+
+    /** When the first posts of [url] can come, "in about 20 minutes", while there are none; null when there is nothing to wait for. */
+    fun postsCome(context: Context, url: String): String? = reading(context, url)?.takeIf { it.by == null && it.next > clock() }?.let { inAbout(it.next - clock()) }
+
+    /** [ms] from now in words, never less than it is. */
+    internal fun inAbout(ms: Long): String {
+        val minutes = ((ms + MINUTE - 1) / MINUTE).coerceAtLeast(2)
+        return when {
+            minutes <= 10 -> "in about $minutes minutes"
+            minutes <= 50 -> "in about ${(minutes + 4) / 5 * 5} minutes"
+            minutes <= 60 -> "in about an hour"
+            else -> "in about ${(minutes + 59) / 60} hours"
+        }
     }
 
     fun choose(context: Context, url: String, choice: Choice) {
@@ -267,8 +298,8 @@ object RedditRoutes {
         val file = kept(address.key, Service.OpenRss)
         // Its rules: an answer is good for as long as it says (max-age), and after "too many" it is left alone.
         if (now < maxOf(place.openNext, openWait) && file != null && file.exists()) return keptPosts(address, file)
-        if (now < openWait) throw IOException("Open RSS asked for a pause. Lede tries again later")
-        if (now < place.goneUntil) throw IOException(if (place.down) cannotRead(address) else if (place.openEmpty > 0) nothingYet(address) else "Open RSS has no ${address.name}. Is the name right?")
+        if (now < openWait) throw resting(now)
+        if (now < place.goneUntil) throw if (place.down) IOException(cannotRead(address)) else if (place.openEmpty > 0) nothingYet(address, now) else IOException("Open RSS has no ${address.name}. Is the name right?")
         var answer = openRssSays(address, now)
         var feed = RedditPosts.feed(address, answer.bytes)
         // An address nobody asked it for before comes back empty, with "ask again in 3 seconds": it is being fetched.
@@ -293,7 +324,7 @@ object RedditRoutes {
         }
         if (feed.entries.isEmpty()) {
             change(address.key) { it.copy(openEmpty = it.openEmpty + 1, goneUntil = now + again(it.openEmpty), down = false) }
-            throw IOException(nothingYet(address))
+            throw nothingYet(address, now)
         }
         val times = feed.entries.mapNotNull { it.publishedDate?.time }
         val made = minOf(feed.publishedDate?.time ?: now, now) // when it looked at Reddit
@@ -321,7 +352,10 @@ object RedditRoutes {
         askOpenRss(address.openRss!!)
     } catch (e: OpenRss.Rest) {
         restOpenRss(now + e.ms)
-        throw e
+        throw resting(now)
+    } catch (e: OpenRss.Slow) {
+        change(address.key) { it.copy(openEmpty = it.openEmpty + 1, goneUntil = now + maxOf(e.ms, again(it.openEmpty)), down = false) }
+        throw nothingYet(address, now)
     } catch (e: OpenRss.Gone) {
         change(address.key) { it.copy(goneUntil = now + 6 * HOUR, down = false) }
         throw IOException("Open RSS has no ${address.name}. Is the name right?")
@@ -340,8 +374,11 @@ object RedditRoutes {
 
     private fun cannotRead(address: RedditAddress) = "Open RSS can't read ${address.name} just now"
 
-    /** It answers the same for a name that doesn't exist and for a subreddit it is still fetching (some minutes for r/medicine, 26 Dec). */
-    private fun nothingYet(address: RedditAddress) = "Open RSS has no posts of ${address.name} yet. If the name is right, try again in a few minutes"
+    /** It answers the same for a name that doesn't exist and for a subreddit it is still fetching (some minutes for r/medicine, twenty for r/astronomy, 26 Dec). */
+    private fun nothingYet(address: RedditAddress, now: Long) =
+        placeOf(address.key).goneUntil.let { NotYet(it, "Open RSS has no posts of ${address.name} yet. If the name is right, try again ${inAbout(it - now)}") }
+
+    private fun resting(now: Long) = NotYet(openWait, "Open RSS can't be asked just now. Try again ${inAbout(openWait - now)}")
 
     /** How long a page that had nothing is left alone after [times] tries: 2 minutes, 8, half an hour, two hours, six. */
     private fun again(times: Int): Long = ((2 * MINUTE) shl (2 * times.coerceAtMost(4))).coerceAtMost(6 * HOUR)

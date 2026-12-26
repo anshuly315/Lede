@@ -258,8 +258,8 @@ class RedditRoutesTest {
         assertEquals(5, ids().size)
         assertEquals(3, tries)
         openSays = { OpenRss.Answer(openFeed(emptyList(), "spcae"), 3_000) }
-        assertEquals("Open RSS has no posts of r/spcae yet. If the name is right, try again in a few minutes", whyNot("https://www.reddit.com/r/spcae/.rss"))
-        assertEquals("the same words while it is left alone", "Open RSS has no posts of r/spcae yet. If the name is right, try again in a few minutes", whyNot("https://www.reddit.com/r/spcae/.rss"))
+        assertEquals("Open RSS has no posts of r/spcae yet. If the name is right, try again in about 2 minutes", whyNot("https://www.reddit.com/r/spcae/.rss"))
+        assertEquals("the same words while it is left alone", "Open RSS has no posts of r/spcae yet. If the name is right, try again in about 2 minutes", whyNot("https://www.reddit.com/r/spcae/.rss"))
     }
 
     @Test fun `when Open RSS asks for a rest nothing is asked until it is over, and the last posts stay`() {
@@ -271,7 +271,7 @@ class RedditRoutesTest {
         assertEquals(2, openAsked.size)
         now += hour
         assertEquals(5, ids().size)
-        assertEquals("another subreddit doesn't ask either", "Open RSS asked for a pause. Lede tries again later", whyNot("https://www.reddit.com/r/astronomy/.rss"))
+        assertEquals("another subreddit doesn't ask either", "Open RSS can't be asked just now. Try again in about an hour", whyNot("https://www.reddit.com/r/astronomy/.rss"))
         assertEquals(2, openAsked.size)
         now += hour + minute
         openAnswers(posts(5, 10, 100, 3))
@@ -451,7 +451,7 @@ class RedditRoutesTest {
     @Test fun `when Open RSS doesn't answer at all the others in line don't wait for the same`() {
         openSays = { throw SocketTimeoutException("timeout") }
         assertEquals("Open RSS isn't answering just now", whyNot())
-        assertEquals("Open RSS asked for a pause. Lede tries again later", whyNot(cricket))
+        assertEquals("Open RSS can't be asked just now. Try again in about 5 minutes", whyNot(cricket))
         assertEquals(1, openAsked.size)
         now += 6 * minute
         openAnswers(posts(5, 10, 100, 1))
@@ -462,13 +462,15 @@ class RedditRoutesTest {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { x ->
             if (x.requestURI.path == "/rest") x.responseHeaders.add("Retry-After", "900")
-            x.sendResponseHeaders(503, -1); x.close()
+            if (x.requestURI.path == "/slow") x.responseHeaders.apply { add("Cache-Control", "public,max-age=1201,stale-while-revalidate=1201"); add("Age", "99") }
+            x.sendResponseHeaders(if (x.requestURI.path == "/slow") 408 else 503, -1); x.close()
         }
         server.start()
         try {
             fun ask(path: String) = runBlocking { runCatching { OpenRss.ask("http://127.0.0.1:${server.address.port}$path") }.exceptionOrNull() }
             assertTrue(ask("/page") is OpenRss.Down)
             assertEquals(15 * minute, (ask("/rest") as OpenRss.Rest).ms)
+            assertEquals("as long as its answer stays the same", 1_102_000L, (ask("/slow") as OpenRss.Slow).ms)
         } finally {
             server.stop(0)
         }
@@ -583,15 +585,52 @@ class RedditRoutesTest {
         assertEquals(RedditRoutes.Choice.Automatic, RedditRoutes.reading(context, space)!!.choice)
     }
 
-    @Test fun `a subreddit that was only looked at doesn't count as followed`() {
-        openAnswers(posts(6, 60, 120, 10))
-        read()
-        assertFalse(RedditRoutes.inUse(context))
-        now += 30 * minute
-        read()
-        assertTrue("wanted again: it is followed", RedditRoutes.inUse(context))
-        now += 4 * day
-        assertFalse("not any more", RedditRoutes.inUse(context))
+    // ---- a subreddit Open RSS is still fetching ("It's taking a while for this page to load", a 408 for twenty minutes) ----
+
+    @Test fun `a subreddit that is still being fetched is told so, and asked for again when that can bring something`() {
+        val astronomy = "https://www.reddit.com/r/astronomy/.rss"
+        openSays = { throw OpenRss.Slow(1_102_000, "still fetching") }
+        assertEquals("Open RSS has no posts of r/astronomy yet. If the name is right, try again in about 20 minutes", whyNot(astronomy))
+        assertEquals("in about 20 minutes", RedditRoutes.postsCome(context, astronomy))
+        RedditRoutes.reading(context, astronomy)!!.let {
+            assertNull("no fault of the subreddit's", it.trouble)
+            assertTrue(readingInWords(it, now), readingInWords(it, now).startsWith("No posts yet, next "))
+        }
+        now += 15 * minute
+        assertEquals("Open RSS has no posts of r/astronomy yet. If the name is right, try again in about 4 minutes", whyNot(astronomy))
+        assertEquals("nobody asks it in between", 1, openAsked.size)
+        now += 5 * minute
+        openAnswers(posts(5, 10, 100, 1), sub = "astronomy")
+        assertEquals(5, ids(astronomy).size)
+        assertNull(RedditRoutes.postsCome(context, astronomy))
+    }
+
+    @Test fun `with a key Redlisten brings the posts Open RSS is still fetching`() {
+        Redlisten.set(context, "a-key")
+        openSays = { throw OpenRss.Slow(1_102_000, "still fetching") }
+        redAnswers(posts(50, 5, 60, 900))
+        assertEquals("1a0949", ids().first())
+        assertNull(RedditRoutes.postsCome(context, space))
+    }
+
+    @Test fun `only a subreddit Lede knows is followed before its posts are there`() = runBlocking {
+        val feed = RedditRoutes.withoutPosts(context, "https://www.reddit.com/r/astronomy/.rss")!!
+        assertEquals("its own spelling", "r/Astronomy", feed.title)
+        assertEquals("https://www.reddit.com/r/astronomy", feed.link)
+        assertTrue(feed.entries.isEmpty())
+        assertNull("a slip of the finger", RedditRoutes.withoutPosts(context, "https://www.reddit.com/r/astrnomy/.rss"))
+        assertNull("a person", RedditRoutes.withoutPosts(context, "https://www.reddit.com/user/nasa/.rss"))
+        assertNull("not Reddit", RedditRoutes.withoutPosts(context, "https://example.com/feed"))
+    }
+
+    @Test fun `a wait is told in round words that are never too short`() {
+        assertEquals("in about 2 minutes", RedditRoutes.inAbout(1))
+        assertEquals("in about 10 minutes", RedditRoutes.inAbout(10 * minute))
+        assertEquals("in about 15 minutes", RedditRoutes.inAbout(10 * minute + 1))
+        assertEquals("in about 50 minutes", RedditRoutes.inAbout(46 * minute))
+        assertEquals("in about an hour", RedditRoutes.inAbout(51 * minute))
+        assertEquals("in about 2 hours", RedditRoutes.inAbout(hour + minute))
+        assertEquals("in about 6 hours", RedditRoutes.inAbout(6 * hour))
     }
 
     // ---- the month's free checks ----

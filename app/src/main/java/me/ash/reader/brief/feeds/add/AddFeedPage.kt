@@ -140,6 +140,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import kotlin.coroutines.cancellation.CancellationException
+import me.ash.reader.brief.discover.RedditRoutes
 import me.ash.reader.brief.feeds.SavedSearches
 import me.ash.reader.brief.feeds.SavedSearchesLine
 import me.ash.reader.brief.foryou.TopicFolder
@@ -226,6 +227,7 @@ fun AddFeedPage(
     val toast: (String) -> Unit = { me.ash.reader.brief.motion.ledeToast(context, it) }
     val followingOne = stringResource(R.string.add_page_following_one)
     val followingMany = stringResource(R.string.add_page_following_many)
+    val followingLater = stringResource(R.string.lede_t_following_posts_later)
 
     /** Follows [text]; with [onResult] the caller handles the outcome (the feed address, or null), else a single Undo bar shows. */
     fun follow(text: String, title: String, intoGroup: String? = null, fullContent: Boolean = false, notify: Boolean = false, onProblem: ((String) -> Unit)? = null, folderName: String? = null, onResult: ((String?) -> Unit)? = null) {
@@ -249,7 +251,8 @@ fun AddFeedPage(
                     onResult != null -> onResult(feedLink)
                     problem != null && onProblem != null -> onProblem(problem) // Lede (12 Dec): the Add box shows it, with "Make a feed from this page"
                     problem != null || feedLink == null -> toast(problem ?: "Couldn't follow this")
-                    else -> undo = UndoBar(followingOne.format(title, name), listOf(feedLink))
+                    // Lede (26 Dec): a subreddit Open RSS is still fetching is followed before its first posts are there.
+                    else -> undo = UndoBar(RedditRoutes.postsCome(context, feedLink)?.let { followingLater.format(title, name, it) } ?: followingOne.format(title, name), listOf(feedLink))
                 }
             }
         }
@@ -631,7 +634,7 @@ fun AddFeedPage(
                                     bar.message,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.inverseOnSurface,
-                                    maxLines = 2,
+                                    maxLines = 3,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f).padding(vertical = 12.dp),
                                 )

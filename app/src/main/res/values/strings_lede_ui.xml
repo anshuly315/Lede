@@ -152,6 +152,7 @@
     <string name="lede_t_follow_this_search">Follow this search</string>
     <string name="lede_t_follow_through_your_rsshub">Follow through your RSSHub</string>
     <string name="lede_t_following">Following</string>
+    <string name="lede_t_following_posts_later">Following %1$s, in %2$s. Its first posts come with a refresh %3$s</string>
     <string name="lede_t_for">"For "</string>
     <string name="lede_t_for_every_list">For every list</string>
     <string name="lede_t_for_the_greeting_at_the_top">For the greeting at the top of the Front page. It stays on this phone.</string>
