@@ -22,7 +22,7 @@ object SettingsFiles {
      * under res/xml must exclude each one; `BackupRulesTest` checks) and never in Lede's own backup file.
      */
     val secret: List<String> = listOf(
-        "brief_online_ai", "lede_cloud_backup", "lede_reddit_key", "lede_own_services", "lede_podcast_index",
+        "brief_online_ai", "lede_cloud_backup", "lede_reddit_key", "lede_redlisten_key", "lede_own_services", "lede_podcast_index",
     )
 
     /** Written into Lede's own backup file (`lede_settings.json`) and put back on restore. */
@@ -53,7 +53,7 @@ object SettingsFiles {
         "lede_alerts", "lede_artwork", "lede_browser_sites", "lede_describe", "lede_documents", "lede_feed_health",
         "lede_follow_alias", "lede_full_articles", "lede_inline_more", "lede_media_folders", "lede_open_mode",
         "lede_panes", "lede_paused", "lede_picks", "lede_pictures", "lede_piper", "lede_places",
-        "lede_pocket_ai", "lede_podcast_extras", "lede_profile", "lede_saved", "lede_shorts",
+        "lede_pocket_ai", "lede_podcast_extras", "lede_profile", "lede_reddit_routes", "lede_saved", "lede_shorts",
         "lede_summary_length", "lede_topic_folders", "lede_tour", "lede_update_card", "lede_voice_gender",
         "new_since_refresh", "newsletters", "offline_copies", "online_copy", "reading_stats", "safety_net",
         "splash_night_mode", "triage", "update_check",

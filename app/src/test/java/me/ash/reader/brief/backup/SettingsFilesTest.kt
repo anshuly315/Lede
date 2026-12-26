@@ -61,7 +61,7 @@ class SettingsFilesTest {
 
     @Test fun aSecretsFile_isNeverInLedesOwnBackup() {
         assertTrue(SettingsFiles.secret.none { it in SettingsFiles.inBackup })
-        assertEquals(5, SettingsFiles.secret.size)
+        assertEquals(6, SettingsFiles.secret.size)
     }
 
     @Test fun theLooks_areBackedUpFiles_withoutWhatIsNotALook() {
