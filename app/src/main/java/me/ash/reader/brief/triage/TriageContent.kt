@@ -336,15 +336,10 @@ internal fun TriageContent(
         if (step.action != TriageAction.Skip) ReadingStats.triaged(context, -1) // Reading stats
         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
         if (flyBack) returning = step
-        when (step.action) {
-            TriageAction.Read,
-            TriageAction.Open -> onUnread(step.article)
-            TriageAction.Save -> {
-                onStar(step.article, false)
-                onUnread(step.article)
-            }
-            else -> {}
-        }
+        // Lede (audit, 26 Dec, F66): back as it was. A story starred before Triage lost its star here.
+        val was = step.article.article
+        if (takesStarBack(step.action, was.isStarred)) onStar(step.article, false)
+        if (makesUnreadAgain(step.action, was.isUnread)) onUnread(step.article)
         session.index = (session.index - 1).coerceAtLeast(0)
     }
 
@@ -780,3 +775,10 @@ internal fun TriageContent(
         )
     }
 }
+
+/** Taking a card back: the star goes only when this card gave it. */
+internal fun takesStarBack(action: TriageAction, wasStarred: Boolean): Boolean = action == TriageAction.Save && !wasStarred
+
+/** Taking a card back: unread again only when it was unread before the card. */
+internal fun makesUnreadAgain(action: TriageAction, wasUnread: Boolean): Boolean =
+    wasUnread && (action == TriageAction.Read || action == TriageAction.Open || action == TriageAction.Save)
