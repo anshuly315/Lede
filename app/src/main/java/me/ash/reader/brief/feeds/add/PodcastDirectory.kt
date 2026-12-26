@@ -1,5 +1,7 @@
 package me.ash.reader.brief.feeds.add
 
+import me.ash.reader.brief.accounts.secret
+import me.ash.reader.brief.accounts.putSecret
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
@@ -92,12 +94,12 @@ object PodcastIndex {
     fun init(context: Context) {
         if (ready) return
         val p = context.applicationContext.ledePrefs("lede_podcast_index")
-        key = p.getString("key", "").orEmpty(); secret = p.getString("secret", "").orEmpty(); ready = true
+        key = p.secret("key"); secret = p.secret("secret"); ready = true // Lede (audit, 26 Dec, F106): sealed
     }
     fun set(context: Context, newKey: String, newSecret: String) {
         key = newKey.trim(); secret = newSecret.trim(); ready = true
         context.applicationContext.ledePrefs("lede_podcast_index").edit()
-            .putString("key", key).putString("secret", secret).apply()
+            .putSecret("key", key).putSecret("secret", secret).apply()
     }
     val configured get() = key.isNotBlank() && secret.isNotBlank()
 

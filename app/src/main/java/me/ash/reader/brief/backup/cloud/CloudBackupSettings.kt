@@ -1,5 +1,6 @@
 package me.ash.reader.brief.backup.cloud
 
+import me.ash.reader.brief.accounts.HttpLoginWarning
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -137,6 +138,7 @@ fun CloudBackupRows() {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                     )
+                    HttpLoginWarning(url) // Lede (audit, 26 Dec, F61): as for every server account
                     OutlinedTextField(
                         value = user, onValueChange = { user = it }, singleLine = true,
                         label = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_user_name)) },

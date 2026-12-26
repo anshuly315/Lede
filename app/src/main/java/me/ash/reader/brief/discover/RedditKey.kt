@@ -1,5 +1,7 @@
 package me.ash.reader.brief.discover
 
+import me.ash.reader.brief.accounts.secret
+import me.ash.reader.brief.accounts.putSecret
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,7 +84,7 @@ object RedditKey {
         if (app != null) return
         app = context.applicationContext
         val p = prefs() ?: return
-        appId = p.getString("app_id", "").orEmpty()
+        appId = p.secret("app_id") // Lede (audit, 26 Dec, F106): sealed
         refused = p.getBoolean("refused", false)
     }
 
@@ -90,7 +92,7 @@ object RedditKey {
         init(context)
         appId = id.trim()
         synchronized(this) { token = null; tokenUntil = 0L }
-        prefs()?.edit()?.putString("app_id", appId)?.apply()
+        prefs()?.edit()?.putSecret("app_id", appId)?.apply()
     }
 
     private fun noteRefused() {

@@ -1,5 +1,7 @@
 package me.ash.reader.brief.backup.cloud
 
+import me.ash.reader.brief.accounts.secret
+import me.ash.reader.brief.accounts.putSecret
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.edit
@@ -46,7 +48,7 @@ object WebDavTarget : CloudTarget {
         CloudBackup.prefs(context).edit {
             putString("dav_url", clean)
             putString("dav_user", user.trim())
-            putString("dav_pass", password)
+            putSecret("dav_pass", password) // Lede (audit, 26 Dec, F62): sealed
         }
     }
 
@@ -60,7 +62,9 @@ object WebDavTarget : CloudTarget {
         val p = CloudBackup.prefs(context)
         val url = checkNotNull(p.getString("dav_url", null)) { "Nextcloud is not set up" }
         val user = p.getString("dav_user", "").orEmpty()
-        return folderUrl(url, user) to Credentials.basic(user, p.getString("dav_pass", "").orEmpty(), Charsets.UTF_8)
+        val password = p.secret("dav_pass")
+        check(password.isNotEmpty()) { "The saved password can't be read any more. Disconnect and connect again" }
+        return folderUrl(url, user) to Credentials.basic(user, password, Charsets.UTF_8)
     }
 
     private fun makeFolder(folder: String, auth: String) {

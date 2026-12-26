@@ -1,5 +1,7 @@
 package me.ash.reader.brief.discover
 
+import me.ash.reader.brief.accounts.secret
+import me.ash.reader.brief.accounts.putSecret
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +25,7 @@ import org.json.JSONObject
  * key reads 1,000 pages a month, so its use is counted here from what each answer says, and [RedlistenBudget] spreads it over the
  * month (owner: "free key a limit on it so something can be there as a warning or something").
  *
- * The key is kept in a file of its own that no backup takes, goes only to api.redlisten.com and only in the Authorization header
+ * The key is kept sealed in a file of its own that no backup takes, goes only to api.redlisten.com and only in the Authorization header
  * (never in an address, where logs and exports would show it), and is in no message.
  */
 internal object Redlisten {
@@ -68,7 +70,7 @@ internal object Redlisten {
         synchronized(this) {
             if (app != null) return
             val p = context.applicationContext.ledePrefs(FILE)
-            key = p.getString("key", "").orEmpty()
+            key = p.secret("key") // Lede (audit, 26 Dec, F106): sealed
             turnedDown = p.getBoolean("turnedDown", false)
             use = Use(p.getInt("used", 0), p.getInt("limit", 1_000), p.getInt("posts", 0), p.getInt("postLimit", 50_000), p.getLong("at", 0), p.getLong("restUntil", 0))
             app = context.applicationContext
@@ -85,7 +87,7 @@ internal object Redlisten {
         key = clean
         turnedDown = false
         use = Use()
-        prefs()?.edit { clear(); if (clean.isNotEmpty()) putString("key", clean) }
+        prefs()?.edit { clear(); putSecret("key", clean) }
     }
 
     private val AROUND = Regex("""^["'<\s]*(?:authorization\s*:\s*)?(?:bearer(?:\s+|$))?""", RegexOption.IGNORE_CASE)
