@@ -99,10 +99,10 @@ fun SettingsLazyColumn(
         if (target == null) return@LaunchedEffect
         delay(450) // the page is still sliding in
         var steps = 0
-        while (SettingsSearch.target == target && !SettingsSearch.found && state.canScrollForward && steps < 40) {
-            state.animateScrollBy(650f)
-            delay(80)
-            steps++
+        var waits = 0
+        // Lede (26 Dec): Backup & move draws most of its rows once it knows the account; it was given up on while it was still short.
+        while (SettingsSearch.target == target && !SettingsSearch.found && steps < 40 && waits < 8) {
+            if (state.canScrollForward) { state.animateScrollBy(650f); delay(80); steps++ } else { delay(100); waits++ }
         }
         // Not on this page (a setting inside a dialog, say): back to the top, and the row that leads to it if it has one.
         if (SettingsSearch.target == target && !SettingsSearch.found) {
@@ -153,6 +153,9 @@ internal class Resolved(val route: Route, val title: String, val desc: String, v
 // themselves where they show, [SettingsIndex.Extra.shown]).
 private val einkHiddenTitles = setOf(me.ash.reader.R.string.glass_effect_title)
 
+/** Lede (26 Dec): settings of the generated list that are only there while another one is on; the search shows that one instead. */
+private val outOf = mapOf(R.string.auto_backup_folder to R.string.auto_backup_title, R.string.auto_backup_keep to R.string.auto_backup_title, R.string.auto_backup_now to R.string.auto_backup_title)
+
 internal fun resolve(context: Context): List<Resolved> {
     val paper = BriefStyle.paper
     return SettingsIndex.entries.filterNot { e -> paper && e.title in einkHiddenTitles }.map { e ->
@@ -163,6 +166,7 @@ internal fun resolve(context: Context): List<Resolved> {
             // A page's own row shows where it is, a setting shows the pages leading to it.
             e.path.let { p -> (if (e.title == e.page) p.dropLast(1) else p).joinToString(" › ") { context.getString(it) } },
             e.title == e.page,
+            under = outOf[e.title]?.let(context::getString),
         )
     } + SettingsIndex.extras.filter { x -> x.shown() } // Lede (26 Dec): what the look in use doesn't have isn't offered
         .map { x -> Resolved(x.route, x.title, "", x.path, x.isPage, x.words, x.under) } // Lede

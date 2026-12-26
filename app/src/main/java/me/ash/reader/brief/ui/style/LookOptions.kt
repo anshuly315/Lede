@@ -495,7 +495,7 @@ fun DisplayModeTiles() {
     BriefLook.init(context)
     val classic = BriefStyle.design == DesignStyle.Classic
     // Lede (owner, 9 Dec): hold the words "Article display mode" for uneven layouts, mixed folders and the inline "more"
-    val listsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("\"more\" at the end of a story's text", "Uneven layouts", "Folders show each feed's own look"))
+    val listsOpen = me.ash.reader.brief.ui.rememberHoldOpen(listOf("\"more\" at the end of a story's text", "Uneven layouts", "Folders show each feed's own look", "Two columns of stories on wide screens", "Navigation rail on wide screens"))
     RevealSubtitle("Article display mode", open = listsOpen.value, onToggle = { listsOpen.value = !listsOpen.value })
     // Lede: eight layouts, four to a row.
     ListMode.entries.chunked(4).forEach { rowModes ->

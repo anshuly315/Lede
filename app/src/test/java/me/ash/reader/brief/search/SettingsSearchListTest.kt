@@ -36,6 +36,14 @@ class SettingsSearchListTest {
         assertEquals("rows the search shows instead, under a name nothing has any more", emptyList<String>(), under.filterNot(::inUse))
     }
 
+    /** Lede (26 Dec): what lies under a held row is only there once the row is open, and it opens for the names it lists. Two were missing. */
+    @Test fun theHeldListRow_opensForEverySettingTheSearchPlacesUnderIt() {
+        val names = Regex("""rememberHoldOpen\(listOf\((.*?)\)\)""").findAll(code).joinToString { it.groupValues[1] }
+        val held = SettingsIndex.extras.filter { it.path.endsWith("Article display mode (hold)") }.map { it.title }
+        assertEquals("the test looks at them", 5, held.size)
+        assertEquals(emptyList<String>(), held.filterNot { "\"" + it.replace("\"", "\\\"") + "\"" in names })
+    }
+
     @Test fun noSettingIsOfferedTwiceOnOnePage() {
         val twice = SettingsIndex.extras.groupBy { it.route to it.title }.filterValues { it.size > 1 }.keys.map { it.second }
         assertEquals(emptyList<String>(), twice)
