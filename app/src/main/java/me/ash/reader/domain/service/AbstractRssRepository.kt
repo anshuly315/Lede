@@ -1,6 +1,7 @@
 package me.ash.reader.domain.service
 
 import me.ash.reader.brief.feeds.ListedStories
+import me.ash.reader.brief.media.ArticleMedia
 import android.util.Log
 import androidx.paging.PagingSource
 import androidx.work.ListenableWorker
@@ -78,6 +79,7 @@ abstract class AbstractRssRepository(
             searchedFeed.entries.map { rssHelper.buildArticleFromSyndEntry(feed, accountId, it) }
         feedDao.insert(feed)
         articleDao.insertList(articles.map { it.copy(feedId = feed.id) })
+        runCatching { ArticleMedia.saveNow() } // Lede (audit, 26 Dec, F28): their sound and pictures, before anything else happens
     }
 
     open suspend fun addGroup(destFeed: Feed?, newGroupName: String): String {

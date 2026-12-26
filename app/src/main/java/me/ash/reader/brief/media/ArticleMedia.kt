@@ -186,6 +186,15 @@ object ArticleMedia {
         }
     }
 
+    /**
+     * Lede (audit, 26 Dec, F28): at the end of a refresh or a follow, at once. A refresh in the background ends there, and
+     * what waited the few seconds was lost with it: an episode came without its sound.
+     */
+    suspend fun saveNow() {
+        synchronized(pending) { flushJob?.cancel() }
+        flush()
+    }
+
     private suspend fun flush() {
         val dao = dao ?: return
         val articles = articles ?: return

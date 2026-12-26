@@ -115,8 +115,8 @@ constructor(
         _mutedKeywords.value = sorted
     }
 
-    /** Applies the filters to recent articles. Returns how many were marked read. */
-    suspend fun apply(accountId: Int): Int =
+    /** Applies the filters to recent articles. Returns how many were marked read. [putAway] hears which (the alert leaves them out). */
+    suspend fun apply(accountId: Int, putAway: suspend (Set<String>) -> Unit = {}): Int =
         withContext(Dispatchers.IO) {
             WatchedWords.load(context) // Brief You: no longer loaded when the app starts
             lock.withLock {
@@ -181,6 +181,7 @@ constructor(
                 if (found.isNotEmpty()) {
                     Timber.d("BriefFilters: marking ${found.size} articles as read")
                     rssService.get().markStories(found.keys, isUnread = false) // Lede (audit, 26 Dec, F15): the server hears of it too
+                    putAway(found.keys.toSet()) // Lede (audit, 26 Dec, F88)
                     val known = found.keys
                     writeLog(found.values.toList() + _log.value.filterNot { it.articleId in known })
                     ReadingStats.filtered(context, found.size)

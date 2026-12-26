@@ -99,8 +99,9 @@ constructor(
      */
     suspend fun afterSync(accountId: Int, removed: List<Article>) {
         runCatching { briefFilters.forget(removed.map { it.id }) }
-        runCatching { briefFilters.apply(accountId) }
+        runCatching { briefFilters.apply(accountId) { notificationHelper.leaveOut(it) } } // Lede (audit, 26 Dec, F88)
         runCatching { feedIconOverrides.reapply() }
+        runCatching { ArticleMedia.saveNow() } // Lede (audit, 26 Dec, F28)
         // The player's notes for articles that are gone: attachments, places and video shapes.
         runCatching {
             val ids = removed.map { it.id }

@@ -72,6 +72,9 @@ constructor(
     /** Articles were collected during a sync and are waiting for it to finish. */
     private var pendingPost = false
 
+    /** Lede (audit, 26 Dec, F88): stories the filters put away lately; a feed reported after the filters leaves them out too. */
+    private val leftOut = LinkedHashSet<String>()
+
     init {
         // Lede (12 Dec): keeps the next digest time scheduled (Digest mode), without moving one already set.
         runCatching { LedeAlerts.schedule(context, ExistingWorkPolicy.KEEP) }
@@ -82,13 +85,15 @@ constructor(
         if (!feed.isNotification) return
         // Lede (12 Dec): Notifications → When: only articles with a watched word, or kept for the digest.
         val mode = LedeAlerts.mode(context)
-        val articles = if (mode == AlertWhen.Watched) {
+        val wanted = if (mode == AlertWhen.Watched) {
             WatchedWords.load(context)
             incoming.filter { WatchedWords.match(it.title) != null }
         } else incoming
-        if (articles.isEmpty()) return
+        if (wanted.isEmpty()) return
         coroutineScope.launch {
             mutex.withLock {
+                val articles = wanted.filterNot { it.id in leftOut }
+                if (articles.isEmpty()) return@withLock
                 Timber.d("digest: +${articles.size} from ${feed.name}")
                 if (mode == AlertWhen.Digest) {
                     // Lede: collected for the next set time; what was already posted starts a new digest.
@@ -131,6 +136,29 @@ constructor(
                             mutex.withLock { postStored() }
                         }
                 }
+            }
+        }
+    }
+
+    /**
+     * Lede (audit, 26 Dec, F88): stories the filters have just put away (a muted word, a copy of another story) aren't
+     * announced. They were collected before the filters ran, so the alert named what the reader had asked not to see.
+     */
+    suspend fun leaveOut(articleIds: Set<String>) {
+        if (articleIds.isEmpty()) return
+        mutex.withLock {
+            leftOut += articleIds
+            while (leftOut.size > MAX_LEFT_OUT) leftOut.remove(leftOut.first())
+            val ids = prefs.getString(KEY_IDS, null).splitLines()
+            val gone = ids.count { it in articleIds }
+            if (gone == 0) return@withLock
+            val total = prefs.getInt(KEY_COUNT, 0) - gone
+            if (total <= 0) return@withLock resetStoredDigest()
+            val lines = prefs.getString(KEY_LINES, null).splitLines().filterNot { it.split(FIELD_SEP).getOrNull(2) in articleIds }
+            prefs.edit {
+                putInt(KEY_COUNT, total)
+                putString(KEY_LINES, lines.joinToString(LINE_SEP))
+                putString(KEY_IDS, ids.filterNot { it in articleIds }.joinToString(LINE_SEP))
             }
         }
     }
@@ -401,6 +429,7 @@ constructor(
         const val KEY_POSTED = "posted" // Lede (12 Dec): Digest mode: the stored digest was posted
         const val PREFS = "notification_digest"
         const val KEY_COUNT = "count"
+        const val MAX_LEFT_OUT = 2000
         const val KEY_LINES = "lines"
         const val KEY_IDS = "ids"
         /** Article ids kept for Mark all read (a few thousand: a big first sync). */
