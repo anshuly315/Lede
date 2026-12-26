@@ -84,6 +84,50 @@ class OPMLDataSourceTest {
         Assert.assertEquals("Loose Feed", result[0].feeds[0].name)
     }
 
+    /** Lede (audit, 26 Dec, F05): the inner folder's feeds were left out, and nothing said so. */
+    @Test
+    fun aFolderInsideAFolder_bringsItsFeeds_asAFolderNamedAfterBoth() {
+        val result = parse(fill("""
+            <outline text="News">
+                <outline type="rss" text="World" xmlUrl="https://world.example/feed.xml"/>
+                <outline text="Europe">
+                    <outline type="rss" text="Paris" xmlUrl="https://paris.example/feed.xml"/>
+                    <outline text="North">
+                        <outline type="rss" text="Oslo" xmlUrl="https://oslo.example/feed.xml"/>
+                    </outline>
+                </outline>
+                <outline type="rss" text="Science" xmlUrl="https://science.example/feed.xml"/>
+            </outline>
+        """))
+        val folders = result.associate { it.group.name to it.feeds.map { f -> f.name } }
+        Assert.assertEquals(
+            mapOf(
+                "Default" to emptyList(),
+                "News" to listOf("World", "Science"),
+                "News / Europe" to listOf("Paris"),
+                "News / Europe / North" to listOf("Oslo"),
+            ),
+            folders,
+        )
+        result.forEach { g -> g.feeds.forEach { Assert.assertEquals(g.group.id, it.groupId) } }
+    }
+
+    /** Lede (audit, 26 Dec, F21): Lede's own backup writes the default folder where it stands; its feeds landed in the folder before it. */
+    @Test
+    fun theDefaultFoldersFeeds_stayInIt_whenItIsNotTheFirstInTheFile() {
+        val result = parse(fill("""
+            <outline text="Blogs">
+                <outline type="rss" text="A blog" xmlUrl="https://blog.example/feed.xml"/>
+            </outline>
+            <outline text="Default" isDefault="true">
+                <outline type="rss" text="Loose" xmlUrl="https://loose.example/feed.xml"/>
+            </outline>
+        """))
+        Assert.assertEquals(listOf("Default", "Blogs"), result.map { it.group.name })
+        Assert.assertEquals(listOf("Loose"), result[0].feeds.map { it.name })
+        Assert.assertEquals(listOf("A blog"), result[1].feeds.map { it.name })
+    }
+
     @Test
     fun testReadYouAttributesAndFallbackName() {
         val opml = fill("""
