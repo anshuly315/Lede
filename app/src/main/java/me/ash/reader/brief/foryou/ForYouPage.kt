@@ -70,6 +70,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import me.ash.reader.brief.app.goesOn
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -296,7 +297,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                                 text = { Text(androidx.compose.ui.res.stringResource(me.ash.reader.R.string.lede_t_save_for_later)) },
                                 onClick = {
                                     close()
-                                    scope.launch { toast(viewModel.saveForLater(item)) }
+                                    context.goesOn { viewModel.saveForLater(item) } // Lede (audit, 26 Dec, F93): also when the page is left at once
                                 },
                             )
                             if (item.source.isNotBlank()) {
@@ -304,7 +305,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
                                     text = { Text("Follow ${item.source}") },
                                     onClick = {
                                         close()
-                                        scope.launch { toast(viewModel.follow(item)) }
+                                        context.goesOn { viewModel.follow(item) }
                                     },
                                 )
                             }
@@ -750,7 +751,7 @@ fun ForYouPage(onBack: () -> Unit, onOpenArticle: ((String) -> Unit)? = null, vi
             suggestName = { w -> viewModel.suggestFolderName(w) },
             onMake = { name, words, out ->
                 folderSheetFor = null
-                scope.launch { toast(viewModel.makeTopicFolder(context, name, words, out, edition)) }
+                context.goesOn { viewModel.makeTopicFolder(context.applicationContext, name, words, out, edition) }
             },
             onDismiss = { folderSheetFor = null },
         )
