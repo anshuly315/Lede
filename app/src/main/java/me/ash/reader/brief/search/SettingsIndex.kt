@@ -290,8 +290,9 @@ object SettingsIndex {
         Extra("\"more\" at the end of a story's text", Route.FlowPageStyle, "Advanced › List defaults › Article display mode (hold)", "inline more read more expand"),
         Extra("Up next card", Route.ReadingPageStyle, "Reading page › Advanced (hold)", "next article end"),
         Extra("Feeds page layout", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folders grid standard"),
-        Extra("Folder side line", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folder colour color line edge"),
-        Extra("Soft row tint", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folder colour color wash tint row"),
+        // E-ink shows no folder colour, so its page has neither (the search walk in E-ink found both leading nowhere, 26 Dec).
+        Extra("Folder side line", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folder colour color line edge", shown = notInk),
+        Extra("Soft row tint", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "folder colour color wash tint row", shown = notInk),
         Extra("Count pills", Route.FeedsPageStyle, "Feeds page › Feeds page", "unread count number badge pill bubble"),
         Extra("Saved folder look", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "bookmark starred card"),
         Extra("Watch & listen", Route.FeedsPageStyle, "Feeds page › Feeds page (hold)", "youtube podcasts top bottom"),
