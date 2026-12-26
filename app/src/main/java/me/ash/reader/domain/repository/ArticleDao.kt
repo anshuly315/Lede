@@ -69,7 +69,7 @@ interface ArticleDao {
         FROM article
         WHERE feedId = :feedId
         AND isStarred = :isStarred
-        AND accountId = :accountId
+        AND +accountId = :accountId
         """
     )
     fun countByFeedIdWhenIsStarred(
@@ -184,7 +184,7 @@ interface ArticleDao {
     @Query(
         """
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article
-        WHERE accountId = :accountId 
+        WHERE +accountId = :accountId 
         AND feedId = :feedId
         AND isUnread = :isUnread
         AND (
@@ -211,7 +211,7 @@ interface ArticleDao {
     @Query(
         """
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article
-        WHERE accountId = :accountId 
+        WHERE +accountId = :accountId 
         AND feedId = :feedId
         AND isStarred = :isStarred
         AND (
@@ -238,7 +238,7 @@ interface ArticleDao {
     @Query(
         """
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article
-        WHERE accountId = :accountId 
+        WHERE +accountId = :accountId 
         AND feedId = :feedId 
         AND (
             title LIKE '%' || :text || '%'
@@ -390,7 +390,7 @@ interface ArticleDao {
         """
         UPDATE article SET isUnread = :isUnread 
         WHERE feedId = :feedId
-        AND accountId = :accountId
+        AND +accountId = :accountId
         AND isUnread != :isUnread
         AND date < :before
         """
@@ -462,7 +462,7 @@ interface ArticleDao {
     @Query(
         """
         DELETE FROM article
-        WHERE accountId = :accountId
+        WHERE +accountId = :accountId
         AND feedId = :feedId
         AND (isStarred = :includeStarred OR :includeStarred = 1)
         """
@@ -735,7 +735,7 @@ interface ArticleDao {
         """
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article
         WHERE feedId = :feedId
-        AND accountId = :accountId
+        AND +accountId = :accountId
         ORDER BY date DESC /* Brief You: a fixed order, so the (…, date) index can be used */
         """
     )
@@ -748,7 +748,7 @@ interface ArticleDao {
         """
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article
         WHERE feedId = :feedId
-        AND accountId = :accountId
+        AND +accountId = :accountId
         ORDER BY date ASC /* Brief You (Lede): oldest first, per list */
         """
     )
@@ -762,7 +762,7 @@ interface ArticleDao {
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article 
         WHERE feedId = :feedId 
         AND isStarred = :isStarred
-        AND accountId = :accountId
+        AND +accountId = :accountId
         ORDER BY date DESC /* Brief You: a fixed order, so the (…, date) index can be used */
         """
     )
@@ -776,7 +776,7 @@ interface ArticleDao {
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article 
         WHERE feedId = :feedId 
         AND isStarred = :isStarred
-        AND accountId = :accountId
+        AND +accountId = :accountId
         ORDER BY date ASC /* Brief You (Lede): oldest first, per list */
         """
     )
@@ -790,7 +790,7 @@ interface ArticleDao {
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article 
         WHERE feedId = :feedId 
         AND isUnread = :isUnread
-        AND accountId = :accountId
+        AND +accountId = :accountId
         ORDER BY date DESC /* Brief You: a fixed order, so the (…, date) index can be used */
         """
     )
@@ -804,7 +804,7 @@ interface ArticleDao {
         SELECT id, date, title, author, '' AS rawDescription, shortDescription, NULL AS fullContent, img, link, feedId, accountId, isUnread, isStarred, isReadLater, updateAt /* Brief You: lists leave out the article text (fetched by id when opened) */ FROM article 
         WHERE feedId = :feedId 
         AND isUnread = :isUnread
-        AND accountId = :accountId
+        AND +accountId = :accountId
         ORDER BY date ASC /* Brief You */
         """
     )
@@ -822,7 +822,7 @@ interface ArticleDao {
         FROM article AS a LEFT JOIN feed AS b 
         ON a.feedId = b.id
         WHERE a.feedId = :feedId 
-        AND a.accountId = :accountId
+        AND +a.accountId = :accountId
         ORDER BY date DESC LIMIT 1
         """
     )
@@ -834,7 +834,7 @@ interface ArticleDao {
         SELECT * from article 
         WHERE link in (:linkList)
         AND feedId = :feedId
-        AND accountId = :accountId
+        AND +accountId = :accountId
         """
     )
     suspend fun queryArticlesByLinks(
@@ -931,7 +931,7 @@ interface ArticleDao {
     @Query(
         """
         SELECT id, isUnread, isStarred FROM article
-        WHERE accountId = :accountId
+        WHERE +accountId = :accountId
         AND feedId = :feedId
         AND isUnread = :isUnread
         ORDER BY
@@ -947,7 +947,7 @@ interface ArticleDao {
     @Query(
         """
         SELECT id, isUnread, isStarred FROM article
-        WHERE accountId = :accountId
+        WHERE +accountId = :accountId
         AND feedId = :feedId
         AND isUnread = :isUnread
         AND date < :before
