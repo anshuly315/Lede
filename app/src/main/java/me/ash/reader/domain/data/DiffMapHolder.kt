@@ -1,5 +1,6 @@
 package me.ash.reader.domain.data
 
+import android.util.Log
 import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshotFlow
@@ -57,7 +58,7 @@ class DiffMapHolder @Inject constructor(
 
     val shouldSyncWithRemote get() = currentAccount?.type != AccountType.Local
 
-    private val gson = Gson()
+    private val fileLock = Mutex()
 
     private val cacheDir = context.cacheDir.resolve("diff")
     private var userCacheDir = cacheDir
@@ -96,13 +97,16 @@ class DiffMapHolder @Inject constructor(
         }
     }
 
-    private fun cleanup(account: Account) {
+    /** The marks not saved yet go into the file of the account that is left, before the next one's are read. */
+    private suspend fun cleanup(account: Account) {
         dbJob?.cancel()
         remoteJob?.cancel()
-        writeDiffsToCache()
+        val leaving = diffMap.toMap()
+        val file = cacheFile
         diffMap.clear()
         pendingSyncDiffs.clear()
         syncedDiffs.clear()
+        if (leaving.isNotEmpty()) withContext(ioDispatcher) { fileLock.withLock { DiffFile.write(file, leaving) } }
     }
 
     private fun commitOnChange() {
@@ -235,27 +239,20 @@ class DiffMapHolder @Inject constructor(
                 }
                 committed.forEach { (id, diff) -> if (diffMap[id] == diff) diffMap.remove(id) }
                 inFlight = emptyMap()
-                if (diffMap.isEmpty()) {
-                    if (cacheFile.exists() && cacheFile.canWrite()) cacheFile.delete()
-                } else {
-                    writeDiffsToCache()
-                }
+                writeDiffsToCache() // Lede (audit, 26 Dec, F12): takes the file away when nothing is left
             }
         }
     }
 
+    /**
+     * Lede (audit, 26 Dec, F12): the marks are written beside the file and moved into its place, one save at a time. They
+     * were written straight into it, by several saves at once: a phone that stopped in that moment left half a file, and
+     * Lede closed at every start from then on, until its cache was cleared by hand.
+     */
     private fun writeDiffsToCache() {
+        val file = cacheFile
         applicationScope.launch(ioDispatcher) {
-            try {
-                val tmpJson = gson.toJson(diffMap)
-                userCacheDir.mkdirs()
-                cacheFile.createNewFile()
-                if (cacheFile.exists() && cacheFile.canWrite()) {
-                    cacheFile.writeText(tmpJson)
-                }
-            } catch (_: Exception) {
-
-            }
+            fileLock.withLock { if (file == cacheFile) DiffFile.write(file, diffMap.toMap()) } // not when another account is open by now
         }
     }
 
@@ -292,29 +289,43 @@ class DiffMapHolder @Inject constructor(
     }
 
     private fun commitDiffsFromCache() {
+        val file = cacheFile
         applicationScope.launch(ioDispatcher) {
-            if (cacheFile.exists() && cacheFile.canRead()) {
-                val tmpJson = cacheFile.readText()
-                val mapType = object : TypeToken<Map<String, Diff>>() {}.type
-                val diffMapFromCache = gson.fromJson<Map<String, Diff>>(
-                    tmpJson, mapType
-                )
-                diffMapFromCache?.let {
-                    diffMap.clear()
-                    diffMap.putAll(it)
-                }
-            }
+            val kept = fileLock.withLock { DiffFile.read(file) }
+            // A story marked since this start keeps its newer mark.
+            kept.forEach { (id, diff) -> if (id !in diffMap) diffMap[id] = diff }
         }.invokeOnCompletion {
             commitDiffsToDb()
         }
     }
 
-    private fun clearDiffs() {
-        applicationScope.launch(ioDispatcher) {
-            if (cacheFile.exists() && cacheFile.canWrite()) {
-                cacheFile.delete()
-            }
-            diffMap.clear()
+}
+
+/** The file the read marks wait in until they are in the database (see [DiffMapHolder.writeDiffsToCache]). */
+internal object DiffFile {
+    private val gson = Gson()
+
+    /** [marks] into [file], whole or not at all; no marks, no file. */
+    fun write(file: File, marks: Map<String, Diff>) {
+        runCatching {
+            if (marks.isEmpty()) { file.delete(); return }
+            val beside = File(file.path + ".new")
+            file.parentFile?.mkdirs()
+            beside.writeText(gson.toJson(marks))
+            if (!beside.renameTo(file)) { file.delete(); beside.renameTo(file) }
+        }.onFailure { Log.w("RLog", "read marks not kept: $it") }
+    }
+
+    /** The marks in [file]. One that can't be read is taken away: a few marks are lost, not the app. */
+    fun read(file: File): Map<String, Diff> {
+        if (!file.exists()) return emptyMap()
+        return runCatching {
+            gson.fromJson<Map<String, Diff?>>(file.readText(), object : TypeToken<Map<String, Diff>>() {}.type).orEmpty()
+                .mapNotNull { (id, diff) -> diff?.let { id to it } }.toMap()
+        }.getOrElse {
+            Log.w("RLog", "read marks could not be read, file dropped: $it")
+            file.delete()
+            emptyMap()
         }
     }
 }
