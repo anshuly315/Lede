@@ -1,5 +1,7 @@
 package me.ash.reader.domain.repository
 
+import me.ash.reader.brief.feeds.ListedStories
+import me.ash.reader.brief.feeds.KnownStory
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Delete
@@ -1110,16 +1112,19 @@ interface ArticleDao {
     @Query("SELECT * FROM article WHERE feedId = :feedId AND shortDescription = link")
     suspend fun queryLinkOnly(feedId: String): List<Article>
 
+    /**
+     * Lede (audit, 26 Dec, F02 and F99): what the phone has of this feed under these addresses, for [ListedStories.fresh]. It read
+     * the stories whole. (`+accountId`: SQLite then looks through this feed's stories, not all of the account's.)
+     */
+    @Query("SELECT link, title, date, updateAt FROM article WHERE feedId = :feedId AND +accountId = :accountId AND link IN (:links)")
+    suspend fun knownStories(accountId: Int, feedId: String, links: List<String>): List<KnownStory>
+
+    /** Keeps those of [articles] (some or all of what [listed] holds) that are new, and returns them. */
     @Transaction
-    suspend fun insertListIfNotExist(articles: List<Article>, feed: Feed): List<Article> {
+    suspend fun insertNew(listed: ListedStories, articles: List<Article>, feed: Feed): List<Article> {
         if (articles.isEmpty()) return articles
-
-        val existingArticles = queryArticlesByLinks(
-            linkList = articles.map { it.link },
-            feedId = feed.id,
-            accountId = feed.accountId
-        ).associateBy { it.link }
-
-        return articles.filterNot { existingArticles.containsKey(it.link) }.also { insertList(it) }
+        // 900 at a time: before Android 12 a question may hold 999 values, and a feed with more entries brought nothing (F02).
+        val kept = articles.map { it.link }.distinct().chunked(900).flatMap { knownStories(feed.accountId, feed.id, it) }
+        return listed.fresh(articles, kept).also { insertList(it) }
     }
 }

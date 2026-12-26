@@ -374,6 +374,7 @@ constructor(
         if (items.isEmpty()) return
         val accountId = accountService.getCurrentAccountId()
         val feeds = HashMap<String, Feed?>()
+        val sameAddress = items.groupingBy { it.feedUrl to it.link }.eachCount()
         for (item in items) {
             val feed =
                 feeds.getOrPut(item.feedUrl) {
@@ -383,8 +384,14 @@ constructor(
                         if (readLater.canSave()) readLater.savedFeedFor(accountId, forYou = true) else null
                     } else feedDao.queryByLink(accountId, item.feedUrl).firstOrNull()
                 } ?: continue
+            // Lede (audit, 26 Dec, F23): the headline or the day tells too; podcast episodes often have no address, or all the
+            // same one, and only one of them came back starred. The address alone tells when nothing else has it.
             val existing =
-                articleDao.queryArticlesByLinks(listOf(item.link), feed.id, accountId).firstOrNull()
+                articleDao.queryArticlesByLinks(listOf(item.link), feed.id, accountId).let { some ->
+                    some.firstOrNull { it.title == item.title }
+                        ?: some.firstOrNull { it.date.time == item.date }
+                        ?: some.singleOrNull()?.takeIf { item.link.isNotBlank() && sameAddress[item.feedUrl to item.link] == 1 }
+                }
             if (existing != null) {
                 if (!existing.isStarred) articleDao.update(existing.copy(isStarred = true))
             } else {

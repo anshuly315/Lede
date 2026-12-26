@@ -1,5 +1,7 @@
 package me.ash.reader.domain.service
 
+import me.ash.reader.infrastructure.preference.KeepArchivedPreference
+import me.ash.reader.brief.feeds.ListedStories
 import android.content.Context
 import androidx.work.ListenableWorker
 import androidx.work.WorkManager
@@ -89,6 +91,7 @@ constructor(
             require(currentAccount.type.id == AccountType.Local.id) {
                 "Account type is invalid"
             }
+            val clearedBefore = currentAccount.keepArchived.takeIf { it != KeepArchivedPreference.Always }?.let { Date(preTime - it.value) }
             val semaphore = Semaphore(16)
 
             val feedsToSync =
@@ -106,15 +109,12 @@ constructor(
                                     .map { it.link }
                                     .toSet()
                             val fetchedFeed = syncFeed(currentFeed, preDate)
-                            ArchivedLinks.tidy(currentFeed.id, archivedArticles, fetchedFeed.articles.map { it.link }) // Brief You: forgets links the feed no longer lists
-                            val fetchedArticles =
-                                fetchedFeed.articles.filterNot {
-                                    archivedArticles.contains(it.link)
-                                }
-
+                            val listed = ListedStories(fetchedFeed.articles) // Lede (audit, 26 Dec, F01): addresses alone don't tell
+                            ArchivedLinks.tidy(currentFeed.id, archivedArticles, listed.notes) // Brief You: forgets links the feed no longer lists
                             val newArticles =
-                                articleDao.insertListIfNotExist(
-                                    articles = fetchedArticles,
+                                articleDao.insertNew(
+                                    listed = listed,
+                                    articles = listed.without(archivedArticles, clearedBefore),
                                     feed = currentFeed,
                                 )
                             if (currentFeed.isNotification && newArticles.isNotEmpty()) {
@@ -139,7 +139,7 @@ constructor(
     }
 
     private suspend fun syncFeed(feed: Feed, preDate: Date = Date()): FeedWithArticle {
-        val articles = rssHelper.queryRssXml(feed, "", preDate)
+        val articles = rssHelper.queryRssXml(feed, null, preDate) // Lede (audit, 26 Dec, F01): "" stopped at the first entry with an empty address
         if (feed.icon == null) {
             val iconLink = rssHelper.queryRssIconLink(feed.url)
             if (iconLink != null) {

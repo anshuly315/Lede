@@ -1,5 +1,6 @@
 package me.ash.reader.domain.service
 
+import me.ash.reader.brief.feeds.ListedStories
 import android.util.Log
 import androidx.paging.PagingSource
 import androidx.work.ListenableWorker
@@ -173,13 +174,19 @@ abstract class AbstractRssRepository(
                     accountId,
                     Date(System.currentTimeMillis() - keepArchived.value),
                 )
-            articleDao.delete(*archivedArticles.toTypedArray())
-            return archivedArticles.also {
-                if (currentAccount.type.id != AccountType.Local.id) return@also // Brief You: only local feeds read these notes
+            // Lede (audit, 26 Dec, F06): noted first, then deleted: stopped in between, a story stays instead of coming back unread.
+            if (currentAccount.type.id == AccountType.Local.id) { // Brief You: only local feeds read these notes
                 feedDao.insertArchivedArticles(
-                    it.map { ArchivedArticle(feedId = it.feedId, link = it.link) }
+                    archivedArticles.groupBy { it.feedId }.flatMap { (feedId, gone) ->
+                        // How many of the feed's stories on the phone have each address (those going now are still there).
+                        val alike = gone.map { it.link }.distinct().chunked(900)
+                            .flatMap { articleDao.knownStories(accountId, feedId, it) }.groupingBy { it.link }.eachCount()
+                        gone.flatMap { a -> ListedStories.notes(a, shared = (alike[a.link] ?: 1) > 1).map { ArchivedArticle(feedId = feedId, link = it) } }
+                    }.distinct()
                 )
             }
+            articleDao.delete(*archivedArticles.toTypedArray())
+            return archivedArticles
         }
         return emptyList()
     }
